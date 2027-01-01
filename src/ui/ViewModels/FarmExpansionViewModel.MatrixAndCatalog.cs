@@ -526,11 +526,27 @@ public sealed partial class FarmExpansionViewModel
         else if (sysTab == UpgradeSysTab.BESS)
         {
             TabBannerTitle = "BESS RACK BAYS & STORAGE SYSTEMS (BES-001)";
-            TabBannerHint = "Pre-engineered sequential rack bay status strip plus BESS liquid chiller, off-gas runaway detection, and SiC PCS inverter upgrades.";
+            var existingRacks = snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+            var (maxMw, maxMwh, _) = ExpansionPricingPolicy.GetMaxBessCeilingsForTier(
+                snap.PlantBessGrid.SubstationTier,
+                _bundle.Map.MaxPads,
+                starterFloorMwh: _bundle.Map.StartingBessConfig.CapacityMwh,
+                starterFloorMw: _bundle.Map.StartingBessConfig.RatedPowerMw);
+            double curMwh = existingRacks.Sum(static r => r.NominalCapacityKwh) / 1000.0;
+            double curMw = existingRacks.Sum(static r => r.NominalPowerMw);
+            TabBannerHint = $"Yard Capacity: {curMwh:F1} / {maxMwh:F0} MWh  •  {curMw:F1} / {maxMw:F0} MW  •  {existingRacks.Count}/{_bundle.Map.SafeBessExpansionSlots.Count} Bays. Click a commissioned bay to repower or next empty bay to build.";
             var bessSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle, pending);
             PrimaryTabActionLabel = $"Order Next BESS Rack ({bessSt.Label})...";
             PrimaryTabActionEnabled = bessSt.CanOrder;
             _primaryTabActionUpgradeId = "BESS-RACK-NEXT";
+            var repItem = UpgradeCatalog.Find("BESS-RACK-REPOWER");
+            if (repItem is not null)
+            {
+                var repSt = EvaluateItemStatus(repItem, snap, _bundle, pending);
+                SecondaryTabActionLabel = "Repower BESS Rack...";
+                SecondaryTabActionEnabled = repSt.CanOrder;
+                _secondaryTabActionUpgradeId = "BESS-RACK-REPOWER";
+            }
             RebuildBessRackRibbon(snap);
         }
         else if (sysTab == UpgradeSysTab.WORKFORCE)
@@ -794,7 +810,8 @@ public sealed partial class FarmExpansionViewModel
         int tier = snap.PlantBessGrid.SubstationTier;
         var pending = _session.ActionButtons.GetActiveEntries();
         var nextSt = EvaluateItemStatus(UpgradeCatalog.Find("BESS-RACK-NEXT")!, snap, _bundle, pending);
-        string ribbonFingerprint = $"{tier}|{built.Count}|{specs.Count}|{active?.ProjectId ?? string.Empty}|{active?.TicksRemaining ?? 0}|{nextSt.CanOrder}|{nextSt.Code}";
+        string rackStateSig = string.Join(",", built.Select(static r => $"{r.RackId}:{r.NominalCapacityKwh:F0}:{r.CellHealthPct:F0}"));
+        string ribbonFingerprint = $"{tier}|{built.Count}|{specs.Count}|{active?.ProjectId ?? string.Empty}|{active?.TicksRemaining ?? 0}|{nextSt.CanOrder}|{nextSt.Code}|{rackStateSig}";
         if (string.Equals(_lastBessRibbonFingerprint, ribbonFingerprint, StringComparison.Ordinal)
             && BessRackChips.Count == specs.Count)
         {
@@ -810,7 +827,10 @@ public sealed partial class FarmExpansionViewModel
             double capex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(s, _bundle.Map);
             if (num <= built.Count)
             {
-                nextRackChips.Add(new(s.RackId, "● ON", "12 BMS Sensors", TealBrush, MutedBrush, BayOnlineBgBrush, InstalledCardBorderBrush, 1.0, false));
+                var r = built[i];
+                double mwh = r.NominalCapacityKwh / 1000.0;
+                bool canRepower = active is null && tier >= 1;
+                nextRackChips.Add(new(r.RackId, $"● ON • {mwh:F0} MWh", $"{r.CellHealthPct:F0}% SOH • Repower", TealBrush, MutedBrush, BayOnlineBgBrush, InstalledCardBorderBrush, 1.0, canRepower));
             }
             else if (num == built.Count + 1 && active is not null)
             {
@@ -914,9 +934,15 @@ public sealed partial class FarmExpansionViewModel
         {
             bool held = !string.IsNullOrWhiteSpace(bes.GateBlockedReason);
             double pct = bes.TotalTicks > 0 ? Math.Clamp((1.0 - (bes.TicksRemaining / (double)bes.TotalTicks)) * 100.0, 5.0, 98.0) : 25.0;
+            string bessTitle = bes.IsRepower
+                ? $"Repower BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)"
+                : $"Commission BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)";
+            string bessPhase = bes.IsRepower
+                ? "1.0-Day (24h) Pad-Reuse Repower"
+                : "1.5-Day (36h) External BESS Specialist Install";
             nextProjects.Add(new(
-                bes.ProjectId, $"Commission BESS Rack {bes.TargetRackId} ({bes.NominalCapacityKwh:N0} kWh / {bes.NominalPowerMw:F1} MW)", "BES-001",
-                "1.5-Day (36h) External BESS Specialist Install", pct, $"${bes.CapexUsd:N0}",
+                bes.ProjectId, bessTitle, "BES-001",
+                bessPhase, pct, $"${bes.CapexUsd:N0}",
                 held, held ? "GATE HOLD" : "ADVANCING",
                 held ? bes.GateBlockedReason! : $"~{bes.TicksRemaining / 60.0:F1} hr remaining",
                 held ? AmberBrush : TealBrush,
@@ -1144,7 +1170,17 @@ public sealed partial class FarmExpansionViewModel
         {
             var specs = map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
             int built = plant.SafeSubstationTelemetry.SafeRacks.Count;
-            return built < specs.Count ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(specs[built], map) : 0.0;
+            if (built >= specs.Count) return 0.0;
+            if (bundle.SafeBessModels.Count > 0)
+            {
+                var minElig = bundle.SafeBessModels.Values
+                    .Where(b => b.RequiredSubstationTier <= Math.Max(1, plant.SubstationTier))
+                    .Select(b => ExpansionPricingPolicy.ComputeBessModelCapexUsd(b, map))
+                    .DefaultIfEmpty(ExpansionPricingPolicy.ComputeBessRackCapexUsd(specs[built], map))
+                    .Min();
+                return minElig;
+            }
+            return ExpansionPricingPolicy.ComputeBessRackCapexUsd(specs[built], map);
         }
         if (string.Equals(item.Id, "TURB-NEW-PAD", StringComparison.OrdinalIgnoreCase))
         {
@@ -1188,6 +1224,20 @@ public sealed partial class FarmExpansionViewModel
             return new("READY", tier == 0 ? "Build Tier 1" : $"Ready -> T{tier + 1}", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
         }
 
+        if (string.Equals(item.Id, "BESS-RACK-REPOWER", StringComparison.OrdinalIgnoreCase))
+        {
+            var racks = plant.SafeSubstationTelemetry.SafeRacks;
+            if (racks.Count == 0)
+                return new("LOCKED", "No BESS Racks", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission a BESS rack bay before repowering.");
+            if (tier == 0)
+                return new("LOCKED", "Requires T1", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Commission Substation Tier 1 first.");
+            if (work.ActiveBessConstructionProject is not null)
+                return new("ACTIVE", "In Progress", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "1 BESS rack project runs at a time.");
+            if (HasPendingBess(pendingActions))
+                return new("QUEUED", "Queued", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "BESS rack construction job queued.");
+            return new("READY", $"Repower ({racks.Count} bays)", SkyBrush, SkyBadgeBgBrush, SkyBrush, true, string.Empty);
+        }
+
         if (string.Equals(item.Id, "BESS-RACK-NEXT", StringComparison.OrdinalIgnoreCase))
         {
             var specs = map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex).ToList();
@@ -1196,6 +1246,17 @@ public sealed partial class FarmExpansionViewModel
                 return new("INSTALLED", "All Bays Built", TealBrush, TealBadgeBgBrush, TealBrush, false, "All engineered BESS rack bays are built.");
             var next = specs[built];
             double nextCapex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(next, map);
+            if (bundle.SafeBessModels.Count > 0)
+            {
+                var eligiblePrices = bundle.SafeBessModels.Values
+                    .Where(b => b.RequiredSubstationTier <= tier)
+                    .Select(b => ExpansionPricingPolicy.ComputeBessModelCapexUsd(b, map))
+                    .ToList();
+                if (eligiblePrices.Count > 0)
+                {
+                    nextCapex = eligiblePrices.Min();
+                }
+            }
             if (tier == 0 || tier < next.RequiredSubstationTier)
                 return new("LOCKED", $"Requires T{next.RequiredSubstationTier}", AmberBrush, AmberBadgeBgBrush, AmberBrush, false, "Upgrade Substation Tier first.");
             if (work.ActiveBessConstructionProject is not null)

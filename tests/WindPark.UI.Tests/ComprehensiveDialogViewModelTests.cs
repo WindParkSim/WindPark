@@ -704,7 +704,7 @@ public sealed class ComprehensiveDialogViewModelTests
         Assert.True(selectedRepower.IsSelected);
         Assert.Contains("Salvage Credit: $", selectedRepower.Subline);
 
-        var megaTarget = walkthroughVm.ModelChoices.Single(m => m.Model.ModelId == "mega-onshore-9mw");
+        var megaTarget = walkthroughVm.ModelChoices.Single(m => m.OptionId == "mega-onshore-9mw");
         Assert.False(megaTarget.IsLocked);
         Assert.True(megaTarget.NetCapexUsd < megaTarget.GrossCapexUsd);
         walkthroughVm.SelectModelCommand.Execute(megaTarget);

@@ -339,6 +339,35 @@ public sealed class FinancialRebalanceEconomyTests
         Assert.True(caExpiredShare >= 0.45, $"Expected >= 45% of CA legacy units past PTC window, got {caExpiredShare:P0}.");
     }
 
+    [Fact]
+    public void BessModelCatalog_EnforcesEconomyGuardrailsAndDiminishingCostPerMwh()
+    {
+        var models = MapPresetLoader.DiscoverAllBessModels(DataRoot);
+        Assert.True(models.ContainsKey(BessModelPreset.Legacy1MwhId));
+        Assert.True(models.ContainsKey(BessModelPreset.Standard4MwhId));
+        Assert.True(models.ContainsKey(BessModelPreset.HighDensity8MwhId));
+
+        var generac = models[BessModelPreset.Legacy1MwhId];
+        var megapack = models[BessModelPreset.Standard4MwhId];
+        var envision = models[BessModelPreset.HighDensity8MwhId];
+
+        foreach (var bm in new[] { generac, megapack, envision })
+        {
+            Assert.InRange(bm.CapexPerMwhUsd, 55_000.0, 85_000.0);
+        }
+
+        // Economies of scale: $/MWh strictly diminishes as container capacity rises.
+        Assert.True(generac.CapexPerMwhUsd > megapack.CapexPerMwhUsd,
+            $"Generac $/MWh ({generac.CapexPerMwhUsd:N0}) should exceed Megapack ({megapack.CapexPerMwhUsd:N0}).");
+        Assert.True(megapack.CapexPerMwhUsd > envision.CapexPerMwhUsd,
+            $"Megapack $/MWh ({megapack.CapexPerMwhUsd:N0}) should exceed Envision ({envision.CapexPerMwhUsd:N0}).");
+
+        // Proportional ec-bess-rack-cell-refresh = 50% of rack CapEx (1.0x baseline map).
+        Assert.Equal(40_000.0, ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(generac.CapexUsd), 1);
+        Assert.Equal(136_000.0, ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(megapack.CapexUsd), 1);
+        Assert.Equal(232_000.0, ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(envision.CapexUsd), 1);
+    }
+
     private static async Task<double> SimulateFiveDayOperatingNetPerMwDayAsync(string mapId)
     {
         var bundle = MapPresetLoader.LoadMap(DataRoot, mapId);

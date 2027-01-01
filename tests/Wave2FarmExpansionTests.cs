@@ -139,8 +139,8 @@ public sealed class Wave2FarmExpansionTests
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveConstructionProject);
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveBessConstructionProject);
         Assert.Single(orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.SafeRacks, r => r.RackId == "BES-101");
-        Assert.Equal(1.25, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, precision: 2);
-        Assert.Equal(4.0, orch.CurrentState.PlantBessGrid.BessCapacityMwh, precision: 2);
+        Assert.Equal(0.50, orch.CurrentState.PlantBessGrid.BessRatedPowerMw, precision: 2);
+        Assert.Equal(1.0, orch.CurrentState.PlantBessGrid.BessCapacityMwh, precision: 2);
         Assert.Contains(orch.CurrentState.PlantBessGrid.ElectricalAssets!, a => a.AssetId == "BES-001" && !a.BreakerClosed && a.LotoLocked);
         Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < cashBefore - 500_000.0, "Expected turbine CapEx to be deducted");
 
@@ -288,7 +288,7 @@ public sealed class Wave2FarmExpansionTests
         var virginia = MapPresetLoader.LoadMap(dataDir, "virginia-atlantic-offshore");
         var california = MapPresetLoader.LoadMap(dataDir, "california-coastal-basin");
 
-        // 1. Exact Nebraska 48-pad baseline: Crews 5/10/15/25, Turbines 10/20/30/48, BESS 20/30/40/60 MWh.
+        // 1. Exact Nebraska 48-pad baseline: Crews 5/10/15/25, Turbines 10/20/30/48, BESS 20/36/64/96 MWh.
         Assert.Equal(5, ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(1, 48));
         Assert.Equal(10, ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(2, 48));
         Assert.Equal(15, ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(3, 48));
@@ -300,13 +300,13 @@ public sealed class Wave2FarmExpansionTests
         Assert.Equal(48, ExpansionPricingPolicy.GetMaxTurbinesForTier(4, 48));
 
         Assert.Equal(20.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(1, 48).MaxEnergyMwh);
-        Assert.Equal(30.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(2, 48).MaxEnergyMwh);
-        Assert.Equal(40.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(3, 48).MaxEnergyMwh);
-        Assert.Equal(60.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(4, 48).MaxEnergyMwh);
+        Assert.Equal(36.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(2, 48).MaxEnergyMwh);
+        Assert.Equal(64.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(3, 48).MaxEnergyMwh);
+        Assert.Equal(96.0, ExpansionPricingPolicy.GetMaxBessCeilingsForTier(4, 48).MaxEnergyMwh);
 
         // 2. Smaller 24-pad Utah scales down caps and prices proportionally; offshore Virginia costs more per tier.
         Assert.True(ExpansionPricingPolicy.GetMaxTurbinesForTier(1, utah.Map.MaxPads) < 10);
-        Assert.True(ExpansionPricingPolicy.GetMaxBessCeilingsForTier(4, utah.Map.MaxPads).MaxEnergyMwh < 60.0);
+        Assert.True(ExpansionPricingPolicy.GetMaxBessCeilingsForTier(4, utah.Map.MaxPads).MaxEnergyMwh < 96.0);
         Assert.True(ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, utah.Map) < ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, nebraska.Map));
         Assert.True(ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, virginia.Map) / virginia.Map.MaxPads > ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, nebraska.Map) / nebraska.Map.MaxPads);
 

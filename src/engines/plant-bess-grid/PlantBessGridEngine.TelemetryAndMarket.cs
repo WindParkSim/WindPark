@@ -401,7 +401,8 @@ public sealed partial class PlantBessGridEngine
                 cycleDelta += (nextRackSingleTempC - 48.0) * 0.12 * tickHours;
             }
 
-            double nextCycles = Math.Round(r.EquivalentChargeCycles + cycleDelta, 4);
+            double modelWearMult = r.CycleWearMultiplier is >= 0.5 and <= 1.5 ? r.CycleWearMultiplier : 1.0;
+            double nextCycles = Math.Round(r.EquivalentChargeCycles + (cycleDelta * modelWearMult), 4);
             double nextCellHealthPct = Math.Round(
                 Math.Clamp(100.0 - ((nextCycles / BessRackTelemetry.FullLifeThermalCycles) * 100.0), 0.0, 100.0),
                 4);

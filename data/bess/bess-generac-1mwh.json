@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "bess-generac-1mwh",
+  "displayName": "Generac Industrial Energy 1 MWh",
+  "manufacturer": "Generac Industrial Energy",
+  "sizeClass": "LEGACY_COMPACT",
+  "requiredSubstationTier": 1,
+  "nominalPowerMw": 0.5,
+  "nominalCapacityKwh": 1000.0,
+  "capexUsd": 80000.0,
+  "roundTripEfficiencyRatio": 0.86,
+  "cycleWearMultiplier": 1.15,
+  "coolingType": "AIR_COOLED",
+  "buildDurationTicks": 2160,
+  "repowerDurationTicks": 1440,
+  "description": "Compact air-cooled 2-hour legacy LFP enclosure suited for Tier 1 budget builds and aged starter yards ready for future bay repowering."
+}

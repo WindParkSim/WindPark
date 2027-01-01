@@ -219,9 +219,16 @@ public partial class FarmExpansionWindow : Window
 
     private void BessRackChip_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: true })
+        if (sender is Button { Tag: true, DataContext: BessRackRibbonChipViewModel chip })
         {
-            OpenWalkthrough("BESS-RACK-NEXT");
+            if (chip.StateLabel.StartsWith("● ON", StringComparison.Ordinal))
+            {
+                OpenWalkthrough("BESS-RACK-REPOWER", chip.RackId);
+            }
+            else
+            {
+                OpenWalkthrough("BESS-RACK-NEXT");
+            }
         }
     }
 

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "bess-tesla-megapack-2xl-4mwh",
+  "displayName": "Tesla Megapack 2 XL 4 MWh",
+  "manufacturer": "Tesla Energy",
+  "sizeClass": "STANDARD_UTILITY",
+  "requiredSubstationTier": 2,
+  "nominalPowerMw": 1.0,
+  "nominalCapacityKwh": 4000.0,
+  "capexUsd": 272000.0,
+  "roundTripEfficiencyRatio": 0.9,
+  "cycleWearMultiplier": 1.0,
+  "coolingType": "LIQUID_COOLED",
+  "buildDurationTicks": 2160,
+  "repowerDurationTicks": 1440,
+  "description": "Standard liquid-cooled 4-hour utility LFP container delivering balanced round-trip efficiency, thermal stability, and daily arbitrage performance."
+}

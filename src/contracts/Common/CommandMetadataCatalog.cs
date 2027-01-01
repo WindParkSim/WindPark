@@ -145,6 +145,7 @@ public static class CommandMetadataCatalog
             or CommandType.ORDER_TURBINE_BEARING_REPLACEMENT
             or CommandType.ORDER_SUBSTATION_UPGRADE
             or CommandType.ORDER_NEW_BESS_RACK
+            or CommandType.ORDER_BESS_RACK_REPOWER
             or CommandType.ORDER_PLANT_UPGRADE
             or CommandType.DEBUG_WORKFORCE_OVERRIDE => WorkOnly,
 

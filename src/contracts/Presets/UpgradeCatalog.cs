@@ -28,6 +28,7 @@ public enum UpgradeScopeKind
 {
     SUB_TIER,
     BESS_RACK,
+    BESS_REPOWER,
     NEW_PAD,
     REPOWER,
     BEARING_REPLACEMENT,

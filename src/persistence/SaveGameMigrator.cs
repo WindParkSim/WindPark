@@ -240,6 +240,43 @@ public static class SaveGameMigrator
             migratedPlant = migratedPlant with { ContractsState = ContractsState.Empty };
             nextState = nextState with { PlantBessGrid = migratedPlant };
         }
+        // BL-177: Infer declarative BESS model specs on legacy 0.8.0 racks when missing or defaulted without matching capacity.
+        if (migratedPlant.BessSubstationTelemetry?.BessRacks is { Count: > 0 } legacyRacks)
+        {
+            bool racksChanged = false;
+            var normalizedRacks = new List<BessRackTelemetry>(legacyRacks.Count);
+            foreach (var r in legacyRacks)
+            {
+                bool needsInference = string.IsNullOrWhiteSpace(r.ModelId)
+                    || (string.Equals(r.ModelId, WindPark.Contracts.Presets.BessModelPreset.Standard4MwhId, StringComparison.OrdinalIgnoreCase)
+                        && (r.NominalCapacityKwh <= 1500.0 || r.NominalCapacityKwh >= 6000.0))
+                    || r.RoundTripEfficiencyRatio < 0.70
+                    || r.CycleWearMultiplier < 0.50;
+                if (needsInference)
+                {
+                    var inferred = WindPark.Contracts.Presets.BessModelPreset.InferLegacySpecs(r.NominalCapacityKwh);
+                    normalizedRacks.Add(r with
+                    {
+                        ModelId = inferred.ModelId,
+                        RoundTripEfficiencyRatio = inferred.Rte,
+                        CycleWearMultiplier = inferred.CycleWear
+                    });
+                    racksChanged = true;
+                }
+                else
+                {
+                    normalizedRacks.Add(r);
+                }
+            }
+            if (racksChanged)
+            {
+                migratedPlant = migratedPlant with
+                {
+                    BessSubstationTelemetry = migratedPlant.BessSubstationTelemetry with { BessRacks = normalizedRacks }
+                };
+                nextState = nextState with { PlantBessGrid = migratedPlant };
+            }
+        }
         if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
         {
             nextState = nextState with

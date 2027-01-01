@@ -153,6 +153,11 @@
     "mega-onshore-7p5mw",
     "mega-onshore-9mw"
   ],
+  "availableBessModels": [
+    "bess-generac-1mwh",
+    "bess-tesla-megapack-2xl-4mwh",
+    "bess-envision-8mwh"
+  ],
   "maxRotorDiameterM": 200.0,
   "allowMegaTurbines": true,
   "startingBessConfig": {
@@ -1000,10 +1005,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.2
+      "initialCellHealthPct": 99.2,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 2,
@@ -1011,10 +1017,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.0
+      "initialCellHealthPct": 99.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 3,
@@ -1022,10 +1029,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.8
+      "initialCellHealthPct": 98.8,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 4,
@@ -1033,10 +1041,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.6
+      "initialCellHealthPct": 98.6,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 5,
@@ -1044,10 +1053,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 6,
@@ -1055,10 +1065,11 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 7,
@@ -1066,10 +1077,11 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 8,
@@ -1077,10 +1089,11 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 9,
@@ -1088,10 +1101,11 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 10,
@@ -1099,10 +1113,11 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 11,
@@ -1110,10 +1125,11 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 12,
@@ -1121,10 +1137,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 13,
@@ -1132,10 +1149,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 14,
@@ -1143,10 +1161,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 15,
@@ -1154,10 +1173,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 240000.0,
-      "rackSpecLabel": "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     }
   ],
   "engineReadiness": "SHIPPED_READY",

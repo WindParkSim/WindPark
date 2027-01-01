@@ -587,6 +587,11 @@ public static class ActionButtonCatalog
                 ActionButtonKind.ONE_SHOT,
                 "PLANT:ORDER_BESS"),
 
+            CommandType.ORDER_BESS_RACK_REPOWER => new(
+                "ACTION_BTN:EXPANSION:REPOWER_BESS_RACK",
+                ActionButtonKind.ONE_SHOT,
+                "PLANT:REPOWER_BESS"),
+
             CommandType.ORDER_PLANT_UPGRADE => new(
                 $"ACTION_BTN:EXPANSION:ORDER_UPGRADE:{SanitizeToken(GetParam("upgradeId"), "PLANT")}",
                 ActionButtonKind.ONE_SHOT,

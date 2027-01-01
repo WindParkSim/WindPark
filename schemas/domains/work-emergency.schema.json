@@ -648,7 +648,13 @@
             "socGateCleared": { "type": "boolean" },
             "lotoGateCleared": { "type": "boolean" },
             "gateBlockedReason": { "type": ["string", "null"] },
-            "isDemobilizing": { "type": "boolean", "default": false }
+            "isDemobilizing": { "type": "boolean", "default": false },
+            "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+            "roundTripEfficiencyRatio": { "type": "number", "minimum": 0.75, "maximum": 0.98 },
+            "cycleWearMultiplier": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+            "isRepower": { "type": "boolean", "default": false },
+            "grossCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+            "salvageCreditUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
           }
         }
       ]

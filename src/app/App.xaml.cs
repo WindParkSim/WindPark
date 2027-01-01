@@ -897,7 +897,7 @@ public partial class App : Application
                 map: bundle.Map,
                 bypassHoldPeriods: bypassChaosHolds),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
-            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels, bessModels: bundle.SafeBessModels),
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,

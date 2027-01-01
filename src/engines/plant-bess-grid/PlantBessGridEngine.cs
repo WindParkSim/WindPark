@@ -355,11 +355,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 {
                     double nomPow = ev.Metadata.TryGetValue("nominalPowerMw", out var rawP) && double.TryParse(rawP, CultureInfo.InvariantCulture, out var pp) ? pp : 1.0;
                     double nomCapKwh = ev.Metadata.TryGetValue("nominalCapacityKwh", out var rawC) && double.TryParse(rawC, CultureInfo.InvariantCulture, out var pc) ? pc : 4000.0;
-                    double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : 240_000.0;
+                    double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : 272_000.0;
                     int slotIdx = ev.Metadata.TryGetValue("slotIndex", out var rawSlot) && int.TryParse(rawSlot, CultureInfo.InvariantCulture, out var pslot)
                         ? pslot
                         : (workingRacks.Count + 1);
-                    workingRacks.Add(BessRackTelemetry.CreateCommissionedRack(rackId, slotIdx, nomPow, nomCapKwh, initCapex));
+                    string? modelId = ev.Metadata.TryGetValue("modelId", out var rawModel) ? rawModel : null;
+                    double? rte = ev.Metadata.TryGetValue("roundTripEfficiencyRatio", out var rawRte) && double.TryParse(rawRte, CultureInfo.InvariantCulture, out var prte) ? prte : null;
+                    double? wearMult = ev.Metadata.TryGetValue("cycleWearMultiplier", out var rawWear) && double.TryParse(rawWear, CultureInfo.InvariantCulture, out var pwear) ? pwear : null;
+                    workingRacks.Add(BessRackTelemetry.CreateCommissionedRack(rackId, slotIdx, nomPow, nomCapKwh, initCapex, modelId, rte, wearMult));
                 }
 
                 if (!assets.Any(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase)))
@@ -370,6 +373,31 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 if (!assets.Any(a => string.Equals(a.AssetId, "BES-AUX", StringComparison.OrdinalIgnoreCase)))
                 {
                     assets.Insert(1, new ElectricalAssetState("BES-AUX", "BESS-to-ATS Aux Isolator", "480 V AC", "Prevents ATS Back-Feed During LOTO", BreakerClosed: false, LotoLocked: true));
+                }
+            }
+        }
+        foreach (var ev in input.IncomingEvents.Where(static e => e.EventType == EventTypes.BessRackRepowered))
+        {
+            if (ev.Metadata is not null && ev.Metadata.TryGetValue("rackId", out var rackId) && !string.IsNullOrWhiteSpace(rackId))
+            {
+                int rIdx = workingRacks.FindIndex(r => string.Equals(r.RackId, rackId, StringComparison.OrdinalIgnoreCase));
+                if (rIdx >= 0)
+                {
+                    var oldRack = workingRacks[rIdx];
+                    double nomPow = ev.Metadata.TryGetValue("nominalPowerMw", out var rawP) && double.TryParse(rawP, CultureInfo.InvariantCulture, out var pp) ? pp : oldRack.NominalPowerMw;
+                    double nomCapKwh = ev.Metadata.TryGetValue("nominalCapacityKwh", out var rawC) && double.TryParse(rawC, CultureInfo.InvariantCulture, out var pc) ? pc : oldRack.NominalCapacityKwh;
+                    double initCapex = ev.Metadata.TryGetValue("capexUsd", out var rawCapex) && double.TryParse(rawCapex, CultureInfo.InvariantCulture, out var pcap) ? pcap : oldRack.InitialCapexUsd;
+                    string? modelId = ev.Metadata.TryGetValue("modelId", out var rawModel) ? rawModel : oldRack.ModelId;
+                    double? rte = ev.Metadata.TryGetValue("roundTripEfficiencyRatio", out var rawRte) && double.TryParse(rawRte, CultureInfo.InvariantCulture, out var prte) ? prte : oldRack.RoundTripEfficiencyRatio;
+                    double? wearMult = ev.Metadata.TryGetValue("cycleWearMultiplier", out var rawWear) && double.TryParse(rawWear, CultureInfo.InvariantCulture, out var pwear) ? pwear : oldRack.CycleWearMultiplier;
+
+                    for (int ri = 0; ri < workingRacks.Count; ri++)
+                    {
+                        workingRacks[ri] = ri == rIdx
+                            ? BessRackTelemetry.CreateCommissionedRack(oldRack.RackId, oldRack.SlotIndex, nomPow, nomCapKwh, initCapex, modelId, rte, wearMult)
+                            : BessRackTelemetry.EqualizeToStorageSoc(workingRacks[ri]);
+                    }
+                    nextBessSocPct = BessRackTelemetry.ConstructionMaxSocPct;
                 }
             }
         }
@@ -1220,7 +1248,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         double peakActiveRackTempC = activeWorkingRacks.Count > 0
             ? Math.Max(nextRackTempC, activeWorkingRacks.Max(static r => r.MaxTempC))
             : nextRackTempC;
-        double bessLiveRte = ComputeBessRoundTripEfficiency(avgActiveRackTempC, currentUpgrades);
+        double weightedBaseRte = ComputeWeightedBaseRoundTripEfficiency(activeWorkingRacks);
+        double bessLiveRte = ComputeBessRoundTripEfficiency(avgActiveRackTempC, currentUpgrades, weightedBaseRte);
         double bessOneWayEff = Math.Sqrt(bessLiveRte);
         double dieselBurnScale = ComputeDieselFuelBurnScale(currentUpgrades);
         double bessMaxPowerMw = hasInstalledBess ? nextBessRatedPowerMw : 0.0;

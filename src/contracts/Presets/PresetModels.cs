@@ -892,6 +892,46 @@ public sealed record ExpansionPadPreset(
     IReadOnlyList<string> AdjacentLotoUnitIds,
     IReadOnlyList<string> CraneCorridorUnitIds);
 
+public sealed record BessModelPreset(
+    string SchemaVersion,
+    string ModelId,
+    string DisplayName,
+    string Manufacturer,
+    string SizeClass,
+    int RequiredSubstationTier,
+    double NominalPowerMw,
+    double NominalCapacityKwh,
+    double CapexUsd,
+    double RoundTripEfficiencyRatio,
+    double CycleWearMultiplier,
+    string CoolingType,
+    int BuildDurationTicks,
+    int RepowerDurationTicks,
+    string Description)
+{
+    public const string Legacy1MwhId = "bess-generac-1mwh";
+    public const string Standard4MwhId = "bess-tesla-megapack-2xl-4mwh";
+    public const string HighDensity8MwhId = "bess-envision-8mwh";
+
+    public double NominalCapacityMwh => NominalCapacityKwh / 1000.0;
+    public double CapexPerMwhUsd => NominalCapacityMwh > 0.001 ? CapexUsd / NominalCapacityMwh : 0.0;
+    public double DurationHours => NominalPowerMw > 0.001 ? NominalCapacityMwh / NominalPowerMw : 0.0;
+
+    public string FormatSizeClassLabel() => SizeClass.ToUpperInvariant() switch
+    {
+        "LEGACY_COMPACT" => "Legacy Compact",
+        "HIGH_DENSITY" => "High Density",
+        _ => "Standard Utility"
+    };
+
+    public static (string ModelId, double Rte, double CycleWear) InferLegacySpecs(double nominalCapacityKwh)
+    {
+        if (nominalCapacityKwh <= 1500.0) return (Legacy1MwhId, 0.86, 1.15);
+        if (nominalCapacityKwh >= 6000.0) return (HighDensity8MwhId, 0.92, 0.85);
+        return (Standard4MwhId, 0.90, 1.00);
+    }
+}
+
 public sealed record BessExpansionSlotPreset(
     int SlotIndex,
     string RackId,
@@ -901,7 +941,8 @@ public sealed record BessExpansionSlotPreset(
     double BaseCapexUsd,
     string RackSpecLabel,
     bool IsStarterRack,
-    double InitialCellHealthPct = 99.0);
+    double InitialCellHealthPct = 99.0,
+    string? DefaultModelId = null);
 
 public sealed record MapDayOneTriggerConfig(
     bool Enabled = false,
@@ -956,10 +997,12 @@ public sealed record MapPreset(
     MapDayOneTriggerConfig? DayOneTrigger = null,
     IReadOnlyList<StartingPlantCrewPreset>? StartingPlantCrews = null,
     IReadOnlyList<string>? StartingInstalledUpgrades = null,
-    MapStartupConditionProfile? StartupConditionProfile = null)
+    MapStartupConditionProfile? StartupConditionProfile = null,
+    IReadOnlyList<string>? AvailableBessModels = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
+    public IReadOnlyList<string> SafeAvailableBessModels => AvailableBessModels ?? [BessModelPreset.Legacy1MwhId, BessModelPreset.Standard4MwhId, BessModelPreset.HighDensity8MwhId];
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
     public IReadOnlyList<StartingPlantCrewPreset> SafeStartingPlantCrews => StartingPlantCrews ?? Array.Empty<StartingPlantCrewPreset>();
     public IReadOnlyList<string> SafeStartingInstalledUpgrades => StartingInstalledUpgrades ?? Array.Empty<string>();
@@ -969,7 +1012,15 @@ public sealed record LoadedMapBundle(
     MapPreset Map,
     IReadOnlyDictionary<string, TurbineModelPreset> TurbineModels,
     IReadOnlyDictionary<string, EventDefinition> Events,
-    IReadOnlyDictionary<string, WrenchDefinition> Wrenches);
+    IReadOnlyDictionary<string, WrenchDefinition> Wrenches,
+    IReadOnlyDictionary<string, BessModelPreset>? BessModels = null)
+{
+    public IReadOnlyDictionary<string, BessModelPreset> SafeBessModels =>
+        BessModels ?? EmptyBessModels;
+
+    private static readonly IReadOnlyDictionary<string, BessModelPreset> EmptyBessModels =
+        new Dictionary<string, BessModelPreset>(0, StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>
 /// Single source of truth for verifying whether a declarative EventDefinition or WrenchDefinition

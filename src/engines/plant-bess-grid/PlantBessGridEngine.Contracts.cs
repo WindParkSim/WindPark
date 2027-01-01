@@ -187,6 +187,7 @@ public sealed partial class PlantBessGridEngine
                 case EventTypes.TurbineRepowered:
                 case "SUBSTATION_UPGRADED":
                 case "BESS_RACK_COMMISSIONED":
+                case EventTypes.BessRackRepowered:
                     capitalProjectsCompletedThisTick++;
                     break;
                 case "TURBINE_FAULT_TRIP":

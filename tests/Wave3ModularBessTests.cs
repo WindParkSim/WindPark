@@ -43,7 +43,7 @@ public sealed class Wave3ModularBessTests
                 new WeatherSiteEngine(enableDynamicRainFronts: false),
                 new ChaosEngine(events: [], map: bundle.Map),
                 new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
-                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels, bessModels: bundle.SafeBessModels),
                 new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
             ],
             enforceWallClockWatchdog: false);
@@ -65,7 +65,7 @@ public sealed class Wave3ModularBessTests
         Assert.Equal("BES-105", active!.TargetRackId);
         Assert.Equal(BessConstructionProjectRecord.DefaultBuildTicks, active.TicksRemaining); // Held on BES-001 LOTO!
         Assert.NotNull(active.GateBlockedReason);
-        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < startCash - 200_000.0, "Expected CapEx deducted cleanly from cash balance");
+        Assert.True(orch.CurrentState.PlantBessGrid.CashBalanceUsd < startCash - 75_000.0, "Expected Tier 1 Generac 1 MWh CapEx deducted cleanly from cash balance");
 
         // 2. Isolate BES-001 + dedicated BES-AUX + engage LOTO -> 3-day build (4320 min = 72 ticks @ 60 min/tick) advances and commissions BES-105!
         orch.EnqueueCommand(new CommandEnvelope("iso-bess", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "BES-001", CommandType.ISOLATE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
@@ -81,7 +81,7 @@ public sealed class Wave3ModularBessTests
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveBessConstructionProject);
         var p1 = orch.CurrentState.PlantBessGrid;
         Assert.Equal(startContainers + 1, p1.BessContainerCount);
-        Assert.Equal(startPower + 1.0, p1.BessRatedPowerMw, precision: 2);
+        Assert.Equal(startPower + 0.5, p1.BessRatedPowerMw, precision: 2);
         Assert.Contains(p1.SafeSubstationTelemetry.SafeRacks, r => r.RackId == "BES-105" && r.CellHealthPct >= 99.9);
         Assert.True(p1.BessSohPct > 91.5, $"Expected average cell health lift from brand-new 100% rack, got {p1.BessSohPct:F2}%");
 

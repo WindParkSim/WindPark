@@ -479,7 +479,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 : (_activeMap?.SafeBessExpansionSlots.FirstOrDefault() is { } firstSlot
                     ? ExpansionPricingPolicy.ComputeBessRackCapexUsd(firstSlot, _activeMap)
                     : 240_000.0);
-            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
+            finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(initialRackCapex, template?.BaseCostUsd ?? ExpansionPricingPolicy.BessCellRefreshMinCostUsd);
             costNote = " [Major BESS Overhaul]";
         }
         else if (string.Equals(templateId, "ec-diesel-fuel-delivery", StringComparison.OrdinalIgnoreCase))

@@ -51,6 +51,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
     private readonly DispatchCatalogPreset _catalog;
     private readonly MapPreset? _activeMap;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset>? _turbineModels;
+    private readonly IReadOnlyDictionary<string, BessModelPreset> _bessModels;
 
     public string ModuleId => "engine-work-fleet-emergency";
     public EngineId EngineId => EngineId.WORK_FLEET_EMERGENCY;
@@ -63,14 +64,24 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         TimeSpan? watchdogTimeout = null,
         DispatchCatalogPreset? catalog = null,
         MapPreset? activeMap = null,
-        IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels = null)
+        IReadOnlyDictionary<string, TurbineModelPreset>? turbineModels = null,
+        IReadOnlyDictionary<string, BessModelPreset>? bessModels = null)
     {
         SimulatedLatencyTicks = simulatedLatencyTicks;
         WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(2);
         _catalog = catalog ?? DispatchCatalog.LoadDefault();
         _activeMap = activeMap;
         _turbineModels = turbineModels;
+        _bessModels = bessModels is { Count: > 0 } ? bessModels : CreateDefaultBessModels();
     }
+
+    private static IReadOnlyDictionary<string, BessModelPreset> CreateDefaultBessModels() =>
+        new Dictionary<string, BessModelPreset>(StringComparer.OrdinalIgnoreCase)
+        {
+            [BessModelPreset.Legacy1MwhId] = new("0.1.0", BessModelPreset.Legacy1MwhId, "Generac Industrial Energy 1 MWh", "Generac Industrial Energy", "LEGACY_COMPACT", 1, 0.5, 1000.0, 80_000.0, 0.86, 1.15, "AIR_COOLED", 2160, 1440, "Compact air-cooled 2-hour legacy LFP enclosure."),
+            [BessModelPreset.Standard4MwhId] = new("0.1.0", BessModelPreset.Standard4MwhId, "Tesla Megapack 2 XL 4 MWh", "Tesla Energy", "STANDARD_UTILITY", 2, 1.0, 4000.0, 272_000.0, 0.90, 1.00, "LIQUID_COOLED", 2160, 1440, "Standard liquid-cooled 4-hour utility LFP container."),
+            [BessModelPreset.HighDensity8MwhId] = new("0.1.0", BessModelPreset.HighDensity8MwhId, "Envision Energy 8 MWh", "Envision Energy", "HIGH_DENSITY", 3, 2.0, 8000.0, 464_000.0, 0.92, 0.85, "ADVANCED_LIQUID", 2160, 1440, "High-density 4-hour advanced liquid-cooled LFP system.")
+        };
 
     public Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
     {
@@ -309,6 +320,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             if (cmd.CommandType == CommandType.ORDER_NEW_BESS_RACK)
             {
                 HandleOrderNewBessRack(cmd, input, world, electricalAssets, orders, emitted, ref activeBessConstruction);
+                continue;
+            }
+
+            if (cmd.CommandType == CommandType.ORDER_BESS_RACK_REPOWER)
+            {
+                HandleOrderBessRackRepower(cmd, input, world, electricalAssets, orders, emitted, ref activeBessConstruction);
                 continue;
             }
 

@@ -76,7 +76,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     : 240_000.0);
             finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(
                 initialRackCapex,
-                template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
+                template?.BaseCostUsd ?? ExpansionPricingPolicy.BessCellRefreshMinCostUsd);
         }
         else if (template is not null)
         {

@@ -25,9 +25,25 @@ public sealed partial class PlantBessGridEngine
     /// 90.0% in 18-25 °C sweet spot (10% loss), dropping smoothly to 85.0% at &lt;= 0 °C or &gt;= 48 °C (15% loss).
     /// BESS_PCS_EFFICIENCY upgrade grants an additive +2.0% bonus (87.0%..92.0%).
     /// </summary>
+    public static double ComputeWeightedBaseRoundTripEfficiency(IReadOnlyList<BessRackTelemetry> racks)
+    {
+        double totalWeight = 0.0;
+        double weightedSum = 0.0;
+        for (int i = 0; i < racks.Count; i++)
+        {
+            var r = racks[i];
+            if (r.IsEolIsolated || r.EffectiveCapacityKwh <= 0.01) continue;
+            double rte = r.RoundTripEfficiencyRatio is >= 0.70 and <= 0.98 ? r.RoundTripEfficiencyRatio : 0.90;
+            weightedSum += r.EffectiveCapacityKwh * rte;
+            totalWeight += r.EffectiveCapacityKwh;
+        }
+        return totalWeight > 0.01 ? Math.Round(weightedSum / totalWeight, 4) : 0.90;
+    }
+
     public static double ComputeBessRoundTripEfficiency(
         double avgRackTempC,
-        IReadOnlyList<string> installedUpgrades)
+        IReadOnlyList<string> installedUpgrades,
+        double baseRte = 0.90)
     {
         double penalty;
         if (avgRackTempC >= BessSweetSpotMinC && avgRackTempC <= BessSweetSpotMaxC)
@@ -48,13 +64,14 @@ public sealed partial class PlantBessGridEngine
         double upgradeBonus = installedUpgrades.Contains("BESS_PCS_EFFICIENCY", StringComparer.OrdinalIgnoreCase)
             ? 0.02
             : 0.0;
-        return Math.Round(Math.Clamp((0.90 - penalty) + upgradeBonus, 0.85, 0.92), 4);
+        return Math.Round(Math.Clamp((baseRte - penalty) + upgradeBonus, 0.75, 0.96), 4);
     }
 
     public static double ComputeBessOneWayEfficiency(
         double avgRackTempC,
-        IReadOnlyList<string> installedUpgrades) =>
-        Math.Sqrt(ComputeBessRoundTripEfficiency(avgRackTempC, installedUpgrades));
+        IReadOnlyList<string> installedUpgrades,
+        double baseRte = 0.90) =>
+        Math.Sqrt(ComputeBessRoundTripEfficiency(avgRackTempC, installedUpgrades, baseRte));
 
     public static BessThermalLoopOutput EvaluateBessThermalLoop(
         BessEmsRules emsRules,
@@ -517,7 +534,10 @@ public sealed partial class PlantBessGridEngine
                         oldRack.SlotIndex,
                         oldRack.NominalPowerMw,
                         oldRack.NominalCapacityKwh,
-                        oldRack.InitialCapexUsd);
+                        oldRack.InitialCapexUsd,
+                        oldRack.ModelId,
+                        oldRack.RoundTripEfficiencyRatio,
+                        oldRack.CycleWearMultiplier);
                     workingRacks[ri] = rebuilt;
                     emitted.Add(new EventEnvelope(
                         EventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
