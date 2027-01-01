@@ -24,7 +24,18 @@
     "foundationType": "GRAVITY_BASE",
     "foundationCapexMultiplier": 0.9,
     "soilResistivityRisk": "HIGH",
-    "wildlifeCurtailmentEnabled": false
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": false,
+    "residentialNoisePermitEnabled": false,
+    "batActivityProfile": {
+      "enabled": true,
+      "activeStartDay": 60,
+      "activeEndDay": 319,
+      "peakStartDay": 196,
+      "peakEndDay": 304,
+      "minTempC": 4.5,
+      "peakIntensityScale": 0.9
+    }
   },
   "environmentProfile": {
     "climateZone": "ARID_DESERT",

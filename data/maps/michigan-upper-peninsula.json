@@ -24,7 +24,18 @@
     "foundationType": "PILED_CAISSON",
     "foundationCapexMultiplier": 1.1,
     "soilResistivityRisk": "MODERATE",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": true,
+    "residentialNoisePermitEnabled": true,
+    "batActivityProfile": {
+      "enabled": true,
+      "activeStartDay": 121,
+      "activeEndDay": 288,
+      "peakStartDay": 196,
+      "peakEndDay": 283,
+      "minTempC": 4.5,
+      "peakIntensityScale": 1.15
+    }
   },
   "environmentProfile": {
     "climateZone": "NORTHERN_SUBARCTIC",

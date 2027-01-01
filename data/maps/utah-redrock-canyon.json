@@ -24,7 +24,18 @@
     "foundationType": "ROCK_ANCHORED",
     "foundationCapexMultiplier": 1.28,
     "soilResistivityRisk": "HIGH",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": false,
+    "residentialNoisePermitEnabled": false,
+    "batActivityProfile": {
+      "enabled": true,
+      "activeStartDay": 91,
+      "activeEndDay": 304,
+      "peakStartDay": 196,
+      "peakEndDay": 288,
+      "minTempC": 4.5,
+      "peakIntensityScale": 0.85
+    }
   },
   "environmentProfile": {
     "climateZone": "HIGH_DESERT_CANYON",

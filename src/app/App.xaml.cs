@@ -890,7 +890,7 @@ public partial class App : Application
     {
         ISimulationEngine[] engines =
         [
-            new WeatherSiteEngine(enableDynamicRainFronts: true),
+            new WeatherSiteEngine(enableDynamicRainFronts: true, siteModifiers: bundle.Map.SiteModifiers),
             new ChaosEngine(
                 events: bundle.Events.Values,
                 wrenches: bundle.Wrenches.Values,

@@ -24,7 +24,18 @@
     "foundationType": "ROCK_ANCHORED",
     "foundationCapexMultiplier": 1.3,
     "soilResistivityRisk": "MODERATE",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": true,
+    "residentialNoisePermitEnabled": true,
+    "batActivityProfile": {
+      "enabled": true,
+      "activeStartDay": 60,
+      "activeEndDay": 319,
+      "peakStartDay": 196,
+      "peakEndDay": 304,
+      "minTempC": 4.5,
+      "peakIntensityScale": 1.0
+    }
   },
   "environmentProfile": {
     "climateZone": "COASTAL_MEDITERRANEAN",

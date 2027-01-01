@@ -29,6 +29,42 @@ public static class SaveGameMigrator
         var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
+        // BL-181: Backfill per-map environmental compliance flags safely on legacy 0.8.0 saves.
+        if (normalizedWeather.ShadowFlickerEnabled is null
+            || normalizedWeather.ResidentialNoisePermitEnabled is null
+            || normalizedWeather.WildlifeCurtailmentSiteEnabled is null
+            || normalizedWeather.BatActivityEnabled is null)
+        {
+            bool isOnshore = normalizedWeather.SiteAccessMode == SiteAccessMode.ONSHORE;
+            string mapKey = (normalizedWeather.MapId ?? document.MapId ?? string.Empty).Trim().ToLowerInvariant();
+            bool exemptResidential = !isOnshore || mapKey is "nevada-mojave-desert" or "utah-redrock-canyon";
+            var batDefault = isOnshore
+                ? (mapKey switch
+                {
+                    "michigan-upper-peninsula" => new WindPark.Contracts.Presets.BatActivityProfile(true, 121, 288, 196, 283, 4.5, 1.15),
+                    "colorado-front-range" => new WindPark.Contracts.Presets.BatActivityProfile(true, 105, 293, 196, 283, 4.5, 0.95),
+                    "nebraska-great-plains" => new WindPark.Contracts.Presets.BatActivityProfile(true, 105, 293, 196, 283, 4.5, 1.00),
+                    "utah-redrock-canyon" => new WindPark.Contracts.Presets.BatActivityProfile(true, 91, 304, 196, 288, 4.5, 0.85),
+                    "nevada-mojave-desert" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 0.90),
+                    "texas-high-plains" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 1.05),
+                    "california-coastal-basin" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 1.00),
+                    _ => WindPark.Contracts.Presets.BatActivityProfile.Default
+                })
+                : WindPark.Contracts.Presets.BatActivityProfile.Disabled;
+            normalizedWeather = normalizedWeather with
+            {
+                ShadowFlickerEnabled = normalizedWeather.ShadowFlickerEnabled ?? !exemptResidential,
+                ResidentialNoisePermitEnabled = normalizedWeather.ResidentialNoisePermitEnabled ?? !exemptResidential,
+                WildlifeCurtailmentSiteEnabled = normalizedWeather.WildlifeCurtailmentSiteEnabled ?? true,
+                BatActivityEnabled = normalizedWeather.BatActivityEnabled ?? batDefault.Enabled,
+                BatSeasonActiveStartDay = normalizedWeather.BatSeasonActiveStartDay ?? batDefault.ActiveStartDay,
+                BatSeasonActiveEndDay = normalizedWeather.BatSeasonActiveEndDay ?? batDefault.ActiveEndDay,
+                BatSeasonPeakStartDay = normalizedWeather.BatSeasonPeakStartDay ?? batDefault.PeakStartDay,
+                BatSeasonPeakEndDay = normalizedWeather.BatSeasonPeakEndDay ?? batDefault.PeakEndDay,
+                BatMinTempC = normalizedWeather.BatMinTempC ?? batDefault.MinTempC,
+                BatPeakIntensityScale = normalizedWeather.BatPeakIntensityScale ?? batDefault.PeakIntensityScale
+            };
+        }
         if (normalizedWeather.TurbineWindSamples is not null)
         {
             var caseInsensitiveWind = new Dictionary<string, TurbineWindSample>(normalizedWeather.TurbineWindSamples.Count, StringComparer.OrdinalIgnoreCase);

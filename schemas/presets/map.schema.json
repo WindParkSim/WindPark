@@ -111,7 +111,10 @@
         "foundationType",
         "foundationCapexMultiplier",
         "soilResistivityRisk",
-        "wildlifeCurtailmentEnabled"
+        "wildlifeCurtailmentEnabled",
+        "shadowFlickerEnabled",
+        "residentialNoisePermitEnabled",
+        "batActivityProfile"
       ],
       "properties": {
         "prevailingWindDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
@@ -125,7 +128,31 @@
         },
         "foundationCapexMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
         "soilResistivityRisk": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH"] },
-        "wildlifeCurtailmentEnabled": { "type": "boolean" }
+        "wildlifeCurtailmentEnabled": { "type": "boolean" },
+        "shadowFlickerEnabled": { "type": "boolean" },
+        "residentialNoisePermitEnabled": { "type": "boolean" },
+        "batActivityProfile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "activeStartDay",
+            "activeEndDay",
+            "peakStartDay",
+            "peakEndDay",
+            "minTempC",
+            "peakIntensityScale"
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "activeStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "activeEndDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "peakStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "peakEndDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "minTempC": { "type": "number", "minimum": -10, "maximum": 25 },
+            "peakIntensityScale": { "type": "number", "minimum": 0, "maximum": 2.0 }
+          }
+        }
       }
     },
     "environmentProfile": {

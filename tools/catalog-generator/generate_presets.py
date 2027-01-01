@@ -485,6 +485,122 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
     return slots
 
 
+MAP_COMPLIANCE_PROFILES: dict[str, dict[str, Any]] = {
+    "california-coastal-basin": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.00,
+        },
+    },
+    "colorado-front-range": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.95,
+        },
+    },
+    "michigan-upper-peninsula": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 121,
+            "activeEndDay": 288,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.15,
+        },
+    },
+    "nebraska-great-plains": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.00,
+        },
+    },
+    "texas-high-plains": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.05,
+        },
+    },
+    "utah-redrock-canyon": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 91,
+            "activeEndDay": 304,
+            "peakStartDay": 196,
+            "peakEndDay": 288,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.85,
+        },
+    },
+    "nevada-mojave-desert": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.90,
+        },
+    },
+    "virginia-atlantic-offshore": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": False,
+            "activeStartDay": 196,
+            "activeEndDay": 288,
+            "peakStartDay": 196,
+            "peakEndDay": 288,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.0,
+        },
+    },
+}
+
+
 def site_modifiers_for_map(fm: dict[str, Any]) -> dict[str, Any]:
     biome = fm["biome"]
     rough_map = {
@@ -514,13 +630,30 @@ def site_modifiers_for_map(fm: dict[str, Any]) -> dict[str, Any]:
         "COASTAL_BASIN": "MODERATE",
         "OFFSHORE_MARINE": "LOW",
     }
+    compliance = MAP_COMPLIANCE_PROFILES.get(fm["mapId"], {
+        "wildlifeCurtailmentEnabled": fm["modifierProfile"]["wildlifeActivityRisk"] >= 0.6,
+        "shadowFlickerEnabled": fm["siteAccessMode"] == "ONSHORE",
+        "residentialNoisePermitEnabled": fm["siteAccessMode"] == "ONSHORE",
+        "batActivityProfile": {
+            "enabled": fm["siteAccessMode"] == "ONSHORE",
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.0 if fm["siteAccessMode"] == "ONSHORE" else 0.0,
+        },
+    })
     return {
         "prevailingWindDeg": fm["environmentProfile"]["prevailingWindDeg"],
         "terrainRoughnessClass": rough_map[biome],
         "foundationType": found_map[biome],
         "foundationCapexMultiplier": fm["economyProfile"]["foundationCapexMultiplier"],
         "soilResistivityRisk": soil_map[biome],
-        "wildlifeCurtailmentEnabled": fm["modifierProfile"]["wildlifeActivityRisk"] >= 0.6,
+        "wildlifeCurtailmentEnabled": compliance["wildlifeCurtailmentEnabled"],
+        "shadowFlickerEnabled": compliance["shadowFlickerEnabled"],
+        "residentialNoisePermitEnabled": compliance["residentialNoisePermitEnabled"],
+        "batActivityProfile": dict(compliance["batActivityProfile"]),
     }
 
 

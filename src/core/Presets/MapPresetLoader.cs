@@ -411,6 +411,7 @@ public static class MapPresetLoader
             baselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
             seasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC);
 
+        var batProfile = map.SiteModifiers.EffectiveBatActivityProfile(siteAccessMode);
         var weather = new WeatherSiteState(
             SchemaVersion: "0.1.0",
             Tick: 0,
@@ -435,7 +436,17 @@ public static class MapPresetLoader
             SeasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC,
             SeasonStartDayOfYear: seasonStartDoy,
             WindRegimeProfile: map.SafeWindRegimeProfile,
-            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg);
+            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg,
+            ShadowFlickerEnabled: map.SiteModifiers.EffectiveShadowFlickerEnabled(siteAccessMode),
+            ResidentialNoisePermitEnabled: map.SiteModifiers.EffectiveResidentialNoisePermitEnabled(siteAccessMode),
+            WildlifeCurtailmentSiteEnabled: map.SiteModifiers.WildlifeCurtailmentEnabled,
+            BatActivityEnabled: batProfile.Enabled,
+            BatSeasonActiveStartDay: batProfile.ActiveStartDay,
+            BatSeasonActiveEndDay: batProfile.ActiveEndDay,
+            BatSeasonPeakStartDay: batProfile.PeakStartDay,
+            BatSeasonPeakEndDay: batProfile.PeakEndDay,
+            BatMinTempC: batProfile.MinTempC,
+            BatPeakIntensityScale: batProfile.PeakIntensityScale);
 
         var fleet = new TurbineFleetState(
             "0.1.0",

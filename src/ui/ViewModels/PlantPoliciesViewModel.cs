@@ -88,6 +88,10 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
     private string _shadowPerimeterDisplay = "None";
     private string _shadowDetailDisplay = "Automatic onshore sunrise/sunset service. Zero operator control or fines.";
 
+    private bool _avianSiteApplicable = true;
+    private bool _batSiteApplicable = true;
+    private bool _shadowSiteApplicable = true;
+    private string _batSeasonSummaryDisplay = string.Empty;
     private bool _isOffshore;
 
     public RelayCommand ApplyManualPoiCapCommand { get; }
@@ -203,6 +207,10 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
     public Brush BatStatusBadgeBrush { get => _batStatusBadgeBrush; private set => SetProperty(ref _batStatusBadgeBrush, value); }
     public string BatCurtailStateDisplay { get => _batCurtailStateDisplay; private set => SetProperty(ref _batCurtailStateDisplay, value); }
 
+    public bool AvianSiteApplicable { get => _avianSiteApplicable; private set => SetProperty(ref _avianSiteApplicable, value); }
+    public bool BatSiteApplicable { get => _batSiteApplicable; private set => SetProperty(ref _batSiteApplicable, value); }
+    public string BatSeasonSummaryDisplay { get => _batSeasonSummaryDisplay; private set => SetProperty(ref _batSeasonSummaryDisplay, value); }
+
     public string ShadowStatusBadgeText { get => _shadowStatusBadgeText; private set => SetProperty(ref _shadowStatusBadgeText, value); }
     public Brush ShadowStatusBadgeBrush { get => _shadowStatusBadgeBrush; private set => SetProperty(ref _shadowStatusBadgeBrush, value); }
     public string ShadowWindowsDisplay { get => _shadowWindowsDisplay; private set => SetProperty(ref _shadowWindowsDisplay, value); }
@@ -269,32 +277,63 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
         IceStatusBadgeText = wx.IceThrowExclusionActive ? "ENGAGED" : "OPEN";
         IceStatusBadgeBrush = wx.IceThrowExclusionActive ? pal.AccentWarn : pal.AccentNominal;
 
+        bool wildlifeEnabled = wx.EffectiveWildlifeCurtailmentSiteEnabled;
+        bool batEnabledOnSite = wildlifeEnabled && wx.EffectiveBatActivityEnabled;
+        bool shadowEnabledOnSite = wx.EffectiveShadowFlickerEnabled;
+        AvianSiteApplicable = wildlifeEnabled;
+        BatSiteApplicable = batEnabledOnSite;
+        _shadowSiteApplicable = shadowEnabledOnSite;
+
         bool avianOnline = IsWeatherSensorOnline(wx, WeatherSensorIds.Met1AvianRdr);
-        AvianSensorStatusDisplay = avianOnline ? "ONLINE" : "COMMS / FAULT";
-        AvianActivityDisplay = $"{wx.AvianFlockActivityRatio * 100.0:F0}% (trigger >= 55%)";
-        AvianStatusBadgeText = wx.AvianCurtailmentActive ? "CURTAILING" : (wx.AvianCurtailmentEnabled ? "ARMED" : "DISABLED");
-        AvianStatusBadgeBrush = wx.AvianCurtailmentActive ? pal.AccentWarn : (wx.AvianCurtailmentEnabled ? pal.AccentSteel : pal.TextMuted);
-        AvianCurtailStateDisplay = wx.AvianCurtailmentActive ? "Active curtailment" : (wx.AvianCurtailmentEnabled ? "Monitoring flock radar" : "Manual (disabled)");
+        AvianSensorStatusDisplay = wildlifeEnabled ? (avianOnline ? "ONLINE" : "COMMS / FAULT") : "N/A";
+        AvianActivityDisplay = wildlifeEnabled ? $"{wx.AvianFlockActivityRatio * 100.0:F0}% (trigger >= 55%)" : "Exempt";
+        if (!wildlifeEnabled)
+        {
+            AvianStatusBadgeText = "N/A";
+            AvianStatusBadgeBrush = pal.TextMuted;
+            AvianCurtailStateDisplay = "Not applicable on this site";
+        }
+        else
+        {
+            AvianStatusBadgeText = wx.AvianCurtailmentActive ? "CURTAILING" : (wx.AvianCurtailmentEnabled ? "ARMED" : "DISABLED");
+            AvianStatusBadgeBrush = wx.AvianCurtailmentActive ? pal.AccentWarn : (wx.AvianCurtailmentEnabled ? pal.AccentSteel : pal.TextMuted);
+            AvianCurtailStateDisplay = wx.AvianCurtailmentActive ? "Active curtailment" : (wx.AvianCurtailmentEnabled ? "Monitoring flock radar" : "Manual (disabled)");
+        }
 
         bool batOnline = IsWeatherSensorOnline(wx, WeatherSensorIds.Met1BatDet);
-        BatSensorStatusDisplay = batOnline ? "ONLINE" : "COMMS / FAULT";
-        BatActivityDisplay = $"{wx.BatActivityRatio * 100.0:F0}% (>= 55%)";
+        BatSensorStatusDisplay = batEnabledOnSite ? (batOnline ? "ONLINE" : "COMMS / FAULT") : "N/A";
+        BatActivityDisplay = batEnabledOnSite ? $"{wx.BatActivityRatio * 100.0:F0}% (>= 55%)" : "N/A";
         BatWindGateDisplay = $"{wx.FreeStreamWindSpeedMps:F1} m/s (< 6.5)";
         BatUltrasonicCountDisplay = $"{ultrasonicCount}/{turbines.Count} bypassed";
-        BatStatusBadgeText = wx.BatCurtailmentActive ? "CURTAILING" : (wx.BatCurtailmentEnabled ? "ARMED" : "DISABLED");
-        BatStatusBadgeBrush = wx.BatCurtailmentActive ? pal.AccentWarn : (wx.BatCurtailmentEnabled ? pal.AccentSteel : pal.TextMuted);
-        BatCurtailStateDisplay = wx.BatCurtailmentActive
-            ? (ultrasonicCount == turbines.Count && turbines.Count > 0 ? "Bypassed (all Ultrasonic)" : "Active curtailment")
-            : (wx.BatCurtailmentEnabled ? "Monitoring bat detector" : "Manual (disabled)");
+        if (!batEnabledOnSite)
+        {
+            BatStatusBadgeText = "N/A";
+            BatStatusBadgeBrush = pal.TextMuted;
+            BatSeasonSummaryDisplay = _isOffshore ? "Not applicable on offshore marine sites" : "Site exempt from bat curtailment";
+            BatCurtailStateDisplay = _isOffshore ? "Pelagic seabirds only offshore" : "Not applicable on this site";
+        }
+        else
+        {
+            BatSeasonSummaryDisplay = wx.EffectiveBatActivityProfile.FormatSeasonSummary();
+            BatStatusBadgeText = wx.BatCurtailmentActive ? "CURTAILING" : (wx.BatCurtailmentEnabled ? "ARMED" : "DISABLED");
+            BatStatusBadgeBrush = wx.BatCurtailmentActive ? pal.AccentWarn : (wx.BatCurtailmentEnabled ? pal.AccentSteel : pal.TextMuted);
+            BatCurtailStateDisplay = wx.BatCurtailmentActive
+                ? (ultrasonicCount == turbines.Count && turbines.Count > 0 ? "Bypassed (all Ultrasonic)" : "Active curtailment")
+                : (wx.BatCurtailmentEnabled ? "Monitoring bat detector" : "Manual (disabled)");
+        }
 
         var perimeter = wx.SafeShadowFlickerAffectedTurbineIds;
-        if (_isOffshore)
+        if (!shadowEnabledOnSite)
         {
-            ShadowStatusBadgeText = "N/A (OFFSHORE)";
+            ShadowStatusBadgeText = _isOffshore ? "N/A (OFFSHORE)" : "N/A (EXEMPT)";
             ShadowStatusBadgeBrush = pal.TextMuted;
-            ShadowWindowsDisplay = "Not applicable on offshore marine sites";
+            ShadowWindowsDisplay = _isOffshore
+                ? "Not applicable on offshore marine sites"
+                : "Not applicable on this site (Remote / Unpopulated)";
             ShadowPerimeterDisplay = "None";
-            ShadowDetailDisplay = "Automatic onshore shadow flicker service is inactive offshore.";
+            ShadowDetailDisplay = _isOffshore
+                ? "Automatic onshore shadow flicker service is inactive offshore."
+                : "No residential shadow flicker permit applies on this site.";
         }
         else
         {
@@ -324,7 +363,7 @@ public sealed class PlantPoliciesViewModel : ObservableBase, IDisposable
         else if (wx.AvianCurtailmentEnabled) activePolicies.Add("Avian Armed");
         if (wx.BatCurtailmentActive) activePolicies.Add("Bat Curtailment");
         else if (wx.BatCurtailmentEnabled) activePolicies.Add("Bat Armed");
-        if (!_isOffshore && wx.ShadowFlickerWindowActive) activePolicies.Add("Shadow Flicker Active");
+        if (_shadowSiteApplicable && wx.ShadowFlickerWindowActive) activePolicies.Add("Shadow Flicker Active");
 
         bool anyCurtailing = plant.ActiveCurtailmentCause != CurtailmentCause.NONE
             || wx.IceThrowExclusionActive

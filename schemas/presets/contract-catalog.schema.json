@@ -56,6 +56,8 @@
           "type": "string",
           "enum": ["ALL", "ONSHORE", "OFFSHORE"]
         },
+        "requiresResidentialNoisePermit": { "type": "boolean" },
+        "requiresBatActivity": { "type": "boolean" },
         "repeatMode": {
           "type": "string",
           "enum": ["ONE_TIME", "TIERED", "REPEATABLE"]

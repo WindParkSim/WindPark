@@ -24,7 +24,18 @@
     "foundationType": "OFFSHORE_MONOPILE",
     "foundationCapexMultiplier": 1.45,
     "soilResistivityRisk": "LOW",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": false,
+    "residentialNoisePermitEnabled": false,
+    "batActivityProfile": {
+      "enabled": false,
+      "activeStartDay": 196,
+      "activeEndDay": 288,
+      "peakStartDay": 196,
+      "peakEndDay": 288,
+      "minTempC": 4.5,
+      "peakIntensityScale": 0.0
+    }
   },
   "environmentProfile": {
     "climateZone": "OFFSHORE_MARINE",

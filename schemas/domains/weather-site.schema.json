@@ -104,7 +104,15 @@
           "uniqueItems": true,
           "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
           "description": "Deterministic onshore perimeter turbine subset subject to automatic clear-sky sunrise/sunset shadow flicker curtailment (empty offshore, BL-160)."
-        }
+        },
+        "shadowFlickerEnabled": { "type": "boolean" },
+        "residentialNoisePermitEnabled": { "type": "boolean" },
+        "wildlifeCurtailmentSiteEnabled": { "type": "boolean" },
+        "batActivityEnabled": { "type": "boolean" },
+        "batSeasonActiveStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "batSeasonActiveEndDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "batSeasonPeakStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+        "batSeasonPeakEndDay": { "type": "integer", "minimum": 1, "maximum": 365 }
       }
     },
     "forecast": {

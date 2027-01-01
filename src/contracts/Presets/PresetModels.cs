@@ -739,13 +739,78 @@ public static class WindRegimeMath
     }
 }
 
+public sealed record BatActivityProfile(
+    bool Enabled = true,
+    int ActiveStartDay = 105,
+    int ActiveEndDay = 293,
+    int PeakStartDay = 196,
+    int PeakEndDay = 283,
+    double MinTempC = 4.5,
+    double PeakIntensityScale = 1.0)
+{
+    public static readonly BatActivityProfile Default = new();
+    public static readonly BatActivityProfile Disabled = new(Enabled: false, ActiveStartDay: 196, ActiveEndDay: 288, PeakStartDay: 196, PeakEndDay: 288, MinTempC: 4.5, PeakIntensityScale: 0.0);
+
+    public bool IsDayInActiveSeason(int dayOfYear) =>
+        Enabled && dayOfYear >= ActiveStartDay && dayOfYear <= ActiveEndDay;
+
+    public bool IsDayInPeakSeason(int dayOfYear) =>
+        Enabled && dayOfYear >= PeakStartDay && dayOfYear <= PeakEndDay;
+
+    /// <summary>
+    /// Computes seasonal, nighttime, low-wind, temperature-gated bat baseline activity ratio (0..0.95).
+    /// Anchored to USFWS/REWI guidance: nighttime only (19:30-05:30), wind &lt; 6.0 m/s, nacelle temp &gt;= MinTempC (4.5 C).
+    /// </summary>
+    public double EvaluateBaselineActivityRatio(int dayOfYear, double hourOfDay, double ambientTempC, double windSpeedMps)
+    {
+        if (!Enabled || !IsDayInActiveSeason(dayOfYear))
+        {
+            return 0.0;
+        }
+        bool isNighttime = hourOfDay >= 19.5 || hourOfDay <= 5.5;
+        if (!isNighttime || windSpeedMps >= 6.0 || ambientTempC < MinTempC)
+        {
+            return 0.0;
+        }
+
+        double tempFactor = Math.Clamp((ambientTempC - MinTempC) / 7.5, 0.25, 1.0);
+        double seasonBase = IsDayInPeakSeason(dayOfYear) ? 0.62 : 0.36;
+        return Math.Round(Math.Clamp(seasonBase * tempFactor * Math.Max(0.0, PeakIntensityScale), 0.0, 0.95), 3);
+    }
+
+    public static string FormatDayOfYearMonthDay(int dayOfYear)
+    {
+        int clamped = Math.Clamp(dayOfYear, 1, 365);
+        var dt = new DateTime(2025, 1, 1).AddDays(clamped - 1);
+        return dt.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public string FormatSeasonSummary() =>
+        !Enabled
+            ? "Not applicable on this site"
+            : $"Season: {FormatDayOfYearMonthDay(ActiveStartDay)} to {FormatDayOfYearMonthDay(ActiveEndDay)} (Peak {FormatDayOfYearMonthDay(PeakStartDay)} to {FormatDayOfYearMonthDay(PeakEndDay)})";
+}
+
 public sealed record MapSiteModifiers(
     double PrevailingWindDeg,
     string TerrainRoughnessClass,
     string FoundationType,
     double FoundationCapexMultiplier,
     string SoilResistivityRisk,
-    bool WildlifeCurtailmentEnabled);
+    bool WildlifeCurtailmentEnabled,
+    bool? ShadowFlickerEnabled = null,
+    bool? ResidentialNoisePermitEnabled = null,
+    BatActivityProfile? BatActivityProfile = null)
+{
+    public bool EffectiveShadowFlickerEnabled(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        ShadowFlickerEnabled ?? (accessMode == SiteAccessMode.ONSHORE);
+
+    public bool EffectiveResidentialNoisePermitEnabled(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        ResidentialNoisePermitEnabled ?? (accessMode == SiteAccessMode.ONSHORE);
+
+    public BatActivityProfile EffectiveBatActivityProfile(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        BatActivityProfile ?? (accessMode == SiteAccessMode.ONSHORE ? BatActivityProfile.Default : BatActivityProfile.Disabled);
+}
 
 public sealed record MapBessConfig(
     double RatedPowerMw,

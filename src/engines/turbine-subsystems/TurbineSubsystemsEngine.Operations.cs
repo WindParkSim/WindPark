@@ -1156,9 +1156,9 @@ public sealed partial class TurbineSubsystemsEngine
             lowNoiseActive: lowNoiseActive,
             drivetrainWearPct: drivetrainWearForAcoustics);
 
-        // BL-075: Onshore nighttime residential acoustic permit monitoring (> 100.0 dBA emits NOISE-201 & erodes sentiment)
+        // BL-075 / BL-181: Nighttime residential acoustic permit monitoring (> 100.0 dBA emits NOISE-201 & erodes sentiment)
         if (isNightWindow
-            && weather.SiteAccessMode == SiteAccessMode.ONSHORE
+            && weather.EffectiveResidentialNoisePermitEnabled
             && finalPowerMw > 0.1
             && acousticNoiseDba > 100.0
             && tel.AcousticNoiseDba <= 100.0)

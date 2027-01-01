@@ -192,6 +192,7 @@ public sealed class FleetAutomationViewModel : ObservableBase, IDisposable
     private string _auxHeaterSummary = string.Empty;
     private string _auxHvacSummary = string.Empty;
     private bool _showShadowFlickerBands;
+    private bool _residentialNoisePermitEnabled = true;
 
     private FleetAutomationProgramId _activeProgram = FleetAutomationProgramId.DEFAULT;
     private bool _manualOverrideHold;
@@ -488,6 +489,7 @@ public sealed class FleetAutomationViewModel : ObservableBase, IDisposable
         }
     }
     public Visibility ShadowFlickerKeyVisibility => ShowShadowFlickerBands ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NoisePermitExemptNoteVisibility => _residentialNoisePermitEnabled ? Visibility.Collapsed : Visibility.Visible;
     public string AuxHeaterSummary { get => _auxHeaterSummary; private set => SetProperty(ref _auxHeaterSummary, value); }
     public string AuxHvacSummary { get => _auxHvacSummary; private set => SetProperty(ref _auxHvacSummary, value); }
 
@@ -1141,7 +1143,12 @@ public sealed class FleetAutomationViewModel : ObservableBase, IDisposable
         _auxBladeHeaterMode = aux.BladeHeaterMode;
         _auxHvacIntakeMode = aux.HvacIntakeMode;
         _auxHvacCoolingMode = aux.HvacCoolingMode;
-        ShowShadowFlickerBands = wx.SiteAccessMode == SiteAccessMode.ONSHORE;
+        ShowShadowFlickerBands = wx.EffectiveShadowFlickerEnabled;
+        if (_residentialNoisePermitEnabled != wx.EffectiveResidentialNoisePermitEnabled)
+        {
+            _residentialNoisePermitEnabled = wx.EffectiveResidentialNoisePermitEnabled;
+            OnPropertyChanged(nameof(NoisePermitExemptNoteVisibility));
+        }
 
         int heaterEquipped = 0, heatersActive = 0, damperEquipped = 0, chillerEquipped = 0;
         double maxIce = 0.0, maxFouling = 0.0;
