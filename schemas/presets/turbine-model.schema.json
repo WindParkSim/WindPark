@@ -73,6 +73,39 @@
       "maximum": 16,
       "description": "Nominal staged spin-up and grid synchronization duration in 1-minute simulation ticks from parked standstill to synchronized generation."
     },
+    "rotorPhysics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Declarative OEM rotor mass, rotational inertia, operating RPM envelope, pitch actuator slew rates, braking torque/thermal capacity, and yaw slew bounds (BL-182).",
+      "required": [
+        "rotorMassTonnes",
+        "rotorInertiaKgM2",
+        "minOperatingRpm",
+        "ratedRotorRpm",
+        "maxOverspeedRpm",
+        "gearboxRatio",
+        "normalPitchSlewDegPerSec",
+        "emergencyPitchSlewDegPerSec",
+        "mechanicalBrakeTorqueKnm",
+        "brakeEngagementMaxRpm",
+        "brakeThermalCapacityKjPerC",
+        "maxYawSlewDegPerSec"
+      ],
+      "properties": {
+        "rotorMassTonnes": { "type": "number", "minimum": 5, "maximum": 1200 },
+        "rotorInertiaKgM2": { "type": "number", "minimum": 100000, "maximum": 2000000000 },
+        "minOperatingRpm": { "type": "number", "minimum": 1, "maximum": 25 },
+        "ratedRotorRpm": { "type": "number", "minimum": 4, "maximum": 40 },
+        "maxOverspeedRpm": { "type": "number", "minimum": 5, "maximum": 50 },
+        "gearboxRatio": { "type": "number", "minimum": 1, "maximum": 200 },
+        "normalPitchSlewDegPerSec": { "type": "number", "minimum": 1, "maximum": 15 },
+        "emergencyPitchSlewDegPerSec": { "type": "number", "minimum": 2, "maximum": 25 },
+        "mechanicalBrakeTorqueKnm": { "type": "number", "minimum": 100, "maximum": 50000 },
+        "brakeEngagementMaxRpm": { "type": "number", "minimum": 0.5, "maximum": 6.0 },
+        "brakeThermalCapacityKjPerC": { "type": "number", "minimum": 40, "maximum": 3000 },
+        "maxYawSlewDegPerSec": { "type": "number", "minimum": 0.1, "maximum": 2.0 }
+      }
+    },
     "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
     "baseAnnualOpexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
     "enabledSubsystems": {

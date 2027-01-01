@@ -17,6 +17,20 @@
   "reCutInWindSpeedMps": 22.0,
   "nominalSpinDownTicks": 11,
   "nominalSpinUpTicks": 7,
+  "rotorPhysics": {
+    "rotorMassTonnes": 215.0,
+    "rotorInertiaKgM2": 135000000,
+    "minOperatingRpm": 4.8,
+    "ratedRotorRpm": 10.5,
+    "maxOverspeedRpm": 13.2,
+    "gearboxRatio": 1.0,
+    "normalPitchSlewDegPerSec": 3.8,
+    "emergencyPitchSlewDegPerSec": 8.0,
+    "mechanicalBrakeTorqueKnm": 10800,
+    "brakeEngagementMaxRpm": 1.5,
+    "brakeThermalCapacityKjPerC": 700,
+    "maxYawSlewDegPerSec": 0.38
+  },
   "capexUsd": 2750000,
   "baseAnnualOpexUsd": 420000,
   "enabledSubsystems": [
