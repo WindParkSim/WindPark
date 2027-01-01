@@ -11,6 +11,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class TurbineSupervisoryInterlocksAndFleetTests
 {
     private sealed class FakeSessionHost : ISimulationSessionHost

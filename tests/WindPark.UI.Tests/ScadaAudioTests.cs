@@ -8,6 +8,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class ScadaAudioTests
 {
     private sealed record PlayRecord(ScadaAudioPlaybackSlot Slot, string FilePath, double Volume01);

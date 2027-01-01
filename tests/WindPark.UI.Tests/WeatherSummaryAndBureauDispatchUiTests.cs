@@ -8,6 +8,7 @@ using Xunit;
 
 namespace WindPark.UI.Tests;
 
+[Collection("WpfUi")]
 public sealed class WeatherSummaryAndBureauDispatchUiTests
 {
     private static SimulationSessionHost CreateSession(string mapId, ulong seed)

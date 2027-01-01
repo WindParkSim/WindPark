@@ -15,6 +15,7 @@ namespace WindPark.UI.Tests;
 /// Maintenance Window Hinting (both ScadaMainViewModel &amp; DispatchOrderViewModel),
 /// and 6-bucket Lost-MWh + BESS-Captured vs. Spilled breakdown in FinancialReportViewModel.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class MarketForecastAndCurtailmentViewModelTests
 {
     [Fact]
