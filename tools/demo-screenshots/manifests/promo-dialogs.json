@@ -776,6 +776,318 @@
         "sensors"
       ],
       "siteOutputPath": "site/assets/images/dialog-reports-detail.webp"
+    },
+    {
+      "id": "promo-turbine-ortho-ge-offshore-dark",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-ge-offshore-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "DARK"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Dark theme alongside its persistent Status Readout rail.",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "offshore",
+        "dark"
+      ]
+    },
+    {
+      "id": "promo-turbine-ortho-ge-offshore-warm",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-ge-offshore-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "WARM"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Warm theme alongside its persistent Status Readout rail.",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Warm)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "offshore",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-turbine-ortho-ge-offshore-light",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-ge-offshore-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "LIGHT"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Light theme alongside its persistent Status Readout rail.",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Light)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "offshore",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-turbine-ortho-vestas-coolertop-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-vestas-coolertop-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "DARK"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Dark theme.",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "coolertop",
+        "dark"
+      ]
+    },
+    {
+      "id": "promo-turbine-ortho-vestas-coolertop-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-vestas-coolertop-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "WARM"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Warm theme.",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Warm)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "coolertop",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-turbine-ortho-vestas-coolertop-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-ortho-vestas-coolertop-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "LIGHT"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Light theme.",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Light)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine",
+        "coolertop",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-wind-historian-30d-california-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dialogs",
+      "filename": "wind-historian-30d-california-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "DARK"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Dark theme showing regional wind study and rolling wind speed distribution.",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Dark)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "historian",
+        "california",
+        "dark"
+      ]
+    },
+    {
+      "id": "promo-wind-historian-30d-california-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dialogs",
+      "filename": "wind-historian-30d-california-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "WARM"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Warm theme showing regional wind study and rolling wind speed distribution.",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Warm)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "historian",
+        "california",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-wind-historian-30d-california-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dialogs",
+      "filename": "wind-historian-30d-california-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "LIGHT"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Light theme showing regional wind study and rolling wind speed distribution.",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Light)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "historian",
+        "california",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-turbine-position-controls-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-position-controls-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "DARK"
+      },
+      "description": "Turbine Details Position controls in Dark theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls.",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Dark)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "position",
+        "turbine",
+        "dark"
+      ]
+    },
+    {
+      "id": "promo-turbine-position-controls-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-position-controls-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "WARM"
+      },
+      "description": "Turbine Details Position controls in Warm theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls.",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Warm)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "position",
+        "turbine",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-turbine-position-controls-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dialogs",
+      "filename": "turbine-position-controls-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "LIGHT"
+      },
+      "description": "Turbine Details Position controls in Light theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls.",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Light)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "position",
+        "turbine",
+        "light"
+      ]
     }
   ]
 }

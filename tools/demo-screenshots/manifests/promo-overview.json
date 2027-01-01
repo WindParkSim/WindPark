@@ -4,10 +4,10 @@
   "description": "Full-console promotional vistas spanning 48-turbine Nebraska peak scale, animated Plant & Grid Mimic, 24-hour Grid Market & Forecast, California wildfire crisis, and Virginia Atlantic Offshore.",
   "shots": [
     {
-      "id": "promo-nebraska-48-mega-farm",
+      "id": "promo-nebraska-48-mega-farm-dark",
       "demoScenarioId": "nebraska-48-mega-storm",
       "categoryFolder": "promo/overview",
-      "filename": "nebraska-48-turbine-mega-storm.png",
+      "filename": "nebraska-48-turbine-mega-storm-dark.png",
       "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
@@ -16,26 +16,88 @@
         "bottomTab": "TURBINE_MATRIX",
         "wakeMode": "ALL",
         "selectedTurbineId": "TUR-001",
-        "selectedAlarmIndex": 0
+        "selectedAlarmIndex": 0,
+        "theme": "DARK"
       },
-      "description": "Peak-scale 48-turbine Nebraska Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors) operating through an active Plains rain front with dense overlapping wake cones and live multi-crew operations.",
+      "description": "Peak-scale 48-turbine Nebraska Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors) operating through an active Plains rain front in Dark theme.",
       "featuredControls": [
         "48-Turbine Array Across 8 Medium-Voltage Feeders",
         "Overlapping Directional Wake Cones & Rain Front Telemetry",
-        "Live Alarm Detail Card & Active Field Operations"
+        "Live Alarm Detail Card & Active Field Operations (Dark)"
       ],
       "tags": [
         "promo",
         "scale",
         "bl-057",
-        "nebraska"
+        "nebraska",
+        "dark"
       ]
     },
     {
-      "id": "promo-plant-grid-mimic",
+      "id": "promo-nebraska-48-mega-farm-warm",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/overview",
+      "filename": "nebraska-48-turbine-mega-storm-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": 0,
+        "theme": "WARM"
+      },
+      "description": "Peak-scale 48-turbine Nebraska Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors) operating through an active Plains rain front in Warm theme.",
+      "featuredControls": [
+        "48-Turbine Array Across 8 Medium-Voltage Feeders",
+        "Overlapping Directional Wake Cones & Rain Front Telemetry",
+        "Live Alarm Detail Card & Active Field Operations (Warm)"
+      ],
+      "tags": [
+        "promo",
+        "scale",
+        "bl-057",
+        "nebraska",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-nebraska-48-mega-farm-light",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/overview",
+      "filename": "nebraska-48-turbine-mega-storm-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": 0,
+        "theme": "LIGHT"
+      },
+      "description": "Peak-scale 48-turbine Nebraska Great Plains buildout across all 8 MV collector feeders (~2,450+ live physical sensors) operating through an active Plains rain front in Light theme.",
+      "featuredControls": [
+        "48-Turbine Array Across 8 Medium-Voltage Feeders",
+        "Overlapping Directional Wake Cones & Rain Front Telemetry",
+        "Live Alarm Detail Card & Active Field Operations (Light)"
+      ],
+      "tags": [
+        "promo",
+        "scale",
+        "bl-057",
+        "nebraska",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-plant-grid-mimic-dark",
       "demoScenarioId": "texas-day-shift-nominal",
       "categoryFolder": "promo/overview",
-      "filename": "plant-and-consumer-grid-mimic.png",
+      "filename": "plant-and-consumer-grid-mimic-dark.png",
       "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
@@ -43,24 +105,80 @@
         "mapTab": "PLANT_MIMIC",
         "bottomTab": "SENSORS",
         "selectedTurbineId": "TUR-001",
-        "selectedAlarmIndex": -1
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
       },
-      "description": "Animated Plant & Consumer Grid Mimic illustrating live power flow from turbines and the modular BESS yard through the 138 kV POI substation to downstream residential and industrial grid consumers, paired with the live SCADA Sensors table.",
+      "description": "Animated Plant & Consumer Grid Mimic in Dark theme illustrating live power flow from turbines and the modular BESS yard through the 138 kV POI substation to downstream grid consumers.",
       "featuredControls": [
-        "Plant & Consumer Grid Single-Line Mimic",
+        "Plant & Consumer Grid Single-Line Mimic (Dark)",
         "4-Tier OT/SCADA Physical Sensors Table"
       ],
       "tags": [
         "promo",
         "mimic",
-        "sensors"
+        "sensors",
+        "dark"
       ]
     },
     {
-      "id": "promo-market-forecast-negative-lmp",
+      "id": "promo-plant-grid-mimic-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "plant-and-consumer-grid-mimic-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "PLANT_MIMIC",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Animated Plant & Consumer Grid Mimic in Warm theme illustrating live power flow from turbines and the modular BESS yard through the 138 kV POI substation to downstream grid consumers.",
+      "featuredControls": [
+        "Plant & Consumer Grid Single-Line Mimic (Warm)",
+        "4-Tier OT/SCADA Physical Sensors Table"
+      ],
+      "tags": [
+        "promo",
+        "mimic",
+        "sensors",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-plant-grid-mimic-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/overview",
+      "filename": "plant-and-consumer-grid-mimic-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "PLANT_MIMIC",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Animated Plant & Consumer Grid Mimic in Light theme illustrating live power flow from turbines and the modular BESS yard through the 138 kV POI substation to downstream grid consumers.",
+      "featuredControls": [
+        "Plant & Consumer Grid Single-Line Mimic (Light)",
+        "4-Tier OT/SCADA Physical Sensors Table"
+      ],
+      "tags": [
+        "promo",
+        "mimic",
+        "sensors",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-market-forecast-negative-lmp-dark",
       "demoScenarioId": "texas-market-negative-lmp",
       "categoryFolder": "promo/overview",
-      "filename": "grid-market-24h-forecast.png",
+      "filename": "grid-market-24h-forecast-dark.png",
       "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
@@ -68,25 +186,83 @@
         "mapTab": "MARKET_FORECAST",
         "bottomTab": "WATCHLIST",
         "selectedTurbineId": "TUR-001",
-        "selectedAlarmIndex": -1
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
       },
-      "description": "24-Hour Grid Market & Forecast dashboard displaying wholesale spot LMP curves, PPA split, diurnal consumer demand, BESS arbitrage charging, and optimal maintenance window hints.",
+      "description": "24-Hour Grid Market & Forecast dashboard in Dark theme displaying wholesale spot LMP curves, PPA split, diurnal consumer demand, BESS arbitrage charging, and maintenance window hints.",
       "featuredControls": [
-        "24-Hour Wholesale Spot LMP & Demand Forecast Chart",
+        "24-Hour Wholesale Spot LMP & Demand Forecast Chart (Dark)",
         "Maintenance Window Hint Strip",
         "Pinned Watchlist Panel"
       ],
       "tags": [
         "promo",
         "market",
-        "bess"
+        "bess",
+        "dark"
       ]
     },
     {
-      "id": "promo-california-crisis-console",
+      "id": "promo-market-forecast-negative-lmp-warm",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/overview",
+      "filename": "grid-market-24h-forecast-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "MARKET_FORECAST",
+        "bottomTab": "WATCHLIST",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "24-Hour Grid Market & Forecast dashboard in Warm theme displaying wholesale spot LMP curves, PPA split, diurnal consumer demand, BESS arbitrage charging, and maintenance window hints.",
+      "featuredControls": [
+        "24-Hour Wholesale Spot LMP & Demand Forecast Chart (Warm)",
+        "Maintenance Window Hint Strip",
+        "Pinned Watchlist Panel"
+      ],
+      "tags": [
+        "promo",
+        "market",
+        "bess",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-market-forecast-negative-lmp-light",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/overview",
+      "filename": "grid-market-24h-forecast-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "MARKET_FORECAST",
+        "bottomTab": "WATCHLIST",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "24-Hour Grid Market & Forecast dashboard in Light theme displaying wholesale spot LMP curves, PPA split, diurnal consumer demand, BESS arbitrage charging, and maintenance window hints.",
+      "featuredControls": [
+        "24-Hour Wholesale Spot LMP & Demand Forecast Chart (Light)",
+        "Maintenance Window Hint Strip",
+        "Pinned Watchlist Panel"
+      ],
+      "tags": [
+        "promo",
+        "market",
+        "bess",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-california-crisis-console-dark",
       "demoScenarioId": "california-crisis-cascade",
       "categoryFolder": "promo/overview",
-      "filename": "california-wildfire-alarm-cascade.png",
+      "filename": "california-wildfire-alarm-cascade-dark.png",
       "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
@@ -95,26 +271,86 @@
         "bottomTab": "WORK_ORDERS",
         "wakeMode": "ALL",
         "selectedTurbineId": "TUR-002",
-        "selectedAlarmIndex": 6
+        "selectedAlarmIndex": 6,
+        "theme": "DARK"
       },
-      "description": "High-stakes California Coastal Basin crisis shift showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, unified Short and Info SCADA alarm cards with clickable entity shortcuts, and active CMMS work orders.",
+      "description": "High-stakes California Coastal Basin crisis shift in Dark theme showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, and active CMMS work orders.",
       "featuredControls": [
-        "Unified Severity-Coded SCADA Alarms Rail & 4-Tier Info Drawer",
+        "Unified Severity-Coded SCADA Alarms Rail & 4-Tier Info Drawer (Dark)",
         "LOTO & Fault Badges on 2D Site Map",
         "Active Work Orders Queue"
       ],
       "tags": [
         "promo",
         "crisis",
-        "california"
+        "california",
+        "dark"
       ],
       "siteOutputPath": "site/assets/images/crisis-california-alarms.webp"
     },
     {
-      "id": "promo-virginia-offshore-console",
+      "id": "promo-california-crisis-console-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/overview",
+      "filename": "california-wildfire-alarm-cascade-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "WORK_ORDERS",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-002",
+        "selectedAlarmIndex": 6,
+        "theme": "WARM"
+      },
+      "description": "High-stakes California Coastal Basin crisis shift in Warm theme showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, and active CMMS work orders.",
+      "featuredControls": [
+        "Unified Severity-Coded SCADA Alarms Rail & 4-Tier Info Drawer (Warm)",
+        "LOTO & Fault Badges on 2D Site Map",
+        "Active Work Orders Queue"
+      ],
+      "tags": [
+        "promo",
+        "crisis",
+        "california",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-california-crisis-console-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/overview",
+      "filename": "california-wildfire-alarm-cascade-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "WORK_ORDERS",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-002",
+        "selectedAlarmIndex": 6,
+        "theme": "LIGHT"
+      },
+      "description": "High-stakes California Coastal Basin crisis shift in Light theme showing wildfire smoke plume, heat dome, LOTO-isolated unit, faulted turbines, and active CMMS work orders.",
+      "featuredControls": [
+        "Unified Severity-Coded SCADA Alarms Rail & 4-Tier Info Drawer (Light)",
+        "LOTO & Fault Badges on 2D Site Map",
+        "Active Work Orders Queue"
+      ],
+      "tags": [
+        "promo",
+        "crisis",
+        "california",
+        "light"
+      ]
+    },
+    {
+      "id": "promo-virginia-offshore-console-dark",
       "demoScenarioId": "virginia-offshore-buildout",
       "categoryFolder": "promo/overview",
-      "filename": "virginia-atlantic-offshore-array.png",
+      "filename": "virginia-atlantic-offshore-array-dark.png",
       "targetKind": "MAIN_WINDOW",
       "windowSetup": {
         "width": 1920,
@@ -123,19 +359,77 @@
         "bottomTab": "TURBINE_MATRIX",
         "wakeMode": "ALL",
         "selectedTurbineId": "TUR-001",
-        "selectedAlarmIndex": -1
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
       },
-      "description": "Virginia Atlantic Offshore marine wind farm featuring offshore mega-class turbines, steady marine wind corridors, and active offshore expansion operations.",
+      "description": "Virginia Atlantic Offshore marine wind power plant in Dark theme featuring offshore mega-class turbines, steady marine wind corridors, and active offshore expansion operations.",
       "featuredControls": [
-        "Virginia Atlantic Offshore Site Layout",
+        "Virginia Atlantic Offshore Site Layout (Dark)",
         "Offshore Mega-Class Turbine Fleet Telemetry"
       ],
       "tags": [
         "promo",
         "offshore",
-        "virginia"
+        "virginia",
+        "dark"
       ],
       "siteOutputPath": "site/assets/images/offshore-virginia-array.webp"
+    },
+    {
+      "id": "promo-virginia-offshore-console-warm",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/overview",
+      "filename": "virginia-atlantic-offshore-array-warm.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Virginia Atlantic Offshore marine wind power plant in Warm theme featuring offshore mega-class turbines, steady marine wind corridors, and active offshore expansion operations.",
+      "featuredControls": [
+        "Virginia Atlantic Offshore Site Layout (Warm)",
+        "Offshore Mega-Class Turbine Fleet Telemetry"
+      ],
+      "tags": [
+        "promo",
+        "offshore",
+        "virginia",
+        "warm"
+      ]
+    },
+    {
+      "id": "promo-virginia-offshore-console-light",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/overview",
+      "filename": "virginia-atlantic-offshore-array-light.png",
+      "targetKind": "MAIN_WINDOW",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "wakeMode": "ALL",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Virginia Atlantic Offshore marine wind power plant in Light theme featuring offshore mega-class turbines, steady marine wind corridors, and active offshore expansion operations.",
+      "featuredControls": [
+        "Virginia Atlantic Offshore Site Layout (Light)",
+        "Offshore Mega-Class Turbine Fleet Telemetry"
+      ],
+      "tags": [
+        "promo",
+        "offshore",
+        "virginia",
+        "light"
+      ]
     },
     {
       "id": "promo-top-control-bar",
