@@ -120,26 +120,61 @@
     });
   });
 
-  // 4. Interactive Graphite Dark vs. Light Mode Comparison Slider (more.html)
+  // 4. Interactive Dark / Warm / Light 3-Stage Comparison Pan (more.html)
   document.querySelectorAll("[data-theme-compare]").forEach(function (compare) {
-    const overlay = compare.querySelector("[data-compare-overlay]");
+    const darkOverlay = compare.querySelector("[data-compare-dark]");
+    const warmOverlay = compare.querySelector("[data-compare-warm]");
+    const seamDark = compare.querySelector("[data-compare-seam-dark]");
+    const seamWarm = compare.querySelector("[data-compare-seam-warm]");
+    const badgeDark = compare.querySelector("[data-badge-dark]");
+    const badgeWarm = compare.querySelector("[data-badge-warm]");
+    const badgeLight = compare.querySelector("[data-badge-light]");
     const handle = compare.querySelector("[data-compare-handle]");
     const range = compare.querySelector("[data-compare-range]");
-    if (!overlay || !handle || !range) {
+    if (!darkOverlay || !warmOverlay || !handle || !range) {
       return;
     }
 
     function setPercent(pct) {
-      const clamped = Math.max(4, Math.min(96, pct));
-      overlay.style.clipPath = "inset(0 " + (100 - clamped) + "% 0 0)";
-      handle.style.left = clamped + "%";
-      range.value = String(Math.round(clamped));
+      const p = Math.max(0, Math.min(100, pct));
+      const warmHalf = 17;
+      const center = -warmHalf + (1 + (2 * warmHalf) / 100) * p;
+      const darkEnd = Math.max(0, Math.min(100, center - warmHalf));
+      const warmEnd = Math.max(0, Math.min(100, center + warmHalf));
+
+      darkOverlay.style.clipPath = "inset(0 " + (100 - darkEnd).toFixed(2) + "% 0 0)";
+      warmOverlay.style.clipPath = "inset(0 " + (100 - warmEnd).toFixed(2) + "% 0 0)";
+
+      if (seamDark) {
+        seamDark.style.left = darkEnd.toFixed(2) + "%";
+        seamDark.style.opacity = darkEnd <= 0.5 || darkEnd >= 99.5 ? "0" : "0.85";
+      }
+      if (seamWarm) {
+        seamWarm.style.left = warmEnd.toFixed(2) + "%";
+        seamWarm.style.opacity = warmEnd <= 0.5 || warmEnd >= 99.5 ? "0" : "0.85";
+      }
+
+      handle.style.left = Math.max(3, Math.min(97, p)).toFixed(2) + "%";
+
+      if (badgeDark) {
+        badgeDark.style.opacity = darkEnd >= 10 ? "1" : "0";
+      }
+      if (badgeLight) {
+        badgeLight.style.opacity = (100 - warmEnd) >= 10 ? "1" : "0";
+      }
+      if (badgeWarm) {
+        const warmWidth = warmEnd - darkEnd;
+        badgeWarm.style.left = ((darkEnd + warmEnd) / 2).toFixed(2) + "%";
+        badgeWarm.style.opacity = warmWidth >= 10 ? "1" : "0";
+      }
+
+      range.value = String(Math.round(p));
     }
 
     range.addEventListener("input", function () {
       setPercent(Number(range.value));
     });
-    setPercent(Number(range.value) || 50);
+    setPercent(range.value === "" ? 50 : Number(range.value));
   });
 
   // 5. Client-Side Search & Filter (features.html Spec Index)

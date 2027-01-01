@@ -1802,7 +1802,7 @@ code {
   font-size: 0.82rem;
 }
 
-/* Interactive Dark vs. Light HMI Comparison Slider */
+/* Interactive Dark / Warm / Light 3-Stage Comparison Pan */
 .theme-compare {
   position: relative;
   border: 1px solid var(--border-major);
@@ -1825,8 +1825,17 @@ code {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  clip-path: inset(0 50% 0 0);
   pointer-events: none;
+}
+
+.theme-compare-overlay--warm {
+  z-index: 1;
+  clip-path: inset(0 33% 0 0);
+}
+
+.theme-compare-overlay--dark {
+  z-index: 2;
+  clip-path: inset(0 67% 0 0);
 }
 
 .theme-compare-overlay img {
@@ -1836,15 +1845,26 @@ code {
   display: block;
 }
 
+.theme-compare-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--dark-accent);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: 4;
+}
+
 .theme-compare-handle {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
-  width: 2px;
-  background: var(--dark-accent);
+  width: 0;
+  background: transparent;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
 }
 
 .theme-compare-knob {
@@ -1875,7 +1895,7 @@ code {
   margin: 0;
   opacity: 0;
   cursor: ew-resize;
-  z-index: 5;
+  z-index: 6;
 }
 
 .theme-compare-badge {
@@ -1889,6 +1909,7 @@ code {
   letter-spacing: 0.05em;
   z-index: 3;
   pointer-events: none;
+  transition: opacity 0.15s ease;
 }
 
 .theme-compare-badge--dark {
@@ -1896,6 +1917,14 @@ code {
   background: rgba(18, 21, 25, 0.9);
   color: var(--dark-text-hi);
   border: 1px solid var(--dark-border-major);
+}
+
+.theme-compare-badge--warm {
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(214, 211, 204, 0.94);
+  color: #1f1d1a;
+  border: 1px solid #8a857c;
 }
 
 .theme-compare-badge--light {

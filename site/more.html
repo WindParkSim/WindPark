@@ -204,17 +204,23 @@
           <span class="section-index">02 // Three Aligned ISA-101 Themes</span>
           <h2>Dark, Warm &amp; Light Mode.</h2>
           <p>
-            Real industrial control rooms adapt to lighting conditions across day and night shifts. Drag the slider below to compare Dark and Light live, and preview Warm right beneath for low-glare extended sessions.
+            Real industrial control rooms adapt to lighting conditions across day and night shifts. Drag the slider left and right to pan seamlessly across Dark, Warm, and Light.
           </p>
         </div>
 
         <div class="theme-compare" data-theme-compare>
-          <img class="theme-compare-base" src="assets/images/hero-scada-overview-light.webp" alt="WindPark main SCADA console rendered in Light Mode." width="1904" height="1041">
-          <div class="theme-compare-overlay" data-compare-overlay>
-            <img src="assets/images/hero-scada-overview-dark.webp" alt="WindPark main SCADA console rendered in Dark Mode." width="1904" height="1041">
+          <img class="theme-compare-base" src="assets/images/hero-scada-overview-light.webp" alt="WindPark main SCADA console rendered in Light Mode." width="3808" height="2082">
+          <div class="theme-compare-overlay theme-compare-overlay--warm" data-compare-warm>
+            <img src="assets/images/hero-scada-overview-warm.webp" alt="WindPark main SCADA console rendered in Warm Mode." width="3808" height="2082">
           </div>
-          <span class="theme-compare-badge theme-compare-badge--dark">DARK</span>
-          <span class="theme-compare-badge theme-compare-badge--light">LIGHT</span>
+          <div class="theme-compare-overlay theme-compare-overlay--dark" data-compare-dark>
+            <img src="assets/images/hero-scada-overview-dark.webp" alt="WindPark main SCADA console rendered in Dark Mode." width="3808" height="2082">
+          </div>
+          <span class="theme-compare-badge theme-compare-badge--dark" data-badge-dark>DARK</span>
+          <span class="theme-compare-badge theme-compare-badge--warm" data-badge-warm>WARM</span>
+          <span class="theme-compare-badge theme-compare-badge--light" data-badge-light>LIGHT</span>
+          <div class="theme-compare-seam" data-compare-seam-dark aria-hidden="true"></div>
+          <div class="theme-compare-seam" data-compare-seam-warm aria-hidden="true"></div>
           <div class="theme-compare-handle" data-compare-handle>
             <div class="theme-compare-knob" aria-hidden="true">&harr;</div>
           </div>
@@ -222,10 +228,10 @@
             type="range"
             class="theme-compare-range"
             data-compare-range
-            min="4"
-            max="96"
+            min="0"
+            max="100"
             value="50"
-            aria-label="Compare Dark and Light Mode screenshots"
+            aria-label="Pan across Dark, Warm, and Light themes"
           >
         </div>
 
