@@ -20,6 +20,8 @@ public sealed record DemoScenarioRecipe(
     int? TargetBessRackCount = null,
     int? TargetTurbineCount = null,
     int PrewarmTicks = 0,
+    bool StageOverdueInspections = false,
+    bool StageDiverseCrewRoster = false,
     IReadOnlyList<string>? Tags = null);
 
 public sealed record DemoScenarioAction(

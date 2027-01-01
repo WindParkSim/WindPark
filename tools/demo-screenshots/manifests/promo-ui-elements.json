@@ -191,7 +191,7 @@
       "categoryFolder": "promo/ui-elements",
       "filename": "ui-bottom-alarms-history-dark.png",
       "targetKind": "ELEMENT",
-      "elementName": "WP_TABS_CARD",
+      "elementName": "WP_ALARMS_PANEL",
       "paddingPx": 6,
       "windowSetup": {
         "width": 1920,
@@ -224,7 +224,7 @@
       "categoryFolder": "promo/ui-elements",
       "filename": "ui-bottom-alarms-history-warm.png",
       "targetKind": "ELEMENT",
-      "elementName": "WP_TABS_CARD",
+      "elementName": "WP_ALARMS_PANEL",
       "paddingPx": 6,
       "windowSetup": {
         "width": 1920,
@@ -256,7 +256,7 @@
       "categoryFolder": "promo/ui-elements",
       "filename": "ui-bottom-alarms-history-light.png",
       "targetKind": "ELEMENT",
-      "elementName": "WP_TABS_CARD",
+      "elementName": "WP_ALARMS_PANEL",
       "paddingPx": 6,
       "windowSetup": {
         "width": 1920,

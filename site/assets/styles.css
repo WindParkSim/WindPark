@@ -3158,6 +3158,102 @@ table.spec-table {
   color: var(--light-text);
 }
 
+/* Dark-band clinical spec table parity (e.g., download.html) */
+.band--dark .table-wrap {
+  border-color: var(--dark-border-minor);
+  background: var(--dark-panel);
+}
+
+.band--dark .spec-table th {
+  background: var(--dark-section-hdr);
+  color: var(--dark-text-hi);
+  border-bottom-color: var(--dark-border-major);
+}
+
+.band--dark .spec-table td {
+  color: var(--dark-text);
+  border-bottom-color: var(--dark-border-grid);
+}
+
+.band--dark .spec-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.band--dark .spec-table td strong,
+.band--dark .spec-table td code {
+  color: var(--dark-text-hi);
+}
+
+.band--dark .spec-table td code {
+  background: var(--dark-well);
+  border-color: var(--dark-border-minor);
+}
+
+.band--dark .spec-table .mono-cell {
+  color: var(--dark-text-hi);
+}
+
+.band--dark .spec-table a {
+  color: var(--dark-accent);
+  font-weight: 600;
+}
+
+.band--dark .spec-table a:hover {
+  color: var(--dark-accent-hi);
+}
+
+.table-section-title {
+  margin: 30px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Uniform cropped screenshot media wrapper to prevent extreme vertical stretching */
+.card-shot-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--bg-well);
+  border-bottom: 1px solid var(--border-minor);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-shot-media .shot-trigger {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-shot-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-shot-media--cover img {
+  object-fit: cover;
+  object-position: top center;
+}
+
+.card-shot-media--compact {
+  aspect-ratio: 16 / 7;
+}
+
+.guide-figure .guide-shot-btn img {
+  max-height: 520px;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
 /* Guide Screenshot Figures & Annotated Zones */
 .guide-figure {
   margin: 20px 0 22px;

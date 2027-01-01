@@ -65,7 +65,7 @@
             <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
             <a class="nav-drop-item" href="operations.html" aria-current="page"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
-            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, 3 Themes, Historian &amp; Tools</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Wind Historian, Dashboards &amp; Tools</span></a>
             <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
@@ -199,46 +199,54 @@
 
         <div class="photo-grid-2">
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-status.webp" data-lightbox-title="Crew & Emergency Resource Status Report" data-lightbox-caption="Monitor Plant Field Crews, External Contractors (EXT-01 to EXT-04), and 911/USCG responders with Job Titles, Grade Progress, hourly payroll, Open Positions, and 7-day load sparklines.">
-              <img src="assets/images/dialog-crew-status.webp" alt="WindPark Crew Resource Status window with KPI strip, job titles, Grade Progress, and 3-tab responder tables." width="1180" height="740" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-status.webp" data-lightbox-title="Crew & Emergency Resource Status Report" data-lightbox-caption="Monitor plant crews, specialist contractors, and emergency responders, track workload and stamina, and send tired teams home to rest.">
+                <img src="assets/images/dialog-crew-status.webp" alt="WindPark Crew Resource Status window showing plant crews, contractors, and emergency responders." width="2328" height="1402" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
               <h3>Workforce Roster &amp; Load</h3>
-              <p>Track Plant Field Crews, External Contractors (including <code>EXT-04</code>), and Emergency Responders with 7-day utilization sparklines, live payroll, and one-click rest actions.</p>
+              <p>Keep tabs on plant crews, specialist contractors, and emergency responders, check recent workload trends, monitor payroll, and order crew rest before fatigue turns into burnout.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-post-open-position.webp" data-lightbox-title="Post Open Position Recruitment Dialog" data-lightbox-caption="Recruit Wind Technician I through Sr. Wind Technician with 100% upfront onboarding escrow, realistic hiring lead times, and 80% pre-arrival cancellation refunds.">
-              <img src="assets/images/dialog-post-open-position.webp" alt="WindPark Post Open Position dialog displaying four technician grades, lead times, escrow amounts, and hourly payroll." width="760" height="580" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-post-open-position.webp" data-lightbox-title="Post Open Position Recruitment Dialog" data-lightbox-caption="Choose the technician experience tier you need, review onboarding cost and wait times, and expand your crew roster as your plant grows.">
+                <img src="assets/images/dialog-post-open-position.webp" alt="WindPark Post Open Position dialog displaying four technician grades, lead times, onboarding costs, and hourly payroll." width="1488" height="980" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Tiered Hiring &amp; Escrow Pipeline</h3>
-              <p>Post open positions from Wind Tech I through Sr. Wind Tech with upfront escrow, realistic hiring lead times, and Training Bay speedups.</p>
+              <h3>Hire the Right Experience</h3>
+              <p>Post openings from Wind Tech I through Sr. Wind Tech, balance upfront hiring cost against ongoing payroll, and shorten recruiting wait times with Training Bay upgrades.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-detail.webp" data-lightbox-title="Individual Field Crew Detail" data-lightbox-caption="Inspect Grade Progress, hourly shift payroll, stamina reserve, 7-day individual load sparkline, career spend, and 50-job completed history.">
-              <img src="assets/images/dialog-crew-detail.webp" alt="WindPark Crew Detail inspector window showing Grade Progress, career spend, and completed job history." width="860" height="720" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-crew-detail.webp" data-lightbox-title="Individual Field Crew Detail" data-lightbox-caption="Inspect an individual crew's career progress, stamina reserve, recent workload, lifetime spend, and completed job history.">
+                <img src="assets/images/dialog-crew-detail.webp" alt="WindPark Crew Detail inspector window showing crew progress, stamina, career spend, and completed job history." width="1688" height="1486" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Grade Progress, Burnout &amp; Career Log</h3>
-              <p>Drill into any crew to check stamina, 7-day load, career spend, emergency responses, and whether they are ready for the next high-voltage callout.</p>
+              <h3>Track Stamina &amp; Career History</h3>
+              <p>Drill into any team to check readiness, review recent callouts and emergency responses, and decide whether they can handle the next high-voltage job.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-logistics-status.webp" data-lightbox-title="Logistics, Cranes & Spares Status" data-lightbox-caption="Track heavy crane bookings, component spare inventories, lead times, and active shipments across your plant.">
-              <img src="assets/images/dialog-logistics-status.webp" alt="WindPark Logistics, Cranes and Spares status window." width="924" height="581" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-logistics-status.webp" data-lightbox-title="Logistics, Cranes & Spares Status" data-lightbox-caption="Track heavy crane bookings, component spare inventories, lead times, and active shipments across your plant.">
+                <img src="assets/images/dialog-logistics-status.webp" alt="WindPark Logistics, Cranes and Spares status window." width="1848" height="1162" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
               <h3>Cranes, Vessels &amp; Spares</h3>
-              <p>Major gearbox swaps and blade repairs do not happen instantaneously. Track spare stock, lead times, heavy cranes, and offshore vessels.</p>
+              <p>Plan ahead for major gearbox swaps and blade repairs by watching spare stock levels, shipping lead times, heavy cranes, and offshore vessels.</p>
             </div>
           </article>
         </div>
@@ -287,35 +295,41 @@
 
         <div class="photo-grid-3">
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-expansion-buildout.webp" data-lightbox-title="Unified Construction, Infrastructure & Upgrades Hub" data-lightbox-caption="Tabbed console covering Substation Tiers, BESS bays, Turbine pads, Workforce gear, Plant equipment, and active construction progress.">
-              <img src="assets/images/dialog-expansion-buildout.webp" alt="WindPark Unified Construction and Upgrades Hub." width="1224" height="741" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-expansion-buildout.webp" data-lightbox-title="Construction & Upgrades Hub" data-lightbox-caption="Expand substations, add battery storage bays, construct new turbine pads, and monitor active build progress across your plant.">
+                <img src="assets/images/dialog-expansion-buildout.webp" alt="WindPark Construction and Upgrades Hub." width="2448" height="1482" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>System-Tabbed Construction Hub</h3>
-              <p>Manage Substation Tiers, BESS bays, new turbine pads, and fleet-wide retrofit matrices from one organized hub.</p>
+              <h3>Build Out Your Plant</h3>
+              <p>Scale up substation capacity, install new battery bays, add turbine pads, and track active construction projects from staging to commissioning.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-repowering.webp" data-lightbox-title="3-Step New Project Walkthrough (Turbine Repowering)" data-lightbox-caption="Guided Select, Configure, and Review steps displaying condition-based salvage credits and net CAPEX comparison.">
-              <img src="assets/images/dialog-turbine-repowering.webp" alt="WindPark 3-step Turbine Repowering project walkthrough showing salvage credit and net cost." width="1044" height="681" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-repowering.webp" data-lightbox-title="Turbine Repowering Walkthrough" data-lightbox-caption="Compare older turbines against modern replacements, preview salvage credits and net cost, and schedule repowering safely.">
+                <img src="assets/images/dialog-turbine-repowering.webp" alt="WindPark Turbine Repowering walkthrough showing salvage credit and net cost." width="2088" height="1362" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Guided Repowering Walkthrough</h3>
-              <p>Swap older units for modern turbines with condition-based salvage credits, LOTO safety checks, and clear CAPEX previews.</p>
+              <h3>Repower Aging Units</h3>
+              <p>Swap older turbines for modern high-output machines, recover value through salvage credits, and review upfront costs before breaking ground.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-project-catalog.webp" data-lightbox-title="Searchable Project & Upgrade Catalog Browser" data-lightbox-caption="Filter and inspect every substation, BESS, turbine, workforce, plant, and HQ upgrade with full engineering specs.">
-              <img src="assets/images/dialog-project-catalog.webp" alt="WindPark 52-item searchable project and upgrade catalog browser." width="1124" height="701" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-project-catalog.webp" data-lightbox-title="Project & Upgrade Catalog" data-lightbox-caption="Browse and compare substation, storage, turbine, workforce, plant, and headquarters upgrades before choosing your next investment.">
+                <img src="assets/images/dialog-project-catalog.webp" alt="WindPark searchable project and upgrade catalog browser." width="2248" height="1402" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Full Upgrade Catalog</h3>
-              <p>Browse cooling upgrades, BESS off-gas arrays, leading-edge blade protection, utility UTVs, wildlife deterrents, and security kits.</p>
+              <h3>Browse 50+ Real Upgrades</h3>
+              <p>Equip your plant with cooling retrofits, blade protection, battery safety arrays, utility vehicles, wildlife deterrents, and perimeter security kits.</p>
             </div>
           </article>
         </div>
@@ -335,35 +349,41 @@
 
         <div class="photo-grid-3">
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/market-24h-forecast.webp" data-lightbox-title="24-Hour Grid Market & Negative Pricing Forecast" data-lightbox-caption="Spot LMP curves, PPA split, negative overnight pricing warnings, and suggested maintenance windows.">
-              <img src="assets/images/market-24h-forecast.webp" alt="WindPark 24-Hour Grid Market and Forecast dashboard showing negative overnight pricing." width="1904" height="1041" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/market-24h-forecast.webp" data-lightbox-title="24-Hour Grid Market & Forecast" data-lightbox-caption="Read upcoming wholesale prices, grid demand swings, negative overnight pricing, and suggested maintenance windows.">
+                <img src="assets/images/market-24h-forecast.webp" alt="WindPark 24-Hour Grid Market and Forecast dashboard showing negative overnight pricing." width="3808" height="2082" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>24-Hour Wholesale Spot &amp; Demand Forecast</h3>
-              <p>Plan BESS charging, economic curtailment floors, and preventive maintenance outages around upcoming price troughs and peak hours.</p>
+              <h3>Time the Power Market</h3>
+              <p>Schedule battery charging, economic curtailment, and routine maintenance around upcoming overnight price troughs and evening peak demand.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-financial-ledger.webp" data-lightbox-title="Financial Ledger & Lost-MWh Attribution" data-lightbox-caption="Daily export MWh, wholesale revenue, Federal PTC, State RECs, Contract Awards, payroll, maintenance OpEx, CapEx, regulatory penalties, and six-bucket Lost-MWh attribution.">
-              <img src="assets/images/dialog-financial-ledger.webp" alt="WindPark Financial Ledger and P&amp;L report with PTC, REC, Awards, and six-bucket Lost-MWh attribution." width="2248" height="1242" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-financial-ledger.webp" data-lightbox-title="Financial Ledger & Lost-MWh Report" data-lightbox-caption="Review daily power sales, tax credits, renewable certificates, payroll, maintenance costs, capital spending, and where missed output went.">
+                <img src="assets/images/dialog-financial-ledger.webp" alt="WindPark Financial Ledger and profit-and-loss report." width="2248" height="1242" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Financial Ledger &amp; Lost-MWh Attribution</h3>
-              <p>Track PPA/spot sales, 10-year Federal PTC, regional State RECs, and dedicated Awards payouts alongside AGC caps, congestion, faults, and LOTO downtime.</p>
+              <h3>Track Every Dollar &amp; Lost MWh</h3>
+              <p>Balance energy sales, Federal PTC, State RECs, payroll, and capital spending while seeing how much output you lost to congestion, faults, or lockouts.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-contracts.webp" data-lightbox-title="Contracts, Grants & Awards Console" data-lightbox-caption="Enroll up to 3 concurrent active milestones across Government Grants, Municipal Awards, and Financial Awards to fund expansion through disciplined operations.">
-              <img src="assets/images/dialog-contracts.webp" alt="WindPark Contracts, Grants and Awards console with three concurrent active contract slots and award tracks." width="2208" height="1362" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-contracts.webp" data-lightbox-title="Contracts, Grants & Awards" data-lightbox-caption="Take on voluntary government grants, municipal awards, and financial milestones to earn bonus capital through strong operations.">
+                <img src="assets/images/dialog-contracts.webp" alt="WindPark Contracts, Grants and Awards console." width="2208" height="1362" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Contracts, Grants &amp; Awards</h3>
-              <p>Earn capital across three concurrent slots covering Government Grants, Municipal Awards, and Financial Awards, from safety streaks to EPA acoustic compliance.</p>
+              <h3>Earn Grants &amp; Awards</h3>
+              <p>Pursue voluntary milestones across safety streaks, clean energy delivery, and acoustic compliance to bring extra funding into your next buildout.</p>
             </div>
           </article>
         </div>

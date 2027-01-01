@@ -415,6 +415,94 @@
         "sensors",
         "website"
       ]
+    },
+    {
+      "id": "reports-detail-inspections-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-inspections-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WP_REPDET_TAB_INSPECTIONS",
+        "theme": "DARK"
+      },
+      "description": "Standalone Reports Detail console opened to the Inspections Tracker on California Coastal Basin displaying multiple overdue, due soon, and nominal compliance and maintenance schedules. (Dark theme.)",
+      "featuredControls": [
+        "Overdue & Due Soon Regulatory Compliance Status Badges",
+        "One-Click Work Order Launch From Inspection Rows",
+        "Fleet-Grouped & Per-Unit Maintenance Trackers"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "reports",
+        "inspections",
+        "compliance",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-reports-inspections.webp"
+    },
+    {
+      "id": "reports-detail-inspections-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-inspections-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WP_REPDET_TAB_INSPECTIONS",
+        "theme": "WARM"
+      },
+      "description": "Standalone Reports Detail console opened to the Inspections Tracker on California Coastal Basin displaying multiple overdue, due soon, and nominal compliance and maintenance schedules. (Warm theme.)",
+      "featuredControls": [
+        "Overdue & Due Soon Regulatory Compliance Status Badges",
+        "One-Click Work Order Launch From Inspection Rows",
+        "Fleet-Grouped & Per-Unit Maintenance Trackers"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "reports",
+        "inspections",
+        "compliance",
+        "website"
+      ]
+    },
+    {
+      "id": "reports-detail-inspections-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-inspections-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WP_REPDET_TAB_INSPECTIONS",
+        "theme": "LIGHT"
+      },
+      "description": "Standalone Reports Detail console opened to the Inspections Tracker on California Coastal Basin displaying multiple overdue, due soon, and nominal compliance and maintenance schedules. (Light theme.)",
+      "featuredControls": [
+        "Overdue & Due Soon Regulatory Compliance Status Badges",
+        "One-Click Work Order Launch From Inspection Rows",
+        "Fleet-Grouped & Per-Unit Maintenance Trackers"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "reports",
+        "inspections",
+        "compliance",
+        "website"
+      ]
     }
   ]
 }
