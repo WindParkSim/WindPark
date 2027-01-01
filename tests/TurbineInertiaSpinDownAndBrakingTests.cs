@@ -347,7 +347,14 @@ public sealed class TurbineInertiaSpinDownAndBrakingTests
         var tStorm1 = s1.WorldState.TurbineFleet.Turbines[0];
         Assert.Equal(TurbineOperationalState.HIGH_WIND_WARN, tStorm1.OperationalState);
         Assert.Equal(0.0, tStorm1.ActivePowerMw);
-        Assert.True(tStorm1.SafeTelemetry.RotorRpm > 5.0 && tStorm1.SafeTelemetry.RotorRpm < runningRpm,
-            $"Expected mega rotor to coast smoothly during high-wind cut-out instead of snapping to 0 RPM (got {tStorm1.SafeTelemetry.RotorRpm:F2} RPM).");
+        Assert.True(tStorm1.SafeTelemetry.RotorRpm > 5.0 && tStorm1.SafeTelemetry.RotorRpm < mega.EffectiveRotorPhysics.MaxOverspeedRpm,
+            $"Expected mega rotor to stay spinning with bounded transient surge during sudden high-wind cut-out while slewing past beta0 (got {tStorm1.SafeTelemetry.RotorRpm:F2} RPM).");
+
+        // Once feathered past beta0 on subsequent ticks, the rotor coasts smoothly below running RPM without snapping to 0.
+        await stormOrch.StepTickAsync();
+        var s3 = await stormOrch.StepTickAsync();
+        var tStorm3 = s3.WorldState.TurbineFleet.Turbines[0];
+        Assert.True(tStorm3.SafeTelemetry.RotorRpm < runningRpm && tStorm3.SafeTelemetry.RotorRpm > 0.5,
+            $"Expected mega rotor to coast smoothly below {runningRpm:F2} RPM after feathering (got {tStorm3.SafeTelemetry.RotorRpm:F2} RPM).");
     }
 }

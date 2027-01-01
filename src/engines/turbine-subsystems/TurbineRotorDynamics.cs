@@ -693,9 +693,9 @@ internal static class TurbineRotorDynamics
 
             double minLiftFrac = Math.Pow(Math.Clamp(1.0 - (pitchDeg / beta0Deg), 0.0, 1.0), 0.85);
             double liftFactor = Math.Clamp(effWindMps / Math.Max(1.0, ratedWind), 0.0, 1.85);
-            double steadyAnchorNm = ratedTorqueNm * Math.Min(1.20, liftFactor * liftFactor) * minLiftFrac * iceAeroLoss;
+            double steadyAnchorNm = ratedTorqueNm * Math.Min(2.25, liftFactor * liftFactor) * minLiftFrac * iceAeroLoss;
             double blend = pitchDeg < 18.0 ? 0.55 : 0.72;
-            tAeroNm = (blend * steadyAnchorNm) + ((1.0 - blend) * Math.Min(torqueFromCp, ratedTorqueNm * 1.45));
+            tAeroNm = (blend * steadyAnchorNm) + ((1.0 - blend) * Math.Min(torqueFromCp, ratedTorqueNm * 2.35));
         }
         else if (freewheelEqOmega >= 0.0 && omega <= Math.Max(freewheelEqOmega * 1.35, RpmToRadPerSec(1.8)))
         {
@@ -752,7 +752,10 @@ internal static class TurbineRotorDynamics
             double targetOmega = RpmToRadPerSec(ComputeTargetGeneratingRpm(preset, rp, effWindMps));
             if (omega >= targetOmega && tAeroNm > tGenNm + tLossNm)
             {
-                tAeroNm = tGenNm + tLossNm;
+                double steadyPitchDeg = ComputeSteadyPitchDeg(preset, effWindMps, derateFactor);
+                double pitchLagDeg = Math.Max(0.0, steadyPitchDeg - pitchDeg);
+                double lagFrac = Math.Clamp((pitchLagDeg - 2.5) / 15.0, 0.0, 1.0);
+                tAeroNm = (tGenNm + tLossNm) + ((tAeroNm - (tGenNm + tLossNm)) * lagFrac);
             }
         }
 
