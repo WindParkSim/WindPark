@@ -38,6 +38,11 @@ public static class Program
             return await RunPlaytestProceduresAsync(args).ConfigureAwait(false);
         }
 
+        if (args.Any(a => string.Equals(a, "--playtest-nevada", StringComparison.OrdinalIgnoreCase)))
+        {
+            return await RunNevadaBuildoutPlaytestAsync(args).ConfigureAwait(false);
+        }
+
         int ticksToRun = args.Length > 0 && int.TryParse(args[0], out int parsedTicks) ? parsedTicks : 12;
         string dataDir = MapPresetLoader.LocateDataDirectory();
         string mapId = args.Length > 2 && !string.IsNullOrWhiteSpace(args[2]) ? args[2] : MapPresetLoader.DefaultMapId;
@@ -312,6 +317,29 @@ public static class Program
 
         Console.WriteLine(PlaytestProcedureRunner.FormatSummaryReport(results));
         return results.All(r => r.Passed) ? 0 : 1;
+    }
+
+    private static async Task<int> RunNevadaBuildoutPlaytestAsync(string[] args)
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        bool enableChaos = args.Any(a => string.Equals(a, "--chaos", StringComparison.OrdinalIgnoreCase));
+        bool bypassHolds = args.Any(a => string.Equals(a, "--bypass-holds", StringComparison.OrdinalIgnoreCase));
+        bool skipSaveReload = args.Any(a => string.Equals(a, "--no-save-reload", StringComparison.OrdinalIgnoreCase));
+        ulong seed = ulong.TryParse(GetOptionValue(args, "--seed"), out ulong parsedSeed) ? parsedSeed : 58411UL;
+        int turbines = int.TryParse(GetOptionValue(args, "--turbines"), out int parsedTurbines) ? Math.Clamp(parsedTurbines, 1, 10) : 4;
+        int maxTicks = int.TryParse(GetOptionValue(args, "--max-ticks"), out int parsedMax) ? Math.Clamp(parsedMax, 1000, 100_000) : 25000;
+
+        var options = new NevadaBuildoutOptions(
+            Seed: seed,
+            TargetTurbineCount: turbines,
+            EnableLiveChaos: enableChaos,
+            BypassChaosHoldPeriods: bypassHolds,
+            IncludeMidBuildoutSaveReload: !skipSaveReload,
+            MaxTotalTicks: maxTicks);
+
+        var result = await NevadaBuildoutPlaytestRunner.RunAsync(options, dataDir).ConfigureAwait(false);
+        Console.WriteLine(NevadaBuildoutPlaytestRunner.FormatAuditReport(result));
+        return result.CompletedAllPhases && result.ChaosFirewallIntact && result.NoNaNOrInfinity && result.SaveReloadRoundTripPassed ? 0 : 1;
     }
 
     private static string? GetOptionValue(string[] args, string flagName)
