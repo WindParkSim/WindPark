@@ -279,7 +279,7 @@ public sealed class ModularDispatchSystemTests
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         // Wait for turbines that tripped via GRID-209 load-rejection to finish SPINNING_DOWN_*, then restart them.
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 12; i++)
         {
             if (orch.CurrentState.TurbineFleet.Turbines.All(t => t.TransitionPhase == TurbineTransitionPhase.NONE)) break;
             await orch.StepTickAsync();

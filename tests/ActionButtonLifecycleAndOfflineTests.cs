@@ -187,7 +187,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             "park-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
         var rPark = await orch.StepTickAsync();
-        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);
+        Assert.True(orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER);
 
         var snapPark = ScadaSnapshotProjector.Project(orch.CurrentState, Array.Empty<EventEnvelope>(), Array.Empty<SubsystemSupervisionRecord>(), rawTickEvents: rPark.EmittedEvents);
         Assert.Contains(snapPark.ActiveActuators!, a =>
@@ -198,7 +198,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             "reboot-t1-blocked", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
         var rRebootBlocked = await orch.StepTickAsync();
-        Assert.Equal(TurbineTransitionPhase.SPINNING_DOWN_PITCH, orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase);
+        Assert.True(orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001").TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER or TurbineTransitionPhase.SPINNING_DOWN_BRAKE);
         Assert.Contains(rRebootBlocked.EmittedEvents, e =>
             e.EventType == "ACTUATOR_RECEIPT"
             && e.EventId.Contains("REBOOT_TURBINE_CONTROLLER-REJECTED", StringComparison.OrdinalIgnoreCase));

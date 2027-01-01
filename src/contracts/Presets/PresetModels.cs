@@ -348,6 +348,76 @@ public static class TurbineRetrofitCatalog
             : All.FirstOrDefault(r => string.Equals(r.RetrofitId, retrofitId.Trim(), StringComparison.OrdinalIgnoreCase));
 }
 
+/// <summary>
+/// Declarative OEM rotor mass, rotational inertia, operating RPM envelope, pitch actuator slew limits,
+/// braking torque/thermal capacity, and yaw slew bounds per turbine model (BL-182).
+/// </summary>
+public sealed record TurbineRotorPhysics(
+    double RotorMassTonnes,
+    double RotorInertiaKgM2,
+    double MinOperatingRpm,
+    double RatedRotorRpm,
+    double MaxOverspeedRpm,
+    double GearboxRatio,
+    double NormalPitchSlewDegPerSec,
+    double EmergencyPitchSlewDegPerSec,
+    double MechanicalBrakeTorqueKnm,
+    double BrakeEngagementMaxRpm,
+    double BrakeThermalCapacityKjPerC,
+    double MaxYawSlewDegPerSec)
+{
+    public double RatedAngularVelocityRadPerSec => RatedRotorRpm * (2.0 * Math.PI / 60.0);
+
+    public double RatedKineticEnergyMj =>
+        0.5 * RotorInertiaKgM2 * RatedAngularVelocityRadPerSec * RatedAngularVelocityRadPerSec / 1_000_000.0;
+
+    /// <summary>
+    /// Scaling-law fallback for custom or legacy presets missing an explicit <c>rotorPhysics</c> block.
+    /// </summary>
+    public static TurbineRotorPhysics ComputeFallback(
+        double rotorDiameterM,
+        double ratedPowerMw,
+        DrivetrainArchetype archetype)
+    {
+        double d = Math.Clamp(rotorDiameterM, 20.0, 320.0);
+        double mw = Math.Clamp(ratedPowerMw, 0.25, 25.0);
+        bool isDirectDrive = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+
+        double targetTipSpeedMps = isDirectDrive ? 88.0 : 80.0;
+        double ratedRpm = Math.Clamp(Math.Round((60.0 * targetTipSpeedMps) / (Math.PI * d), 1), 4.0, 40.0);
+        double minRpm = Math.Clamp(Math.Round(ratedRpm * 0.48, 1), 1.0, 25.0);
+        double maxOverspeedRpm = Math.Clamp(Math.Round(ratedRpm * 1.25, 1), 5.0, 50.0);
+
+        double rotorMassTonnes = Math.Clamp(Math.Round(0.00027 * Math.Pow(d, 2.55) * (isDirectDrive ? 1.12 : 1.0), 1), 5.0, 1200.0);
+        double rotorInertiaKgM2 = Math.Clamp(Math.Round(5.8 * Math.Pow(d, 3.35) * (isDirectDrive ? 1.15 : 1.0), 0), 100_000.0, 2_000_000_000.0);
+        double gearboxRatio = isDirectDrive ? 1.0 : Math.Clamp(Math.Round(1300.0 / Math.Max(4.0, ratedRpm), 1), 40.0, 200.0);
+
+        double normalPitchSlew = Math.Clamp(Math.Round(7.8 - (d * 0.021), 1), 2.2, 15.0);
+        double emergencyPitchSlew = Math.Clamp(Math.Round(normalPitchSlew * 1.95, 1), 4.5, 25.0);
+
+        double ratedOmega = ratedRpm * (2.0 * Math.PI / 60.0);
+        double ratedTorqueKnm = (mw * 1000.0) / Math.Max(0.1, ratedOmega);
+        double brakeTorqueKnm = Math.Clamp(Math.Round(ratedTorqueKnm * 1.12, 0), 100.0, 50_000.0);
+        double brakeEngageMaxRpm = Math.Clamp(Math.Round(3.4 - (d * 0.01), 1), 0.8, 6.0);
+        double brakeThermalCap = Math.Clamp(Math.Round(65.0 + (mw * 72.0), 0), 40.0, 3000.0);
+        double maxYawSlew = Math.Clamp(Math.Round(0.68 - (d * 0.0016), 2), 0.20, 2.0);
+
+        return new TurbineRotorPhysics(
+            RotorMassTonnes: rotorMassTonnes,
+            RotorInertiaKgM2: rotorInertiaKgM2,
+            MinOperatingRpm: minRpm,
+            RatedRotorRpm: ratedRpm,
+            MaxOverspeedRpm: maxOverspeedRpm,
+            GearboxRatio: gearboxRatio,
+            NormalPitchSlewDegPerSec: normalPitchSlew,
+            EmergencyPitchSlewDegPerSec: emergencyPitchSlew,
+            MechanicalBrakeTorqueKnm: brakeTorqueKnm,
+            BrakeEngagementMaxRpm: brakeEngageMaxRpm,
+            BrakeThermalCapacityKjPerC: brakeThermalCap,
+            MaxYawSlewDegPerSec: maxYawSlew);
+    }
+}
+
 public sealed record TurbineModelPreset(
     string SchemaVersion,
     string ModelId,
@@ -371,10 +441,13 @@ public sealed record TurbineModelPreset(
     double RepowerFoundationSpeedMultiplier = 0.5,
     TurbineModelCapabilities? Capabilities = null,
     int? NominalSpinDownTicks = null,
-    int? NominalSpinUpTicks = null)
+    int? NominalSpinUpTicks = null,
+    TurbineRotorPhysics? RotorPhysics = null)
 {
     public TurbineModelCapabilities EffectiveCapabilities =>
         Capabilities ?? TurbineModelCapabilities.DefaultFor(Archetype);
+    public TurbineRotorPhysics EffectiveRotorPhysics =>
+        RotorPhysics ?? TurbineRotorPhysics.ComputeFallback(RotorDiameterM, RatedPowerMw, Archetype);
     public bool IsMegaClass =>
         string.Equals(SizeClass, "MEGA_CLASS", StringComparison.OrdinalIgnoreCase)
         || RequiredSubstationTier >= 4;

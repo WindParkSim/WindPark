@@ -601,7 +601,7 @@
                                                                            YawSystemState="{Binding RailYawSystemStateText}"
                                                                            CableTwistTurns="{Binding CompassCableTwistTurns}"
                                                                            IsUntwistRealigning="{Binding CompassIsUntwistRealigning}"
-                                                                           IsCommsLoss="{Binding IsRailCommsLoss}"
+                                                                           IsCommsLoss="{Binding IsYawCommsLoss}"
                                                                            debug:DebugTag.Info="[WP-TDET-YAW-COMPASS] N 0° Compass With Wind, Commanded, Nacelle &amp; Conditional Turn Arrow" />
                                     </Grid>
 
@@ -692,7 +692,7 @@
                                                                              RotorRpm="{Binding RailRotorRpmValue}"
                                                                              IsSimulationPaused="{Binding IsSimulationPaused}"
                                                                              IsLockPinEngaged="{Binding PositionRotorLockPinEngaged}"
-                                                                             IsCommsLoss="{Binding IsRailCommsLoss}"
+                                                                             IsCommsLoss="{Binding IsRotorRpmCommsLoss}"
                                                                              debug:DebugTag.Info="[WP-TDET-ROTOR-HUB-DIAL] Rotor Hub Orientation &amp; Lock Pin Vector Dial (Continuous Spin + Parked Glide)" />
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                             <Border x:Name="WP_TDET_ROTOR_KV_BOX" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,4" Margin="0,0,0,6"
@@ -772,7 +772,7 @@
                                                                                IsSimulationPaused="{Binding IsSimulationPaused}"
                                                                                PitchAngleDeg="{Binding PositionBladePitchValue}"
                                                                                IsFeathered="{Binding PositionIsFeathered}"
-                                                                               IsCommsLoss="{Binding IsRailCommsLoss}"
+                                                                               IsCommsLoss="{Binding IsPitchCommsLoss}"
                                                                                debug:DebugTag.Info="[WP-TDET-BLADE-PITCH-DIAL] Blade Pitch Angle-Of-Incidence Vector Airfoil Dial" />
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
                                             <Border x:Name="WP_TDET_PITCH_KV_BOX" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Padding="7,4" Margin="0,0,0,6"
@@ -1603,7 +1603,7 @@
                             <Border x:Name="WP_TDET_RAIL_RPM_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-RPM-TILE] Status Readout Rotor RPM Mini Radial Gauge Tile">
                                 <Grid>
-                                    <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_RPM_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailRotorRpmValue}" MaxValue="{Binding RailRotorRpmMax}" IsCommsLoss="{Binding IsRailCommsLoss}"
+                                    <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_RPM_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailRotorRpmValue}" MaxValue="{Binding RailRotorRpmMax}" IsCommsLoss="{Binding IsRotorRpmCommsLoss}"
                                                                             debug:DebugTag.Info="[WP-TDET-RAIL-RPM-GAUGE] Mini Radial Rotor RPM Gauge" />
                                     <TextBlock Text="ROTOR RPM" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
                                     <TextBlock Text="{Binding RailRotorRpmText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
@@ -1612,7 +1612,7 @@
                             <Border x:Name="WP_TDET_RAIL_WIND_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,2" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-WIND-TILE] Status Readout Wind Speed Mini Radial Gauge Tile">
                                 <Grid>
-                                    <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_WIND_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailWindSpeedValue}" MaxValue="30" CutInValue="{Binding RailCutInMps}" RatedValue="{Binding RailRatedWindMps}" CutOutValue="{Binding RailCutOutMps}" IsCommsLoss="{Binding IsRailCommsLoss}"
+                                    <controls:TurbineMiniRadialGaugeControl x:Name="WP_TDET_RAIL_WIND_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" Value="{Binding RailWindSpeedValue}" MaxValue="30" CutInValue="{Binding RailCutInMps}" RatedValue="{Binding RailRatedWindMps}" CutOutValue="{Binding RailCutOutMps}" IsCommsLoss="{Binding IsWindCommsLoss}"
                                                                             debug:DebugTag.Info="[WP-TDET-RAIL-WIND-GAUGE] Mini Radial Wind Speed Gauge" />
                                     <TextBlock Text="WIND SPEED" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
                                     <TextBlock Text="{Binding RailLocalWindText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
@@ -1621,7 +1621,7 @@
                             <Border x:Name="WP_TDET_RAIL_YAW_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-YAW-TILE] Status Readout Nacelle Yaw Mini Compass Tile">
                                 <Grid>
-                                    <controls:TurbineMiniYawCompassControl x:Name="WP_TDET_RAIL_YAW_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" YawAzimuthDeg="{Binding RailYawAzimuthValue}" WindDirectionDeg="{Binding RailWindDirectionValue}" CommandedYawDeg="{Binding RailCommandedYawValue}" YawSystemState="{Binding RailYawSystemStateText}" CableTwistTurns="{Binding CompassCableTwistTurns}" IsUntwistRealigning="{Binding CompassIsUntwistRealigning}" IsCommsLoss="{Binding IsRailCommsLoss}"
+                                    <controls:TurbineMiniYawCompassControl x:Name="WP_TDET_RAIL_YAW_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" YawAzimuthDeg="{Binding RailYawAzimuthValue}" WindDirectionDeg="{Binding RailWindDirectionValue}" CommandedYawDeg="{Binding RailCommandedYawValue}" YawSystemState="{Binding RailYawSystemStateText}" CableTwistTurns="{Binding CompassCableTwistTurns}" IsUntwistRealigning="{Binding CompassIsUntwistRealigning}" IsCommsLoss="{Binding IsYawCommsLoss}"
                                                                            debug:DebugTag.Info="[WP-TDET-RAIL-YAW-GAUGE] Mini Nacelle Yaw Compass With Stemmed Arrows &amp; Turn Direction Arc" />
                                     <TextBlock Text="NACELLE YAW" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
                                     <TextBlock Text="{Binding RailYawAzimuthText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />
@@ -1630,7 +1630,7 @@
                             <Border x:Name="WP_TDET_RAIL_PITCH_TILE" Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="1" Margin="2,0,2,0" Padding="3,2" Height="72"
                                     debug:DebugTag.Info="[WP-TDET-RAIL-PITCH-TILE] Status Readout Blade Pitch Mini Airfoil Gauge Tile">
                                 <Grid>
-                                    <controls:TurbineMiniPitchGaugeControl x:Name="WP_TDET_RAIL_PITCH_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" PitchAngleDeg="{Binding RailBladePitchValue}" IsFeathered="{Binding RailIsFeathered}" IsCommsLoss="{Binding IsRailCommsLoss}"
+                                    <controls:TurbineMiniPitchGaugeControl x:Name="WP_TDET_RAIL_PITCH_GAUGE" UnitKey="{Binding TurbineId}" SimulationSpeedMultiplier="{Binding SimulationSpeedMultiplier}" IsSimulationPaused="{Binding IsSimulationPaused}" PitchAngleDeg="{Binding RailBladePitchValue}" IsFeathered="{Binding RailIsFeathered}" IsCommsLoss="{Binding IsPitchCommsLoss}"
                                                                            debug:DebugTag.Info="[WP-TDET-RAIL-PITCH-GAUGE] Mini Blade Pitch Angle-Of-Incidence Gauge" />
                                     <TextBlock Text="BLADE PITCH" FontSize="8" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0" />
                                     <TextBlock Text="{Binding RailBladePitchText}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,2,0" Typography.NumeralAlignment="Tabular" />

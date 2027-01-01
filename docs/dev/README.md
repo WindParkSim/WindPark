@@ -35,6 +35,7 @@ dotnet run -c Release --project src/app/WindPark.App.csproj
 | [`ECONOMY_BALANCE_GUIDE.md`](ECONOMY_BALANCE_GUIDE.md) | Canonical BL-108 financial balance envelopes, PTC/REC rules, crew payroll tiers, contract anti-exploit bounds, and BL-177 BESS guardrails. |
 | [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md) | Canonical reference for `WindPark.exe` & `WindPark.Headless` CLI flags, `tools/` scripts, verification commands, and Windows PowerShell tips. |
 | [`performance-profiling.md`](performance-profiling.md) | CPU, GC, and heap profiling runbook using `tools/Profile-WindPark.ps1` and `tools/perf/analyze_perf.py`. |
+| [`turbine-physics-lab-report.html`](turbine-physics-lab-report.html) | Self-contained offline interactive curve & invariant report (14 models × 12 scenarios, reference vs. live engine); regenerate via `tools/turbine-physics-lab/`. |
 | [`PLAYTESTING.md`](PLAYTESTING.md) | Playtest installation, first-shift shortcuts, in-game Debug and Test mode, offline diagnostic bundles, and bug reporting. |
 
 ### Reference Docs & Policies

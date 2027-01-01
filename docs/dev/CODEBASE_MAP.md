@@ -8,7 +8,7 @@ Compact index mapping WindPark subsystems to their canonical entry points. See [
 
 ## 2. Five Decoupled Simulation Engines (`src/engines/*`, Zero Cross-Engine Imports)
 - **Weather & Site:** `src/engines/weather-site/WeatherSiteEngine.cs`, `.ControllersAndHelpers.cs`, `.QueueAndForecast.cs`, `WindDynamicsSubsystem.cs`, `src/engines/weather-site/SiteSecurityCoordinator.cs`
-- **Turbines & Subsystems:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `.Commands.cs`, `.ChaosEffects.cs`, `.ServiceCompletions.cs`, `.FleetAutomation.cs`, `.Operations.cs`, `.Transitions.cs`, `.CoolingAndBearings.cs`, `.ThermalAndDiagnostics.cs`, `.Yaw.cs`, `.OtControllers.cs`
+- **Turbines & Subsystems:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `.Commands.cs`, `.ChaosEffects.cs`, `.ServiceCompletions.cs`, `.FleetAutomation.cs`, `.Operations.cs`, `.Transitions.cs`, `.CoolingAndBearings.cs`, `.ThermalAndDiagnostics.cs`, `.Yaw.cs`, `.OtControllers.cs`, `TurbineRotorDynamics.cs`
 - **Plant, BESS & Grid:** `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `.Commands.cs`, `.FinancialSettlement.cs`, `.Contracts.cs`, `.AuxLoad.cs`, `.BessControl.cs`, `.AuxAndControlPower.cs`, `.Diesel.cs`, `.Emergency.cs`, `.TelemetryAndMarket.cs`, `.Upgrades.cs`, `.OtControllers.cs`
 - **Work, LOTO, Crews & Emergency:** `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`, `.ActiveExecution.cs`, `.WorkOrders.cs`, `.WorkOrderLifecycle.cs`, `.WorkOrderLinks.cs`, `.FleetAndCrews.cs`, `.Burnout.cs`, `.EmergencyAndGates.cs`, `.ConstructionAndLogistics.cs`, `.SubstationAndBessExpansion.cs`, `.PlantUpgrades.cs`
 - **Hidden Chaos Engine (`INTERNAL_ONLY`):** `src/engines/chaos-engine/ChaosEngine.cs`
@@ -39,7 +39,7 @@ Compact index mapping WindPark subsystems to their canonical entry points. See [
 ## 7. Schemas, Catalog, Guardrails & Tooling
 - **Schemas & Presets:** `schemas/{common,domains,presets,runtime}/` (incl. `bess-model.schema.json`), `docs/catalog/{maps,events,wrenches}/`, `tools/catalog-generator/generate_presets.py`, `data/` (`maps/`, `bess/`, `turbines/`, `upgrades/`, `dispatch/`, `contracts/`)
 - **Backlog & Docs:** `BACKLOG.md`, `docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`, `tools/backlog/backlog.py`, `docs/dev/{README,ECONOMY_BALANCE_GUIDE,performance-profiling,PLAYTESTING}.md`, `docs/ui/{action-btn,isa101-ui-alignment,iconography}-reference.html`, `tools/export-ui-icon-pack.py`
-- **Guardrail Suites & Profiling:** `.editorconfig`, `tests/CodeSmellAndArchitectureHygieneTests.cs`, `tests/Security/ArchitecturalBoundaryGuardrailTests.cs`, `tests/WindPark.UI.Tests/WpfThreadingAuditTests.cs`, `tests/WindPark.UI.Tests/Isa101ComplianceGuardrailTests.cs`, `tools/schema-validator/validate.py`, `tools/copy-audit/scan_copy.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tools/Check-GitHygiene.ps1`, `tools/Watch-PrChecks.ps1`, `tools/publish-release.ps1`
+- **Guardrail Suites & Profiling:** `.editorconfig`, `tests/CodeSmellAndArchitectureHygieneTests.cs`, `tests/Security/ArchitecturalBoundaryGuardrailTests.cs`, `tests/WindPark.UI.Tests/WpfThreadingAuditTests.cs`, `tests/WindPark.UI.Tests/Isa101ComplianceGuardrailTests.cs`, `tools/schema-validator/validate.py`, `tools/copy-audit/scan_copy.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tools/turbine-physics-lab/`, `docs/dev/turbine-physics-lab-report.html`, `tools/Check-GitHygiene.ps1`, `tools/Watch-PrChecks.ps1`, `tools/publish-release.ps1`
 
 ## 8. Lean Build & Test Commands
 ```powershell

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>WindPark.TurbinePhysicsLab</RootNamespace>
+    <AssemblyName>WindPark.TurbinePhysicsLab</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\contracts\WindPark.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\core\WindPark.Core.csproj" />
+    <ProjectReference Include="..\..\src\engines\turbine-subsystems\WindPark.Engines.TurbineSubsystems.csproj" />
+  </ItemGroup>
+</Project>

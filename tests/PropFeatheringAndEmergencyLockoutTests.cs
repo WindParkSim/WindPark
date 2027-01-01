@@ -214,7 +214,7 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         orch.EnqueueCommand(new CommandEnvelope(
             "restart-t1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
-        for (int i = 0; i < 5; i++) await orch.StepTickAsync();
+        for (int i = 0; i < 8; i++) await orch.StepTickAsync();
 
         var t1Unlocked = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.False(t1Unlocked.LotoLocked);

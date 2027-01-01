@@ -469,7 +469,15 @@ public sealed partial class TurbineSubsystemsEngine
     }
 
     internal static double ComputeRatedRotorRpm(DrivetrainArchetype archetype) =>
-        archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
+        TurbineRotorPhysics.ComputeFallback(
+            archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 158.0 : 127.0,
+            archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 6.1 : 3.0,
+            archetype).RatedRotorRpm;
+
+    internal static double ComputeRatedRotorRpm(
+        TurbineUnitState turbine,
+        IReadOnlyDictionary<string, TurbineModelPreset>? models) =>
+        TurbineRotorDynamics.ResolvePhysics(turbine, models).RatedRotorRpm;
 
     public static (int BrakeReleaseTicks, int SyncTicks) ComputeSpinUpStageTicks(int nominalSpinUpTicks) =>
         ComputeSpinUpStageTicks(nominalSpinUpTicks, localWindMps: 9.0, airDensityKgM3: 1.225, bladeIcePct: 0.0, yawErrorDeg: 0.0, archetype: DrivetrainArchetype.GEARED_DFIG);
@@ -484,7 +492,7 @@ public sealed partial class TurbineSubsystemsEngine
     {
         double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
         double icingInertia = 1.0 + (Math.Clamp(bladeIcePct, 0.0, 100.0) / 100.0 * 0.35);
-        double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(yawErrorDeg * Math.PI / 180.0)));
+        double yawCos = Math.Max(0.25, Math.Abs(Math.Cos(yawErrorDeg * Math.PI / 180.0)));
         double effWind = localWindMps * yawCos;
         double windAccelScale = Math.Clamp((effWind - 3.5) / 10.0, -0.25, 0.45);
         double ddInertia = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 1.12 : 1.0;
@@ -504,75 +512,64 @@ public sealed partial class TurbineSubsystemsEngine
         int totalPitchTicks,
         int remainingTicksAfterStep,
         bool isEmergencyBraking,
-        bool breakerClosedAndHealthy)
+        bool breakerClosedAndHealthy,
+        IReadOnlyDictionary<string, TurbineModelPreset>? models = null)
     {
         var tel = turbine.SafeTelemetry;
-        int stepsLeft = Math.Max(1, remainingTicksAfterStep + 1);
-        double startPitch = Math.Clamp(tel.PitchAngleDeg, 0.0, 76.0);
-        double maxSlewDeg = isEmergencyBraking ? 30.0 : 18.0;
-        double rawPitchStep = (76.0 - startPitch) / stepsLeft;
-        double pitchStep = remainingTicksAfterStep == 0
-            ? Math.Max(rawPitchStep, 76.0 - startPitch)
-            : Math.Clamp(rawPitchStep * 1.08, Math.Min(4.0, 76.0 - startPitch), maxSlewDeg);
-        double pitchVal = Math.Round(Math.Clamp(startPitch + pitchStep, startPitch, 76.0), 1);
-
-        double handoffRpm = Math.Min(tel.RotorRpm, 2.2);
-        double nextRpm;
-        if (tel.RotorRpm <= 0.1)
+        TurbineModelPreset? preset = null;
+        if (models is not null)
         {
-            nextRpm = 0.0;
-        }
-        else if (tel.RotorRpm <= handoffRpm)
-        {
-            nextRpm = Math.Round(Math.Max(0.5, tel.RotorRpm * 0.80), 2);
-        }
-        else
-        {
-            // Nonlinear aerodynamic braking: drag rises steeply once blades pass ~35° toward feather.
-            double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
-            double icingInertia = 1.0 + (Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0) / 100.0 * 0.35);
-            double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(tel.YawErrorDeg * Math.PI / 180.0)));
-            double windDriveRatio = Math.Clamp((localWindMps * yawCos) / 11.0, 0.50, 1.60);
-            double pitchBrakeFactor = Math.Pow(Math.Clamp(pitchVal / 76.0, 0.15, 1.0), 1.35);
-            double aeroEffectiveness = Math.Clamp((pitchBrakeFactor * densityRatio) / (icingInertia * Math.Sqrt(windDriveRatio)), 0.30, 1.85);
-            double baselineDrop = (tel.RotorRpm - handoffRpm) / stepsLeft;
-            double aeroDrop = remainingTicksAfterStep == 0
-                ? (tel.RotorRpm - handoffRpm)
-                : Math.Min(tel.RotorRpm - handoffRpm, baselineDrop * (0.55 + (0.65 * aeroEffectiveness)));
-            nextRpm = Math.Round(Math.Max(handoffRpm, tel.RotorRpm - aeroDrop), 2);
+            models.TryGetValue(turbine.ModelId, out preset);
         }
 
-        double powerRatio = tel.RotorRpm > 0.1 ? Math.Clamp(nextRpm / tel.RotorRpm, 0.0, 1.0) : 0.0;
-        double pitchUnload = Math.Clamp(1.0 - (pitchVal / 82.0), 0.0, 1.0);
-        double nextMw = breakerClosedAndHealthy
-            ? Math.Round(Math.Max(0.0, turbine.ActivePowerMw * Math.Min(powerRatio, remainingTicksAfterStep > 0 ? pitchUnload + 0.18 : 0.18)), 3)
-            : 0.0;
-        return (pitchVal, nextRpm, nextMw);
+        // Preserve already-feathered blades (never clamp 88° down to 76°!).
+        if (tel.RotorRpm <= 0.15 && tel.PitchAngleDeg >= 85.0)
+        {
+            return (88.0, 0.0, 0.0);
+        }
+
+        var step = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+            Preset: preset,
+            Archetype: turbine.Archetype,
+            RotorDiameterM: turbine.RotorDiameterM,
+            RatedPowerMw: turbine.RatedPowerMw,
+            CurrentRpm: tel.RotorRpm,
+            CurrentPitchDeg: tel.PitchAngleDeg,
+            CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+            CurrentBrakePadWearPct: tel.BrakePadWearPct,
+            WindSpeedMps: localWindMps,
+            AirDensityKgM3: airDensityKgM3,
+            AmbientTempC: 18.0,
+            YawErrorDeg: tel.YawErrorDeg,
+            BladeIcePct: turbine.BladeIceAccumulationPct,
+            LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+            PitchReservePct: tel.PitchReservePct,
+            PitchBearingWearPct: 10.0,
+            DerateFactor: turbine.DerateCapPct / 100.0,
+            AlgoPitchBiasDeg: 0.0,
+            HwrtPitchExtraDeg: 0.0,
+            BreakerClosed: breakerClosedAndHealthy && turbine.BreakerClosed,
+            HoldingBrakeEngaged: isEmergencyBraking && tel.HoldingBrakeEngaged,
+            Mode: isEmergencyBraking ? RotorOperatingMode.EmergencyStop : RotorOperatingMode.NormalSpinDown,
+            StepMinutes: 1));
+        return (step.NextPitchDeg, step.NextRpm, breakerClosedAndHealthy ? step.NextActiveMw : 0.0);
     }
 
     internal static int ComputeSpinDownBrakeTicks(
         TurbineUnitState turbine,
         int nominalSpinDownTicks,
-        bool isEmergencyBraking)
+        bool isEmergencyBraking,
+        IReadOnlyDictionary<string, TurbineModelPreset>? models = null,
+        double localWindMps = 10.0,
+        double airDensityKgM3 = 1.225)
     {
-        double currentRpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
-        if (currentRpm <= 0.15)
+        var tel = turbine.SafeTelemetry;
+        if (tel.RotorRpm <= 0.15)
         {
             return 1;
         }
-
-        double emergScale = isEmergencyBraking ? 0.50 : 1.0;
-        int baseBrake = nominalSpinDownTicks >= 13 ? 3 : (nominalSpinDownTicks >= 8 ? 2 : 1);
-        if (isEmergencyBraking)
-        {
-            baseBrake = Math.Max(1, (int)Math.Ceiling(baseBrake * 0.5));
-        }
-
-        double wear = Math.Clamp(turbine.SafeTelemetry.BrakePadWearPct, 0.0, 100.0);
-        double wearExcess = Math.Max(0.0, (wear - 20.0) / 80.0);
-        double wearCurve = (0.45 * wearExcess) + (0.55 * wearExcess * wearExcess);
-        int extraBrake = (int)Math.Round(wearCurve * Math.Max(4.0, nominalSpinDownTicks * 0.65) * emergScale);
-        return Math.Max(1, baseBrake + extraBrake);
+        var (_, brakeTicks) = TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking);
+        return Math.Max(1, brakeTicks);
     }
 
     public static (int PitchTicks, int BrakeTicks) ComputeSpinDownStageTicks(
@@ -580,41 +577,16 @@ public sealed partial class TurbineSubsystemsEngine
         double localWindMps,
         int nominalSpinDownTicks,
         bool isEmergencyBraking,
-        double airDensityKgM3 = 1.225)
+        double airDensityKgM3 = 1.225,
+        IReadOnlyDictionary<string, TurbineModelPreset>? models = null)
     {
-        double currentRpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
-        if (currentRpm <= 0.15)
+        var tel = turbine.SafeTelemetry;
+        if (tel.RotorRpm <= 0.15 && tel.PitchAngleDeg >= 85.0)
         {
-            // Already at standstill (e.g., post-fault trip): brief 2-tick feather check + breaker + brake latch.
-            return (isEmergencyBraking ? 1 : 2, 1);
+            // Already parked & feathered: immediate 1-tick brake latch, zero un-feathering.
+            return (0, 1);
         }
-
-        double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
-        double rpmRatio = Math.Clamp(currentRpm / ratedRpm, 0.20, 1.35);
-        double yawCos = Math.Max(0.35, Math.Abs(Math.Cos(turbine.SafeTelemetry.YawErrorDeg * Math.PI / 180.0)));
-        double effWindMps = localWindMps * yawCos;
-        double windFactor = Math.Clamp((effWindMps - 8.5) / 14.0, -0.15, 0.35);
-        double densityRatio = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
-        double aeroBrakingScale = Math.Sqrt(densityRatio);
-        double icingInertia = 1.0 + (Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0) / 100.0 * 0.35);
-        double ddInertia = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 1.10 : 1.0;
-
-        double speedScale = Math.Clamp(
-            ((0.55 + (0.45 * rpmRatio) + (windFactor * 0.55)) * icingInertia * ddInertia) / aeroBrakingScale,
-            0.50,
-            1.70);
-        double emergScale = isEmergencyBraking ? 0.50 : 1.0;
-
-        int scaledBaseTotal = Math.Max(3, (int)Math.Round(nominalSpinDownTicks * speedScale * emergScale));
-        int baseBrake = scaledBaseTotal >= 13 ? 3 : (scaledBaseTotal >= 8 ? 2 : 1);
-        if (isEmergencyBraking)
-        {
-            baseBrake = Math.Max(1, (int)Math.Ceiling(baseBrake * 0.5));
-        }
-
-        int pitchTicks = Math.Max(1, scaledBaseTotal - 1 - baseBrake);
-        int brakeTicks = ComputeSpinDownBrakeTicks(turbine, nominalSpinDownTicks, isEmergencyBraking);
-        return (pitchTicks, brakeTicks);
+        return TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking);
     }
 
     private static TurbineComponentTelemetry UpdateCoastingOrStoppedTelemetry(
@@ -624,9 +596,56 @@ public sealed partial class TurbineSubsystemsEngine
         bool fireActive,
         int nominalSpinDownTicks,
         double ratedRpm,
-        bool isDirectDrive)
+        bool isDirectDrive,
+        TurbineUnitState? turbine = null,
+        TurbineModelPreset? preset = null,
+        double localWindMps = 0.0,
+        int stepMinutes = 1,
+        bool highWindProtectiveFeather = false)
     {
-        var stopped = UpdateStoppedTelemetry(tel, weather, holdingBrake, fireActive);
+        if (turbine is not null && !fireActive && !holdingBrake && (tel.RotorRpm > 0.05 || localWindMps >= 1.8))
+        {
+            bool useProtectiveCutOut = highWindProtectiveFeather && tel.PitchAngleDeg < 60.0;
+            var step = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                Preset: preset,
+                Archetype: turbine.Archetype,
+                RotorDiameterM: turbine.RotorDiameterM,
+                RatedPowerMw: turbine.RatedPowerMw,
+                CurrentRpm: tel.RotorRpm,
+                CurrentPitchDeg: tel.PitchAngleDeg,
+                CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                WindSpeedMps: localWindMps,
+                AirDensityKgM3: weather.AirDensityKgM3,
+                AmbientTempC: weather.AmbientTempC,
+                YawErrorDeg: tel.YawErrorDeg,
+                BladeIcePct: turbine.BladeIceAccumulationPct,
+                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                PitchReservePct: tel.PitchReservePct,
+                PitchBearingWearPct: 10.0,
+                DerateFactor: 0.0,
+                AlgoPitchBiasDeg: 0.0,
+                HwrtPitchExtraDeg: 0.0,
+                BreakerClosed: useProtectiveCutOut && turbine.BreakerClosed && tel.PitchAngleDeg < 52.0,
+                HoldingBrakeEngaged: false,
+                Mode: useProtectiveCutOut ? RotorOperatingMode.ProtectiveCutOut : RotorOperatingMode.FreewheelIdle,
+                StepMinutes: stepMinutes));
+
+            var rp = TurbineRotorDynamics.ResolvePhysics(preset, turbine.RotorDiameterM, turbine.RatedPowerMw, turbine.Archetype);
+            var stoppedBase = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, stepMinutes: stepMinutes);
+            var coasted = stoppedBase with
+            {
+                RotorRpm = step.NextRpm,
+                GeneratorRpm = step.NextGeneratorRpm,
+                PitchAngleDeg = step.NextPitchDeg,
+                BrakeDiscTempC = step.NextBrakeDiscTempC,
+                BrakePadWearPct = step.NextBrakePadWearPct,
+                HoldingBrakeEngaged = false
+            };
+            return TurbineRotorDynamics.ApplyPhysicalTransitionBounds(tel, coasted, rp, isEmergency: useProtectiveCutOut, stepMinutes: stepMinutes);
+        }
+
+        var stopped = UpdateStoppedTelemetry(tel, weather, holdingBrake, fireActive, stepMinutes);
         if (fireActive || holdingBrake || tel.RotorRpm <= 0.15)
         {
             return stopped;
@@ -648,6 +667,29 @@ public sealed partial class TurbineSubsystemsEngine
             RotorRpm = nextRpm,
             GeneratorRpm = nextGenRpm,
             PitchAngleDeg = nextPitch
+        };
+    }
+
+    /// <summary>
+    /// Preserves frozen mechanical telemetry (RPM, pitch, yaw, rotor hub azimuth) during a nacelle fire
+    /// or catastrophic mechanical failure while nacelle Tier-3 controllers report COMMS_LOSS (BL-182).
+    /// Thermal channels continue cooling cleanly after fire suppression so post-quench invariants hold.
+    /// </summary>
+    private static TurbineComponentTelemetry FreezeCatastrophicTelemetry(
+        TurbineComponentTelemetry tel,
+        WeatherSiteState weather,
+        bool fireActive,
+        int stepMinutes = 1)
+    {
+        var cooled = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: fireActive, stepMinutes: stepMinutes);
+        return cooled with
+        {
+            RotorRpm = tel.RotorRpm,
+            GeneratorRpm = tel.GeneratorRpm,
+            PitchAngleDeg = tel.PitchAngleDeg,
+            YawAngleDeg = tel.YawAngleDeg,
+            YawErrorDeg = tel.YawErrorDeg,
+            RotorHubAzimuthDeg = tel.RotorHubAzimuthDeg
         };
     }
 

@@ -1147,6 +1147,6 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        return current;
+        return RestoreCatastropheFaultedNacelleControllers(current, input.Tick);
     }
 }

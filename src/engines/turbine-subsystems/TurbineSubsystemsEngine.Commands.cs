@@ -823,13 +823,14 @@ public sealed partial class TurbineSubsystemsEngine
                             ? parkWs.EffectiveWindSpeedMps
                             : weather.FreeStreamWindSpeedMps;
                         var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
-                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false);
-                        int estTotalMin = pitchTicks + 1 + brakeTicks;
+                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false, weather.AirDensityKgM3, turbineModels);
+                        bool alreadyFeatheredStopped = current.SafeTelemetry.RotorRpm <= 0.15 && current.SafeTelemetry.PitchAngleDeg >= 85.0;
+                        int estTotalMin = alreadyFeatheredStopped ? 1 : Math.Max(1, pitchTicks + brakeTicks);
                         current = current with
                         {
-                            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
-                            TransitionTicksRemaining = pitchTicks,
-                            TransitionTotalTicks = pitchTicks,
+                            TransitionPhase = pitchTicks > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
+                            TransitionTicksRemaining = pitchTicks > 0 ? pitchTicks : Math.Max(1, brakeTicks),
+                            TransitionTotalTicks = pitchTicks > 0 ? pitchTicks : Math.Max(1, brakeTicks),
                             SpinDownEmergencyBraking = false
                         };
                         events.Add(new EventEnvelope(
@@ -875,33 +876,68 @@ public sealed partial class TurbineSubsystemsEngine
                             ? Math.Max(ws.EffectiveWindSpeedMps, weather.FreeStreamWindSpeedMps)
                             : weather.FreeStreamWindSpeedMps;
                         bool isHighWind = effectiveWind >= EmergencyStopHighWindThresholdMps;
-                        var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
-                        double ratedRpm = ComputeRatedRotorRpm(current.Archetype);
-                        double rpmRatio = Math.Clamp(tel.RotorRpm / Math.Max(1.0, ratedRpm), 0.15, 1.35);
-                        double inertiaScale = Math.Clamp(nominalDown / 5.0, 0.7, 3.0);
+                        TurbineModelPreset? emModelPreset = null;
+                        if (turbineModels is not null)
+                        {
+                            turbineModels.TryGetValue(current.ModelId, out emModelPreset);
+                        }
+                        var emRp = TurbineRotorDynamics.ResolvePhysics(emModelPreset, current.RotorDiameterM, current.RatedPowerMw, current.Archetype);
+                        double rpmRatio = Math.Clamp(tel.RotorRpm / Math.Max(1.0, emRp.RatedRotorRpm), 0.0, 1.45);
+                        bool hasSignificantKe = tel.RotorRpm > emRp.BrakeEngagementMaxRpm;
 
-                        double padWearDelta = (isHighWind ? 14.0 : 6.0) * Math.Clamp(0.75 + (0.35 * rpmRatio) + (0.15 * (inertiaScale - 1.0)), 0.75, 2.2);
-                        double rotorStressDelta = tel.RotorRpm > 0.5
-                            ? Math.Round((isHighWind ? 2.6 : 1.2) * rpmRatio * Math.Clamp(0.8 + (0.25 * inertiaScale), 0.8, 2.0), 2)
+                        // Step the first tick of emergency braking through the calibrated 1/2 J w^2 solver (BL-182).
+                        var emStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                            Preset: emModelPreset,
+                            Archetype: current.Archetype,
+                            RotorDiameterM: current.RotorDiameterM,
+                            RatedPowerMw: current.RatedPowerMw,
+                            CurrentRpm: tel.RotorRpm,
+                            CurrentPitchDeg: tel.PitchAngleDeg,
+                            CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                            CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                            WindSpeedMps: effectiveWind,
+                            AirDensityKgM3: weather.AirDensityKgM3,
+                            AmbientTempC: weather.AmbientTempC,
+                            YawErrorDeg: tel.YawErrorDeg,
+                            BladeIcePct: current.BladeIceAccumulationPct,
+                            LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                            PitchReservePct: tel.PitchReservePct,
+                            PitchBearingWearPct: 10.0,
+                            DerateFactor: 0.0,
+                            AlgoPitchBiasDeg: 0.0,
+                            HwrtPitchExtraDeg: 0.0,
+                            BreakerClosed: false,
+                            HoldingBrakeEngaged: false,
+                            Mode: RotorOperatingMode.EmergencyStop,
+                            StepMinutes: 1));
+
+                        double rotorStressDelta = hasSignificantKe
+                            ? Math.Round((isHighWind ? 2.6 : 1.6) * rpmRatio, 2)
                             : 0.0;
                         double gearStressDelta = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
                             ? 0.0
                             : Math.Round(rotorStressDelta * 1.45, 2);
-                        double brakeDiscTemp = Math.Round(Math.Max(tel.BrakeDiscTempC, weather.AmbientTempC + (isHighWind ? 120.0 : 65.0) + (inertiaScale * 8.0)), 1);
-                        bool fireIgnited = isHighWind && input.Rng.DeriveSubstream($"{current.TurbineId}-estop-fire").NextUnitDouble() < EmergencyStopHighWindFireChance;
+                        double brakeDiscTemp = emStep.NextBrakeDiscTempC;
+                        double padWearAfter = emStep.NextBrakePadWearPct;
+                        // Fire ignition requires genuine kinetic energy arrested in high wind or overheated worn pads (never on a stationary unit!).
+                        double energyRatio = emStep.BrakeEnergyDissipatedMj / Math.Max(0.5, emRp.RatedKineticEnergyMj);
+                        double fireChance = (hasSignificantKe && isHighWind && energyRatio >= 0.20)
+                            ? Math.Clamp(EmergencyStopHighWindFireChance * Math.Clamp(energyRatio + (tel.BrakePadWearPct / 200.0), 0.5, 2.5), 0.0, 0.20)
+                            : 0.0;
+                        bool fireIgnited = fireChance > 0.0 && input.Rng.DeriveSubstream($"{current.TurbineId}-estop-fire").NextUnitDouble() < fireChance;
 
                         if (fireIgnited)
                         {
                             tel = tel with
                             {
                                 HoldingBrakeEngaged = true,
-                                RotorRpm = 0.0,
-                                GeneratorRpm = 0.0,
-                                PitchAngleDeg = 88.0,
-                                BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + padWearDelta + 15.0, 2)),
+                                RotorRpm = emStep.NextRpm,
+                                GeneratorRpm = emStep.NextGeneratorRpm,
+                                PitchAngleDeg = emStep.NextPitchDeg,
+                                BrakePadWearPct = Math.Min(100.0, Math.Round(padWearAfter + 12.0, 2)),
                                 LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
                                 GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2)),
-                                BrakeDiscTempC = 245.0,
+                                BrakeDiscTempC = Math.Max(brakeDiscTemp, 245.0),
                                 GearboxOilTempC = Math.Max(tel.GearboxOilTempC, 188.0),
                                 SmokeDetected = true
                             };
@@ -932,18 +968,13 @@ public sealed partial class TurbineSubsystemsEngine
                                 Visibility: EventVisibility.PLAYER_SCADA,
                                 AlarmCode: "FIRE-902",
                                 Summary: "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).",
-                                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).SmokeOpt, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("brakeDiscTempC", "245.0 Â°C")])));
+                                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).SmokeOpt, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("brakeDiscTempC", $"{tel.BrakeDiscTempC:F1} °C")])));
                         }
                         else
                         {
-                            tel = tel with
-                            {
-                                HoldingBrakeEngaged = true,
-                                BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + padWearDelta, 2)),
-                                LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
-                                GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2)),
-                                BrakeDiscTempC = brakeDiscTemp
-                            };
+                            // Let TryEvaluateTransitionOrStoppedState perform the single authoritative StepRotorTick for this tick
+                            // so Emergency Stop never double-steps physics on the trigger tick.
+                            bool needsBrakeDecel = tel.RotorRpm > 0.05;
                             current = current with
                             {
                                 ParkedByOperator = true,
@@ -951,13 +982,17 @@ public sealed partial class TurbineSubsystemsEngine
                                 TransitionPhase = TurbineTransitionPhase.NONE,
                                 TransitionTicksRemaining = 0,
                                 TransitionTotalTicks = 0,
-                                SpinDownEmergencyBraking = true,
+                                SpinDownEmergencyBraking = needsBrakeDecel,
                                 YawUntwistAfterSpinDown = false,
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
-                                OverallHealthPct = Math.Max(15.0, Math.Round(current.OverallHealthPct - (rotorStressDelta * 0.6), 2)),
-                                Telemetry = tel
+                                Telemetry = tel with
+                                {
+                                    HoldingBrakeEngaged = true,
+                                    LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
+                                    GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2))
+                                }
                             };
                             events.Add(new EventEnvelope(
                                 EventId: $"estop-{current.TurbineId}-t{input.Tick}",
@@ -974,7 +1009,7 @@ public sealed partial class TurbineSubsystemsEngine
                                     ["commandSource"] = "UNIT EMERGENCY",
                                     ["readingDisplay"] = $"Disc {brakeDiscTemp:F1} C",
                                     ["sensorSource"] = "CMD: UNIT EMERGENCY",
-                                    ["brakeDiscTempC"] = $"{brakeDiscTemp:F1} Â°C"
+                                    ["brakeDiscTempC"] = $"{brakeDiscTemp:F1} °C"
                                 }));
                             events.Add(new EventEnvelope(
                                 EventId: $"emerg-401-{current.TurbineId}-t{input.Tick}",
@@ -1500,6 +1535,7 @@ public sealed partial class TurbineSubsystemsEngine
         // BL-024 Dedicated Single-Contact Turbine Security Sensors ({uid}-BASE-DOOR, HATCH-TMPR, LADDER-PIR, NAC-PIR under {uid}-IO-NENV)
         current = ApplyTurbineSecurityEventsAndDebug(current, input, events);
         current = current with { ControllerStates = ctrlStates };
+        current = RestoreCatastropheFaultedNacelleControllers(current, input.Tick);
 
         return current;
     }

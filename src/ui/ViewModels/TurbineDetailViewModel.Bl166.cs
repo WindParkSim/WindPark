@@ -76,6 +76,10 @@ public sealed partial class TurbineDetailViewModel
 
     private bool _isLampTestActive;
     private bool _isRailCommsLoss;
+    private bool _isRotorRpmCommsLoss;
+    private bool _isWindCommsLoss;
+    private bool _isYawCommsLoss;
+    private bool _isPitchCommsLoss;
     private string _railRunModeText = "NOMINAL";
     private string _railOutputCapText = "100%";
     private double _railRotorRpmValue;
@@ -316,6 +320,21 @@ public sealed partial class TurbineDetailViewModel
             $"[{_turbineId}] Full-stroke pitch exercise started.");
     }
 
+    public bool IsRotorRpmCommsLoss { get => _isRotorRpmCommsLoss; private set => SetProperty(ref _isRotorRpmCommsLoss, value); }
+    public bool IsWindCommsLoss { get => _isWindCommsLoss; private set => SetProperty(ref _isWindCommsLoss, value); }
+    public bool IsYawCommsLoss { get => _isYawCommsLoss; private set => SetProperty(ref _isYawCommsLoss, value); }
+    public bool IsPitchCommsLoss { get => _isPitchCommsLoss; private set => SetProperty(ref _isPitchCommsLoss, value); }
+
+    private static bool ResolveIsControllerCommsLoss(ScadaSnapshot snapshot, string controllerModuleId)
+    {
+        if (snapshot.SystemHealth.Count == 0)
+        {
+            return false;
+        }
+        return ScadaSensorStatusBuilder.ResolveControllerHealth(snapshot, def: null, controllerModuleId: controllerModuleId)
+            is SupervisionHealthState.COMMS_LOSS or SupervisionHealthState.WATCHDOG_FAULT;
+    }
+
     private static bool ResolveIsCommsLoss(ScadaSnapshot snapshot, TurbineUnitState unit)
     {
         if (!unit.PlcHeartbeatOk || unit.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING)
@@ -344,47 +363,54 @@ public sealed partial class TurbineDetailViewModel
         bool isLoto)
     {
         bool cl = ResolveIsCommsLoss(snapshot, unit);
+        var ctrlIds = TurbineControllerIds.For(unit.TurbineId);
+        bool rpmCl = cl || ResolveIsControllerCommsLoss(snapshot, ctrlIds.IoDrvt);
+        bool windCl = cl || ResolveIsControllerCommsLoss(snapshot, ctrlIds.IoNenv);
+        bool yawCl = cl || ResolveIsControllerCommsLoss(snapshot, ctrlIds.PlcYawn);
+        bool pitchCl = cl || ResolveIsControllerCommsLoss(snapshot, ctrlIds.PlcPtch);
+
         IsRailCommsLoss = cl;
+        IsRotorRpmCommsLoss = rpmCl;
+        IsWindCommsLoss = windCl;
+        IsYawCommsLoss = yawCl;
+        IsPitchCommsLoss = pitchCl;
 
         // Run Mode & Output Cap
         RailRunModeText = cl ? "COMMS LOSS" : ActiveCommandBadge;
         RailOutputCapText = cl ? "---" : $"{unit.DerateCapPct:F0}%";
 
-        // 4 zoomed Status Readout gauges
-        double ratedRpm = unit.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 11.2 : 15.3;
+        // 4 zoomed Status Readout gauges (per-model OEM RPM scale + frozen last-known-good values on COMMS_LOSS, BL-182).
+        double ratedRpm = modelPreset?.EffectiveRotorPhysics.RatedRotorRpm
+            ?? TurbineRotorPhysics.ComputeFallback(unit.RotorDiameterM, unit.RatedPowerMw, unit.Archetype).RatedRotorRpm;
         RailRotorRpmMax = Math.Ceiling(ratedRpm * 1.15);
-        RailRotorRpmValue = cl ? 0.0 : tel.RotorRpm;
-        RailWindSpeedValue = cl ? 0.0 : localWindMps;
+        RailRotorRpmValue = tel.RotorRpm;
+        RailWindSpeedValue = localWindMps;
         RailCutInMps = modelPreset?.CutInWindSpeedMps ?? 3.0;
         RailRatedWindMps = modelPreset?.RatedWindSpeedMps ?? 11.5;
         RailCutOutMps = modelPreset?.CutOutWindSpeedMps ?? 25.0;
-        RailYawAzimuthValue = cl ? 0.0 : tel.YawAngleDeg;
-        RailWindDirectionValue = cl ? 0.0 : snapshot.WeatherSite.WindDirectionDeg;
-        RailCommandedYawValue = cl ? null : CompassCommandedYawDeg;
-        RailBladePitchValue = cl ? 0.0 : tel.PitchAngleDeg;
-        RailIsFeathered = !cl && tel.PitchAngleDeg >= 70.0;
+        RailYawAzimuthValue = tel.YawAngleDeg;
+        RailWindDirectionValue = snapshot.WeatherSite.WindDirectionDeg;
+        RailCommandedYawValue = yawCl ? null : CompassCommandedYawDeg;
+        RailBladePitchValue = tel.PitchAngleDeg;
+        RailIsFeathered = !pitchCl && tel.PitchAngleDeg >= 70.0;
 
-        // Active Power LED Bargraph
+        // Active Power LED Bargraph (driven by tower-base PLC-CONV so 0.0 MW stays visible during nacelle fire!).
         RailActivePowerMw = cl ? 0.0 : unit.ActivePowerMw;
         RailRatedPowerMw = unit.RatedPowerMw;
         RailMaxRatingPct = Math.Max(100.0, modelCaps.FlexibleRatingMaxBoostPct);
 
-        // COMMS_LOSS neutral '---' overrides for rail text properties
+        // Per-controller COMMS_LOSS neutral '---' overrides for rail text properties.
         if (cl)
         {
             RailActivePowerText = "---";
             RailActivePowerPctText = "---";
             RailReactiveText = "---";
             RailPowerFactorText = "---";
-            RailRotorRpmText = "---";
-            RailLocalWindText = "---";
-            RailYawAzimuthText = "---";
-            RailBladePitchText = "---";
         }
-        else
-        {
-            RailYawAzimuthText = $"{tel.YawAngleDeg:F0}°";
-        }
+        if (rpmCl) RailRotorRpmText = "---";
+        if (windCl) RailLocalWindText = "---";
+        RailYawAzimuthText = yawCl ? "---" : $"{tel.YawAngleDeg:F0}°";
+        if (pitchCl) RailBladePitchText = "---";
 
         // Additional Wake Steering & Pitch Profile _Settings sync
         IsWakeSteerMinus15Selected = Math.Abs(unit.WakeSteeringOffsetDeg - (-15.0)) < 1.0;
@@ -402,17 +428,17 @@ public sealed partial class TurbineDetailViewModel
         SetPitchProfileCommand?.RaiseCanExecuteChanged();
 
         // Position tab: Yaw hero stack (fixed-width '/' pinning handled in XAML)
-        PositionWindDirText = cl ? "---" : $"{snapshot.WeatherSite.WindDirectionDeg:F0}°";
-        PositionWindSpeedText = cl ? "---" : $"{localWindMps:F1} m/s";
-        PositionCommandedYawNumberText = cl || !CompassCommandedYawDeg.HasValue ? "---" : $"{CompassCommandedYawDeg.Value:F0}°";
-        PositionYawErrorNumberText = cl ? "---" : $"{tel.YawErrorDeg:+0.0;-0.0;0.0}°";
-        bool showWakeBadge = !cl && CompassCommandedYawDeg.HasValue && Math.Abs(unit.WakeSteeringOffsetDeg) >= 1.0;
+        PositionWindDirText = windCl ? "---" : $"{snapshot.WeatherSite.WindDirectionDeg:F0}°";
+        PositionWindSpeedText = windCl ? "---" : $"{localWindMps:F1} m/s";
+        PositionCommandedYawNumberText = yawCl || !CompassCommandedYawDeg.HasValue ? "---" : $"{CompassCommandedYawDeg.Value:F0}°";
+        PositionYawErrorNumberText = yawCl ? "---" : $"{tel.YawErrorDeg:+0.0;-0.0;0.0}°";
+        bool showWakeBadge = !yawCl && CompassCommandedYawDeg.HasValue && Math.Abs(unit.WakeSteeringOffsetDeg) >= 1.0;
         PositionWakeOffsetBadgeVisibility = showWakeBadge ? Visibility.Visible : Visibility.Collapsed;
         PositionWakeOffsetBadgeText = showWakeBadge ? $"{unit.WakeSteeringOffsetDeg:+0;-0;0}° wake" : string.Empty;
-        PositionNacelleYawText = cl ? "---" : $"{tel.YawAngleDeg:F0}°";
+        PositionNacelleYawText = yawCl ? "---" : $"{tel.YawAngleDeg:F0}°";
         bool yawReleased = RailYawSystemStateText is "Untwist" or "Moving";
-        PositionYawBrakeStateText = cl ? "---" : (yawReleased ? "RELEASED" : "ENGAGED");
-        if (cl)
+        PositionYawBrakeStateText = yawCl ? "---" : (yawReleased ? "RELEASED" : "ENGAGED");
+        if (yawCl)
         {
             PositionYawErrorText = "---";
             PositionCableTwistText = "---";
@@ -421,25 +447,25 @@ public sealed partial class TurbineDetailViewModel
             PositionYawMotorReading = "---";
         }
 
-        // Position tab: Rotor & Blade Pitch dials + readouts
+        // Position tab: Rotor & Blade Pitch dials + readouts (preserve frozen last-known-good angle/pitch on COMMS_LOSS).
         int b1 = ((int)Math.Round(tel.RotorHubAzimuthDeg) % 360 + 360) % 360;
         int b2 = (b1 + 120) % 360;
         int b3 = (b1 + 240) % 360;
-        PositionRotorHubAzimuthValue = cl ? 0.0 : tel.RotorHubAzimuthDeg;
-        PositionRotorLockPinEngaged = !cl && unit.EffectiveRotorLockPinEngaged;
-        PositionRotorHubAzimuthText = cl ? "---" : $"{b1}° ({b1}/{b2}/{b3})";
-        PositionRotorBrakeStateText = cl ? "---" : (unit.EmergencyStopLockout ? "E-BRAKE" : (tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED"));
-        PositionRotorLockPinText = cl ? "---" : (unit.EffectiveRotorLockPinEngaged ? "ENGAGED" : "DISENGAGED");
-        PositionRotorBrakeWearText = cl ? "---" : $"{tel.BrakePadWearPct:F1}%";
-        PositionRotorBrakeTempText = cl ? "---" : $"{tel.BrakeDiscTempC:F1} °C";
+        PositionRotorHubAzimuthValue = tel.RotorHubAzimuthDeg;
+        PositionRotorLockPinEngaged = !rpmCl && unit.EffectiveRotorLockPinEngaged;
+        PositionRotorHubAzimuthText = rpmCl ? "---" : $"{b1}° ({b1}/{b2}/{b3})";
+        PositionRotorBrakeStateText = rpmCl ? "---" : (unit.EmergencyStopLockout ? "E-BRAKE" : (tel.HoldingBrakeEngaged ? "ENGAGED" : "RELEASED"));
+        PositionRotorLockPinText = rpmCl ? "---" : (unit.EffectiveRotorLockPinEngaged ? "ENGAGED" : "DISENGAGED");
+        PositionRotorBrakeWearText = rpmCl ? "---" : $"{tel.BrakePadWearPct:F1}%";
+        PositionRotorBrakeTempText = rpmCl ? "---" : $"{tel.BrakeDiscTempC:F1} °C";
 
-        PositionBladePitchValue = cl ? 0.0 : tel.PitchAngleDeg;
-        PositionIsFeathered = !cl && tel.PitchAngleDeg >= 70.0;
-        PositionBladePitchText = cl ? "---" : $"{tel.PitchAngleDeg:F1}°";
-        PositionPitchAsymmetryText = cl ? "---" : $"Δ{tel.BladePitchDeltaDeg:F1}°";
-        PositionPitchReserveText = cl ? "---" : $"{tel.PitchReservePct:F0}%";
-        PositionProfilePitchOffsetText = cl ? "---" : (unit.ManualFeatherOverride ? "OVR 88°" : PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).ShortBadge);
-        PositionActuatorModeText = cl ? "---" : (unit.TransitionPhase == TurbineTransitionPhase.PITCH_EXERCISING
+        PositionBladePitchValue = tel.PitchAngleDeg;
+        PositionIsFeathered = !pitchCl && tel.PitchAngleDeg >= 70.0;
+        PositionBladePitchText = pitchCl ? "---" : $"{tel.PitchAngleDeg:F1}°";
+        PositionPitchAsymmetryText = pitchCl ? "---" : $"Δ{tel.BladePitchDeltaDeg:F1}°";
+        PositionPitchReserveText = pitchCl ? "---" : $"{tel.PitchReservePct:F0}%";
+        PositionProfilePitchOffsetText = pitchCl ? "---" : (unit.ManualFeatherOverride ? "OVR 88°" : PitchAlgorithmCatalog.Get(unit.PitchAlgorithm).ShortBadge);
+        PositionActuatorModeText = pitchCl ? "---" : (unit.TransitionPhase == TurbineTransitionPhase.PITCH_EXERCISING
             ? "EXERCISING"
             : (unit.ManualFeatherOverride ? "MANUAL FEATHER" : "AUTO"));
 

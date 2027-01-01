@@ -438,7 +438,7 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         Assert.True(r3.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-002").LotoLocked);
         Assert.True(r3.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-003").LotoLocked);
 
-        for (int i = 0; i < 3; i++) await orch.StepTickAsync();
+        for (int i = 0; i < 6; i++) await orch.StepTickAsync();
         var t1Parked = orch.CurrentState.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineTransitionPhase.NONE, t1Parked.TransitionPhase);
         Assert.True(t1Parked.ParkedByOperator);

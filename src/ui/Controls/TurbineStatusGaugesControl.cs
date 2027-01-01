@@ -199,6 +199,12 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
 
         if (IsCommsLoss)
         {
+            double frozenMax = Math.Max(0.001, MaxValue);
+            double frozenVal = _valChannel.IsInitialized ? _valChannel.Current : Value;
+            double frozenRatio = Math.Clamp(frozenVal / frozenMax, 0.0, 1.0);
+            double frozenDeg = startDeg + (frozenRatio * sweepDeg);
+            dc.DrawLine(MakePen(p.TextMuted, 1.8, PenLineCap.Round), new Point(cx, cy), ToXY(r - 4.2, frozenDeg));
+            dc.DrawEllipse(p.BgPanel, MakePen(p.TextMuted, 1.4), new Point(cx, cy), 3.4, 3.4);
             dc.Pop();
             dc.Pop();
             return;
@@ -494,6 +500,13 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
 
         if (IsCommsLoss)
         {
+            double frozenYaw = _yawChannel.IsInitialized ? _yawChannel.Current : YawAzimuthDeg;
+            dc.PushTransform(new TranslateTransform(cx, cy));
+            dc.PushTransform(new RotateTransform(frozenYaw));
+            dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 2.6, PenLineCap.Round), new Point(0, 10.0), new Point(0, -18.0));
+            TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.TextMuted, null, new Point(0, -23.0), new Point(-3.5, -16.0), new Point(3.5, -16.0));
+            dc.Pop();
+            dc.Pop();
             dc.Pop();
             dc.Pop();
             return;
@@ -770,6 +783,13 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
 
         if (IsCommsLoss)
         {
+            double frozenDeg = Math.Clamp(_pitchChannel.IsInitialized ? _pitchChannel.Current : PitchAngleDeg, 0.0, 90.0);
+            dc.PushTransform(new TranslateTransform(px, py));
+            dc.PushTransform(new RotateTransform(-frozenDeg));
+            dc.DrawGeometry(null, TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 1.4), MiniAirfoilGeometry);
+            dc.Pop();
+            dc.Pop();
+            dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 1.2), new Point(px, py), 2.8, 2.8);
             dc.Pop();
             dc.Pop();
             return;

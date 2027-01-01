@@ -113,22 +113,22 @@ public sealed class OmnibusStartupAndDieselTests
         Assert.Equal(0.0, unit1.SafeTelemetry.GeneratorRpm);
         Assert.False(WakeConeGeometry.ProducesWake(unit1));
 
-        // Step several more 1-min ticks while stalled: RPM reaches 0.0, then nacelle slews back into wind and resumes generation!
-        bool hitZeroRpm = unit1.SafeTelemetry.RotorRpm == 0.0;
+        // Step several more 1-min ticks while stalled: RPM coasts into freewheeling idle (<= 1.2 RPM), then nacelle slews back into wind and resumes generation!
+        bool hitIdleRpm = unit1.SafeTelemetry.RotorRpm <= 1.2;
         for (int tick = 2; tick <= 12; tick++)
         {
             var r = await turEngine.ExecuteTickAsync(
                 new EngineTickInput(tick, 1, state, [], [], new DeterministicRng(100UL, "turbine-subsystems", tick)),
                 CancellationToken.None);
             state = r.StatePatch!(state);
-            if (state.TurbineFleet.Turbines[0].SafeTelemetry.RotorRpm == 0.0)
+            if (state.TurbineFleet.Turbines[0].SafeTelemetry.RotorRpm <= 1.2)
             {
-                hitZeroRpm = true;
+                hitIdleRpm = true;
             }
         }
 
         var recovered = state.TurbineFleet.Turbines[0];
-        Assert.True(hitZeroRpm, "Expected stalled rotor to coast all the way to 0.0 RPM while >= 85° off-wind.");
+        Assert.True(hitIdleRpm, "Expected stalled rotor to coast down to freewheeling idle (<= 1.2 RPM) while >= 85° off-wind.");
         Assert.True(Math.Abs(recovered.SafeTelemetry.YawErrorDeg) <= 10.0, $"Expected active yaw tracking to realign nacelle (got {recovered.SafeTelemetry.YawErrorDeg}°).");
         Assert.True(recovered.ActivePowerMw > 1.0, $"Expected realigned turbine to resume generation (got {recovered.ActivePowerMw} MW).");
         Assert.True(recovered.SafeTelemetry.RotorRpm > 5.0);

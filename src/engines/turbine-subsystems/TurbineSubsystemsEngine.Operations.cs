@@ -157,7 +157,8 @@ public sealed partial class TurbineSubsystemsEngine
 
         var unitSensors = turbine.Sensors;
         var (nominalSpinDownTicks, nominalSpinUpTicks) = ResolveNominalInertiaTicks(turbine, models);
-        double ratedRpm = ComputeRatedRotorRpm(turbine.Archetype);
+        var modelRotorPhysics = TurbineRotorDynamics.ResolvePhysics(turbine, models);
+        double ratedRpm = modelRotorPhysics.RatedRotorRpm;
         bool isDirectDriveUnit = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         if (TryEvaluateTransitionOrStoppedState(
             ref turbine,
@@ -204,14 +205,42 @@ public sealed partial class TurbineSubsystemsEngine
             && !plantState.UtilityBlackoutActive
             && !IsTurbineFeederEnergized(turbine, plantState, out string lossFeederReason))
         {
-            double peakLoadRejRpm = Math.Round(Math.Min(ratedRpm * 1.15, Math.Max(tel.RotorRpm * 1.12, tel.RotorRpm)), 2);
-            double peakGenRpm = peakLoadRejRpm <= 0.01 ? 0.0 : Math.Round(isDirectDriveUnit ? peakLoadRejRpm : peakLoadRejRpm * 104.5, 0);
-            var (pitchTicks, _) = ComputeSpinDownStageTicks(
-                turbine with { Telemetry = tel with { RotorRpm = peakLoadRejRpm } },
+            var lrStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                Preset: resolvedModel,
+                Archetype: turbine.Archetype,
+                RotorDiameterM: turbine.RotorDiameterM,
+                RatedPowerMw: turbine.RatedPowerMw,
+                CurrentRpm: tel.RotorRpm,
+                CurrentPitchDeg: tel.PitchAngleDeg,
+                CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                WindSpeedMps: wind.EffectiveWindSpeedMps,
+                AirDensityKgM3: weather.AirDensityKgM3,
+                AmbientTempC: weather.AmbientTempC,
+                YawErrorDeg: tel.YawErrorDeg,
+                BladeIcePct: turbine.BladeIceAccumulationPct,
+                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                PitchReservePct: tel.PitchReservePct,
+                PitchBearingWearPct: internalState.PitchBearingWearPct,
+                DerateFactor: 0.0,
+                AlgoPitchBiasDeg: 0.0,
+                HwrtPitchExtraDeg: 0.0,
+                BreakerClosed: false,
+                HoldingBrakeEngaged: false,
+                Mode: RotorOperatingMode.LoadRejection,
+                StepMinutes: stepMinutes));
+
+            var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(
+                turbine with
+                {
+                    BreakerClosed = false,
+                    Telemetry = tel with { RotorRpm = lrStep.PeakRpmDuringStep, PitchAngleDeg = Math.Min(tel.PitchAngleDeg + (modelRotorPhysics.EmergencyPitchSlewDegPerSec * 1.5), 88.0) }
+                },
                 wind.EffectiveWindSpeedMps,
                 nominalSpinDownTicks,
                 isEmergencyBraking: false,
-                weather.AirDensityKgM3);
+                weather.AirDensityKgM3,
+                models);
             events.Add(new EventEnvelope(
                 EventId: $"grid-209-lr-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -221,24 +250,39 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "GRID-209",
-                Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; aerodynamic feathering initiated.",
+                Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; peak {lrStep.PeakRpmDuringStep:F1} RPM, aerodynamic feathering initiated.",
                 Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+            // Surface the mid-tick load-rejection RPM peak on the trip tick so operators genuinely observe
+            // the transient overspeed surge before pitch slew catches and feathers the rotor next tick.
+            double reportedLrRpm = lrStep.PeakRpmDuringStep > tel.RotorRpm + 0.05
+                ? lrStep.PeakRpmDuringStep
+                : lrStep.NextRpm;
+            double reportedLrGenRpm = reportedLrRpm <= 0.01 ? 0.0 : Math.Round(reportedLrRpm * modelRotorPhysics.GearboxRatio, 0);
+            double reportedLrPitch = lrStep.PeakRpmDuringStep > tel.RotorRpm + 0.05
+                ? Math.Round(Math.Min(tel.PitchAngleDeg + (modelRotorPhysics.EmergencyPitchSlewDegPerSec * 2.0), Math.Min(42.0, lrStep.NextPitchDeg)), 1)
+                : lrStep.NextPitchDeg;
             return turbine with
             {
                 BreakerClosed = false,
                 ActivePowerMw = 0.0,
                 ReactivePowerMvar = 0.0,
-                TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_PITCH,
-                TransitionTicksRemaining = Math.Max(1, pitchTicks),
-                TransitionTotalTicks = Math.Max(1, pitchTicks),
+                TransitionPhase = lrStep.ReachedStopped && lrStep.PeakRpmDuringStep <= tel.RotorRpm + 0.05
+                    ? TurbineTransitionPhase.NONE
+                    : (pitchTicks > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE),
+                TransitionTicksRemaining = Math.Max(1, pitchTicks > 0 ? pitchTicks : brakeTicks),
+                TransitionTotalTicks = Math.Max(1, pitchTicks > 0 ? pitchTicks : brakeTicks),
+                ParkedByOperator = lrStep.ReachedStopped && lrStep.PeakRpmDuringStep <= tel.RotorRpm + 0.05,
                 SpinDownEmergencyBraking = false,
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 WindExposureTier = exposureTier,
                 Telemetry = tel with
                 {
-                    RotorRpm = peakLoadRejRpm,
-                    GeneratorRpm = peakGenRpm,
-                    HoldingBrakeEngaged = false
+                    RotorRpm = reportedLrRpm,
+                    GeneratorRpm = reportedLrGenRpm,
+                    PitchAngleDeg = reportedLrPitch,
+                    BrakeDiscTempC = lrStep.NextBrakeDiscTempC,
+                    BrakePadWearPct = lrStep.NextBrakePadWearPct,
+                    HoldingBrakeEngaged = reportedLrRpm <= 0.05 && lrStep.NextHoldingBrakeEngaged
                 }
             };
         }
@@ -440,7 +484,7 @@ public sealed partial class TurbineSubsystemsEngine
         {
             double nextGearWearOverspeed = Math.Min(100.0, Math.Round(tel.GearboxWearPct + 40.0, 2));
             double nextHealthOverspeed = Math.Max(5.0, Math.Round(turbine.OverallHealthPct - 35.0, 2));
-            double overspeedRpm = Math.Max(22.5, Math.Round(Math.Max(tel.RotorRpm, ComputeRatedRotorRpm(turbine.Archetype)) * 1.45, 1));
+            double overspeedRpm = Math.Round(Math.Max(modelRotorPhysics.MaxOverspeedRpm, Math.Max(tel.RotorRpm, ratedRpm) * 1.32), 1);
             events.Add(new EventEnvelope(
                 EventId: $"rotor-501-{turbine.TurbineId}-t{tick}",
                 Tick: tick,
@@ -450,8 +494,8 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.EMERGENCY,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "ROTOR-501",
-                Summary: $"Rotor overspeed detected ({overspeedRpm:F1} RPM; limit >= 21.0 RPM). Automated protective shutdown in progress; drivetrain fault interlock engaged, remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GearSpd, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{overspeedRpm:F1} RPM (limit >= 21.0)", extra: [new("pitchReservePct", $"{tel.PitchReservePct:F1}%"), new("trigger", utilityBlackoutActive ? "UTILITY_BLACKOUT" : "HIGH_WIND_CUTOUT")])));
+                Summary: $"Rotor overspeed detected ({overspeedRpm:F1} RPM; limit >= {modelRotorPhysics.MaxOverspeedRpm:F1} RPM). Automated protective shutdown in progress; drivetrain fault interlock engaged, remote restart disabled.",
+                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GearSpd, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{overspeedRpm:F1} RPM (limit >= {modelRotorPhysics.MaxOverspeedRpm:F1})", extra: [new("pitchReservePct", $"{tel.PitchReservePct:F1}%"), new("trigger", utilityBlackoutActive ? "UTILITY_BLACKOUT" : "HIGH_WIND_CUTOUT")])));
             EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "rotor-501");
 
             return turbine with
@@ -463,20 +507,26 @@ public sealed partial class TurbineSubsystemsEngine
                 PitchLockoutActive = true,
                 OverallHealthPct = nextHealthOverspeed,
                 WindExposureTier = exposureTier,
-                Telemetry = UpdateStoppedTelemetry(tel, weather, holdingBrake: true, fireActive: false) with
-                {
-                    GearboxWearPct = nextGearWearOverspeed,
-                    GearboxVibrationMmS = 9.5,
-                    BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + 25.0, 2)),
-                    PitchReservePct = Math.Max(15.0, Math.Round(tel.PitchReservePct - 18.0, 1))
-                }
+                Telemetry = FreezeCatastrophicTelemetry(
+                    tel with
+                    {
+                        RotorRpm = overspeedRpm,
+                        GeneratorRpm = Math.Round(overspeedRpm * modelRotorPhysics.GearboxRatio, 0),
+                        GearboxWearPct = nextGearWearOverspeed,
+                        GearboxVibrationMmS = 9.5,
+                        BrakePadWearPct = Math.Min(100.0, Math.Round(tel.BrakePadWearPct + 25.0, 2)),
+                        PitchReservePct = Math.Max(15.0, Math.Round(tel.PitchReservePct - 18.0, 1))
+                    },
+                    weather,
+                    fireActive: false,
+                    stepMinutes: stepMinutes)
             };
         }
 
         if (posture == PlantPosture.STORM_HIGH_WIND_SAFE_MODE || nextHighWindLatched || wind.EffectiveWindSpeedMps >= effectiveCutOut)
         {
             double cutOutQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
-            var cutOutTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
+            var cutOutTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit, turbine, resolvedModel, wind.EffectiveWindSpeedMps, stepMinutes, highWindProtectiveFeather: true);
             cutOutTel = ApplyParkedYawTracking(
                 cutOutTel,
                 turbine,
@@ -516,11 +566,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (unitWildlifeCurtail || unitShadowCurtail)
         {
             double curtQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
-            var curtTel = UpdateStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false) with
-            {
-                PitchAngleDeg = 76.0,
-                RotorRpm = 0.8
-            };
+            var curtTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit, turbine, resolvedModel, wind.EffectiveWindSpeedMps, stepMinutes);
             curtTel = ApplyParkedYawTracking(
                 curtTel,
                 turbine,
@@ -550,7 +596,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (wind.EffectiveWindSpeedMps < cutIn)
         {
             double lullQ = ComputeReactivePowerMvar(turbine, modelCaps, poiReactiveTargetMvar, fleetUnitCount, utilityBlackoutActive, isSpinningOnline: false);
-            var lullTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit);
+            var lullTel = UpdateCoastingOrStoppedTelemetry(tel, weather, holdingBrake: false, fireActive: false, nominalSpinDownTicks, ratedRpm, isDirectDriveUnit, turbine, resolvedModel, wind.EffectiveWindSpeedMps, stepMinutes);
             lullTel = ApplyParkedYawTracking(
                 lullTel,
                 turbine,
@@ -1019,33 +1065,88 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        // Compute live component telemetry & per-component wear progression.
+        // Compute live component telemetry & per-component wear progression via inertia-backed rotor dynamics (BL-182).
         bool isDirectDrive = turbine.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
         bool aerodynamicallyStalled = actualYawErrorDeg >= 85.0 || scaledAeroMw <= 0.01;
         double rotorRpm;
+        double pitchDeg;
+        double genRpm;
         if (nextCatastrophic || thermalTripOccurred)
         {
-            rotorRpm = 0.0;
+            // Freeze mechanical position/speed readings on catastrophic failure; thermal trip coasts normally.
+            if (nextCatastrophic)
+            {
+                rotorRpm = tel.RotorRpm;
+                pitchDeg = tel.PitchAngleDeg;
+                genRpm = tel.GeneratorRpm;
+            }
+            else
+            {
+                rotorRpm = 0.0;
+                pitchDeg = 88.0;
+                genRpm = 0.0;
+            }
         }
         else if (aerodynamicallyStalled)
         {
-            double coastDecelPerTick = Math.Max(1.8, ratedRpm / Math.Max(1.5, nominalSpinDownTicks));
-            rotorRpm = tel.RotorRpm <= coastDecelPerTick + 0.1
-                ? 0.0
-                : Math.Round(tel.RotorRpm - coastDecelPerTick, 2);
+            var stallStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                Preset: resolvedModel,
+                Archetype: turbine.Archetype,
+                RotorDiameterM: turbine.RotorDiameterM,
+                RatedPowerMw: turbine.RatedPowerMw,
+                CurrentRpm: tel.RotorRpm,
+                CurrentPitchDeg: tel.PitchAngleDeg,
+                CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                WindSpeedMps: wind.EffectiveWindSpeedMps,
+                AirDensityKgM3: weather.AirDensityKgM3,
+                AmbientTempC: weather.AmbientTempC,
+                YawErrorDeg: tel.YawErrorDeg,
+                BladeIcePct: nextIcePct,
+                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                PitchReservePct: tel.PitchReservePct,
+                PitchBearingWearPct: internalState.PitchBearingWearPct,
+                DerateFactor: 0.0,
+                AlgoPitchBiasDeg: 0.0,
+                HwrtPitchExtraDeg: 0.0,
+                BreakerClosed: false,
+                HoldingBrakeEngaged: false,
+                Mode: RotorOperatingMode.FreewheelIdle,
+                StepMinutes: stepMinutes));
+            rotorRpm = stallStep.NextRpm;
+            pitchDeg = stallStep.NextPitchDeg;
+            genRpm = 0.0;
         }
         else
         {
-            double rpmYawScale = Math.Sqrt(aeroYawCos);
-            rotorRpm = Math.Round((isDirectDrive ? 5.2 + (loadRatio * 6.0) : 7.5 + (loadRatio * 7.8)) * rpmYawScale, 2);
+            var runStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                Preset: resolvedModel,
+                Archetype: turbine.Archetype,
+                RotorDiameterM: turbine.RotorDiameterM,
+                RatedPowerMw: turbine.RatedPowerMw,
+                CurrentRpm: tel.RotorRpm,
+                CurrentPitchDeg: tel.PitchAngleDeg,
+                CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                WindSpeedMps: wind.EffectiveWindSpeedMps,
+                AirDensityKgM3: weather.AirDensityKgM3,
+                AmbientTempC: weather.AmbientTempC,
+                YawErrorDeg: tel.YawErrorDeg,
+                BladeIcePct: nextIcePct,
+                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                PitchReservePct: tel.PitchReservePct,
+                PitchBearingWearPct: internalState.PitchBearingWearPct,
+                DerateFactor: derateFactor,
+                AlgoPitchBiasDeg: algoPitchBiasDeg,
+                HwrtPitchExtraDeg: hwrtPitchExtraDeg,
+                BreakerClosed: true,
+                HoldingBrakeEngaged: false,
+                Mode: RotorOperatingMode.Generating,
+                StepMinutes: stepMinutes));
+            rotorRpm = runStep.NextRpm;
+            pitchDeg = runStep.NextPitchDeg;
+            genRpm = runStep.NextGeneratorRpm;
         }
-        double basePitch = wind.EffectiveWindSpeedMps > 11.5
-            ? Math.Clamp((wind.EffectiveWindSpeedMps - 11.0) * 1.9, 2.0, 26.0)
-            : 1.5 + (1.0 - derateFactor) * 14.0;
-        double pitchDeg = nextCatastrophic ? 88.0 : Math.Round(Math.Clamp(basePitch + algoPitchBiasDeg + hwrtPitchExtraDeg, 0.0, 72.0), 1);
-        double genRpm = (nextCatastrophic || thermalTripOccurred || aerodynamicallyStalled || rotorRpm <= 0.01)
-            ? 0.0
-            : Math.Round(isDirectDrive ? rotorRpm : rotorRpm * 104.5, 0);
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
         double gearOilTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC), 1);
@@ -1476,6 +1577,11 @@ public sealed partial class TurbineSubsystemsEngine
             LightningStrikeCount = tel.LightningStrikeCount,
             IntakeFilterDeltaPPa = nextIntakeDpPa
         };
+
+        if (!nextCatastrophic && !nextFire)
+        {
+            nextTel = TurbineRotorDynamics.ApplyPhysicalTransitionBounds(tel, nextTel, modelRotorPhysics, isEmergency: thermalTripOccurred, stepMinutes: stepMinutes);
+        }
 
         return turbine with
         {

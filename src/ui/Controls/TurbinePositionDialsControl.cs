@@ -244,7 +244,18 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
 
         if (IsCommsLoss)
         {
-            TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "---", cx, cy, ConsolasBold, 12.0, p.TextMuted, dpi);
+            double frozenHubAz = _azimuthChannel.IsInitialized ? _azimuthChannel.Current : HubAzimuthDeg;
+            foreach (double off in new[] { 0.0, 120.0, 240.0 })
+            {
+                double ang = ((frozenHubAz + off) % 360.0 + 360.0) % 360.0;
+                dc.PushTransform(new TranslateTransform(cx, cy));
+                dc.PushTransform(new RotateTransform(ang));
+                dc.DrawLine(TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 3.4), new Point(0, -11.0), new Point(0, -39.0));
+                TurbineMiniRadialGaugeControl.DrawTriangle(dc, p.TextMuted, null, new Point(0, -44.0), new Point(-3.5, -37.0), new Point(3.5, -37.0));
+                dc.Pop();
+                dc.Pop();
+            }
+            TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "COMMS LOSS", cx, cy + 28.0, ConsolasBold, 7.2, p.TextMuted, dpi);
         }
         else
         {
@@ -511,7 +522,14 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
 
         if (IsCommsLoss)
         {
-            TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "---", px - 18.0, py - 14.0, ConsolasBold, 12.0, p.TextMuted, dpi);
+            double frozenDeg = Math.Clamp(_pitchChannel.IsInitialized ? _pitchChannel.Current : PitchAngleDeg, 0.0, 90.0);
+            dc.PushTransform(new TranslateTransform(px, py));
+            dc.PushTransform(new RotateTransform(-frozenDeg));
+            dc.DrawGeometry(null, TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 1.6), AirfoilGeometry);
+            dc.Pop();
+            dc.Pop();
+            dc.DrawEllipse(p.BgWell, TurbineMiniRadialGaugeControl.MakePen(p.TextMuted, 1.4), new Point(px, py), 3.4, 3.4);
+            TurbineMiniRadialGaugeControl.DrawCenteredText(dc, "COMMS LOSS", px - 36.0, py - 10.0, ConsolasBold, 7.2, p.TextMuted, dpi);
         }
         else
         {
