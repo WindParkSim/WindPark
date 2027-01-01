@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -19,8 +21,61 @@ public static class HtmlReportGenerator
     public static void WriteReport(string outDir, LabSummaryDocument summary)
     {
         Directory.CreateDirectory(outDir);
-        string payload = JsonSerializer.Serialize(summary, CompactJson)
-            .Replace("</script>", "<\\/script>", StringComparison.OrdinalIgnoreCase);
+        static double[][] PackSamples(IReadOnlyList<TimeSeriesSample> samples) =>
+            samples.Select(static s => new[]
+            {
+                s.TimeSec,
+                s.SimulatedTick,
+                s.WindMps,
+                s.PitchDeg,
+                s.RotorRpm,
+                s.ActiveMw,
+                s.AeroTorqueKnm,
+                s.GenTorqueKnm,
+                s.BrakeTorqueKnm,
+                s.BrakeDiscTempC,
+                s.BrakePadWearPct
+            }).ToArray();
+
+        static object PackTrace(TraceResult trace) => new
+        {
+            trace.SourceLabel,
+            trace.Metrics,
+            trace.Invariants,
+            samples = PackSamples(trace.Samples)
+        };
+
+        var compact = new
+        {
+            summary.GeneratedUtc,
+            summary.ReferenceDtSec,
+            summary.ScadaTimeDilation,
+            summary.ModelCount,
+            summary.ScenarioCount,
+            runs = summary.Runs.Select(r => new
+            {
+                r.ModelId,
+                r.DisplayName,
+                r.RatedPowerMw,
+                r.RotorDiameterM,
+                r.Archetype,
+                r.ScenarioId,
+                r.ScenarioName,
+                r.ScenarioDescription,
+                r.PrimaryMetricNote,
+                r.RotorPhysics,
+                referenceTrace = PackTrace(r.ReferenceTrace),
+                liveEngineTrace = r.LiveEngineTrace is null ? null : PackTrace(r.LiveEngineTrace)
+            }).ToArray()
+        };
+
+        byte[] rawBytes = JsonSerializer.SerializeToUtf8Bytes(compact, CompactJson);
+        using var gzStream = new MemoryStream();
+        using (var gzip = new GZipStream(gzStream, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            gzip.Write(rawBytes);
+        }
+        string payloadGzB64 = Convert.ToBase64String(gzStream.ToArray());
 
         string html = $$"""
 <!DOCTYPE html>
@@ -120,7 +175,9 @@ public static class HtmlReportGenerator
   <table id="sumTable"><thead><tr><th>Model</th><th>Scenario</th><th>Ref Stop (s / ticks)</th><th>Live Stop (s / ticks)</th><th>Ref Peak Temp °C</th><th>Ref Max ΔPitch/t</th><th>Live Max ΔPitch/t</th><th>Ref Checks</th><th>Live Checks</th></tr></thead><tbody></tbody></table>
 </main>
 <script>
-const DATA = {{payload}};
+const DATA_GZ_B64 = "{{payloadGzB64}}";
+const FIELD_IDX = { timeSec: 0, simulatedTick: 1, windMps: 2, pitchDeg: 3, rotorRpm: 4, activeMw: 5, aeroTorqueKnm: 6, genTorqueKnm: 7, brakeTorqueKnm: 8, brakeDiscTempC: 9, brakePadWearPct: 10 };
+let DATA = null;
 let useTicks = false;
 let overlay3 = false;
 
@@ -129,41 +186,11 @@ const scenSel = document.getElementById('scenarioSelect');
 const axisBtn = document.getElementById('axisToggle');
 const cmpBtn = document.getElementById('compare3Btn');
 
-const models = [...new Map(DATA.runs.map(r => [r.modelId, r])).values()];
-const scenarios = [...new Map(DATA.runs.map(r => [r.scenarioId, r])).values()];
-
-document.getElementById('headerMeta').textContent =
-  `Models: ${DATA.modelCount} | Scenarios: ${DATA.scenarioCount} | dt: ${DATA.referenceDtSec}s | SCADA Dilation: ${DATA.scadaTimeDilation}× | Generated: ${DATA.generatedUtc}`;
-
-models.forEach(m => {
-  const o = document.createElement('option');
-  o.value = m.modelId;
-  o.textContent = `${m.ratedPowerMw.toFixed(2)} MW — ${m.displayName} (${m.rotorDiameterM}m)`;
-  modelSel.appendChild(o);
-});
-if (models.some(m => m.modelId === 'geared-dfig-3mw')) modelSel.value = 'geared-dfig-3mw';
-
-scenarios.forEach(s => {
-  const o = document.createElement('option');
-  o.value = s.scenarioId;
-  o.textContent = s.scenarioName;
-  scenSel.appendChild(o);
-});
-
-axisBtn.onclick = () => {
-  useTicks = !useTicks;
-  axisBtn.textContent = useTicks ? 'X-Axis: SCADA Ticks (1 min)' : 'X-Axis: Physical Seconds';
-  axisBtn.classList.toggle('active', useTicks);
-  render();
-};
-cmpBtn.onclick = () => {
-  overlay3 = !overlay3;
-  cmpBtn.classList.toggle('active', overlay3);
-  render();
-};
-modelSel.onchange = render;
-scenSel.onchange = render;
-window.onresize = render;
+async function loadData() {
+  const bin = Uint8Array.from(atob(DATA_GZ_B64), c => c.charCodeAt(0));
+  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
 
 function findRun(mid, sid) {
   return DATA.runs.find(r => r.modelId === mid && r.scenarioId === sid);
@@ -249,7 +276,9 @@ function drawPlot(canvasId, legendId, seriesList, yUnit) {
 }
 
 function pts(trace, field) {
-  return trace.samples.map(s => ({ x: useTicks ? s.simulatedTick : s.timeSec, y: s[field] }));
+  const xIdx = useTicks ? 1 : 0;
+  const yIdx = FIELD_IDX[field];
+  return trace.samples.map(s => ({ x: s[xIdx], y: s[yIdx] }));
 }
 
 function render() {
@@ -319,31 +348,78 @@ function render() {
   invBody.innerHTML = rows.join('');
 }
 
-const sumBody = document.querySelector('#sumTable tbody');
-sumBody.innerHTML = DATA.runs.map(r => {
-  const rm = r.referenceTrace.metrics;
-  const lm = r.liveEngineTrace ? r.liveEngineTrace.metrics : null;
-  const rf = r.referenceTrace.invariants.filter(i => !i.passed).map(i => i.name);
-  const lf = r.liveEngineTrace ? r.liveEngineTrace.invariants.filter(i => !i.passed).map(i => i.name) : [];
-  return `<tr>
-    <td class="mono">${r.modelId}</td>
-    <td>${r.scenarioId}</td>
-    <td class="mono">${rm.stopTimeSec >= 0 ? rm.stopTimeSec+'s / '+rm.stopTimeTicks+'t' : '—'}</td>
-    <td class="mono">${lm && lm.stopTimeSec >= 0 ? lm.stopTimeSec+'s / '+lm.stopTimeTicks+'t' : '—'}</td>
-    <td class="mono">${rm.peakBrakeDiscTempC}</td>
-    <td class="mono">${rm.maxPitchJumpDegPerTick}°</td>
-    <td class="mono">${lm ? lm.maxPitchJumpDegPerTick+'°' : '—'}</td>
-    <td>${rf.length ? `<span class="badge fail">${rf.join(', ')}</span>` : '<span class="badge pass">ALL PASS</span>'}</td>
-    <td>${r.liveEngineTrace ? (lf.length ? `<span class="badge fail">${lf.join(', ')}</span>` : '<span class="badge pass">ALL PASS</span>') : '—'}</td>
-  </tr>`;
-}).join('');
+async function init() {
+  try {
+    DATA = await loadData();
+  } catch (err) {
+    document.getElementById('headerMeta').textContent = `Failed to decompress embedded dataset (requires DecompressionStream): ${err}`;
+    return;
+  }
 
-render();
+  const models = [...new Map(DATA.runs.map(r => [r.modelId, r])).values()];
+  const scenarios = [...new Map(DATA.runs.map(r => [r.scenarioId, r])).values()];
+
+  document.getElementById('headerMeta').textContent =
+    `Models: ${DATA.modelCount} | Scenarios: ${DATA.scenarioCount} | dt: ${DATA.referenceDtSec}s | SCADA Dilation: ${DATA.scadaTimeDilation}× | Generated: ${DATA.generatedUtc}`;
+
+  models.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.modelId;
+    o.textContent = `${m.ratedPowerMw.toFixed(2)} MW — ${m.displayName} (${m.rotorDiameterM}m)`;
+    modelSel.appendChild(o);
+  });
+  if (models.some(m => m.modelId === 'geared-dfig-3mw')) modelSel.value = 'geared-dfig-3mw';
+
+  scenarios.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.scenarioId;
+    o.textContent = s.scenarioName;
+    scenSel.appendChild(o);
+  });
+
+  axisBtn.onclick = () => {
+    useTicks = !useTicks;
+    axisBtn.textContent = useTicks ? 'X-Axis: SCADA Ticks (1 min)' : 'X-Axis: Physical Seconds';
+    axisBtn.classList.toggle('active', useTicks);
+    render();
+  };
+  cmpBtn.onclick = () => {
+    overlay3 = !overlay3;
+    cmpBtn.classList.toggle('active', overlay3);
+    render();
+  };
+  modelSel.onchange = render;
+  scenSel.onchange = render;
+  window.onresize = render;
+
+  const sumBody = document.querySelector('#sumTable tbody');
+  sumBody.innerHTML = DATA.runs.map(r => {
+    const rm = r.referenceTrace.metrics;
+    const lm = r.liveEngineTrace ? r.liveEngineTrace.metrics : null;
+    const rf = r.referenceTrace.invariants.filter(i => !i.passed).map(i => i.name);
+    const lf = r.liveEngineTrace ? r.liveEngineTrace.invariants.filter(i => !i.passed).map(i => i.name) : [];
+    return `<tr>
+      <td class="mono">${r.modelId}</td>
+      <td>${r.scenarioId}</td>
+      <td class="mono">${rm.stopTimeSec >= 0 ? rm.stopTimeSec+'s / '+rm.stopTimeTicks+'t' : '—'}</td>
+      <td class="mono">${lm && lm.stopTimeSec >= 0 ? lm.stopTimeSec+'s / '+lm.stopTimeTicks+'t' : '—'}</td>
+      <td class="mono">${rm.peakBrakeDiscTempC}</td>
+      <td class="mono">${rm.maxPitchJumpDegPerTick}°</td>
+      <td class="mono">${lm ? lm.maxPitchJumpDegPerTick+'°' : '—'}</td>
+      <td>${rf.length ? `<span class="badge fail">${rf.join(', ')}</span>` : '<span class="badge pass">ALL PASS</span>'}</td>
+      <td>${r.liveEngineTrace ? (lf.length ? `<span class="badge fail">${lf.join(', ')}</span>` : '<span class="badge pass">ALL PASS</span>') : '—'}</td>
+    </tr>`;
+  }).join('');
+
+  render();
+}
+
+init();
 </script>
 </body>
 </html>
 """;
 
-        File.WriteAllText(Path.Combine(outDir, "index.html"), html, System.Text.Encoding.UTF8);
+        File.WriteAllText(Path.Combine(outDir, "index.html"), html, new UTF8Encoding(false));
     }
 }
