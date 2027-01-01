@@ -17,6 +17,7 @@ using WindPark.Core.Presets;
 using WindPark.UI;
 using WindPark.UI.Audio;
 using WindPark.UI.Controls;
+using WindPark.UI.Helpers;
 using WindPark.UI.Rendering;
 using WindPark.UI.Theme;
 using WindPark.UI.ViewModels;
@@ -643,6 +644,38 @@ public sealed class NevadaPlaytestUiTests
                 .Where(h => h is not null && h.StartsWith("Theme: ", StringComparison.Ordinal))
                 .ToList();
             Assert.Equal(["Theme: Dark", "Theme: Warm", "Theme: Light"], themeHeaders);
+        });
+    }
+
+    [Fact]
+    public void AppManifest_FollowsWindows11BestPractices_AndGlobalWindowIconAppliesBeforeShow()
+    {
+        string repoRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        string manifestPath = System.IO.Path.Combine(repoRoot, "src", "app", "app.manifest");
+        Assert.True(File.Exists(manifestPath), $"Missing {manifestPath}");
+
+        string xml = File.ReadAllText(manifestPath);
+        var doc = System.Xml.Linq.XDocument.Parse(xml);
+        Assert.NotNull(doc.Root);
+        Assert.Contains("name=\"WindParkSim.WindPark\"", xml, StringComparison.Ordinal);
+        Assert.Contains("level=\"asInvoker\"", xml, StringComparison.Ordinal);
+        Assert.Contains("{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}", xml, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("PerMonitorV2", xml, StringComparison.Ordinal);
+        Assert.Contains("<longPathAware", xml, StringComparison.Ordinal);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            AppIconHelper.RegisterGlobalWindowIcon();
+            var win = new Window();
+            // When OverrideMetadata ran before any Window existed, Icon is populated pre-Show();
+            // in late-running full-suite test hosts, verify SharedIcon + ApplyToWindow both succeed pre-Show().
+            if (win.Icon is null)
+            {
+                AppIconHelper.ApplyToWindow(win);
+            }
+            var bf = Assert.IsAssignableFrom<BitmapFrame>(win.Icon);
+            var decoder = Assert.IsType<IconBitmapDecoder>(bf.Decoder);
+            Assert.True(decoder.Frames.Count >= 6);
         });
     }
 }

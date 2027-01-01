@@ -10,6 +10,7 @@
     <Copyright>Copyright (c) 2026 WindParkSim Contributors</Copyright>
     <Description>Standalone Windows 11 Industrial SCADA Wind-Farm Management Simulation</Description>
     <ApplicationIcon>Assets\WindPark.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <Version>0.6.0-playtest</Version>
     <AssemblyVersion>0.6.0.0</AssemblyVersion>

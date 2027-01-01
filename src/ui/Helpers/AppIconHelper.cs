@@ -59,7 +59,25 @@ public static class AppIconHelper
                 return;
             }
 
-            _ = SharedIcon;
+            if (SharedIcon is { } icon)
+            {
+                try
+                {
+                    // Set default Window.Icon metadata so every WPF Window carries the 7-frame ICO
+                    // BEFORE Win32 CreateWindowEx / HSHELL_WINDOWCREATED fires (prevents blank taskbar icons).
+                    Window.IconProperty.OverrideMetadata(
+                        typeof(Window),
+                        new FrameworkPropertyMetadata(icon));
+                    _classHandlerRegistered = true;
+                    return;
+                }
+                catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+                {
+                    // Fallback for test hosts that already registered metadata or instantiated a Window.
+                    Trace.TraceWarning($"AppIconHelper: OverrideMetadata unavailable, using Loaded fallback: {ex.Message}");
+                }
+            }
+
             EventManager.RegisterClassHandler(
                 typeof(Window),
                 FrameworkElement.LoadedEvent,
