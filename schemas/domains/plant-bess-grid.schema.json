@@ -362,7 +362,10 @@
               "equivalentChargeCycles": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
               "coolantFlowPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
               "isEolIsolated": { "type": "boolean" },
-              "initialCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" }
+              "initialCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
+              "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+              "roundTripEfficiencyRatio": { "type": "number", "minimum": 0.75, "maximum": 0.98 },
+              "cycleWearMultiplier": { "type": "number", "minimum": 0.5, "maximum": 1.5 }
             }
           }
         },

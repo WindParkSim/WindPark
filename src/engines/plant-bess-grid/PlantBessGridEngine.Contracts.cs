@@ -102,7 +102,10 @@ public sealed partial class PlantBessGridEngine
             if (cmd.CommandType == CommandType.ACCEPT_CONTRACT)
             {
                 HandleAcceptContractCommand(
-                    cmd, input.Tick, currentDay, effectiveAccessMode, cumulativeFaultLostMwh,
+                    cmd, input.Tick, currentDay, effectiveAccessMode,
+                    weather.EffectiveResidentialNoisePermitEnabled,
+                    weather.EffectiveBatActivityEnabled,
+                    cumulativeFaultLostMwh,
                     activeSlots, completedIds, completedTiers, cooldowns, emitted);
             }
             else if (cmd.CommandType == CommandType.ABANDON_CONTRACT)
@@ -184,6 +187,7 @@ public sealed partial class PlantBessGridEngine
                 case EventTypes.TurbineRepowered:
                 case "SUBSTATION_UPGRADED":
                 case "BESS_RACK_COMMISSIONED":
+                case EventTypes.BessRackRepowered:
                     capitalProjectsCompletedThisTick++;
                     break;
                 case "TURBINE_FAULT_TRIP":
@@ -885,6 +889,8 @@ public sealed partial class PlantBessGridEngine
         long tick,
         int currentDay,
         SiteAccessMode accessMode,
+        bool residentialNoisePermitEnabled,
+        bool batActivityEnabled,
         double cumulativeFaultLostMwh,
         List<ActiveContractSlotState> activeSlots,
         List<string> completedIds,
@@ -895,7 +901,7 @@ public sealed partial class PlantBessGridEngine
         string? contractId = CommandPayloadKeys.ReadFirst(cmd.Payload, "contractId") ?? cmd.TargetEntityId;
         var spec = ContractCatalog.Find(contractId);
         if (spec is null) return;
-        if (!spec.IsApplicableToMap(accessMode)) return;
+        if (!spec.IsApplicableToSite(accessMode, residentialNoisePermitEnabled, batActivityEnabled)) return;
         if (activeSlots.Count >= ContractsState.MaxConcurrentSlots) return;
         if (activeSlots.Any(s => string.Equals(s.ContractId, spec.ContractId, StringComparison.OrdinalIgnoreCase))) return;
         if (completedIds.Contains(spec.ContractId, StringComparer.OrdinalIgnoreCase)) return;

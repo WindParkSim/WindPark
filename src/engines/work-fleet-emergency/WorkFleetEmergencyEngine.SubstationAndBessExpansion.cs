@@ -262,7 +262,7 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         int currentTier = world.PlantBessGrid.SubstationTier;
-        if (currentTier <= 0 || currentTier < nextSlot.RequiredSubstationTier)
+        if (currentTier <= 0)
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"exp-bess-tier-t{input.Tick}",
@@ -273,13 +273,88 @@ public sealed partial class WorkFleetEmergencyEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "BESS-203",
-                Summary: currentTier <= 0
-                    ? $"BES-001: Rack {nextSlot.RackId} construction rejected. Substation Tier 1 not present."
-                    : $"BES-001: Rack {nextSlot.RackId} construction rejected. Requires Substation Tier {nextSlot.RequiredSubstationTier} (current: Tier {currentTier})."));
+                Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Substation Tier 1 not present."));
             return;
         }
 
-        double capexUsd = ExpansionPricingPolicy.ComputeBessRackCapexUsd(nextSlot, _activeMap);
+        // Resolve requested modelId (or default to slot's DefaultModelId if eligible, else highest tier-eligible model).
+        BessModelPreset? selectedModel = null;
+        if (cmd.Payload.TryGetValue("modelId", out var rawModelId) && !string.IsNullOrWhiteSpace(rawModelId))
+        {
+            if (!_bessModels.TryGetValue(rawModelId.Trim(), out selectedModel))
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"exp-bess-model-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: "BES-001",
+                    EventType: "EXPANSION_ORDER_REJECTED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "BESS-203",
+                    Summary: $"BES-001: Unknown BESS rack model '{rawModelId.Trim()}'."));
+                return;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(nextSlot.DefaultModelId)
+            && _bessModels.TryGetValue(nextSlot.DefaultModelId, out var slotDefault)
+            && slotDefault.RequiredSubstationTier <= currentTier)
+        {
+            selectedModel = slotDefault;
+        }
+        else
+        {
+            selectedModel = _bessModels.Values
+                .Where(m => m.RequiredSubstationTier <= currentTier)
+                .OrderByDescending(static m => m.NominalCapacityKwh)
+                .FirstOrDefault();
+        }
+
+        double currentTotalMwh = existingRacks.Sum(static r => r.NominalCapacityKwh) / 1000.0;
+        double currentTotalMw = existingRacks.Sum(static r => r.NominalPowerMw);
+        double newRackMw = selectedModel?.NominalPowerMw ?? nextSlot.NominalPowerMw;
+        double newRackKwh = selectedModel?.NominalCapacityKwh ?? nextSlot.NominalCapacityKwh;
+        double projectedMwh = currentTotalMwh + (newRackKwh / 1000.0);
+        double projectedMw = currentTotalMw + newRackMw;
+
+        if (currentTier < nextSlot.RequiredSubstationTier)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-tier-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "BES-001",
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-203",
+                Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Requires Substation Tier {nextSlot.RequiredSubstationTier} (current: Tier {currentTier})."));
+            return;
+        }
+
+        if (selectedModel is not null)
+        {
+            var (eligible, blockReason) = ExpansionPricingPolicy.CheckBessModelEligibility(
+                selectedModel, _activeMap, currentTier, projectedMwh, projectedMw);
+            if (!eligible)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"exp-bess-tier-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                    TargetEntityId: "BES-001",
+                    EventType: "EXPANSION_ORDER_REJECTED",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "BESS-203",
+                    Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. {blockReason}"));
+                return;
+            }
+        }
+
+        double capexUsd = selectedModel is not null
+            ? ExpansionPricingPolicy.ComputeBessModelCapexUsd(selectedModel, _activeMap)
+            : ExpansionPricingPolicy.ComputeBessRackCapexUsd(nextSlot, _activeMap);
         if (world.PlantBessGrid.CashBalanceUsd < capexUsd)
         {
             emitted.Add(new EventEnvelope(
@@ -295,7 +370,14 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        int totalTicks = BessConstructionProjectRecord.DefaultBuildTicks;
+        var inferred = BessModelPreset.InferLegacySpecs(newRackKwh);
+        string resolvedModelId = selectedModel?.ModelId ?? inferred.ModelId;
+        double resolvedRte = selectedModel?.RoundTripEfficiencyRatio ?? inferred.Rte;
+        double resolvedWear = selectedModel?.CycleWearMultiplier ?? inferred.CycleWear;
+        string specLabel = selectedModel is not null
+            ? $"{selectedModel.DisplayName} ({selectedModel.NominalCapacityKwh:N0} kWh / {selectedModel.NominalPowerMw:F2} MW LFP)"
+            : nextSlot.RackSpecLabel;
+        int totalTicks = selectedModel?.BuildDurationTicks ?? BessConstructionProjectRecord.DefaultBuildTicks;
         var (socGateCleared, lotoGateCleared, gateBlockedReason) = EvaluateBessConstructionGates(world.PlantBessGrid, electricalAssets);
         bool gatesCleared = socGateCleared && lotoGateCleared;
         string projectId = $"BESS-BUILD-{nextSlot.SlotIndex:00}";
@@ -304,18 +386,24 @@ public sealed partial class WorkFleetEmergencyEngine
             ProjectId: projectId,
             TargetRackId: nextSlot.RackId,
             SlotIndex: nextSlot.SlotIndex,
-            NominalPowerMw: nextSlot.NominalPowerMw,
-            NominalCapacityKwh: nextSlot.NominalCapacityKwh,
+            NominalPowerMw: newRackMw,
+            NominalCapacityKwh: newRackKwh,
             CapexUsd: capexUsd,
             TicksRemaining: totalTicks,
             TotalTicks: totalTicks,
-            RackSpecLabel: nextSlot.RackSpecLabel,
+            RackSpecLabel: specLabel,
             SocGateCleared: socGateCleared,
             LotoGateCleared: lotoGateCleared,
-            GateBlockedReason: gateBlockedReason);
+            GateBlockedReason: gateBlockedReason,
+            ModelId: resolvedModelId,
+            RoundTripEfficiencyRatio: resolvedRte,
+            CycleWearMultiplier: resolvedWear,
+            IsRepower: false,
+            GrossCapexUsd: capexUsd,
+            SalvageCreditUsd: 0.0);
 
-        // Spawn Master Capital Work Order + 2 linked Phase Children for 3-day External BESS Specialist installation.
-        var bessMeta = new Dictionary<string, string> { ["projectId"] = projectId, ["rackId"] = nextSlot.RackId };
+        // Spawn Master Capital Work Order + 2 linked Phase Children for 1.5-day External BESS Specialist installation.
+        var bessMeta = new Dictionary<string, string> { ["projectId"] = projectId, ["rackId"] = nextSlot.RackId, ["modelId"] = resolvedModelId };
         RegisterWorkOrder(
             orders,
             emitted,
@@ -333,8 +421,8 @@ public sealed partial class WorkFleetEmergencyEngine
                 ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
                 Priority: DispatchPriority.NORMAL,
                 DisplayTitle: gatesCleared
-                    ? $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 2/2 (In Progress)"
-                    : $"Build BESS Rack {nextSlot.RackId} ({nextSlot.NominalCapacityKwh:N0} kWh / {nextSlot.NominalPowerMw:F2} MW) | Stage 1/2 (Awaiting Storage SoC & LOTO)",
+                    ? $"Build BESS Rack {nextSlot.RackId} ({newRackKwh:N0} kWh / {newRackMw:F2} MW) | Stage 2/2 (In Progress)"
+                    : $"Build BESS Rack {nextSlot.RackId} ({newRackKwh:N0} kWh / {newRackMw:F2} MW) | Stage 1/2 (Awaiting Storage SoC & LOTO)",
                 AssignedCrewName: "External BESS Specialist Contractor",
                 LotoScope: existingRacks.Count > 0 ? LotoScope.ELECTRICAL_ASSET : LotoScope.NONE,
                 BaseCostUsd: capexUsd,
@@ -446,6 +534,263 @@ public sealed partial class WorkFleetEmergencyEngine
             }));
     }
 
+    private void HandleOrderBessRackRepower(
+        CommandEnvelope cmd,
+        EngineTickInput input,
+        SimulationWorldState world,
+        IReadOnlyList<ElectricalAssetState> electricalAssets,
+        List<WorkOrderRecord> orders,
+        List<EventEnvelope> emitted,
+        ref BessConstructionProjectRecord? activeBessConstruction)
+    {
+        if (activeBessConstruction is not null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-rep-busy-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "BES-001",
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-210",
+                Summary: $"BES-001: BESS rack repower rejected. Rack {activeBessConstruction.TargetRackId} is already under construction."));
+            return;
+        }
+
+        if (_activeMap is null) return;
+
+        string targetRackId = cmd.Payload.TryGetValue("rackId", out var rRaw) && !string.IsNullOrWhiteSpace(rRaw)
+            ? rRaw.Trim()
+            : (cmd.TargetEntityId?.Trim() ?? string.Empty);
+        var existingRacks = world.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+        var targetRack = existingRacks.FirstOrDefault(r => string.Equals(r.RackId, targetRackId, StringComparison.OrdinalIgnoreCase));
+        if (targetRack is null)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-rep-miss-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: "BES-001",
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-211",
+                Summary: $"BES-001: BESS rack repower rejected. Bay '{targetRackId}' is not commissioned."));
+            return;
+        }
+
+        string modelId = cmd.Payload.TryGetValue("modelId", out var mRaw) ? mRaw?.Trim() ?? string.Empty : string.Empty;
+        if (!_bessModels.TryGetValue(modelId, out var targetModel))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-rep-model-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetRack.RackId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-203",
+                Summary: $"{targetRack.RackId}: BESS repower rejected. Unknown model '{modelId}'."));
+            return;
+        }
+
+        int currentTier = world.PlantBessGrid.SubstationTier;
+        double currentTotalMwh = existingRacks.Sum(static r => r.NominalCapacityKwh) / 1000.0;
+        double currentTotalMw = existingRacks.Sum(static r => r.NominalPowerMw);
+        double projectedMwh = currentTotalMwh - (targetRack.NominalCapacityKwh / 1000.0) + targetModel.NominalCapacityMwh;
+        double projectedMw = currentTotalMw - targetRack.NominalPowerMw + targetModel.NominalPowerMw;
+
+        var (eligible, blockReason) = ExpansionPricingPolicy.CheckBessModelEligibility(
+            targetModel, _activeMap, currentTier, projectedMwh, projectedMw);
+        if (!eligible)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-rep-tier-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetRack.RackId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "BESS-203",
+                Summary: $"{targetRack.RackId}: BESS repower rejected. {blockReason}"));
+            return;
+        }
+
+        var (grossCapex, salvageCredit, netCapex) = ExpansionPricingPolicy.ComputeBessRackRepowerPricing(
+            targetModel, targetRack.InitialCapexUsd, targetRack.CellHealthPct, _activeMap);
+        if (world.PlantBessGrid.CashBalanceUsd < netCapex)
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"exp-bess-rep-cash-t{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetRack.RackId,
+                EventType: "EXPANSION_ORDER_REJECTED",
+                Severity: AlarmSeverity.WARNING,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "EXP-212",
+                Summary: $"{targetRack.RackId}: BESS repower rejected. Insufficient funds (Net: ${netCapex:N0}, Salvage: -${salvageCredit:N0}, Available: ${world.PlantBessGrid.CashBalanceUsd:N0})."));
+            return;
+        }
+
+        int totalTicks = targetModel.RepowerDurationTicks;
+        var (socGateCleared, lotoGateCleared, gateBlockedReason) = EvaluateBessConstructionGates(world.PlantBessGrid, electricalAssets);
+        bool gatesCleared = socGateCleared && lotoGateCleared;
+        string projectId = $"BESS-REP-{targetRack.SlotIndex:00}";
+        string specLabel = $"{targetModel.DisplayName} ({targetModel.NominalCapacityKwh:N0} kWh / {targetModel.NominalPowerMw:F2} MW LFP)";
+
+        activeBessConstruction = new BessConstructionProjectRecord(
+            ProjectId: projectId,
+            TargetRackId: targetRack.RackId,
+            SlotIndex: targetRack.SlotIndex,
+            NominalPowerMw: targetModel.NominalPowerMw,
+            NominalCapacityKwh: targetModel.NominalCapacityKwh,
+            CapexUsd: netCapex,
+            TicksRemaining: totalTicks,
+            TotalTicks: totalTicks,
+            RackSpecLabel: specLabel,
+            SocGateCleared: socGateCleared,
+            LotoGateCleared: lotoGateCleared,
+            GateBlockedReason: gateBlockedReason,
+            ModelId: targetModel.ModelId,
+            RoundTripEfficiencyRatio: targetModel.RoundTripEfficiencyRatio,
+            CycleWearMultiplier: targetModel.CycleWearMultiplier,
+            IsRepower: true,
+            GrossCapexUsd: grossCapex,
+            SalvageCreditUsd: salvageCredit);
+
+        var bessMeta = new Dictionary<string, string>
+        {
+            ["projectId"] = projectId,
+            ["rackId"] = targetRack.RackId,
+            ["modelId"] = targetModel.ModelId,
+            ["isRepower"] = "true"
+        };
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: projectId,
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: true,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: netCapex,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: gatesCleared
+                    ? $"Repower BESS Rack {targetRack.RackId} ({targetModel.NominalCapacityMwh:F0} MWh) | Stage 2/2 (In Progress)"
+                    : $"Repower BESS Rack {targetRack.RackId} ({targetModel.NominalCapacityMwh:F0} MWh) | Stage 1/2 (Awaiting Storage SoC & LOTO)",
+                AssignedCrewName: "External BESS Specialist Contractor",
+                LotoScope: LotoScope.ELECTRICAL_ASSET,
+                BaseCostUsd: netCapex,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsMasterWorkOrder: true,
+                IsCapitalExpansion: true,
+                ExpansionProjectId: projectId,
+                PhaseIndex: gatesCleared ? 2 : 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
+
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P1",
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.CORRECTIVE,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.COMPLETED : WorkOrderStatus.WAITING_OFFLINE_WINDOW,
+                RequiresLoto: true,
+                RemainingWorkTicks: gatesCleared ? 0 : 1,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: "Phase 1/2: Storage Charge (<= 45% SoC) & BES-001 Electrical LOTO Gate",
+                AssignedCrewName: gatesCleared ? "External BESS Specialist Contractor" : "Operator Safety Gate Required",
+                LotoScope: LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 1,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gateBlockedReason),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
+
+        RegisterWorkOrder(
+            orders,
+            emitted,
+            input.Tick,
+            new WorkOrderRecord(
+                WorkOrderId: $"{projectId}-P2",
+                TargetEntityId: "BES-001",
+                TargetSubsystem: WorkOrderSubsystem.BESS_PCS,
+                WorkType: WorkOrderType.MAJOR_COMPONENT_SWAP,
+                SchedulingMode: WorkSchedulingMode.PLANNED_WINDOW,
+                Status: gatesCleared ? WorkOrderStatus.IN_PROGRESS : WorkOrderStatus.QUEUED,
+                RequiresLoto: true,
+                RemainingWorkTicks: totalTicks,
+                EstimatedCostUsd: 0.0,
+                ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                Priority: DispatchPriority.NORMAL,
+                DisplayTitle: $"Phase 2/2: 1.0-Day (24h) Pad-Reuse Repower {targetRack.RackId} to {targetModel.DisplayName}",
+                AssignedCrewName: "External BESS Specialist Contractor",
+                LotoScope: LotoScope.ELECTRICAL_ASSET,
+                TargetTier: DispatchTargetTier.ASSET_LOCATION,
+                ResponderGroup: DispatchResponderGroup.EXTERNAL_CONTRACTOR,
+                JobActionType: DispatchJobActionType.OVHL,
+                IsCapitalExpansion: true,
+                ParentWorkOrderId: projectId,
+                ExpansionProjectId: projectId,
+                PhaseIndex: 2,
+                PhaseTotalCount: 2,
+                GateBlockedReason: gatesCleared ? null : "Queued: waiting for Phase 1/2 BESS <=45% SoC & LOTO safety clearance."),
+            sourceLabel: "Capital Expansion & Construction Desk",
+            extraMetadata: bessMeta);
+
+        if (!gatesCleared)
+        {
+            EmitCrewLotoRequestWarning(
+                emitted, input.Tick, projectId, "BES-001",
+                WorkOrderType.MAJOR_COMPONENT_SWAP, WorkOrderSubsystem.BESS_PCS, LotoScope.ELECTRICAL_ASSET);
+        }
+
+        emitted.Add(new EventEnvelope(
+            EventId: $"exp-bess-rep-start-{targetRack.RackId}-t{input.Tick}",
+            Tick: input.Tick,
+            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            TargetEntityId: "BES-001",
+            EventType: "BESS_CONSTRUCTION_CAPEX",
+            Severity: AlarmSeverity.INFO,
+            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
+            AlarmCode: null,
+            Summary: $"BES-001: Net CapEx funded for BESS Rack {targetRack.RackId} repower (${netCapex:N0}; gross ${grossCapex:N0} less ${salvageCredit:N0} salvage).",
+            Metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "Capital Expansion & Construction Desk",
+                ["projectId"] = projectId,
+                ["rackId"] = targetRack.RackId,
+                ["costUsd"] = netCapex.ToString(CultureInfo.InvariantCulture)
+            }));
+    }
+
     private static (bool SocGateCleared, bool LotoGateCleared, string? BlockedReason) EvaluateBessConstructionGates(
         PlantBessGridState plant,
         IReadOnlyList<ElectricalAssetState> electricalAssets)
@@ -547,16 +892,21 @@ public sealed partial class WorkFleetEmergencyEngine
             GateBlockedReason = null
         };
 
+        string completionEvent = finished.IsRepower ? EventTypes.BessRackRepowered : "BESS_RACK_COMMISSIONED";
+        string completionCode = finished.IsRepower ? "EXP-122" : "EXP-121";
+        string completionAction = finished.IsRepower ? "repowered" : "installed";
+        double recordedRackCapex = finished.GrossCapexUsd > 0.0 ? finished.GrossCapexUsd : finished.CapexUsd;
+
         emitted.Add(new EventEnvelope(
             EventId: $"exp-bess-done-{finished.TargetRackId}-t{tick}",
             Tick: tick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
             TargetEntityId: finished.TargetRackId,
-            EventType: "BESS_RACK_COMMISSIONED",
+            EventType: completionEvent,
             Severity: AlarmSeverity.INFO,
             Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-121",
-            Summary: $"{finished.TargetRackId}: BESS rack installed by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). Crew demobilizing; BES-001 remains open and in LOTO.",
+            AlarmCode: completionCode,
+            Summary: $"{finished.TargetRackId}: BESS rack {completionAction} by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). Crew demobilizing; BES-001 remains open and in LOTO.",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "External BESS Specialist Commissioning Team",
@@ -565,8 +915,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 ["slotIndex"] = finished.SlotIndex.ToString(CultureInfo.InvariantCulture),
                 ["nominalPowerMw"] = finished.NominalPowerMw.ToString(CultureInfo.InvariantCulture),
                 ["nominalCapacityKwh"] = finished.NominalCapacityKwh.ToString(CultureInfo.InvariantCulture),
-                ["capexUsd"] = finished.CapexUsd.ToString(CultureInfo.InvariantCulture),
-                ["rackSpecLabel"] = finished.RackSpecLabel
+                ["capexUsd"] = recordedRackCapex.ToString(CultureInfo.InvariantCulture),
+                ["rackSpecLabel"] = finished.RackSpecLabel,
+                ["modelId"] = finished.ModelId,
+                ["roundTripEfficiencyRatio"] = finished.RoundTripEfficiencyRatio.ToString(CultureInfo.InvariantCulture),
+                ["cycleWearMultiplier"] = finished.CycleWearMultiplier.ToString(CultureInfo.InvariantCulture),
+                ["isRepower"] = finished.IsRepower ? "true" : "false"
             }));
     }
 

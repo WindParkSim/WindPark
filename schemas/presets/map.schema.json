@@ -111,7 +111,10 @@
         "foundationType",
         "foundationCapexMultiplier",
         "soilResistivityRisk",
-        "wildlifeCurtailmentEnabled"
+        "wildlifeCurtailmentEnabled",
+        "shadowFlickerEnabled",
+        "residentialNoisePermitEnabled",
+        "batActivityProfile"
       ],
       "properties": {
         "prevailingWindDeg": { "$ref": "../common/units-and-ids.schema.json#/$defs/CompassDegrees" },
@@ -125,7 +128,31 @@
         },
         "foundationCapexMultiplier": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
         "soilResistivityRisk": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH"] },
-        "wildlifeCurtailmentEnabled": { "type": "boolean" }
+        "wildlifeCurtailmentEnabled": { "type": "boolean" },
+        "shadowFlickerEnabled": { "type": "boolean" },
+        "residentialNoisePermitEnabled": { "type": "boolean" },
+        "batActivityProfile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "activeStartDay",
+            "activeEndDay",
+            "peakStartDay",
+            "peakEndDay",
+            "minTempC",
+            "peakIntensityScale"
+          ],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "activeStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "activeEndDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "peakStartDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "peakEndDay": { "type": "integer", "minimum": 1, "maximum": 365 },
+            "minTempC": { "type": "number", "minimum": -10, "maximum": 25 },
+            "peakIntensityScale": { "type": "number", "minimum": 0, "maximum": 2.0 }
+          }
+        }
       }
     },
     "environmentProfile": {
@@ -301,6 +328,13 @@
       "uniqueItems": true,
       "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
     },
+    "availableBessModels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+      "description": "Declarative BESS container model IDs (data/bess/*.json) available for construction and repowering on this map (BL-177)."
+    },
     "maxRotorDiameterM": {
       "oneOf": [
         { "type": "number", "exclusiveMinimum": 30, "maximum": 320 },
@@ -458,7 +492,8 @@
           "baseCapexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
           "rackSpecLabel": { "type": "string", "minLength": 2 },
           "isStarterRack": { "type": "boolean" },
-          "initialCellHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" }
+          "initialCellHealthPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
+          "defaultModelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
         }
       }
     },

@@ -1029,9 +1029,20 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             payload["operatorNotes"] = OperatorNotes.Trim();
         }
 
-        bool isExt04Job = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+        bool isExt05Job = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            && SelectedCrewAssignee is { IsAutoAssigned: false } selCrew
+            && CrewExperiencePolicy.IsSecurityContractor(selCrew.CrewId)
+            && CrewExperiencePolicy.CanSecurityContractorHandleTemplate(SelectedTemplate);
+        bool isExt04Job = !isExt05Job
+            && SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
             && CrewExperiencePolicy.CanContractWindTechHandleTemplate(SelectedTemplate);
-        if (isExt04Job)
+        if (isExt05Job)
+        {
+            payload["requestedCrewId"] = CrewExperiencePolicy.SecurityContractorCrewId;
+            payload["resourceType"] = DispatchResourceType.EXTERNAL_CONTRACTOR.ToString();
+            payload["responderGroup"] = DispatchResponderGroup.EXTERNAL_CONTRACTOR.ToString();
+        }
+        else if (isExt04Job)
         {
             payload["requestedCrewId"] = CrewExperiencePolicy.ContractWindTechCrewId;
             payload["resourceType"] = DispatchResourceType.EXTERNAL_CONTRACTOR.ToString();
@@ -1125,11 +1136,20 @@ public sealed partial class DispatchOrderViewModel : ObservableBase, IWorkTicket
             else if (_selectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR)
             {
                 var contractorTemplates = GetTemplatesEligibleForResponder(DispatchResponderGroup.EXTERNAL_CONTRACTOR);
+                var siteMode = _session.CurrentSnapshot.WeatherSite.SiteAccessMode;
+                string? targetLocId = SelectedLocation?.LocationId;
                 foreach (var c in roster
                     .Where(static c => c.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR && !c.IsRemoteMutualAid)
                     .OrderBy(static c => c.EffectiveUnitCode, StringComparer.OrdinalIgnoreCase))
                 {
                     if (!contractorTemplates.Any(t => CrewExperiencePolicy.MatchesContractorForTemplate(c.CrewId, t)))
+                    {
+                        continue;
+                    }
+
+                    if (CrewExperiencePolicy.IsSecurityContractor(c.CrewId)
+                        && !string.IsNullOrWhiteSpace(targetLocId)
+                        && !CrewExperiencePolicy.IsLocationAllowedForSecurityContractor(targetLocId, siteMode))
                     {
                         continue;
                     }

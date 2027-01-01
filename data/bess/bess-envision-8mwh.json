@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "0.1.0",
+  "modelId": "bess-envision-8mwh",
+  "displayName": "Envision Energy 8 MWh",
+  "manufacturer": "Envision Energy",
+  "sizeClass": "HIGH_DENSITY",
+  "requiredSubstationTier": 3,
+  "nominalPowerMw": 2.0,
+  "nominalCapacityKwh": 8000.0,
+  "capexUsd": 464000.0,
+  "roundTripEfficiencyRatio": 0.92,
+  "cycleWearMultiplier": 0.85,
+  "coolingType": "ADVANCED_LIQUID",
+  "buildDurationTicks": 2160,
+  "repowerDurationTicks": 1440,
+  "description": "High-density 4-hour containerized LFP system with advanced liquid cooling, lowest capital cost per MWh, high efficiency, and reduced cycle wear."
+}

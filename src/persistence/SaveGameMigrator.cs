@@ -29,6 +29,42 @@ public static class SaveGameMigrator
         var normalizedWeather = wx.SeasonStartDayOfYear is >= 1 and <= 365
             ? wx
             : wx with { SeasonStartDayOfYear = SeasonalClimateMath.DefaultSeasonStartDayOfYear };
+        // BL-181: Backfill per-map environmental compliance flags safely on legacy 0.8.0 saves.
+        if (normalizedWeather.ShadowFlickerEnabled is null
+            || normalizedWeather.ResidentialNoisePermitEnabled is null
+            || normalizedWeather.WildlifeCurtailmentSiteEnabled is null
+            || normalizedWeather.BatActivityEnabled is null)
+        {
+            bool isOnshore = normalizedWeather.SiteAccessMode == SiteAccessMode.ONSHORE;
+            string mapKey = (normalizedWeather.MapId ?? document.MapId ?? string.Empty).Trim().ToLowerInvariant();
+            bool exemptResidential = !isOnshore || mapKey is "nevada-mojave-desert" or "utah-redrock-canyon";
+            var batDefault = isOnshore
+                ? (mapKey switch
+                {
+                    "michigan-upper-peninsula" => new WindPark.Contracts.Presets.BatActivityProfile(true, 121, 288, 196, 283, 4.5, 1.15),
+                    "colorado-front-range" => new WindPark.Contracts.Presets.BatActivityProfile(true, 105, 293, 196, 283, 4.5, 0.95),
+                    "nebraska-great-plains" => new WindPark.Contracts.Presets.BatActivityProfile(true, 105, 293, 196, 283, 4.5, 1.00),
+                    "utah-redrock-canyon" => new WindPark.Contracts.Presets.BatActivityProfile(true, 91, 304, 196, 288, 4.5, 0.85),
+                    "nevada-mojave-desert" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 0.90),
+                    "texas-high-plains" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 1.05),
+                    "california-coastal-basin" => new WindPark.Contracts.Presets.BatActivityProfile(true, 60, 319, 196, 304, 4.5, 1.00),
+                    _ => WindPark.Contracts.Presets.BatActivityProfile.Default
+                })
+                : WindPark.Contracts.Presets.BatActivityProfile.Disabled;
+            normalizedWeather = normalizedWeather with
+            {
+                ShadowFlickerEnabled = normalizedWeather.ShadowFlickerEnabled ?? !exemptResidential,
+                ResidentialNoisePermitEnabled = normalizedWeather.ResidentialNoisePermitEnabled ?? !exemptResidential,
+                WildlifeCurtailmentSiteEnabled = normalizedWeather.WildlifeCurtailmentSiteEnabled ?? true,
+                BatActivityEnabled = normalizedWeather.BatActivityEnabled ?? batDefault.Enabled,
+                BatSeasonActiveStartDay = normalizedWeather.BatSeasonActiveStartDay ?? batDefault.ActiveStartDay,
+                BatSeasonActiveEndDay = normalizedWeather.BatSeasonActiveEndDay ?? batDefault.ActiveEndDay,
+                BatSeasonPeakStartDay = normalizedWeather.BatSeasonPeakStartDay ?? batDefault.PeakStartDay,
+                BatSeasonPeakEndDay = normalizedWeather.BatSeasonPeakEndDay ?? batDefault.PeakEndDay,
+                BatMinTempC = normalizedWeather.BatMinTempC ?? batDefault.MinTempC,
+                BatPeakIntensityScale = normalizedWeather.BatPeakIntensityScale ?? batDefault.PeakIntensityScale
+            };
+        }
         if (normalizedWeather.TurbineWindSamples is not null)
         {
             var caseInsensitiveWind = new Dictionary<string, TurbineWindSample>(normalizedWeather.TurbineWindSamples.Count, StringComparer.OrdinalIgnoreCase);
@@ -204,6 +240,43 @@ public static class SaveGameMigrator
             migratedPlant = migratedPlant with { ContractsState = ContractsState.Empty };
             nextState = nextState with { PlantBessGrid = migratedPlant };
         }
+        // BL-177: Infer declarative BESS model specs on legacy 0.8.0 racks when missing or defaulted without matching capacity.
+        if (migratedPlant.BessSubstationTelemetry?.BessRacks is { Count: > 0 } legacyRacks)
+        {
+            bool racksChanged = false;
+            var normalizedRacks = new List<BessRackTelemetry>(legacyRacks.Count);
+            foreach (var r in legacyRacks)
+            {
+                bool needsInference = string.IsNullOrWhiteSpace(r.ModelId)
+                    || (string.Equals(r.ModelId, WindPark.Contracts.Presets.BessModelPreset.Standard4MwhId, StringComparison.OrdinalIgnoreCase)
+                        && (r.NominalCapacityKwh <= 1500.0 || r.NominalCapacityKwh >= 6000.0))
+                    || r.RoundTripEfficiencyRatio < 0.70
+                    || r.CycleWearMultiplier < 0.50;
+                if (needsInference)
+                {
+                    var inferred = WindPark.Contracts.Presets.BessModelPreset.InferLegacySpecs(r.NominalCapacityKwh);
+                    normalizedRacks.Add(r with
+                    {
+                        ModelId = inferred.ModelId,
+                        RoundTripEfficiencyRatio = inferred.Rte,
+                        CycleWearMultiplier = inferred.CycleWear
+                    });
+                    racksChanged = true;
+                }
+                else
+                {
+                    normalizedRacks.Add(r);
+                }
+            }
+            if (racksChanged)
+            {
+                migratedPlant = migratedPlant with
+                {
+                    BessSubstationTelemetry = migratedPlant.BessSubstationTelemetry with { BessRacks = normalizedRacks }
+                };
+                nextState = nextState with { PlantBessGrid = migratedPlant };
+            }
+        }
         if (migratedPlant.PlantEmergencyActive && migratedPlant.PlantEmergencyPhase == PlantEmergencyPhase.NONE)
         {
             nextState = nextState with
@@ -300,6 +373,29 @@ public static class SaveGameMigrator
                     UnitCode: CrewExperiencePolicy.ContractWindTechUnitCode,
                     ExperienceTier: CrewExperienceTier.WIND_TECH_3,
                     ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_3, 0.0),
+                    HourlyPayrollUsd: 0.0));
+            }
+
+            // BL-180: Backfill licensed EXT-05 Security Services Contractor on legacy saves.
+            if (!normalizedRoster.Any(static c => CrewExperiencePolicy.IsSecurityContractor(c.CrewId)))
+            {
+                rosterChanged = true;
+                normalizedRoster.Add(new CrewUnitState(
+                    CrewId: CrewExperiencePolicy.SecurityContractorCrewId,
+                    DisplayName: "Licensed Site Security Contractor",
+                    ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                    EmergencyAgency: EmergencyAgencyType.NONE,
+                    EmergencyRole: EmergencyUnitRole.NONE,
+                    HomeStation: "Regional Licensed Security Operations Center (24 km)",
+                    BaseEtaMin: 25,
+                    IsRemoteMutualAid: false,
+                    WeatherWindLimitMps: 25.0,
+                    Status: CrewOperationalStatus.NOMINAL,
+                    FatiguePct: 100.0,
+                    CooldownTicksRemaining: 0,
+                    UnitCode: CrewExperiencePolicy.SecurityContractorUnitCode,
+                    ExperienceTier: CrewExperienceTier.WIND_TECH_2,
+                    ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_2, 0.0),
                     HourlyPayrollUsd: 0.0));
             }
 

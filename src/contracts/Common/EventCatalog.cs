@@ -57,6 +57,7 @@ public static class EventTypes
     public const string SubstationUpgradeCapex = "SUBSTATION_UPGRADE_CAPEX";
     public const string BessConstructionCapex = "BESS_CONSTRUCTION_CAPEX";
     public const string BessRackCellsRefreshed = "BESS_RACK_CELLS_REFRESHED";
+    public const string BessRackRepowered = "BESS_RACK_REPOWERED";
     public const string PlantUpgradeCapex = "PLANT_UPGRADE_CAPEX";
     public const string PlantUpgradeCommissioned = "PLANT_UPGRADE_COMMISSIONED";
 

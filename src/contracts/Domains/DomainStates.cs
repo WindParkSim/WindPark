@@ -960,7 +960,17 @@ public sealed record WeatherSiteState(
     int RegimePhaseMinutesRemaining = 0,
     bool DesertLullActive = false,
     bool SustainedGaleActive = false,
-    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null)
+    IReadOnlyList<OtControllerRuntimeState>? ControllerStates = null,
+    bool? ShadowFlickerEnabled = null,
+    bool? ResidentialNoisePermitEnabled = null,
+    bool? WildlifeCurtailmentSiteEnabled = null,
+    bool? BatActivityEnabled = null,
+    int? BatSeasonActiveStartDay = null,
+    int? BatSeasonActiveEndDay = null,
+    int? BatSeasonPeakStartDay = null,
+    int? BatSeasonPeakEndDay = null,
+    double? BatMinTempC = null,
+    double? BatPeakIntensityScale = null)
 {
     public SiteSecurityState SafeSiteSecurity => SiteSecurity ?? SiteSecurityState.Default;
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
@@ -968,6 +978,26 @@ public sealed record WeatherSiteState(
     public IReadOnlyList<string> SafeShadowFlickerAffectedTurbineIds => ShadowFlickerAffectedTurbineIds ?? Array.Empty<string>();
     [JsonIgnore]
     public IReadOnlyList<OtControllerRuntimeState> SafeControllerStates => ControllerStates ?? Array.Empty<OtControllerRuntimeState>();
+    [JsonIgnore]
+    public bool EffectiveShadowFlickerEnabled => ShadowFlickerEnabled ?? (SiteAccessMode == SiteAccessMode.ONSHORE);
+    [JsonIgnore]
+    public bool EffectiveResidentialNoisePermitEnabled => ResidentialNoisePermitEnabled ?? (SiteAccessMode == SiteAccessMode.ONSHORE);
+    [JsonIgnore]
+    public bool EffectiveWildlifeCurtailmentSiteEnabled => WildlifeCurtailmentSiteEnabled ?? true;
+    [JsonIgnore]
+    public bool EffectiveBatActivityEnabled => EffectiveWildlifeCurtailmentSiteEnabled && (BatActivityEnabled ?? (SiteAccessMode == SiteAccessMode.ONSHORE));
+    [JsonIgnore]
+    public WindPark.Contracts.Presets.BatActivityProfile EffectiveBatActivityProfile =>
+        EffectiveBatActivityEnabled
+            ? new WindPark.Contracts.Presets.BatActivityProfile(
+                Enabled: true,
+                ActiveStartDay: BatSeasonActiveStartDay ?? WindPark.Contracts.Presets.BatActivityProfile.Default.ActiveStartDay,
+                ActiveEndDay: BatSeasonActiveEndDay ?? WindPark.Contracts.Presets.BatActivityProfile.Default.ActiveEndDay,
+                PeakStartDay: BatSeasonPeakStartDay ?? WindPark.Contracts.Presets.BatActivityProfile.Default.PeakStartDay,
+                PeakEndDay: BatSeasonPeakEndDay ?? WindPark.Contracts.Presets.BatActivityProfile.Default.PeakEndDay,
+                MinTempC: BatMinTempC ?? WindPark.Contracts.Presets.BatActivityProfile.Default.MinTempC,
+                PeakIntensityScale: BatPeakIntensityScale ?? WindPark.Contracts.Presets.BatActivityProfile.Default.PeakIntensityScale)
+            : WindPark.Contracts.Presets.BatActivityProfile.Disabled;
 }
 
 /// <summary>

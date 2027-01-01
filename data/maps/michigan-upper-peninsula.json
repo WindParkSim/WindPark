@@ -24,7 +24,18 @@
     "foundationType": "PILED_CAISSON",
     "foundationCapexMultiplier": 1.1,
     "soilResistivityRisk": "MODERATE",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": true,
+    "residentialNoisePermitEnabled": true,
+    "batActivityProfile": {
+      "enabled": true,
+      "activeStartDay": 121,
+      "activeEndDay": 288,
+      "peakStartDay": 196,
+      "peakEndDay": 283,
+      "minTempC": 4.5,
+      "peakIntensityScale": 1.15
+    }
   },
   "environmentProfile": {
     "climateZone": "NORTHERN_SUBARCTIC",
@@ -139,6 +150,11 @@
     "geared-dfig-3mw",
     "cold-climate-dfig-3p6mw",
     "direct-drive-6mw"
+  ],
+  "availableBessModels": [
+    "bess-generac-1mwh",
+    "bess-tesla-megapack-2xl-4mwh",
+    "bess-envision-8mwh"
   ],
   "maxRotorDiameterM": 165.0,
   "allowMegaTurbines": false,
@@ -771,10 +787,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.0
+      "initialCellHealthPct": 99.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 2,
@@ -782,10 +799,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.8
+      "initialCellHealthPct": 98.8,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 3,
@@ -793,10 +811,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.6
+      "initialCellHealthPct": 98.6,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 4,
@@ -804,10 +823,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.4
+      "initialCellHealthPct": 98.4,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 5,
@@ -815,10 +835,11 @@
       "requiredSubstationTier": 1,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.2
+      "initialCellHealthPct": 98.2,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 6,
@@ -826,10 +847,11 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 7,
@@ -837,10 +859,11 @@
       "requiredSubstationTier": 2,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 8,
@@ -848,10 +871,11 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 9,
@@ -859,10 +883,11 @@
       "requiredSubstationTier": 3,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 10,
@@ -870,10 +895,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 11,
@@ -881,10 +907,11 @@
       "requiredSubstationTier": 4,
       "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 255000.0,
-      "rackSpecLabel": "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     }
   ],
   "engineReadiness": "PARTIAL_SHIPPED",

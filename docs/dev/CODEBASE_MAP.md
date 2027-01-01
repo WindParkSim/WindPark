@@ -3,10 +3,8 @@
 Compact index mapping WindPark subsystems to their canonical entry points. See [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`DEVELOPER_TOOLS_AND_FLAGS.md`](DEVELOPER_TOOLS_AND_FLAGS.md).
 
 ## 1. Core Loop, State & Determinism (`src/core/`)
-- **4-Stage Orchestrator:** `src/core/Orchestrator/SimulationOrchestrator.cs`
-- **State Store & PRNG:** `src/core/Store/CanonicalStateStore.cs`, `src/core/Rng/DeterministicRng.cs`
-- **OT Supervision & Latency:** `src/core/Supervision/SubsystemSupervisor.cs`, `src/core/Supervision/LatencyDelayQueue.cs`, `src/contracts/Supervision/SupervisionContracts.cs`
-- **Presets & Buildout:** `src/core/Presets/MapPresetLoader.cs`, `src/core/Presets/ScenarioBuildoutHelper.cs`
+- **Core Loop & State:** `src/core/Orchestrator/SimulationOrchestrator.cs`, `src/core/Store/CanonicalStateStore.cs`, `src/core/Rng/DeterministicRng.cs`
+- **OT Supervision & Presets:** `src/core/Supervision/{SubsystemSupervisor,LatencyDelayQueue}.cs`, `src/contracts/Supervision/SupervisionContracts.cs`, `src/core/Presets/{MapPresetLoader,ScenarioBuildoutHelper}.cs`
 
 ## 2. Five Decoupled Simulation Engines (`src/engines/*`, Zero Cross-Engine Imports)
 - **Weather & Site:** `src/engines/weather-site/WeatherSiteEngine.cs`, `.ControllersAndHelpers.cs`, `.QueueAndForecast.cs`, `WindDynamicsSubsystem.cs`, `src/engines/weather-site/SiteSecurityCoordinator.cs`
@@ -18,7 +16,7 @@ Compact index mapping WindPark subsystems to their canonical entry points. See [
 ## 3. Contracts, 4-Tier OT/SCADA & Snapshot Projection
 - **Units, Envelopes & Catalogs:** `src/contracts/Common/UnitsAndIds.cs`, `src/contracts/Common/Envelopes.cs`, `src/contracts/Common/EventCatalog.cs`, `src/contracts/Common/CommandMetadataCatalog.cs`, `src/contracts/Domains/DomainStates.cs`, `.PlantAndInternal.cs`, `src/contracts/Domains/ContractsDomainContracts.cs`, `src/contracts/Domains/TurbineLockoutContracts.cs`, `src/contracts/Presets/PresetModels.cs`, `src/contracts/Presets/UpgradeCatalog.cs`, `src/contracts/Presets/ContractCatalog.cs`
 - **4-Tier OT Hierarchy & Sensors:** `src/contracts/Domains/OtIdentifiers.cs`, `OtDisplayNaming.cs`, `OtMetadata.cs`, `SensorHealthContracts.cs`, `OtControllerStateContracts.cs`, `SensorDescriptors.cs` (`.Turbine.cs`, `.TurbineExtended.cs`, `.PlantAndBess.cs`, `.BessRacks.cs`, `.WeatherAndSecurity.cs`), `SensorOemAlertCatalog.cs`, `SensorCatalog.Turbine.cs`, `SensorCatalog.PlantAndSite.cs`
-- **Dispatch & Physics Helpers:** `src/contracts/Domains/DispatchCatalog.cs`, `src/contracts/Domains/DispatchContracts.cs`, `src/contracts/Domains/BreakerControlPowerContracts.cs`, `src/contracts/Domains/WakeConeGeometry.cs`, `src/contracts/Domains/NwsWeatherBulletinFormatter.cs`
+- **Dispatch & Physics:** `src/contracts/Domains/DispatchCatalog.cs`, `DispatchContracts.cs`, `ExpansionPricingPolicy.cs`, `BreakerControlPowerContracts.cs`, `WakeConeGeometry.cs`, `NwsWeatherBulletinFormatter.cs`
 - **Player-Safe Snapshot Projection:** `src/contracts/Runtime/ScadaSnapshot.cs`, `src/adapters/SnapshotProjector/ScadaSnapshotProjector.cs`, `src/adapters/SnapshotProjector/AuxSwitchyardFlowEvaluator.cs`, `src/adapters/SnapshotProjector/ConsumerGridPowerEvaluator.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.cs` (`.DescriptorEvaluator.cs`, `.Turbine.cs`, `.PlantAndSite.cs`)
 
 ## 4. Session Host, Command Routing & `ACTION_BTN` (`src/adapters/`)
@@ -39,8 +37,8 @@ Compact index mapping WindPark subsystems to their canonical entry points. See [
 - **Projects, Helpers & Audio:** `src/ui/FarmExpansionWindow.xaml(.cs)`, `src/ui/ViewModels/FarmExpansionViewModel.cs` (`.MatrixAndCatalog.cs`), `src/ui/NewProjectWalkthroughWindow.xaml(.cs)`, `src/ui/ProjectCatalogBrowserWindow.xaml(.cs)`, `src/ui/Helpers/UiDispatcher.cs`, `src/ui/Helpers/ObservableCollectionSync.cs`, `src/ui/Helpers/DialogSizeMemory.cs`, `src/ui/Helpers/TurbineStatusFormatter.cs`, `src/ui/Rendering/LotoVisualHelper.cs`, `src/ui/Rendering/PlantDashboardChartRenderer.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/Debug/DebugTag.cs`
 
 ## 7. Schemas, Catalog, Guardrails & Tooling
-- **Schemas & Presets:** `schemas/common/`, `schemas/domains/`, `schemas/presets/`, `schemas/runtime/`, `docs/catalog/{maps,events,wrenches}/`, `tools/catalog-generator/generate_presets.py`, `data/`
-- **Backlog & Docs:** `BACKLOG.md`, `docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`, `tools/backlog/backlog.py`, `docs/dev/README.md`, `docs/dev/ECONOMY_BALANCE_GUIDE.md`, `docs/dev/performance-profiling.md`, `docs/dev/PLAYTESTING.md`, `docs/ui/action-btn-reference.html`, `docs/ui/isa101-ui-alignment-reference.html`, `docs/ui/iconography-reference.html`, `tools/export-ui-icon-pack.py`
+- **Schemas & Presets:** `schemas/{common,domains,presets,runtime}/` (incl. `bess-model.schema.json`), `docs/catalog/{maps,events,wrenches}/`, `tools/catalog-generator/generate_presets.py`, `data/` (`maps/`, `bess/`, `turbines/`, `upgrades/`, `dispatch/`, `contracts/`)
+- **Backlog & Docs:** `BACKLOG.md`, `docs/backlog/`, `docs/BACKLOG_ARCHIVE.md`, `tools/backlog/backlog.py`, `docs/dev/{README,ECONOMY_BALANCE_GUIDE,performance-profiling,PLAYTESTING}.md`, `docs/ui/{action-btn,isa101-ui-alignment,iconography}-reference.html`, `tools/export-ui-icon-pack.py`
 - **Guardrail Suites & Profiling:** `.editorconfig`, `tests/CodeSmellAndArchitectureHygieneTests.cs`, `tests/Security/ArchitecturalBoundaryGuardrailTests.cs`, `tests/WindPark.UI.Tests/WpfThreadingAuditTests.cs`, `tests/WindPark.UI.Tests/Isa101ComplianceGuardrailTests.cs`, `tools/schema-validator/validate.py`, `tools/copy-audit/scan_copy.py`, `tools/Profile-WindPark.ps1`, `tools/perf/analyze_perf.py`, `tools/Check-GitHygiene.ps1`, `tools/Watch-PrChecks.ps1`, `tools/publish-release.ps1`
 
 ## 8. Lean Build & Test Commands

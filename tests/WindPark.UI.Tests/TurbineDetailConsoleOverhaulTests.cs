@@ -16,6 +16,7 @@ namespace WindPark.UI.Tests;
 /// custom unit naming with locked TUR-XXX prefix, Prev/Next fleet navigation,
 /// live OEM Power Curve metrics, and dedicated per-turbine Sensors tab with Watched shortcut.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class TurbineDetailConsoleOverhaulTests
 {
     private static SimulationSessionHost CreateSession(string mapId = "texas-high-plains", ulong seed = 66001UL)

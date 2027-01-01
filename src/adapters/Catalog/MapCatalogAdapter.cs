@@ -21,7 +21,8 @@ public static class MapCatalogAdapter
     private sealed record SharedCatalogs(
         IReadOnlyDictionary<string, TurbineModelPreset> Turbines,
         IReadOnlyDictionary<string, EventDefinition> Events,
-        IReadOnlyDictionary<string, WrenchDefinition> Wrenches);
+        IReadOnlyDictionary<string, WrenchDefinition> Wrenches,
+        IReadOnlyDictionary<string, BessModelPreset> BessModels);
 
     private static readonly ConcurrentDictionary<string, IReadOnlyList<MapPreset>> DiscoveredMapsCache =
         new(StringComparer.OrdinalIgnoreCase);
@@ -45,13 +46,13 @@ public static class MapCatalogAdapter
     {
         string dir = ResolveCanonicalDirectory(dataRootPath);
         string key = $"{dir}|{mapId.Trim()}";
-        return MapBundleCache.GetOrAdd(key, static (_, state) =>
+        return MapBundleCache.GetOrAdd(key, (_, state) =>
         {
             var shared = GetOrLoadSharedCatalogs(state.Dir);
             var map = DiscoverAvailableMaps(state.Dir)
                 .FirstOrDefault(m => string.Equals(m.MapId, state.MapId, StringComparison.OrdinalIgnoreCase));
             return map is not null
-                ? MapPresetLoader.CreateBundleWithSharedCatalogs(map, shared.Turbines, shared.Events, shared.Wrenches)
+                ? MapPresetLoader.CreateBundleWithSharedCatalogs(map, shared.Turbines, shared.Events, shared.Wrenches, shared.BessModels)
                 : MapPresetLoader.LoadMap(state.Dir, state.MapId);
         }, (Dir: dir, MapId: mapId.Trim()));
     }
@@ -78,7 +79,8 @@ public static class MapCatalogAdapter
                             state.Map,
                             state.Shared.Turbines,
                             state.Shared.Events,
-                            state.Shared.Wrenches),
+                            state.Shared.Wrenches,
+                            state.Shared.BessModels),
                         (Map: map, Shared: shared));
                 }
             }
@@ -93,7 +95,8 @@ public static class MapCatalogAdapter
         SharedCatalogsCache.GetOrAdd(canonicalDir, static d =>
         {
             var (turbines, events, wrenches) = MapPresetLoader.LoadSharedCatalogs(d);
-            return new SharedCatalogs(turbines, events, wrenches);
+            var bessModels = MapPresetLoader.LoadBessModelsMap(d);
+            return new SharedCatalogs(turbines, events, wrenches, bessModels);
         });
 
     public static MapEconomyProfile ResolveEconomyProfileSafe(string? mapId, string? dataRootPath = null)

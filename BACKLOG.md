@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `137` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `140` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -26,15 +26,12 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (11)
+## 📋 Planned (8)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-182`](docs/backlog/BL-182.md) | 🟠 High | High | **Realistic Turbine Feathering & Stopping Physics Overhaul + Standalone Curve Simulator** | — |
-| [`BL-181`](docs/backlog/BL-181.md) | 🔵 Medium | High | **Per-Map Environmental Compliance: Shadow Flicker, Residential Noise Permits & Bat Activity** | — |
-| [`BL-180`](docs/backlog/BL-180.md) | 🔵 Medium | Medium | **Security Services External Contractor (EXT-05 Patrol & Sentry Support)** | — |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
-| [`BL-177`](docs/backlog/BL-177.md) | 🔵 Medium | High | **Data-Driven Multi-Model BESS Rack Catalog (1 MWh Generac Legacy, 4 MWh Tesla Megapack 2 XL & 8 MWh Envision Energy)** | Deps: `BL-108` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |
@@ -64,15 +61,16 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-181`](docs/backlog/BL-181.md) | 🔵 Medium | High | **Per-Map Environmental Compliance: Shadow Flicker, Residential Noise Permits & Bat Activity** |
+| [`BL-180`](docs/backlog/BL-180.md) | 🔵 Medium | Medium | **Security Services External Contractor (EXT-05 Patrol & Sentry Support)** |
 | [`BL-178`](docs/backlog/BL-178.md) | 🟠 High | High | **Full ISA-101 / ISA-18.2 UI Rebuild, 3-Theme Alignment, Centralized Component Library & 4K Media Refresh** |
+| [`BL-177`](docs/backlog/BL-177.md) | 🔵 Medium | High | **Data-Driven Multi-Model BESS Rack Catalog (1 MWh Generac Legacy, 4 MWh Tesla Megapack 2 XL & 8 MWh Envision Energy)** |
 | [`BL-176`](docs/backlog/BL-176.md) | 🟠 High | High | **Four-Wave C# / .NET Code-Smell Remediation, Concurrency/Lifecycle Bug Fixes, Performance Hardening & Guardrails** |
 | [`BL-175`](docs/backlog/BL-175.md) | 🔵 Medium | Low | **Sensors Tab Alert Filter Dropdown, Compact Checkboxes & Unified Alert Silence Terminology** |
 | [`BL-172`](docs/backlog/BL-172.md) | 🔵 Medium | Medium | **Refresh action-btn-reference.html for UI Theme Parity, IEC 60073 & ISA-101 Guidance** |
 | [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** |
-| [`BL-170`](docs/backlog/BL-170.md) | 🔵 Medium | Medium | **Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity** |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** |
 | [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** |
-| [`BL-167`](docs/backlog/BL-167.md) | 🔵 Medium | Medium | **Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity** |
 | [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** |
 | [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** |
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** |
@@ -81,7 +79,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** |
 | [`BL-150`](docs/backlog/BL-150.md) | ⚪ Low | Medium | **Full-Simulator Player-Facing Copy Audit: Scrub Internal Tick, Engine & Coaching Jargon** |
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Low | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** |
-| [`BL-144`](docs/backlog/BL-144.md) | 🔵 Medium | Medium | **On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)** |
 | [`BL-137`](docs/backlog/BL-137.md) | 🔵 Medium | High | **Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops** |
 | [`BL-136`](docs/backlog/BL-136.md) | 🔵 Medium | High | **Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls** |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** |
@@ -90,7 +87,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** |
 
-> **Archived History:** `137` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `140` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

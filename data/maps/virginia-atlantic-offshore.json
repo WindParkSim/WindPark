@@ -24,7 +24,18 @@
     "foundationType": "OFFSHORE_MONOPILE",
     "foundationCapexMultiplier": 1.45,
     "soilResistivityRisk": "LOW",
-    "wildlifeCurtailmentEnabled": true
+    "wildlifeCurtailmentEnabled": true,
+    "shadowFlickerEnabled": false,
+    "residentialNoisePermitEnabled": false,
+    "batActivityProfile": {
+      "enabled": false,
+      "activeStartDay": 196,
+      "activeEndDay": 288,
+      "peakStartDay": 196,
+      "peakEndDay": 288,
+      "minTempC": 4.5,
+      "peakIntensityScale": 0.0
+    }
   },
   "environmentProfile": {
     "climateZone": "OFFSHORE_MARINE",
@@ -138,10 +149,15 @@
     "offshore-mega-15mw",
     "offshore-mega-18mw"
   ],
+  "availableBessModels": [
+    "bess-generac-1mwh",
+    "bess-tesla-megapack-2xl-4mwh",
+    "bess-envision-8mwh"
+  ],
   "maxRotorDiameterM": 280.0,
   "allowMegaTurbines": true,
   "startingBessConfig": {
-    "ratedPowerMw": 6.0,
+    "ratedPowerMw": 4.0,
     "capacityMwh": 16.0,
     "initialSocPct": 60.0,
     "initialSohPct": 99.5,
@@ -713,111 +729,121 @@
       "slotIndex": 1,
       "rackId": "BES-101",
       "requiredSubstationTier": 1,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.5
+      "initialCellHealthPct": 99.5,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 2,
       "rackId": "BES-102",
       "requiredSubstationTier": 1,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.3
+      "initialCellHealthPct": 99.3,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 3,
       "rackId": "BES-103",
       "requiredSubstationTier": 1,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 99.1
+      "initialCellHealthPct": 99.1,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 4,
       "rackId": "BES-104",
       "requiredSubstationTier": 1,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": true,
-      "initialCellHealthPct": 98.9
+      "initialCellHealthPct": 98.9,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 5,
       "rackId": "BES-105",
       "requiredSubstationTier": 2,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 6,
       "rackId": "BES-106",
       "requiredSubstationTier": 2,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 7,
       "rackId": "BES-107",
       "requiredSubstationTier": 3,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 8,
       "rackId": "BES-108",
       "requiredSubstationTier": 3,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 9,
       "rackId": "BES-109",
       "requiredSubstationTier": 4,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     },
     {
       "slotIndex": 10,
       "rackId": "BES-110",
       "requiredSubstationTier": 4,
-      "nominalPowerMw": 1.5,
+      "nominalPowerMw": 1.0,
       "nominalCapacityKwh": 4000.0,
-      "baseCapexUsd": 310000.0,
-      "rackSpecLabel": "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+      "baseCapexUsd": 272000.0,
+      "rackSpecLabel": "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
       "isStarterRack": false,
-      "initialCellHealthPct": 100.0
+      "initialCellHealthPct": 100.0,
+      "defaultModelId": "bess-tesla-megapack-2xl-4mwh"
     }
   ],
   "engineReadiness": "PARTIAL_SHIPPED",

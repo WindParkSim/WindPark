@@ -109,12 +109,22 @@ public sealed partial class DispatchOrderViewModel
             : new List<string>();
         int multiplier = expandsPlantWideChildren ? Math.Max(1, plantChildTargets.Count) : 1;
 
-        // Cost computation (BL-110: honor EXT-04 Wind Technician Contractor pricing under Contractor team filter)
-        bool isExt04Selected = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+        // Cost computation (BL-110 / BL-180: honor EXT-04 Wind Tech & EXT-05 Security Contractor pricing under Contractor team filter)
+        bool isExt05Selected = SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
+            && SelectedCrewAssignee is { IsAutoAssigned: false } selCrewPreview
+            && CrewExperiencePolicy.IsSecurityContractor(selCrewPreview.CrewId)
+            && CrewExperiencePolicy.CanSecurityContractorHandleTemplate(SelectedTemplate);
+        bool isExt04Selected = !isExt05Selected
+            && SelectedResponderGroup == DispatchResponderGroup.EXTERNAL_CONTRACTOR
             && CrewExperiencePolicy.CanContractWindTechHandleTemplate(SelectedTemplate);
 
         double perUnitCost;
-        if (isExt04Selected)
+        if (isExt05Selected && CrewExperiencePolicy.IsSecurityTestInspectionTemplate(SelectedTemplate.TemplateId))
+        {
+            double contractorMult = ResolveContractorDispatchMultiplier(_session.MapId);
+            perUnitCost = CrewExperiencePolicy.ComputeSecurityContractorTestInspectionCostUsd(SelectedPriority, contractorMult, ScheduledLeadDays);
+        }
+        else if (isExt04Selected)
         {
             double contractorMult = ResolveContractorDispatchMultiplier(_session.MapId);
             double contractBase = CrewExperiencePolicy.ComputeContractWindTechJobCostUsd(SelectedTemplate.BaseCostUsd, contractorMult);
@@ -167,7 +177,9 @@ public sealed partial class DispatchOrderViewModel
                 DispatchPriority.EMERGENCY => "Immediate (+85% expedite premium)",
                 _ => "Normal (+15% standard response)"
             };
-            string contractorPrefix = isExt04Selected ? "EXT-04 Contract Tech • " : string.Empty;
+            string contractorPrefix = isExt05Selected
+                ? "EXT-05 Security Contractor • "
+                : (isExt04Selected ? "EXT-04 Contract Tech • " : string.Empty);
             _metricCostDisplay = $"${estCost:N0}";
             _metricCostSubline = contractorPrefix + (string.IsNullOrEmpty(scaleSuffix) ? tierDesc : $"{tierDesc}{scaleSuffix}");
             PreviewCostLine = $"${estCost:N0}{scaleSuffix}  •  {contractorPrefix}{tierDesc}";
@@ -241,7 +253,7 @@ public sealed partial class DispatchOrderViewModel
                 : SelectedTemplate.ResourceType;
             bool isDeskCall = string.Equals(SelectedTemplate.TemplateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase);
             bool keepFixedDur = SelectedTemplate.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-                || string.Equals(SelectedTemplate.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+                || CrewExperiencePolicy.IsSecuritySentryTemplate(SelectedTemplate.TemplateId);
             int estWorkMin = keepFixedDur
                 ? SelectedTemplate.WorkDurationTicks
                 : DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(SelectedTemplate.WorkDurationTicks, SelectedPriority);

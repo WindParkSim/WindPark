@@ -331,6 +331,7 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     wrench_ids: set[str] = set()
 
     turbine_schema_path = (SCHEMAS_DIR / "presets" / "turbine-model.schema.json").resolve()
+    bess_schema_path = (SCHEMAS_DIR / "presets" / "bess-model.schema.json").resolve()
     map_schema_path = (SCHEMAS_DIR / "presets" / "map.schema.json").resolve()
     event_schema_path = (SCHEMAS_DIR / "presets" / "event.schema.json").resolve()
     wrench_schema_path = (SCHEMAS_DIR / "presets" / "wrench.schema.json").resolve()
@@ -375,6 +376,25 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
             if doc.get("reCutInWindSpeedMps", 999) >= doc.get("cutOutWindSpeedMps", 0):
                 errs.add(f"{rel}: reCutInWindSpeedMps must be strictly less than cutOutWindSpeedMps")
 
+    # 1B. BESS Rack Models (BL-177)
+    bess_ids: set[str] = set()
+    if (DATA_DIR / "bess").exists() and bess_schema_path in schema_cache:
+        for bf in sorted((DATA_DIR / "bess").glob("*.json")):
+            doc = load_json(bf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(bf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[bess_schema_path], bess_schema_path, schema_cache, rel, errs)
+            if isinstance(doc, dict):
+                bmid = doc.get("modelId")
+                if isinstance(bmid, str):
+                    if bmid != bf.stem:
+                        errs.add(f"{rel}: modelId '{bmid}' must match filename stem '{bf.stem}'")
+                    if bmid in bess_ids:
+                        errs.add(f"{rel}: duplicate BESS modelId '{bmid}'")
+                    bess_ids.add(bmid)
+
     # 2. Maps
     map_docs: list[tuple[str, dict[str, Any]]] = []
     if (DATA_DIR / "maps").exists():
@@ -412,6 +432,13 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                     tmid = placement.get("modelId")
                     if tmid not in turbine_ids:
                         errs.add(f"{rel}: unknown turbine placement modelId '{tmid}'")
+                for avail_bess in doc.get("availableBessModels", []):
+                    if bess_ids and avail_bess not in bess_ids:
+                        errs.add(f"{rel}: unknown availableBessModel '{avail_bess}'")
+                for bslot in doc.get("bessExpansionSlots", []):
+                    dmid = bslot.get("defaultModelId")
+                    if dmid is not None and bess_ids and dmid not in bess_ids:
+                        errs.add(f"{rel}: unknown bessExpansionSlots defaultModelId '{dmid}'")
                 if doc.get("startingTurbineCount") != len(doc.get("turbinePlacements", [])):
                     errs.add(f"{rel}: startingTurbineCount ({doc.get('startingTurbineCount')}) != turbinePlacements length ({len(doc.get('turbinePlacements', []))})")
     else:

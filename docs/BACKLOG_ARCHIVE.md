@@ -6,6 +6,67 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-144]` On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** - Build a repeatable, **zero-token**, on-demand automated playtester script/harness that exercises WindPark end-to-end across all coupled systems (Weather, Turbines, BESS/Switchyard/Grid, Work Orders/LOTO/Crews, Alarms/Sensors, and Emergency flows) to verify that impactful code changes have not introduced unintended play behavior.
+  - Support three scenario starting modes:
+    1. **Debug-Driven Scenarios:** Boot from a map preset and use canonical debug commands (`CommandIssuer.DEBUG_TOOLS` — weather shifts, faults, security/grid events) alongside scripted operator commands (`CommandIssuer.PLAYER_OPERATOR`).
+    2. **Pre-Created Save-File Scenarios:** Load frozen pre-created save fixtures (building on `BL-119`'s save fixtures) representing mid-game/crisis plant states and execute scripted operator response plans.
+    3. **Catalog-Embedded Event & Wrench Playtest Procedures:** Allow any Event or Wrench spec under `docs/catalog/{events,wrenches}/**/*.md` to declare an optional `playtestProcedures:` frontmatter list so an automated runner automatically discovers and executes every spec that defines a procedure, verifying expected outputs end-to-end.
+  - **Minimal Declarative Step DSL (Avoid Brittle Tick Counts):** Define procedures with a compact set of primitives — `setup` (`mapId`, `seed`, `minutesPerTick`, `initialWindMps`), `triggerSelf` (injects the owning Event/Wrench via `INTERNAL_DEBUG_CHAOS_TRIGGER`), `runUntil` (wait up to `maxTicks` for an alarm, state predicate, or `workOrderCompleted`), `runTicks` (e.g., hold 60 ticks post-suppression to prove zero re-ignition), `command` (`PLAYER_OPERATOR` actions such as `IDLE`, breaker open, LOTO, and Emergency/OEM dispatches), and `assert` (explicit expected outputs such as `alarmCount(...)`, `bess.*`, `substation.*`, `turbine[0].*`, plus automatic global checks for Chaos Visibility Firewall integrity, unexpected false-dispatch fines, and zero NaN/stuck states).
+  - **Initial Representative Starter Set (Incremental Rollout):** Start with 3–4 representative specs rather than the entire catalog at once — `bess-thermal-runaway-cascade` (early `IDLE`+LOTO cooling, and `FIRE-402` → Fire quench → 60-tick zero re-ignition → `ec-bess-oem-service` recovery), `regional-grid-blackout` (UPS/ATS diesel ride-through → `GRID-112` auto-restoration), and 1 turbine Event/Wrench (e.g., `yaw-brake-drag-heat-cascade` or an `OT_CONTROLLERS` wrench testing LOTO escape/recovery) — expanding coverage later alongside `BL-088`.
+  - Emit a concise, readable pass/fail summary and behavioral assertion report (expected vs. actual operational states, alarms raised/cleared, work order completions, power/financial sanity, Chaos firewall integrity, and zero stuck transitions) runnable on demand via CLI before/after risky changes.
+  - Explicitly distinct from `BL-089` (`HOLD` — Autonomous *Agentic* LLM Playtester): this item is deterministic, fast, zero-token, and immediately runnable as a developer verification tool, while also establishing a reusable headless driver foundation for `BL-089` later.
+- **Technical Notes:** - **Catalog Pipeline & Release Hygiene (`docs/catalog/{events,wrenches}/`, `tools/catalog-generator/generate_presets.py`, `tools/schema-validator/validate.py`):** Extend `generate_presets.py` to strip `playtestProcedures` from player-shipped `data/{events,wrenches}/*.json` (keeping release ZIPs free of dev scripts/spoilers per `tools/publish-release.ps1`) and emit a single dev-only generated manifest (e.g., `tests/fixtures/playtest-procedures.json`), validated against a dedicated schema by `validate.py`.
+  - **Dual Auto-Discovery Execution (`src/headless/`, `tests/`, `tools/`):** Use an explicit, AOT-safe state-path evaluator (no reflection/dynamic scripting) shared between an xUnit `[Theory]` test class (auto-running every Event/Wrench procedure in CI with zero per-spec C# boilerplate) and an on-demand `WindPark.Headless --playtest [filter]` CLI mode (plus PowerShell/Python wrapper). Reuses `SimulationOrchestrator`, `SaveGameSerializer`, `MapPresetLoader`, and `CommandEnvelope` (`CommandIssuer.DEBUG_TOOLS` / `PLAYER_OPERATOR`).
+  - **Invariants:** Enforce strict determinism (fixed `masterSeed`), zero writes to real player `%LOCALAPPDATA%` save slots, Chaos Visibility Firewall assertions on every sampled tick, and strict exclusion of playtester scripts/fixtures/manifests from player release packages.
+  - **Docs & Verification:** Document on-demand usage in `docs/dev/PLAYTESTING.md` and `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`; add regression tests verifying the runner catches injected behavioral regressions.
+
+### ✅ `[BL-170]` Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Add the missing SCADA alarms discovered while reviewing the California crisis scenario (`california-crisis-cascade` on `california-coastal-basin`) and fix two related state/reporting bugs found in the same run.
+
+  Issues and proposed solutions:
+  1. **Site ambient temperature / heat-wave OEM alarms (`MET-001-TEMP`):** Add 1:1 OEM alerts to `MET-001-TEMP` (`WX-204` Warning at `>= 35.0 C`, `WX-404` Critical at `>= 45.0 C`, and optional cold-band parity `WX-205` Warning at `<= -15.0 C`) and add edge-triggered threshold checks in `WeatherSiteEngine` (respecting sensor health and `MET-001-RTU` `COMMS_LOSS`). This ensures site-level heat waves raise an alarm explaining fleet-wide ambient thermal derating instead of only raising individual `YAW-201` turbine warnings.
+  2. **Wildfire smoke plume (`WX-209`) and dust storm (`WX-208`) threshold-driven emission:** Move `WX-209` and `WX-208` out of being exclusive to Chaos Event handlers in `WeatherSiteEngine` by adding continuous threshold-crossing checks on `SmokePlumeDensityRatio` and `DustStormIntensityRatio` (with deduplication so Chaos Events, NWS queue entries, and `SET_WEATHER` `SMOKE_PLUME` / `DUST_STORM` presets all emit once without duplicates). During planning, decide whether to add a dedicated single-value Tier-4 particulate/air-quality sensor on `MET-001` (`MET-001-RTU`) to back `WX-209` / `WX-208` 1:1 or keep them as non-sensor regional advisories.
+  3. **Nacelle moisture ingress OEM alarm (`MOIST-201` on `TUR-XXX-MOIST-PRB`):** Define a 1:1 OEM alert `MOIST-201` (Warning, `>= 78% RH` / Wet Alert) on `MOIST-PRB` (wired to Tier-3 `{uid}-IO-NENV`) and emit `MOIST-201` whenever `NacelleMoistureAlert` transitions `false -> true` across both natural seal-degradation ground-fault triggers and `DEBUG_INJECT_TURBINE_FAULT`, while honoring `MOIST-PRB` sensor health and `IO-NENV` `COMMS_LOSS`.
+  4. **Force MV unit breaker open on `GroundFaultTrip`:** Add `TurbineLockoutReason.GroundFaultTrip` to `TurbineLockoutPolicy.ForcedOpenBreakerMask` and open `BreakerClosed = false` immediately on `GROUND_FAULT` protective trips (including `DEBUG_INJECT_TURBINE_FAULT`) so unit telemetry no longer shows `BREAKER: BRK: CLOSED` alongside `Electrical ground-fault protection trip. Breaker open.`.
+  5. **Plant-wide top status bar accuracy (`ALL PLANT SYSTEMS NOMINAL` contradiction):** Update `ScadaMainViewModel.UpdateOnlinePlantStatusBar` (coordinating with `BL-159`) so fault-tripped turbines, active critical/warning alarms, and severe heat/smoke conditions cannot fall through to `PLANT ONLINE ... ALL PLANT SYSTEMS NOMINAL`.
+- **Technical Notes:** Target files:
+  - `src/contracts/Domains/SensorDescriptors.WeatherAndSecurity.cs`: add `MET-001-TEMP` OEM alerts (`WX-204`, `WX-404`, optional `WX-205`).
+  - `src/engines/weather-site/WeatherSiteEngine.cs`: add ambient temperature threshold checks (near lines 716-835) and threshold-driven `WX-209` / `WX-208` emission unifying Chaos handlers (lines 1093-1135) and `SET_WEATHER` presets (lines 385-398).
+  - `src/contracts/Domains/SensorDescriptors.Turbine.cs`: add `MOIST-PRB` OEM alert `MOIST-201` (near lines 765-784; note `SEAL-201` is already used by Chaos latent seal defects, so use `MOIST-201`).
+  - `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs` (lines 954-983) and `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs` (lines 2859-2875): emit `MOIST-201` on `NacelleMoistureAlert` transition and open `BreakerClosed = false` immediately on `GROUND_FAULT`.
+  - `src/contracts/Domains/TurbineLockoutContracts.cs`: add `TurbineLockoutReason.GroundFaultTrip` to `TurbineLockoutPolicy.ForcedOpenBreakerMask` (lines 79-84).
+  - `src/adapters/Session/SensorAlertHistoryStore.cs` and `src/ui/Audio/ScadaAlarmAudioClassifier.cs`: map `WX-204` / `WX-205` / `WX-404` and `MOIST-201`.
+  - `src/ui/ViewModels/ScadaMainViewModel.cs`: update `UpdateOnlinePlantStatusBar` (lines 1756-1850).
+  - `tools/demo-screenshots/scenarios/california-crisis-cascade.json` and `dist/demo-saves/california-crisis-cascade.save.json`: regenerate demo save after implementation to confirm all expected alarms and open breaker state appear.
+
+  Cross-references:
+  - `BL-159`: coordinate top-banner priority logic with `Review and Standardize SCADA Status Message Prioritization Across All Consoles` to avoid duplicate or conflicting status ladders.
+
+  Verification plan:
+  - Add deterministic unit/integration tests for `WX-204` / `WX-404`, `WX-209` / `WX-208` across both Chaos and `SET_WEATHER` paths, `MOIST-201` emission and `COMMS_LOSS` suppression, `GroundFaultTrip` forcing `BreakerClosed = false`, and `ScadaStatusBarTests`.
+  - Run `uv run tools/schema-validator/validate.py` and 4-tier OT/SCADA audit tests (`GoldenSensorAndCommsLossParityTests`, `SingleValueSensorAuditTests`).
+
+  **Completed & Verified:** Added `MET-001-SMOKE` (1:1 `WX-209`) and `MET-001-DUST` (1:1 `WX-208`) single-value Format A Tier-4 sensors under `MET-001-RTU`, added `WX-204`/`WX-404`/`WX-205` to `MET-001-TEMP`, added `MOIST-201` to `MOIST-PRB` (`{uid}-IO-NENV`), implemented edge-triggered threshold checks and unified Chaos/`SET_WEATHER` deduplication in `WeatherSiteEngine.cs`, added `GroundFaultTrip` to `TurbineLockoutPolicy.ForcedOpenBreakerMask` with immediate `BreakerClosed = false` and `MOIST-201` transition emission in `TurbineSubsystemsEngine(.Commands).cs`, updated `SensorAlertHistoryStore.cs`, `ScadaAlarmAudioClassifier.cs`, and `ScadaMainViewModel.UpdateOnlinePlantStatusBar`, added `tests/Integration/Bl170WeatherMoistureAndBreakerTests.cs`, and updated locked golden hashes (`Weather` 26→28 across all 4 maps). Demo save regeneration deferred (no generator script present in `tools/demo-screenshots/`).
+
+### ✅ `[BL-167]` Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Audit every annunciator panel, lamp bank, breaker/switch LED, and status indicator dot across WindPark WPF windows and renderers so all color semantics match the IEC 60073 4-color standard established in BL-166 Rev 8 and documented in docs/ui/scada-design-system.md (Red = alert/emergency/fault/lockout, Yellow = warning/abnormal/isolated/backup active, Green = expected nominal/energized/healthy, White = benign ON / neutral mode).
+- **Technical Notes:** Target surfaces to audit: MainWindow, BessGridControlWindow, BessControlsWindow, SwitchyardOneLineRenderer, TurbineMimicRenderer, TurbineSwitchingRenderer, TurbineDetailWindow, SensorDetailWindow, and DispatchOrderWindow. Enforce flat solid colors (zero gradients/glows), dimmed color-keyed off dots, constant regular-weight (400) label text in lamp lists, dark neutral annunciator faceplates in WinCC Light (#2E353E with #E5EBF1 text) so lit White lamps render pure #FFFFFF with identical cross-theme safety interpretation, and force all live lamps off during COMMS_LOSS. Add WPF visual regression checks across both Graphite Dark and WinCC Light themes.
+
+  **Completed & Verified:** Audited all annunciator panels, lamp banks, and LED indicators across target windows and renderers (confirmed zero unintended gradients/glows on any annunciator/lamp surface and TurbineDetailWindow's 20-lamp UNIT ANNUNCIATOR already matches IEC 60073 + COMMS_LOSS force-off). Migrated `BessGridControlWindow.xaml` legend dots, `BessGridControlViewModel(.Switchyard).cs` control-power lamps (cached frozen brushes + Tier-3 `COMMS_LOSS` force-off), and `SwitchyardOneLineRenderer.cs` `AddLedDot` (plus cleared `BES-AUX` LED dot spacing) to flat IEC 60073 Green/Yellow/dimmed-off palette. Added `tests/WindPark.UI.Tests/Iec60073AnnunciatorParityTests.cs` with dual-theme 96-DPI visual capture inspection via `read_file`. Verified 5/5 tests pass.
+
 ### ✅ `[BL-158]` Align All Mimics, One-Lines & SCADA UI Thresholds to Tag-Driven Single Source of Truth
 - **Status:** Complete
 - **Priority:** 🔵 Medium

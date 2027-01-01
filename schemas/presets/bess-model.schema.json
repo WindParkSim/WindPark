@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/bess-model.schema.json",
+  "title": "WindPark Declarative BESS Rack Model Preset Schema",
+  "description": "Validates modular containerized LFP BESS rack definitions under data/bess/ so new storage models can be added without modifying engine code (BL-177).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "modelId",
+    "displayName",
+    "manufacturer",
+    "sizeClass",
+    "requiredSubstationTier",
+    "nominalPowerMw",
+    "nominalCapacityKwh",
+    "capexUsd",
+    "roundTripEfficiencyRatio",
+    "cycleWearMultiplier",
+    "coolingType",
+    "buildDurationTicks",
+    "repowerDurationTicks",
+    "description"
+  ],
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "modelId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
+    "displayName": { "type": "string", "minLength": 2, "maxLength": 120 },
+    "manufacturer": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "sizeClass": {
+      "type": "string",
+      "enum": ["LEGACY_COMPACT", "STANDARD_UTILITY", "HIGH_DENSITY"]
+    },
+    "requiredSubstationTier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "nominalPowerMw": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 },
+    "nominalCapacityKwh": { "type": "number", "exclusiveMinimum": 0, "maximum": 20000 },
+    "capexUsd": { "$ref": "../common/units-and-ids.schema.json#/$defs/UsdAmount" },
+    "roundTripEfficiencyRatio": { "type": "number", "minimum": 0.75, "maximum": 0.98 },
+    "cycleWearMultiplier": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+    "coolingType": {
+      "type": "string",
+      "enum": ["AIR_COOLED", "LIQUID_COOLED", "ADVANCED_LIQUID"]
+    },
+    "buildDurationTicks": { "type": "integer", "minimum": 360, "maximum": 4320 },
+    "repowerDurationTicks": { "type": "integer", "minimum": 360, "maximum": 4320 },
+    "description": { "type": "string", "minLength": 10, "maxLength": 400 }
+  }
+}

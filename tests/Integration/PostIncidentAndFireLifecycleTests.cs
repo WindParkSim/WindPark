@@ -309,7 +309,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.Equal(0.0, completedInsp.EstimatedCostUsd);
         Assert.Equal(WorkOrderSubsystem.BESS_PCS, completedInsp.TargetSubsystem);
         Assert.NotNull(pendingChild);
-        Assert.Equal(120_000.0, pendingChild.EstimatedCostUsd);
+        Assert.Equal(136_000.0, pendingChild.EstimatedCostUsd);
         Assert.Equal(8640, pendingChild.RemainingWorkTicks);
         Assert.Equal(1, pendingChild.PhaseIndex);
         Assert.Equal(2, pendingChild.PhaseTotalCount);
@@ -372,8 +372,8 @@ public sealed class PostIncidentAndFireLifecycleTests
         var approvedOrder = orch.CurrentState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == pendingChild.WorkOrderId);
         Assert.True(approvedOrder.UpfrontCostSettled);
         double cashAfterApprove = orch.CurrentState.PlantBessGrid.CashBalanceUsd;
-        Assert.True(cashBeforeApprove - cashAfterApprove >= 115_000.0 && cashBeforeApprove - cashAfterApprove <= 135_000.0,
-            $"Expected ~$120,000 immediate cash deduction on approval, delta={cashBeforeApprove - cashAfterApprove:N2}.");
+        Assert.True(cashBeforeApprove - cashAfterApprove >= 130_000.0 && cashBeforeApprove - cashAfterApprove <= 150_000.0,
+            $"Expected ~$136,000 immediate cash deduction on approval, delta={cashBeforeApprove - cashAfterApprove:N2}.");
 
         // Wait for crew arrival/work entry or force-complete after confirming SoC gate did NOT block it into WAITING_OFFLINE_WINDOW.
         orch.EnqueueCommand(MakeCmd(

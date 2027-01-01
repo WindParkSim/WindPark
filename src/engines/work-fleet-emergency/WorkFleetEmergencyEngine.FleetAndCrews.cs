@@ -129,6 +129,8 @@ public sealed partial class WorkFleetEmergencyEngine
         bool hasPinnedPlantCrew = wo.ResourceType == DispatchResourceType.PLANT_WORKFORCE
             && !string.IsNullOrWhiteSpace(wo.RequestedCrewId);
         bool hasPinnedContractWindTech = wo.IsContractWindTechDispatch;
+        bool hasPinnedSecurityContractor = wo.ResourceType == DispatchResourceType.EXTERNAL_CONTRACTOR
+            && CrewExperiencePolicy.IsSecurityContractor(wo.RequestedCrewId);
         int bestIdx = -1;
         double bestStamina = -1.0;
         for (int i = 0; i < roster.Count; i++)
@@ -137,6 +139,7 @@ public sealed partial class WorkFleetEmergencyEngine
             if (c.ResourceType != wo.ResourceType || c.IsRemoteMutualAid) continue;
             if (hasPinnedPlantCrew && !string.Equals(c.CrewId, wo.RequestedCrewId, StringComparison.OrdinalIgnoreCase)) continue;
             if (hasPinnedContractWindTech && !CrewExperiencePolicy.IsContractWindTech(c.CrewId)) continue;
+            if (hasPinnedSecurityContractor && !CrewExperiencePolicy.IsSecurityContractor(c.CrewId)) continue;
             if (c.Status != CrewOperationalStatus.NOMINAL) continue;
             if (!ContractorMatchesSubsystem(c, wo)) continue;
             if (weather.GustWindSpeedMps > c.WeatherWindLimitMps) continue;
@@ -375,6 +378,14 @@ public sealed partial class WorkFleetEmergencyEngine
     private static bool ContractorMatchesSubsystem(CrewUnitState crew, WorkOrderRecord wo)
     {
         if (crew.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR) return true;
+        if (CrewExperiencePolicy.IsSecurityContractor(crew.CrewId))
+        {
+            return CrewExperiencePolicy.IsAnySecurityDispatchTemplate(wo.TemplateId);
+        }
+        if (CrewExperiencePolicy.IsAnySecurityDispatchTemplate(wo.TemplateId) && !wo.IsContractWindTechDispatch)
+        {
+            return false;
+        }
         if (CrewExperiencePolicy.IsContractWindTech(crew.CrewId))
         {
             return wo.IsContractWindTechDispatch;
@@ -433,7 +444,10 @@ public sealed partial class WorkFleetEmergencyEngine
             return;
         }
 
-        bool isCompletedSentry = completedWork && string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        bool isCompletedSentry = completedWork && CrewExperiencePolicy.IsSecuritySentryTemplate(wo.TemplateId);
+        bool isCompletedExtSecurityJob = completedWork
+            && CrewExperiencePolicy.IsSecurityContractor(c.CrewId)
+            && CrewExperiencePolicy.IsAnySecurityDispatchTemplate(wo.TemplateId);
         double staminaDrain = completedWork
             ? CrewWorkloadModel.ComputeCompletedJobStaminaDrain(wo.Priority, wo.TemplateId)
             : 6.0;
@@ -496,6 +510,19 @@ public sealed partial class WorkFleetEmergencyEngine
                     ["crewId"] = c.CrewId,
                     ["trigger"] = "AUTOMATIC_CONTRACTOR_LOW_STAMINA"
                 }));
+        }
+        else if (isCompletedExtSecurityJob)
+        {
+            int turnaroundMin = CrewExperiencePolicy.SecurityContractorCooldownTicks;
+            roster[idx] = c with
+            {
+                Status = CrewOperationalStatus.UNAVAILABLE,
+                FatiguePct = nextStamina,
+                CooldownTicksRemaining = turnaroundMin,
+                AssignedWorkOrderId = null,
+                AssignedLocationId = null,
+                CurrentTaskSummary = $"Post-shift turnaround ({turnaroundMin} min remaining)"
+            };
         }
         else if (isCompletedSentry)
         {

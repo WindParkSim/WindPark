@@ -299,6 +299,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button x:Name="WP_PPOL_AVIAN_EN_BTN" Content="ENABLE"
                                                     Command="{Binding SetAvianCurtailmentCommand}" CommandParameter="true"
+                                                    IsEnabled="{Binding AvianSiteApplicable}"
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:AVIAN_CURTAIL:ENABLE"
                                                     theme:ActionButton.Kind="STATEFUL"
@@ -306,6 +307,7 @@
                                                     FontWeight="SemiBold" FontSize="11" Padding="10,3" Margin="0,0,4,0" />
                                             <Button x:Name="WP_PPOL_AVIAN_DIS_BTN" Content="DISABLE"
                                                     Command="{Binding SetAvianCurtailmentCommand}" CommandParameter="false"
+                                                    IsEnabled="{Binding AvianSiteApplicable}"
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:AVIAN_CURTAIL:DISABLE"
                                                     theme:ActionButton.Kind="STATEFUL"
@@ -338,6 +340,7 @@
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button x:Name="WP_PPOL_BAT_EN_BTN" Content="ENABLE"
                                                     Command="{Binding SetBatCurtailmentCommand}" CommandParameter="true"
+                                                    IsEnabled="{Binding BatSiteApplicable}"
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:BAT_CURTAIL:ENABLE"
                                                     theme:ActionButton.Kind="STATEFUL"
@@ -345,6 +348,7 @@
                                                     FontWeight="SemiBold" FontSize="11" Padding="10,3" Margin="0,0,4,0" />
                                             <Button x:Name="WP_PPOL_BAT_DIS_BTN" Content="DISABLE"
                                                     Command="{Binding SetBatCurtailmentCommand}" CommandParameter="false"
+                                                    IsEnabled="{Binding BatSiteApplicable}"
                                                     Style="{StaticResource ScadaButtonStyle}"
                                                     theme:ActionButton.Tag="ACTION_BTN:PLANT:BAT_CURTAIL:DISABLE"
                                                     theme:ActionButton.Kind="STATEFUL"
@@ -353,6 +357,7 @@
                                             <TextBlock Text="{Binding BatStatusBadgeText}" FontFamily="Consolas" FontSize="10.5" FontWeight="Bold" Foreground="{Binding BatStatusBadgeBrush}" MinWidth="72" TextAlignment="Right" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
+                                    <TextBlock Text="{Binding BatSeasonSummaryDisplay}" FontSize="10" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,2" />
                                     <TextBlock FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Typography.NumeralAlignment="Tabular" TextWrapping="Wrap">
                                         <Run Text="Sensor: " /><Run Text="{Binding BatSensorStatusDisplay, Mode=OneWay}" FontWeight="SemiBold" />
                                         <Run Text="  |  Bat: " /><Run Text="{Binding BatActivityDisplay, Mode=OneWay}" />

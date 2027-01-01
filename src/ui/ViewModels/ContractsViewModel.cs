@@ -108,8 +108,11 @@ public sealed class ContractsViewModel : ObservableBase
     {
         var plant = snapshot.PlantBessGrid;
         var contracts = plant.SafeContractsState;
-        var accessMode = snapshot.WeatherSite.SiteAccessMode;
-        int currentDay = Math.Max(1, snapshot.WeatherSite.DayNumber);
+        var wx = snapshot.WeatherSite;
+        var accessMode = wx.SiteAccessMode;
+        bool residentialNoisePermit = wx.EffectiveResidentialNoisePermitEnabled;
+        bool batActivityEnabled = wx.EffectiveBatActivityEnabled;
+        int currentDay = Math.Max(1, wx.DayNumber);
         int commissionedTurbines = snapshot.TurbineFleet.Turbines.Count;
         _hasGrantsManager = plant.HasPlantUpgrade("HQ_GRANTS_MANAGER");
         double govMult = _hasGrantsManager ? 1.10 : 1.0;
@@ -118,7 +121,7 @@ public sealed class ContractsViewModel : ObservableBase
         SlotCountSummary = $"{active.Count}/{ContractsState.MaxConcurrentSlots} Active Slots";
         HeaderSubline = $"Day {currentDay}  •  Cash: ${_session.GetLedgerCashBalanceUsd():N0}  •  Commissioned Turbines: {commissionedTurbines}  •  Active Slots: {active.Count}/{ContractsState.MaxConcurrentSlots}";
 
-        EpaTelemetryNote = accessMode == SiteAccessMode.ONSHORE && commissionedTurbines > 0
+        EpaTelemetryNote = residentialNoisePermit && commissionedTurbines > 0
             ? (contracts.AnyAcousticSensorOffline
                 ? $"Fleet Peak Acoustic: {contracts.FleetPeakAcousticDba:F1} dB(A) ({contracts.FleetPeakAcousticUnitId ?? "-"})  •  SENSOR OFFLINE HOLD"
                 : $"Fleet Peak Acoustic: {contracts.FleetPeakAcousticDba:F1} dB(A) ({contracts.FleetPeakAcousticUnitId ?? "-"})")
@@ -158,7 +161,7 @@ public sealed class ContractsViewModel : ObservableBase
         bool slotsFull = active.Count >= ContractsState.MaxConcurrentSlots;
         foreach (var spec in ContractCatalog.All)
         {
-            if (!spec.IsApplicableToMap(accessMode)) continue;
+            if (!spec.IsApplicableToSite(accessMode, residentialNoisePermit, batActivityEnabled)) continue;
 
             bool isActive = active.Any(s => string.Equals(s.ContractId, spec.ContractId, StringComparison.OrdinalIgnoreCase));
             bool isCompleted = contracts.SafeCompletedContractIds.Contains(spec.ContractId, StringComparer.OrdinalIgnoreCase);

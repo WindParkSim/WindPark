@@ -372,15 +372,24 @@ public sealed class ChaosEngine : ISimulationEngine
                 nextPublicSentiment = Math.Clamp(nextPublicSentiment + delta, 0.0, 100.0);
             }
         }
+        bool residentialPermitsEnabled = weather.EffectiveResidentialNoisePermitEnabled;
         foreach (var ev in input.IncomingEvents.Where(static e =>
             e.EventType is "COMPLIANCE_FINE_LEVIED" or "LOTO_BREACH_EMERGENCY" or "SHADOW_FLICKER_PERMIT_FINE"))
         {
-            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.5 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+            if (ev.EventType == "SHADOW_FLICKER_PERMIT_FINE" && !residentialPermitsEnabled)
+            {
+                continue;
+            }
+            double scrutinyWeight = residentialPermitsEnabled ? Math.Max(0.4, _modifiers.CommunityScrutinyRisk) : _modifiers.CommunityScrutinyRisk;
+            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (4.5 * scrutinyWeight), 0.0, 100.0);
         }
-        foreach (var ev in input.IncomingEvents.Where(static e =>
-            e.EventType == "NIGHTTIME_ACOUSTIC_BREACH"))
+        if (residentialPermitsEnabled)
         {
-            nextPublicSentiment = Math.Clamp(nextPublicSentiment - (1.8 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+            foreach (var ev in input.IncomingEvents.Where(static e =>
+                e.EventType == "NIGHTTIME_ACOUSTIC_BREACH"))
+            {
+                nextPublicSentiment = Math.Clamp(nextPublicSentiment - (1.8 * Math.Max(0.4, _modifiers.CommunityScrutinyRisk)), 0.0, 100.0);
+            }
         }
 
         bool isNighttime = weather.MinuteOfDay < 360 || weather.MinuteOfDay >= 1320;
@@ -400,7 +409,7 @@ public sealed class ChaosEngine : ISimulationEngine
         {
             nextPublicSentiment = Math.Clamp(nextPublicSentiment + (0.45 * daysElapsed), 0.0, 100.0);
         }
-        int noisyNightUnits = isNighttime
+        int noisyNightUnits = isNighttime && residentialPermitsEnabled
             ? turbines.Count(static t => t.ActivePowerMw > 0.1 && t.SafeTelemetry.AcousticNoiseDba >= 52.0)
             : 0;
         bool anyActiveFire = turbines.Any(static t => t.NacelleFireActive)
@@ -422,8 +431,9 @@ public sealed class ChaosEngine : ISimulationEngine
 
         // BL-028: INTERNAL_ONLY wildlife strike accumulation & delayed grounds discovery (never announced instantly;
         // zero strikes when curtailed or parked; delayed WILD-301 fine + sharp hidden PublicSentimentScore erosion!).
-        bool highWildlifeCorridor = weather.AvianFlockActivityRatio >= 0.55
-            || (weather.BatActivityRatio >= 0.55 && weather.FreeStreamWindSpeedMps < 6.5);
+        bool highWildlifeCorridor = weather.EffectiveWildlifeCurtailmentSiteEnabled
+            && (weather.AvianFlockActivityRatio >= 0.55
+                || (weather.EffectiveBatActivityEnabled && weather.BatActivityRatio >= 0.55 && weather.FreeStreamWindSpeedMps < 6.5));
         int exposedSpinningUnits = turbines.Count(static t =>
             t.ActivePowerMw > 0.1
             && t.OperationalState is not (TurbineOperationalState.CURTAILMENT

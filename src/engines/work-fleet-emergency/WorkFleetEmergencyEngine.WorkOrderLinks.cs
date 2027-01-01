@@ -137,8 +137,14 @@ public sealed partial class WorkFleetEmergencyEngine
         IReadOnlyDictionary<string, string> payload,
         IReadOnlyList<CrewUnitState> roster,
         string? fallback = null,
-        bool isContractWindTechDispatch = false)
+        bool isContractWindTechDispatch = false,
+        bool isSecurityContractorDispatch = false)
     {
+        if (isSecurityContractorDispatch)
+        {
+            return CrewExperiencePolicy.SecurityContractorCrewId;
+        }
+
         if (isContractWindTechDispatch)
         {
             return CrewExperiencePolicy.ContractWindTechCrewId;
@@ -146,7 +152,10 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (resourceType != DispatchResourceType.PLANT_WORKFORCE)
         {
-            return null;
+            return payload.TryGetValue("requestedCrewId", out var extReq)
+                && CrewExperiencePolicy.IsSecurityContractor(extReq?.Trim())
+                    ? CrewExperiencePolicy.SecurityContractorCrewId
+                    : fallback;
         }
 
         if (!payload.TryGetValue("requestedCrewId", out var rawCrewId))

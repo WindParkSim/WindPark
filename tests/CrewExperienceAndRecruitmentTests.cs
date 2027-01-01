@@ -49,7 +49,7 @@ public sealed class CrewExperienceAndRecruitmentTests
         string catalogPath = Path.Combine(dataDir, "dispatch", "dispatch-catalog.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(catalogPath));
         var types = doc.RootElement.GetProperty("dispatchTypes");
-        Assert.Equal(84, types.GetArrayLength());
+        Assert.Equal(86, types.GetArrayLength());
 
         var validTiers = new HashSet<string>(["ROUTINE", "INTERMEDIATE", "COMPLEX"], StringComparer.Ordinal);
         foreach (var el in types.EnumerateArray())

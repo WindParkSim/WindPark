@@ -739,13 +739,78 @@ public static class WindRegimeMath
     }
 }
 
+public sealed record BatActivityProfile(
+    bool Enabled = true,
+    int ActiveStartDay = 105,
+    int ActiveEndDay = 293,
+    int PeakStartDay = 196,
+    int PeakEndDay = 283,
+    double MinTempC = 4.5,
+    double PeakIntensityScale = 1.0)
+{
+    public static readonly BatActivityProfile Default = new();
+    public static readonly BatActivityProfile Disabled = new(Enabled: false, ActiveStartDay: 196, ActiveEndDay: 288, PeakStartDay: 196, PeakEndDay: 288, MinTempC: 4.5, PeakIntensityScale: 0.0);
+
+    public bool IsDayInActiveSeason(int dayOfYear) =>
+        Enabled && dayOfYear >= ActiveStartDay && dayOfYear <= ActiveEndDay;
+
+    public bool IsDayInPeakSeason(int dayOfYear) =>
+        Enabled && dayOfYear >= PeakStartDay && dayOfYear <= PeakEndDay;
+
+    /// <summary>
+    /// Computes seasonal, nighttime, low-wind, temperature-gated bat baseline activity ratio (0..0.95).
+    /// Anchored to USFWS/REWI guidance: nighttime only (19:30-05:30), wind &lt; 6.0 m/s, nacelle temp &gt;= MinTempC (4.5 C).
+    /// </summary>
+    public double EvaluateBaselineActivityRatio(int dayOfYear, double hourOfDay, double ambientTempC, double windSpeedMps)
+    {
+        if (!Enabled || !IsDayInActiveSeason(dayOfYear))
+        {
+            return 0.0;
+        }
+        bool isNighttime = hourOfDay >= 19.5 || hourOfDay <= 5.5;
+        if (!isNighttime || windSpeedMps >= 6.0 || ambientTempC < MinTempC)
+        {
+            return 0.0;
+        }
+
+        double tempFactor = Math.Clamp((ambientTempC - MinTempC) / 7.5, 0.25, 1.0);
+        double seasonBase = IsDayInPeakSeason(dayOfYear) ? 0.62 : 0.36;
+        return Math.Round(Math.Clamp(seasonBase * tempFactor * Math.Max(0.0, PeakIntensityScale), 0.0, 0.95), 3);
+    }
+
+    public static string FormatDayOfYearMonthDay(int dayOfYear)
+    {
+        int clamped = Math.Clamp(dayOfYear, 1, 365);
+        var dt = new DateTime(2025, 1, 1).AddDays(clamped - 1);
+        return dt.ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public string FormatSeasonSummary() =>
+        !Enabled
+            ? "Not applicable on this site"
+            : $"Season: {FormatDayOfYearMonthDay(ActiveStartDay)} to {FormatDayOfYearMonthDay(ActiveEndDay)} (Peak {FormatDayOfYearMonthDay(PeakStartDay)} to {FormatDayOfYearMonthDay(PeakEndDay)})";
+}
+
 public sealed record MapSiteModifiers(
     double PrevailingWindDeg,
     string TerrainRoughnessClass,
     string FoundationType,
     double FoundationCapexMultiplier,
     string SoilResistivityRisk,
-    bool WildlifeCurtailmentEnabled);
+    bool WildlifeCurtailmentEnabled,
+    bool? ShadowFlickerEnabled = null,
+    bool? ResidentialNoisePermitEnabled = null,
+    BatActivityProfile? BatActivityProfile = null)
+{
+    public bool EffectiveShadowFlickerEnabled(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        ShadowFlickerEnabled ?? (accessMode == SiteAccessMode.ONSHORE);
+
+    public bool EffectiveResidentialNoisePermitEnabled(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        ResidentialNoisePermitEnabled ?? (accessMode == SiteAccessMode.ONSHORE);
+
+    public BatActivityProfile EffectiveBatActivityProfile(SiteAccessMode accessMode = SiteAccessMode.ONSHORE) =>
+        BatActivityProfile ?? (accessMode == SiteAccessMode.ONSHORE ? BatActivityProfile.Default : BatActivityProfile.Disabled);
+}
 
 public sealed record MapBessConfig(
     double RatedPowerMw,
@@ -827,6 +892,46 @@ public sealed record ExpansionPadPreset(
     IReadOnlyList<string> AdjacentLotoUnitIds,
     IReadOnlyList<string> CraneCorridorUnitIds);
 
+public sealed record BessModelPreset(
+    string SchemaVersion,
+    string ModelId,
+    string DisplayName,
+    string Manufacturer,
+    string SizeClass,
+    int RequiredSubstationTier,
+    double NominalPowerMw,
+    double NominalCapacityKwh,
+    double CapexUsd,
+    double RoundTripEfficiencyRatio,
+    double CycleWearMultiplier,
+    string CoolingType,
+    int BuildDurationTicks,
+    int RepowerDurationTicks,
+    string Description)
+{
+    public const string Legacy1MwhId = "bess-generac-1mwh";
+    public const string Standard4MwhId = "bess-tesla-megapack-2xl-4mwh";
+    public const string HighDensity8MwhId = "bess-envision-8mwh";
+
+    public double NominalCapacityMwh => NominalCapacityKwh / 1000.0;
+    public double CapexPerMwhUsd => NominalCapacityMwh > 0.001 ? CapexUsd / NominalCapacityMwh : 0.0;
+    public double DurationHours => NominalPowerMw > 0.001 ? NominalCapacityMwh / NominalPowerMw : 0.0;
+
+    public string FormatSizeClassLabel() => SizeClass.ToUpperInvariant() switch
+    {
+        "LEGACY_COMPACT" => "Legacy Compact",
+        "HIGH_DENSITY" => "High Density",
+        _ => "Standard Utility"
+    };
+
+    public static (string ModelId, double Rte, double CycleWear) InferLegacySpecs(double nominalCapacityKwh)
+    {
+        if (nominalCapacityKwh <= 1500.0) return (Legacy1MwhId, 0.86, 1.15);
+        if (nominalCapacityKwh >= 6000.0) return (HighDensity8MwhId, 0.92, 0.85);
+        return (Standard4MwhId, 0.90, 1.00);
+    }
+}
+
 public sealed record BessExpansionSlotPreset(
     int SlotIndex,
     string RackId,
@@ -836,7 +941,8 @@ public sealed record BessExpansionSlotPreset(
     double BaseCapexUsd,
     string RackSpecLabel,
     bool IsStarterRack,
-    double InitialCellHealthPct = 99.0);
+    double InitialCellHealthPct = 99.0,
+    string? DefaultModelId = null);
 
 public sealed record MapDayOneTriggerConfig(
     bool Enabled = false,
@@ -891,10 +997,12 @@ public sealed record MapPreset(
     MapDayOneTriggerConfig? DayOneTrigger = null,
     IReadOnlyList<StartingPlantCrewPreset>? StartingPlantCrews = null,
     IReadOnlyList<string>? StartingInstalledUpgrades = null,
-    MapStartupConditionProfile? StartupConditionProfile = null)
+    MapStartupConditionProfile? StartupConditionProfile = null,
+    IReadOnlyList<string>? AvailableBessModels = null)
 {
     public MapMarketProfile SafeMarketProfile => MarketProfile ?? MapMarketProfile.Default;
     public IReadOnlyList<BessExpansionSlotPreset> SafeBessExpansionSlots => BessExpansionSlots ?? Array.Empty<BessExpansionSlotPreset>();
+    public IReadOnlyList<string> SafeAvailableBessModels => AvailableBessModels ?? [BessModelPreset.Legacy1MwhId, BessModelPreset.Standard4MwhId, BessModelPreset.HighDensity8MwhId];
     public WindRegimeProfile SafeWindRegimeProfile => WindRegimeProfile ?? WindRegimeProfile.Default;
     public IReadOnlyList<StartingPlantCrewPreset> SafeStartingPlantCrews => StartingPlantCrews ?? Array.Empty<StartingPlantCrewPreset>();
     public IReadOnlyList<string> SafeStartingInstalledUpgrades => StartingInstalledUpgrades ?? Array.Empty<string>();
@@ -904,7 +1012,15 @@ public sealed record LoadedMapBundle(
     MapPreset Map,
     IReadOnlyDictionary<string, TurbineModelPreset> TurbineModels,
     IReadOnlyDictionary<string, EventDefinition> Events,
-    IReadOnlyDictionary<string, WrenchDefinition> Wrenches);
+    IReadOnlyDictionary<string, WrenchDefinition> Wrenches,
+    IReadOnlyDictionary<string, BessModelPreset>? BessModels = null)
+{
+    public IReadOnlyDictionary<string, BessModelPreset> SafeBessModels =>
+        BessModels ?? EmptyBessModels;
+
+    private static readonly IReadOnlyDictionary<string, BessModelPreset> EmptyBessModels =
+        new Dictionary<string, BessModelPreset>(0, StringComparer.OrdinalIgnoreCase);
+}
 
 /// <summary>
 /// Single source of truth for verifying whether a declarative EventDefinition or WrenchDefinition

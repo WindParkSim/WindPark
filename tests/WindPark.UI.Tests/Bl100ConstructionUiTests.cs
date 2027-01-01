@@ -94,7 +94,7 @@ public sealed class Bl100ConstructionUiTests
 
         // Unchecking Build Ready reveals all 63 catalog rows (including installed items for Compact B inspection).
         vm.BuildReadyOnly = false;
-        Assert.Equal(63, vm.Step1Rows.Count);
+        Assert.Equal(64, vm.Step1Rows.Count);
 
         // Compact B requirement: installed items remain selectable/inspectable, while Next Step is disabled!
         var installedRow = vm.Step1Rows.Single(r => r.Item.Id == "HQ_CFO_OFFICE");

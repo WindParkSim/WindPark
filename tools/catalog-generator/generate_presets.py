@@ -408,45 +408,53 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
     Each rack is a self-contained LFP module with an integrated DC/AC inverter and AC/DC charge controller.
     """
     map_id = fm["mapId"]
-    # (starter_count, total_slots, tier_cutoffs(t1, t2, t3), nominal_mw, nominal_kwh, base_capex_usd, spec_label)
-    profiles: dict[str, tuple[int, int, tuple[int, int, int], float, float, float, str]] = {
+    # (starter_count, total_slots, tier_cutoffs(t1, t2, t3), nominal_mw, nominal_kwh, base_capex_usd, spec_label, default_model_id)
+    profiles: dict[str, tuple[int, int, tuple[int, int, int], float, float, float, str, str]] = {
         "texas-high-plains": (
-            4, 15, (5, 8, 11), 1.0, 4000.0, 240000.0,
-            "High Plains Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            4, 15, (5, 8, 11), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
         "nebraska-great-plains": (
-            4, 15, (5, 8, 11), 1.0, 4000.0, 240000.0,
-            "Prairie Standard 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            4, 15, (5, 8, 11), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
         "nevada-mojave-desert": (
-            0, 13, (4, 7, 10), 1.25, 4000.0, 255000.0,
-            "Mojave Arid Liquid-Cooled 4,000 kWh / 1.25 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            0, 13, (4, 7, 10), 0.5, 1000.0, 80000.0,
+            "Generac Industrial Energy 1 MWh (1,000 kWh / 0.5 MW Legacy LFP)",
+            "bess-generac-1mwh",
         ),
         "california-coastal-basin": (
-            4, 8, (2, 4, 6), 1.0, 3000.0, 220000.0,
-            "Coastal Basin 3,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            6, 8, (6, 7, 8), 0.5, 1000.0, 80000.0,
+            "Generac Industrial Energy 1 MWh (1,000 kWh / 0.5 MW Legacy LFP)",
+            "bess-generac-1mwh",
         ),
         "michigan-upper-peninsula": (
-            5, 11, (5, 7, 9), 1.0, 4000.0, 255000.0,
-            "Great Lakes Heated-Cabinet 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            5, 11, (5, 7, 9), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
         "colorado-front-range": (
-            4, 10, (4, 6, 8), 1.5, 4500.0, 275000.0,
-            "Alpine High-Altitude 4,500 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            4, 10, (4, 6, 8), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
         "utah-redrock-canyon": (
-            5, 8, (5, 6, 7), 1.0, 4000.0, 245000.0,
-            "Redrock Canyon Desert 4,000 kWh / 1.0 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            5, 8, (5, 6, 7), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
         "virginia-atlantic-offshore": (
-            4, 10, (4, 6, 8), 1.5, 4000.0, 310000.0,
-            "Atlantic Offshore Marine-Sealed 4,000 kWh / 1.5 MW LFP Rack (Integrated DC/AC + AC/DC)",
+            4, 10, (4, 6, 8), 1.0, 4000.0, 272000.0,
+            "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)",
+            "bess-tesla-megapack-2xl-4mwh",
         ),
     }
 
-    starter_count, total_slots, (t1, t2, t3), mw, kwh, base_capex, label = profiles.get(
+    starter_count, total_slots, (t1, t2, t3), mw, kwh, base_capex, label, default_model_id = profiles.get(
         map_id,
-        (4, 12, (4, 7, 10), 1.0, 4000.0, 240000.0, "Utility Standard 4,000 kWh / 1.0 MW LFP Rack"),
+        (4, 12, (4, 7, 10), 1.0, 4000.0, 272000.0, "Tesla Megapack 2 XL 4 MWh (4,000 kWh / 1.0 MW LFP)", "bess-tesla-megapack-2xl-4mwh"),
     )
 
     slots: list[dict[str, Any]] = []
@@ -464,8 +472,8 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
             req_tier = 4
 
         if is_starter and fm["startingArchetype"] == "AGED_LEGACY_FARM":
-            # California legacy starter racks start pre-aged (62%..78% health) to exercise cell refresh gameplay.
-            init_health = round(62.0 + (idx * 5.2), 1)
+            # California legacy 1 MWh Generac starter racks start pre-aged (58%..78% health) for repower/refresh gameplay.
+            init_health = round(58.0 + (idx * 4.0), 1)
         elif is_starter:
             init_health = round(min(100.0, float(fm["startingBessConfig"].get("initialSohPct", 99.0)) - (idx * 0.2)), 1)
         else:
@@ -481,8 +489,125 @@ def build_map_bess_slots(fm: dict[str, Any]) -> list[dict[str, Any]]:
             "rackSpecLabel": label,
             "isStarterRack": is_starter,
             "initialCellHealthPct": init_health,
+            "defaultModelId": default_model_id,
         })
     return slots
+
+
+MAP_COMPLIANCE_PROFILES: dict[str, dict[str, Any]] = {
+    "california-coastal-basin": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.00,
+        },
+    },
+    "colorado-front-range": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.95,
+        },
+    },
+    "michigan-upper-peninsula": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 121,
+            "activeEndDay": 288,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.15,
+        },
+    },
+    "nebraska-great-plains": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.00,
+        },
+    },
+    "texas-high-plains": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": True,
+        "residentialNoisePermitEnabled": True,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.05,
+        },
+    },
+    "utah-redrock-canyon": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 91,
+            "activeEndDay": 304,
+            "peakStartDay": 196,
+            "peakEndDay": 288,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.85,
+        },
+    },
+    "nevada-mojave-desert": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": True,
+            "activeStartDay": 60,
+            "activeEndDay": 319,
+            "peakStartDay": 196,
+            "peakEndDay": 304,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.90,
+        },
+    },
+    "virginia-atlantic-offshore": {
+        "wildlifeCurtailmentEnabled": True,
+        "shadowFlickerEnabled": False,
+        "residentialNoisePermitEnabled": False,
+        "batActivityProfile": {
+            "enabled": False,
+            "activeStartDay": 196,
+            "activeEndDay": 288,
+            "peakStartDay": 196,
+            "peakEndDay": 288,
+            "minTempC": 4.5,
+            "peakIntensityScale": 0.0,
+        },
+    },
+}
 
 
 def site_modifiers_for_map(fm: dict[str, Any]) -> dict[str, Any]:
@@ -514,13 +639,30 @@ def site_modifiers_for_map(fm: dict[str, Any]) -> dict[str, Any]:
         "COASTAL_BASIN": "MODERATE",
         "OFFSHORE_MARINE": "LOW",
     }
+    compliance = MAP_COMPLIANCE_PROFILES.get(fm["mapId"], {
+        "wildlifeCurtailmentEnabled": fm["modifierProfile"]["wildlifeActivityRisk"] >= 0.6,
+        "shadowFlickerEnabled": fm["siteAccessMode"] == "ONSHORE",
+        "residentialNoisePermitEnabled": fm["siteAccessMode"] == "ONSHORE",
+        "batActivityProfile": {
+            "enabled": fm["siteAccessMode"] == "ONSHORE",
+            "activeStartDay": 105,
+            "activeEndDay": 293,
+            "peakStartDay": 196,
+            "peakEndDay": 283,
+            "minTempC": 4.5,
+            "peakIntensityScale": 1.0 if fm["siteAccessMode"] == "ONSHORE" else 0.0,
+        },
+    })
     return {
         "prevailingWindDeg": fm["environmentProfile"]["prevailingWindDeg"],
         "terrainRoughnessClass": rough_map[biome],
         "foundationType": found_map[biome],
         "foundationCapexMultiplier": fm["economyProfile"]["foundationCapexMultiplier"],
         "soilResistivityRisk": soil_map[biome],
-        "wildlifeCurtailmentEnabled": fm["modifierProfile"]["wildlifeActivityRisk"] >= 0.6,
+        "wildlifeCurtailmentEnabled": compliance["wildlifeCurtailmentEnabled"],
+        "shadowFlickerEnabled": compliance["shadowFlickerEnabled"],
+        "residentialNoisePermitEnabled": compliance["residentialNoisePermitEnabled"],
+        "batActivityProfile": dict(compliance["batActivityProfile"]),
     }
 
 
@@ -566,6 +708,11 @@ def generate_maps() -> int:
             "economyProfile": fm["economyProfile"],
             "marketProfile": fm["marketProfile"],
             "availableTurbineModels": fm["availableTurbineModels"],
+            "availableBessModels": [
+                "bess-generac-1mwh",
+                "bess-tesla-megapack-2xl-4mwh",
+                "bess-envision-8mwh",
+            ],
             "maxRotorDiameterM": float(fm["maxRotorDiameterM"]) if fm.get("maxRotorDiameterM") is not None else None,
             "allowMegaTurbines": bool(fm.get("allowMegaTurbines", False)),
             "startingBessConfig": synced_starting_bess,

@@ -205,12 +205,13 @@ public sealed class CrewExperienceUiTests
         vm.SelectedTemplate = vm.AvailableTemplates.First(static t => t.TemplateId == "ec-civil-culvert-earthworks");
         Assert.Equal("contractor-civil-1", vm.SelectedCrewAssignee?.CrewId);
 
-        // 6. SENSR scope enables Contractor with EXT-04 as the sole contractor choice (auto-selected).
+        // 6. SENSR scope enables Contractor with EXT-04 and EXT-05 (EXT-04 auto-selected as wind tech default).
         vm.SelectedProjectScope = vm.ProjectScopeChoices.Single(static c => c.ProjectKey == "SENSR");
         Assert.True(vm.CanSelectContractor);
         vm.SelectResponderGroupCommand.Execute("EXTERNAL_CONTRACTOR");
-        var soleExt04 = Assert.Single(vm.AvailableCrewAssignees);
-        Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, soleExt04.CrewId);
+        Assert.Contains(vm.AvailableCrewAssignees, static c => c.CrewId == CrewExperiencePolicy.ContractWindTechCrewId);
+        Assert.Contains(vm.AvailableCrewAssignees, static c => c.CrewId == "contractor-security-1");
+        Assert.Equal(2, vm.AvailableCrewAssignees.Count);
         Assert.Equal(CrewExperiencePolicy.ContractWindTechCrewId, vm.SelectedCrewAssignee?.CrewId);
     }
 

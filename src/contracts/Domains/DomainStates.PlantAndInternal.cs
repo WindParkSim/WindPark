@@ -29,9 +29,16 @@ public sealed record BessConstructionProjectRecord(
     bool SocGateCleared = false,
     bool LotoGateCleared = false,
     string? GateBlockedReason = null,
-    bool IsDemobilizing = false)
+    bool IsDemobilizing = false,
+    string ModelId = "bess-tesla-megapack-2xl-4mwh",
+    double RoundTripEfficiencyRatio = 0.90,
+    double CycleWearMultiplier = 1.0,
+    bool IsRepower = false,
+    double GrossCapexUsd = 0.0,
+    double SalvageCreditUsd = 0.0)
 {
     public const int DefaultBuildTicks = 2160;
+    public const int DefaultRepowerTicks = 1440;
 }
 
 public sealed record BessRackTelemetry(
@@ -60,7 +67,10 @@ public sealed record BessRackTelemetry(
     bool IsEolIsolated = false,
     double InitialCapexUsd = 240_000.0,
     bool CellHealthWarnRaised = false,
-    bool CellHealthEolRaised = false)
+    bool CellHealthEolRaised = false,
+    string ModelId = "bess-tesla-megapack-2xl-4mwh",
+    double RoundTripEfficiencyRatio = 0.90,
+    double CycleWearMultiplier = 1.0)
 {
     public const double MaxCapacityFadeRatio = 0.20;
     public const double FullLifeThermalCycles = 2000.0;
@@ -80,8 +90,12 @@ public sealed record BessRackTelemetry(
         int slotIndex,
         double nominalPowerMw,
         double nominalCapacityKwh,
-        double initialCapexUsd)
+        double initialCapexUsd,
+        string? modelId = null,
+        double? roundTripEfficiencyRatio = null,
+        double? cycleWearMultiplier = null)
     {
+        var inferred = WindPark.Contracts.Presets.BessModelPreset.InferLegacySpecs(nominalCapacityKwh);
         double initSoc = ConstructionMaxSocPct;
         return new BessRackTelemetry(
             RackId: rackId,
@@ -109,7 +123,10 @@ public sealed record BessRackTelemetry(
             IsEolIsolated: false,
             InitialCapexUsd: initialCapexUsd,
             CellHealthWarnRaised: false,
-            CellHealthEolRaised: false);
+            CellHealthEolRaised: false,
+            ModelId: string.IsNullOrWhiteSpace(modelId) ? inferred.ModelId : modelId,
+            RoundTripEfficiencyRatio: roundTripEfficiencyRatio ?? inferred.Rte,
+            CycleWearMultiplier: cycleWearMultiplier ?? inferred.CycleWear);
     }
 
     public static BessRackTelemetry EqualizeToStorageSoc(BessRackTelemetry rack)

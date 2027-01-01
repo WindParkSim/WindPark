@@ -105,17 +105,19 @@ public sealed class PlantPoliciesAndComplianceTests
         units[0] = units[0] with { InstalledRetrofits = Array.Empty<string>() };
         units[1] = units[1] with { InstalledRetrofits = ["ULTRASONIC_BAT"] };
 
-        // 1. Bat enabled ONLY, Avian disabled: TUR-001 curtails, TUR-002 (ULTRASONIC_BAT) keeps running!
+        // 1. Bat enabled ONLY, Avian disabled during active bat season (day 210 = late July): TUR-001 curtails, TUR-002 (ULTRASONIC_BAT) keeps running!
         var batWorld = baseWorld with
         {
             WeatherSite = baseWorld.WeatherSite with
             {
                 FreeStreamWindSpeedMps = 5.5,
+                SeasonStartDayOfYear = 210,
+                AmbientTempC = 18.0,
                 AvianFlockActivityRatio = 0.85,
                 BatActivityRatio = 0.85,
                 AvianCurtailmentEnabled = false,
                 BatCurtailmentEnabled = true,
-                MinuteOfDay = 12 * 60
+                MinuteOfDay = 22 * 60
             },
             TurbineFleet = baseWorld.TurbineFleet with { Turbines = units }
         };
@@ -135,7 +137,8 @@ public sealed class PlantPoliciesAndComplianceTests
             WeatherSite = batWorld.WeatherSite with
             {
                 AvianCurtailmentEnabled = true,
-                BatCurtailmentEnabled = false
+                BatCurtailmentEnabled = false,
+                MinuteOfDay = 12 * 60
             }
         };
 

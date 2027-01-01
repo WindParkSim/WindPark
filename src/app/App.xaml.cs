@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -39,10 +40,16 @@ public partial class App : Application
     private bool _isSwitchingSlots;
     private bool _pendingCleanStartWelcomeAlarm;
 
+    private const string AppUserModelId = "WindParkSim.WindPark";
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        TrySetProcessAppUserModelId();
         AppIconHelper.RegisterGlobalWindowIcon();
         RegisterCrashHandlers();
 
@@ -145,6 +152,18 @@ public partial class App : Application
                 ShowOfflineCrashNotice("WindPark failed to initialize critical kernel services.", ex, crashFile);
             }
             Shutdown(1);
+        }
+    }
+
+    private static void TrySetProcessAppUserModelId()
+    {
+        try
+        {
+            _ = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+        }
+        catch
+        {
+            // Keep running cleanly in non-shell or restricted hosts.
         }
     }
 
@@ -890,14 +909,14 @@ public partial class App : Application
     {
         ISimulationEngine[] engines =
         [
-            new WeatherSiteEngine(enableDynamicRainFronts: true),
+            new WeatherSiteEngine(enableDynamicRainFronts: true, siteModifiers: bundle.Map.SiteModifiers),
             new ChaosEngine(
                 events: bundle.Events.Values,
                 wrenches: bundle.Wrenches.Values,
                 map: bundle.Map,
                 bypassHoldPeriods: bypassChaosHolds),
             new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels),
-            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+            new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels, bessModels: bundle.SafeBessModels),
             new PlantBessGridEngine(
                 economyProfile: bundle.Map.EconomyProfile,
                 marketProfile: bundle.Map.SafeMarketProfile,

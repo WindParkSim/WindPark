@@ -29,6 +29,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
     public const long NwsAdvisoryLeadTicks = 1_440L;      // 24 simulated hours out
 
     private readonly bool _enableDynamicRainFronts;
+    private readonly MapSiteModifiers? _siteModifiers;
 
     public string ModuleId => "engine-weather-site";
     public EngineId EngineId => EngineId.WEATHER_SITE;
@@ -39,11 +40,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
     public WeatherSiteEngine(
         int simulatedLatencyTicks = 0,
         TimeSpan? watchdogTimeout = null,
-        bool enableDynamicRainFronts = false)
+        bool enableDynamicRainFronts = false,
+        MapSiteModifiers? siteModifiers = null)
     {
         SimulatedLatencyTicks = simulatedLatencyTicks;
         WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(2);
         _enableDynamicRainFronts = enableDynamicRainFronts;
+        _siteModifiers = siteModifiers;
     }
 
     public Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
@@ -1276,10 +1279,16 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 }
                 else if (string.Equals(eid, "migratory-raptor-peak-window", StringComparison.OrdinalIgnoreCase))
                 {
-                    nextAvianActivity = Math.Max(nextAvianActivity, 0.82);
-                    if (nextTempC >= 8.0 && nextWind < 7.0)
+                    bool evWildlifeEnabled = _siteModifiers?.WildlifeCurtailmentEnabled ?? prev.EffectiveWildlifeCurtailmentSiteEnabled;
+                    var evBatProfile = _siteModifiers?.EffectiveBatActivityProfile(prev.SiteAccessMode) ?? prev.EffectiveBatActivityProfile;
+                    int evDoy = SeasonalClimateMath.ResolveCalendarDayOfYear(nextDay, prev.SeasonStartDayOfYear);
+                    if (evWildlifeEnabled)
                     {
-                        nextBatActivity = Math.Max(nextBatActivity, 0.78);
+                        nextAvianActivity = Math.Max(nextAvianActivity, 0.82);
+                        if (evBatProfile.Enabled && evBatProfile.IsDayInActiveSeason(evDoy) && nextTempC >= evBatProfile.MinTempC && nextWind < 7.0)
+                        {
+                            nextBatActivity = Math.Max(nextBatActivity, Math.Clamp(0.78 * Math.Max(0.5, evBatProfile.PeakIntensityScale), 0.0, 0.95));
+                        }
                     }
                 }
                 else if (string.Equals(eid, "wildfire-regional-smoke-plume", StringComparison.OrdinalIgnoreCase))
@@ -1389,62 +1398,86 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             nextSmokePlume = Math.Max(nextSmokePlume, 0.45);
         }
 
-        // BL-028: Seasonal/diurnal avian & bat activity + fail-open Smart Curtailment gated on live radar/acoustic sensor health!
+        // BL-028 / BL-181: Per-map environmental compliance, seasonal/temperature-gated wildlife activity & fail-open curtailment.
+        bool wildlifeEnabled = _siteModifiers?.WildlifeCurtailmentEnabled ?? prev.EffectiveWildlifeCurtailmentSiteEnabled;
+        bool shadowFlickerEnabled = _siteModifiers?.EffectiveShadowFlickerEnabled(prev.SiteAccessMode) ?? prev.EffectiveShadowFlickerEnabled;
+        bool residentialNoisePermitEnabled = _siteModifiers?.EffectiveResidentialNoisePermitEnabled(prev.SiteAccessMode) ?? prev.EffectiveResidentialNoisePermitEnabled;
+        var batProfile = _siteModifiers?.EffectiveBatActivityProfile(prev.SiteAccessMode) ?? prev.EffectiveBatActivityProfile;
+
         int dayOfYear = calendarDayOfYear;
-        bool inMigrationSeason = (dayOfYear >= 80 && dayOfYear <= 145) || (dayOfYear >= 245 && dayOfYear <= 310);
-        if (inMigrationSeason && hourOfDay >= 8.0 && hourOfDay <= 17.0 && nextPrecip < 2.0)
+        if (!wildlifeEnabled)
         {
-            nextAvianActivity = Math.Max(nextAvianActivity, 0.28);
+            nextAvianActivity = 0.0;
+            nextBatActivity = 0.0;
+            nextAvianCurtailActive = false;
+            nextBatCurtailActive = false;
         }
-        if (nextTempC >= 12.0 && nextWind < 6.0 && (hourOfDay >= 19.5 || hourOfDay <= 5.5) && prev.SiteAccessMode == SiteAccessMode.ONSHORE)
+        else
         {
-            nextBatActivity = Math.Max(nextBatActivity, 0.30);
+            bool inMigrationSeason = (dayOfYear >= 80 && dayOfYear <= 145) || (dayOfYear >= 245 && dayOfYear <= 310);
+            if (inMigrationSeason && hourOfDay >= 8.0 && hourOfDay <= 17.0 && nextPrecip < 2.0)
+            {
+                nextAvianActivity = Math.Max(nextAvianActivity, 0.28);
+            }
+
+            if (!batProfile.Enabled || !batProfile.IsDayInActiveSeason(dayOfYear) || nextTempC < batProfile.MinTempC)
+            {
+                nextBatActivity = 0.0;
+            }
+            else
+            {
+                double batBaseline = batProfile.EvaluateBaselineActivityRatio(dayOfYear, hourOfDay, nextTempC, nextWind);
+                if (batBaseline > 0.0)
+                {
+                    nextBatActivity = Math.Max(nextBatActivity, batBaseline);
+                }
+            }
+
+            bool avianSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1AvianRdr);
+            bool batSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1BatDet);
+
+            if (avianSensorOnline && prev.AvianFlockActivityRatio < 0.55 && nextAvianActivity >= 0.55)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wild-201-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "AVIAN_MIGRATION_CORRIDOR_ALERT",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WILD-201",
+                    Summary: prev.SiteAccessMode == SiteAccessMode.OFFSHORE
+                        ? $"MET-001: High pelagic seabird flock density ({nextAvianActivity * 100.0:F0}%) detected in rotor corridor."
+                        : $"MET-001: High migratory raptor flock density ({nextAvianActivity * 100.0:F0}%) detected on Avian Radar.",
+                    Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1AvianRdr, WeatherControllerIds.Met1Rtu)));
+            }
+
+            if (batProfile.Enabled && batSensorOnline && prev.BatActivityRatio < 0.55 && nextBatActivity >= 0.55)
+            {
+                emitted.Add(new EventEnvelope(
+                    EventId: $"wild-202-t{input.Tick}",
+                    Tick: input.Tick,
+                    SourceEngine: EngineId.WEATHER_SITE,
+                    TargetEntityId: "MET-001",
+                    EventType: "BAT_ACTIVITY_CORRIDOR_ALERT",
+                    Severity: AlarmSeverity.WARNING,
+                    Visibility: EventVisibility.PLAYER_SCADA,
+                    AlarmCode: "WILD-202",
+                    Summary: $"MET-001: High evening bat activity ({nextBatActivity * 100.0:F0}%) detected on Acoustic Bat Detector.",
+                    Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
+            }
+
+            nextAvianCurtailActive = nextAvianEnabled && avianSensorOnline && nextAvianActivity >= 0.55;
+            nextBatCurtailActive = batProfile.Enabled && nextBatEnabled && batSensorOnline && nextBatActivity >= 0.55 && nextWind < 6.5;
         }
 
-        bool avianSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1AvianRdr);
-        bool batSensorOnline = IsSensorLive(healthById, WeatherSensorIds.Met1BatDet);
-
-        if (avianSensorOnline && prev.AvianFlockActivityRatio < 0.55 && nextAvianActivity >= 0.55)
-        {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wild-201-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "AVIAN_MIGRATION_CORRIDOR_ALERT",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WILD-201",
-                Summary: prev.SiteAccessMode == SiteAccessMode.OFFSHORE
-                    ? $"MET-001: High pelagic seabird flock density ({nextAvianActivity * 100.0:F0}%) detected in rotor corridor."
-                    : $"MET-001: High migratory raptor flock density ({nextAvianActivity * 100.0:F0}%) detected on Avian Radar.",
-                Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1AvianRdr, WeatherControllerIds.Met1Rtu)));
-        }
-
-        if (batSensorOnline && prev.BatActivityRatio < 0.55 && nextBatActivity >= 0.55)
-        {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wild-202-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "BAT_ACTIVITY_CORRIDOR_ALERT",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WILD-202",
-                Summary: $"MET-001: High evening bat activity ({nextBatActivity * 100.0:F0}%) detected on Acoustic Bat Detector.",
-                Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
-        }
-
-        nextAvianCurtailActive = nextAvianEnabled && avianSensorOnline && nextAvianActivity >= 0.55;
-        nextBatCurtailActive = nextBatEnabled && batSensorOnline && nextBatActivity >= 0.55 && nextWind < 6.5;
-
-        // BL-160: Fixed automatic onshore clear-sky sunrise/sunset shadow flicker service (no operator toggle, zero fine).
+        // BL-160 / BL-181: Automatic clear-sky sunrise/sunset shadow flicker service gated per map.
         // Windows: 06:15-06:45 (375..405) and 18:00-18:30 (1080..1110), perimeter ~20% subset (min 1).
-        bool nextShadowFlickerWindow = prev.SiteAccessMode == SiteAccessMode.ONSHORE
+        bool nextShadowFlickerWindow = shadowFlickerEnabled
             && nextPrecip < 0.2
             && ((nextMinuteOfDay >= 375 && nextMinuteOfDay < 405) || (nextMinuteOfDay >= 1080 && nextMinuteOfDay < 1110));
-        var nextShadowAffectedIds = ComputeShadowFlickerPerimeterTurbineIds(turbines, prev.SiteAccessMode == SiteAccessMode.ONSHORE);
+        var nextShadowAffectedIds = ComputeShadowFlickerPerimeterTurbineIds(turbines, shadowFlickerEnabled);
 
         var nextWeather = prev with
         {
@@ -1483,7 +1516,17 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             RegimePhaseMinutesRemaining = nextRegimePhaseMin,
             DesertLullActive = nextDesertLull,
             SustainedGaleActive = nextSustainedGale,
-            ControllerStates = nextControllerStates
+            ControllerStates = nextControllerStates,
+            ShadowFlickerEnabled = shadowFlickerEnabled,
+            ResidentialNoisePermitEnabled = residentialNoisePermitEnabled,
+            WildlifeCurtailmentSiteEnabled = wildlifeEnabled,
+            BatActivityEnabled = wildlifeEnabled && batProfile.Enabled,
+            BatSeasonActiveStartDay = batProfile.ActiveStartDay,
+            BatSeasonActiveEndDay = batProfile.ActiveEndDay,
+            BatSeasonPeakStartDay = batProfile.PeakStartDay,
+            BatSeasonPeakEndDay = batProfile.PeakEndDay,
+            BatMinTempC = batProfile.MinTempC,
+            BatPeakIntensityScale = batProfile.PeakIntensityScale
         };
 
         var wxControllerRecords = new List<SubsystemSupervisionRecord>(ControllerModuleCatalog.WeatherModules.Count);

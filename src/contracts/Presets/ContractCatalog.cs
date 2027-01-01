@@ -24,7 +24,9 @@ public sealed record ContractCatalogItem(
     ContractEvaluatorType EvaluatorType,
     bool RepeatableAfterMaxTier = false,
     IReadOnlyList<ContractTierSpec>? Tiers = null,
-    IReadOnlyDictionary<string, JsonElement>? Parameters = null)
+    IReadOnlyDictionary<string, JsonElement>? Parameters = null,
+    bool RequiresResidentialNoisePermit = false,
+    bool RequiresBatActivity = false)
 {
     public bool IsApplicableToMap(SiteAccessMode accessMode)
     {
@@ -35,6 +37,26 @@ public sealed record ContractCatalogItem(
         if (string.Equals(Access, "OFFSHORE", StringComparison.OrdinalIgnoreCase))
         {
             return accessMode == SiteAccessMode.OFFSHORE;
+        }
+        return true;
+    }
+
+    public bool IsApplicableToSite(
+        SiteAccessMode accessMode,
+        bool residentialNoisePermitEnabled,
+        bool batActivityEnabled)
+    {
+        if (!IsApplicableToMap(accessMode))
+        {
+            return false;
+        }
+        if (RequiresResidentialNoisePermit && !residentialNoisePermitEnabled)
+        {
+            return false;
+        }
+        if (RequiresBatActivity && !batActivityEnabled)
+        {
+            return false;
         }
         return true;
     }

@@ -330,4 +330,36 @@ public sealed class PlantPoliciesUiTests
             }
         });
     }
+
+    [Fact]
+    public async Task Bl181_PlantPoliciesViewModel_RendersNaStatesAndRegionalBatSeasons()
+    {
+        await using var nvSession = CreateSession("nevada-mojave-desert", 181001UL, out var nvOrch);
+        await using var _1 = nvOrch;
+        await using var vaSession = CreateSession("virginia-atlantic-offshore", 181002UL, out var vaOrch);
+        await using var _2 = vaOrch;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            var nvVm = new PlantPoliciesViewModel(nvSession);
+            try
+            {
+                Assert.Equal("N/A (EXEMPT)", nvVm.ShadowStatusBadgeText);
+                Assert.True(nvVm.BatSiteApplicable);
+                Assert.Contains("Season: Mar 1 to Nov 15", nvVm.BatSeasonSummaryDisplay, StringComparison.Ordinal);
+                Assert.DoesNotContain("\u2014", nvVm.BatSeasonSummaryDisplay, StringComparison.Ordinal);
+            }
+            finally { nvVm.Dispose(); }
+
+            var vaVm = new PlantPoliciesViewModel(vaSession);
+            try
+            {
+                Assert.Equal("N/A (OFFSHORE)", vaVm.ShadowStatusBadgeText);
+                Assert.False(vaVm.BatSiteApplicable);
+                Assert.Equal("N/A", vaVm.BatStatusBadgeText);
+                Assert.Contains("offshore", vaVm.BatSeasonSummaryDisplay, StringComparison.OrdinalIgnoreCase);
+            }
+            finally { vaVm.Dispose(); }
+        });
+    }
 }

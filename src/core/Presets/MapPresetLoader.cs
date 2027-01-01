@@ -48,11 +48,33 @@ public static class MapPresetLoader
         return (turbines, events, wrenches);
     }
 
+    public static IReadOnlyDictionary<string, BessModelPreset> LoadBessModelsMap(string dataRootPath)
+    {
+        var bessModels = new Dictionary<string, BessModelPreset>(StringComparer.OrdinalIgnoreCase);
+        string bessDir = Path.Combine(dataRootPath, "bess");
+        if (!Directory.Exists(bessDir))
+        {
+            return bessModels;
+        }
+
+        foreach (string file in Directory.GetFiles(bessDir, "*.json").OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            var preset = Deserialize<BessModelPreset>(file);
+            bessModels[preset.ModelId] = preset;
+        }
+
+        return bessModels;
+    }
+
+    public static IReadOnlyDictionary<string, BessModelPreset> DiscoverAllBessModels(string dataRootPath) =>
+        LoadBessModelsMap(dataRootPath);
+
     public static LoadedMapBundle CreateBundleWithSharedCatalogs(
         MapPreset map,
         IReadOnlyDictionary<string, TurbineModelPreset> turbines,
         IReadOnlyDictionary<string, EventDefinition> events,
-        IReadOnlyDictionary<string, WrenchDefinition> wrenches)
+        IReadOnlyDictionary<string, WrenchDefinition> wrenches,
+        IReadOnlyDictionary<string, BessModelPreset>? bessModels = null)
     {
         foreach (var placement in map.TurbinePlacements)
         {
@@ -62,14 +84,15 @@ public static class MapPresetLoader
             }
         }
 
-        return new LoadedMapBundle(map, turbines, events, wrenches);
+        return new LoadedMapBundle(map, turbines, events, wrenches, bessModels);
     }
 
     public static LoadedMapBundle LoadMap(string dataRootPath, string mapId)
     {
         var (turbines, events, wrenches) = LoadSharedCatalogs(dataRootPath);
+        var bessModels = LoadBessModelsMap(dataRootPath);
         var map = FindMapById(dataRootPath, mapId);
-        return CreateBundleWithSharedCatalogs(map, turbines, events, wrenches);
+        return CreateBundleWithSharedCatalogs(map, turbines, events, wrenches, bessModels);
     }
 
     public static IReadOnlyList<MapPreset> DiscoverAllMaps(string dataRootPath)
@@ -411,6 +434,7 @@ public static class MapPresetLoader
             baselineAmbientTempC: map.EnvironmentProfile.BaselineAmbientTempC,
             seasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC);
 
+        var batProfile = map.SiteModifiers.EffectiveBatActivityProfile(siteAccessMode);
         var weather = new WeatherSiteState(
             SchemaVersion: "0.1.0",
             Tick: 0,
@@ -435,7 +459,17 @@ public static class MapPresetLoader
             SeasonalTempAmplitudeC: map.EnvironmentProfile.SeasonalTempAmplitudeC,
             SeasonStartDayOfYear: seasonStartDoy,
             WindRegimeProfile: map.SafeWindRegimeProfile,
-            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg);
+            ActiveSynopticBearingDeg: map.SiteModifiers.PrevailingWindDeg,
+            ShadowFlickerEnabled: map.SiteModifiers.EffectiveShadowFlickerEnabled(siteAccessMode),
+            ResidentialNoisePermitEnabled: map.SiteModifiers.EffectiveResidentialNoisePermitEnabled(siteAccessMode),
+            WildlifeCurtailmentSiteEnabled: map.SiteModifiers.WildlifeCurtailmentEnabled,
+            BatActivityEnabled: batProfile.Enabled,
+            BatSeasonActiveStartDay: batProfile.ActiveStartDay,
+            BatSeasonActiveEndDay: batProfile.ActiveEndDay,
+            BatSeasonPeakStartDay: batProfile.PeakStartDay,
+            BatSeasonPeakEndDay: batProfile.PeakEndDay,
+            BatMinTempC: batProfile.MinTempC,
+            BatPeakIntensityScale: batProfile.PeakIntensityScale);
 
         var fleet = new TurbineFleetState(
             "0.1.0",
@@ -572,10 +606,21 @@ public static class MapPresetLoader
             initialRacks = new List<BessRackTelemetry>(starterSlots.Count);
             foreach (var slot in starterSlots)
             {
+                var inferred = BessModelPreset.InferLegacySpecs(slot.NominalCapacityKwh);
+                BessModelPreset? slotModel = null;
+                if (!string.IsNullOrWhiteSpace(slot.DefaultModelId) && bundle.SafeBessModels.TryGetValue(slot.DefaultModelId, out var foundModel))
+                {
+                    slotModel = foundModel;
+                }
+                string modelId = slotModel?.ModelId ?? slot.DefaultModelId ?? inferred.ModelId;
+                double rte = slotModel?.RoundTripEfficiencyRatio ?? inferred.Rte;
+                double cycleWear = slotModel?.CycleWearMultiplier ?? inferred.CycleWear;
                 double effKwh = BessRackTelemetry.ComputeEffectiveCapacityKwh(slot.NominalCapacityKwh, slot.InitialCellHealthPct);
                 double storedKwh = Math.Round(effKwh * (initSoc / 100.0), 1);
                 double eqCycles = Math.Round((100.0 - Math.Clamp(slot.InitialCellHealthPct, 0.0, 100.0)) / 100.0 * BessRackTelemetry.FullLifeThermalCycles, 1);
-                double capex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(slot, map);
+                double capex = slotModel is not null
+                    ? ExpansionPricingPolicy.ComputeBessModelCapexUsd(slotModel, map)
+                    : ExpansionPricingPolicy.ComputeBessRackCapexUsd(slot, map);
                 double rackTemp = Math.Round(baseTemp + ((slot.SlotIndex % 3) * 0.4), 1);
                 double rackVolt = Math.Round(1260.0 + (initSoc * 1.15), 1);
                 initialRacks.Add(new BessRackTelemetry(
@@ -604,7 +649,10 @@ public static class MapPresetLoader
                     IsEolIsolated: slot.InitialCellHealthPct <= 0.0,
                     InitialCapexUsd: capex,
                     CellHealthWarnRaised: slot.InitialCellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct,
-                    CellHealthEolRaised: slot.InitialCellHealthPct <= 0.0));
+                    CellHealthEolRaised: slot.InitialCellHealthPct <= 0.0,
+                    ModelId: modelId,
+                    RoundTripEfficiencyRatio: rte,
+                    CycleWearMultiplier: cycleWear));
             }
 
             startBessPowerMw = Math.Round(initialRacks.Sum(static r => r.NominalPowerMw), 2);

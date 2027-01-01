@@ -33,18 +33,23 @@ public sealed class CatalogRowViewModel
 public sealed class WalkthroughModelOptionViewModel : ObservableBase
 {
     private bool _isSelected;
-    public required TurbineModelPreset Model { get; init; }
+    public TurbineModelPreset? Model { get; init; }
+    public BessModelPreset? BessModel { get; init; }
     public required double GrossCapexUsd { get; init; }
     public required double NetCapexUsd { get; init; }
     public required bool IsLocked { get; init; }
     public bool IsSelectable => !IsLocked;
     public required string BadgeText { get; init; }
     public required IReadOnlyList<string> CapabilityBadges { get; init; }
-    public string DisplayName => Model.DisplayName;
-    public string SpecsLine => $"Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m • {Model.Archetype}";
+    public string OptionId => BessModel?.ModelId ?? Model?.ModelId ?? string.Empty;
+    public string DisplayName => BessModel?.DisplayName ?? Model?.DisplayName ?? string.Empty;
+    public string SpecsLine => BessModel is not null
+        ? $"{BessModel.NominalCapacityMwh:F0} MWh / {BessModel.NominalPowerMw:F2} MW • ${BessModel.CapexPerMwhUsd:N0}/MWh • {BessModel.RoundTripEfficiencyRatio * 100.0:F0}% RTE • {BessModel.CycleWearMultiplier:F2}x wear"
+        : (Model is not null ? $"Rotor {Model.RotorDiameterM:F0}m / Hub {Model.HubHeightM:F0}m • {Model.Archetype}" : string.Empty);
     public string PriceDisplay => NetCapexUsd < GrossCapexUsd - 0.5
         ? $"Net ${NetCapexUsd:N0} (Gross ${GrossCapexUsd:N0})"
         : $"${GrossCapexUsd:N0}";
+    public string? DisabledReason { get; init; }
     public bool IsSelected { get => _isSelected; set => SetProperty(ref _isSelected, value); }
 }
 
@@ -158,8 +163,8 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         {
             if (p is WalkthroughModelOptionViewModel m && !m.IsLocked)
             {
-                _selectedModelId = m.Model.ModelId;
-                foreach (var opt in ModelChoices) opt.IsSelected = opt.Model.ModelId == _selectedModelId;
+                _selectedModelId = m.OptionId;
+                foreach (var opt in ModelChoices) opt.IsSelected = opt.OptionId == _selectedModelId;
                 EvaluateStepAndRefreshTicket();
             }
         });
@@ -281,11 +286,11 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     public Visibility Step1Visibility => IsStep1 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2Visibility => IsStep2 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step3Visibility => IsStep3 ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility Step2NewPadVisibility => IsStep2 && SelectedRow?.Item.ScopeKind == UpgradeScopeKind.NEW_PAD ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility Step2RepowerVisibility => IsStep2 && SelectedRow?.Item.ScopeKind is UpgradeScopeKind.REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility Step2NewPadVisibility => IsStep2 && SelectedRow?.Item.ScopeKind is UpgradeScopeKind.NEW_PAD or UpgradeScopeKind.BESS_RACK ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility Step2RepowerVisibility => IsStep2 && SelectedRow?.Item.ScopeKind is UpgradeScopeKind.REPOWER or UpgradeScopeKind.BESS_REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2RetrofitVisibility => IsStep2 && SelectedRow?.Item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT ? Visibility.Visible : Visibility.Collapsed;
     public Visibility Step2PlantSpecVisibility => IsStep2 && SelectedRow is not null
-        && SelectedRow.Item.ScopeKind is not (UpgradeScopeKind.NEW_PAD or UpgradeScopeKind.REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT or UpgradeScopeKind.TURBINE_RETROFIT)
+        && SelectedRow.Item.ScopeKind is not (UpgradeScopeKind.NEW_PAD or UpgradeScopeKind.BESS_RACK or UpgradeScopeKind.REPOWER or UpgradeScopeKind.BESS_REPOWER or UpgradeScopeKind.BEARING_REPLACEMENT or UpgradeScopeKind.TURBINE_RETROFIT)
         ? Visibility.Visible
         : Visibility.Collapsed;
 
@@ -303,6 +308,15 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
     {
         get
         {
+            if (SelectedRow?.Item.ScopeKind == UpgradeScopeKind.BESS_RACK)
+            {
+                var racks = _snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+                var nextSlot = _bundle.Map.SafeBessExpansionSlots.OrderBy(static s => s.SlotIndex)
+                    .FirstOrDefault(s => !racks.Any(r => string.Equals(r.RackId, s.RackId, StringComparison.OrdinalIgnoreCase)));
+                return nextSlot is not null
+                    ? $"Select BESS Container Model for {nextSlot.RackId} (Bay #{nextSlot.SlotIndex})"
+                    : "Select BESS Container Model";
+            }
             var nextPad = ResolveNextPad();
             return nextPad is not null
                 ? $"Select OEM Wind Turbine Model for {nextPad.TurbineId} (Pad #{nextPad.PadIndex} on {nextPad.FeederId})"
@@ -471,8 +485,92 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                 });
             }
             var defModel = ModelChoices.FirstOrDefault(static m => !m.IsLocked) ?? ModelChoices.FirstOrDefault();
-            _selectedModelId = defModel?.Model.ModelId;
+            _selectedModelId = defModel?.OptionId;
             if (defModel is not null) defModel.IsSelected = true;
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_RACK)
+        {
+            var existingRacks = _snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
+            double curMwh = existingRacks.Sum(static r => r.NominalCapacityKwh) / 1000.0;
+            double curMw = existingRacks.Sum(static r => r.NominalPowerMw);
+            var bessModels = _bundle.SafeBessModels.Values
+                .OrderBy(static b => b.RequiredSubstationTier)
+                .ThenBy(static b => b.NominalCapacityKwh)
+                .ToList();
+            foreach (var bm in bessModels)
+            {
+                var (elig, reason) = ExpansionPricingPolicy.CheckBessModelEligibility(
+                    bm, map, tier, curMwh + bm.NominalCapacityMwh, curMw + bm.NominalPowerMw);
+                double gross = ExpansionPricingPolicy.ComputeBessModelCapexUsd(bm, map);
+                ModelChoices.Add(new WalkthroughModelOptionViewModel
+                {
+                    BessModel = bm,
+                    GrossCapexUsd = gross,
+                    NetCapexUsd = gross,
+                    IsLocked = !elig,
+                    BadgeText = elig ? $"{bm.NominalCapacityMwh:F0} MWh (T{bm.RequiredSubstationTier})" : $"Tier {bm.RequiredSubstationTier}",
+                    CapabilityBadges = [bm.FormatSizeClassLabel(), bm.CoolingType.Replace('_', ' ')],
+                    DisabledReason = reason
+                });
+            }
+            var defBess = ModelChoices.FirstOrDefault(static m => !m.IsLocked) ?? ModelChoices.FirstOrDefault();
+            _selectedModelId = defBess?.OptionId;
+            if (defBess is not null) defBess.IsSelected = true;
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_REPOWER)
+        {
+            var existingRacks = _snap.PlantBessGrid.SafeSubstationTelemetry.SafeRacks.OrderBy(static r => r.SlotIndex).ToList();
+            foreach (var r in existingRacks)
+            {
+                double salvage = ExpansionPricingPolicy.ComputeBessRackSalvageCreditUsd(r.InitialCapexUsd, r.CellHealthPct);
+                _bundle.SafeBessModels.TryGetValue(r.ModelId, out var curBm);
+                RepowerUnits.Add(new WalkthroughUnitChoiceViewModel
+                {
+                    TurbineId = r.RackId,
+                    ModelName = curBm?.DisplayName ?? $"{r.NominalCapacityKwh / 1000.0:F0} MWh LFP",
+                    Subline = $"{r.NominalCapacityKwh / 1000.0:F0} MWh • Salvage: ${salvage:N0}",
+                    TagText = $"{r.CellHealthPct:F0}% SOH",
+                    TagFg = TealBrush,
+                    TagBg = TealBg,
+                    IsEligible = true,
+                    SalvageCreditUsd = salvage
+                });
+            }
+            var selBay = (!string.IsNullOrWhiteSpace(preselectedUnitId)
+                ? RepowerUnits.FirstOrDefault(u => string.Equals(u.TurbineId, preselectedUnitId, StringComparison.OrdinalIgnoreCase))
+                : null) ?? RepowerUnits.FirstOrDefault();
+            _selectedRepowerUnitId = selBay?.TurbineId;
+            if (selBay is not null) selBay.IsSelected = true;
+
+            var curRack = existingRacks.FirstOrDefault(r => string.Equals(r.RackId, _selectedRepowerUnitId, StringComparison.OrdinalIgnoreCase));
+            double curMwh = existingRacks.Sum(static r => r.NominalCapacityKwh) / 1000.0;
+            double curMw = existingRacks.Sum(static r => r.NominalPowerMw);
+            double retiredMwh = curRack is not null ? curRack.NominalCapacityKwh / 1000.0 : 0.0;
+            double retiredMw = curRack?.NominalPowerMw ?? 0.0;
+            double retiredCapex = curRack?.InitialCapexUsd ?? 0.0;
+            double retiredHealth = curRack?.CellHealthPct ?? 0.0;
+
+            foreach (var bm in _bundle.SafeBessModels.Values.OrderBy(static b => b.RequiredSubstationTier).ThenBy(static b => b.NominalCapacityKwh))
+            {
+                var (elig, reason) = ExpansionPricingPolicy.CheckBessModelEligibility(
+                    bm, map, tier, curMwh - retiredMwh + bm.NominalCapacityMwh, curMw - retiredMw + bm.NominalPowerMw);
+                var (gross, salvage, net) = ExpansionPricingPolicy.ComputeBessRackRepowerPricing(bm, retiredCapex, retiredHealth, map);
+                ModelChoices.Add(new WalkthroughModelOptionViewModel
+                {
+                    BessModel = bm,
+                    GrossCapexUsd = gross,
+                    NetCapexUsd = net,
+                    IsLocked = !elig,
+                    BadgeText = elig ? $"{bm.NominalCapacityMwh:F0} MWh (T{bm.RequiredSubstationTier})" : $"Tier {bm.RequiredSubstationTier}",
+                    CapabilityBadges = [bm.FormatSizeClassLabel(), $"Salvage -${salvage:N0}"],
+                    DisabledReason = reason
+                });
+            }
+            var defRep = ModelChoices.FirstOrDefault(m => !m.IsLocked && !string.Equals(m.OptionId, curRack?.ModelId, StringComparison.OrdinalIgnoreCase))
+                ?? ModelChoices.FirstOrDefault(static m => !m.IsLocked)
+                ?? ModelChoices.FirstOrDefault();
+            _selectedModelId = defRep?.OptionId;
+            if (defRep is not null) defRep.IsSelected = true;
         }
         else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
         {
@@ -543,7 +641,7 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                 });
             }
             var defModel = ModelChoices.FirstOrDefault(static m => !m.IsLocked) ?? ModelChoices.FirstOrDefault();
-            _selectedModelId = defModel?.Model.ModelId;
+            _selectedModelId = defModel?.OptionId;
             if (defModel is not null) defModel.IsSelected = true;
         }
         else if (item.ScopeKind == UpgradeScopeKind.TURBINE_RETROFIT)
@@ -621,6 +719,21 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
             else if (selMod.GrossCapexUsd > _snap.PlantBessGrid.CashBalanceUsd) block = $"Insufficient cash (${selMod.GrossCapexUsd:N0} required).";
             else requiredCapex = selMod.GrossCapexUsd;
         }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_RACK)
+        {
+            var selMod = ModelChoices.FirstOrDefault(m => m.IsSelected && !m.IsLocked);
+            if (selMod is null) block = "Select an eligible BESS container model within your Substation Tier ceiling.";
+            else if (selMod.GrossCapexUsd > _snap.PlantBessGrid.CashBalanceUsd) block = $"Insufficient cash (${selMod.GrossCapexUsd:N0} required).";
+            else requiredCapex = selMod.GrossCapexUsd;
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_REPOWER)
+        {
+            var selUnit = RepowerUnits.FirstOrDefault(static u => u.IsSelected);
+            var selMod = ModelChoices.FirstOrDefault(m => m.IsSelected && !m.IsLocked);
+            if (selUnit is null || selMod is null) block = "Select both a commissioned BESS bay and an eligible replacement model.";
+            else if (selMod.NetCapexUsd > _snap.PlantBessGrid.CashBalanceUsd) block = $"Insufficient cash (Net ${selMod.NetCapexUsd:N0} required).";
+            else requiredCapex = selMod.NetCapexUsd;
+        }
         else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
         {
             var selUnit = RepowerUnits.FirstOrDefault(static u => u.IsSelected);
@@ -697,6 +810,38 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
                     "Auto-advances when prior phase completes", item.LotoSummary, item.Team, "Capital Construction Contractor",
                     "SAFETY GATE", item.LotoSummary, true, [("PARENT", $"CONSTR-{tid}", masterName.TrimStart(' ', '-'))]));
             }
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_RACK)
+        {
+            var mod = ModelChoices.FirstOrDefault(static m => m.IsSelected) ?? ModelChoices.FirstOrDefault();
+            double capex = mod?.GrossCapexUsd ?? FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
+            string modelName = mod?.DisplayName ?? "Utility LFP BESS Rack";
+            string durationLabel = mod?.BessModel is { } bm
+                ? $"Build ~{Math.Max(1, bm.BuildDurationTicks / 60)} hr (1.5 Days)"
+                : $"Build ~{item.DurationLabel}";
+            drafts.Add(new("PROJECT", "CONSTR-BES-NEXT", "CONSTR", "BES-001", $"[{item.Code}]",
+                $" - New BESS Rack: {modelName}", capex, "Map-adjusted installed rack CapEx",
+                durationLabel, "Requires <= 45% SoC + BES-001/BES-AUX LOTO",
+                item.Effect, item.Team, "External BESS Specialist", "BES-001 + AUX LOTO", item.LotoSummary, true,
+                Array.Empty<(string, string, string)>()));
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_REPOWER)
+        {
+            var u = RepowerUnits.FirstOrDefault(static x => x.IsSelected);
+            var mod = ModelChoices.FirstOrDefault(static m => m.IsSelected) ?? ModelChoices.FirstOrDefault();
+            string rackId = u?.TurbineId ?? "BES-101";
+            string modelName = mod?.DisplayName ?? "Replacement LFP BESS Rack";
+            double net = mod?.NetCapexUsd ?? FarmExpansionViewModel.ResolveDynamicCapex(item, _snap, _bundle);
+            double salvage = u?.SalvageCreditUsd ?? 0.0;
+            string durationLabel = mod?.BessModel is { } bm
+                ? $"Repower ~{Math.Max(1, bm.RepowerDurationTicks / 60)} hr (1.0 Day)"
+                : "Repower ~24 hr (1.0 Day)";
+            drafts.Add(new("PROJECT", $"REPW-{rackId}", "CONSTR", rackId, $"[{item.Code}]",
+                $" - Repower {rackId} ({u?.ModelName ?? "Existing"} -> {modelName})", net,
+                $"Net CapEx after ${salvage:N0} salvage credit",
+                durationLabel, "Pad-reuse swap • Requires <= 45% SoC + BES-001/BES-AUX LOTO",
+                item.Effect, item.Team, "External BESS Specialist", "BES-001 + AUX LOTO", item.LotoSummary, true,
+                Array.Empty<(string, string, string)>()));
         }
         else if (item.ScopeKind == UpgradeScopeKind.BEARING_REPLACEMENT)
         {
@@ -829,10 +974,27 @@ public sealed class NewProjectWalkthroughViewModel : ObservableBase
         }
         else if (item.ScopeKind == UpgradeScopeKind.BESS_RACK)
         {
+            var payload = new Dictionary<string, string>();
+            if (!string.IsNullOrWhiteSpace(_selectedModelId))
+            {
+                payload["modelId"] = _selectedModelId;
+            }
             cmd = new CommandEnvelope(
                 $"bess-ord-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "BES-001", CommandType.ORDER_NEW_BESS_RACK,
-                new Dictionary<string, string>());
+                payload);
+        }
+        else if (item.ScopeKind == UpgradeScopeKind.BESS_REPOWER)
+        {
+            if (string.IsNullOrWhiteSpace(_selectedRepowerUnitId) || string.IsNullOrWhiteSpace(_selectedModelId)) return false;
+            cmd = new CommandEnvelope(
+                $"bess-rep-{snap.Tick}-{Guid.NewGuid():N}"[..24], snap.Tick, CommandIssuer.PLAYER_OPERATOR,
+                EngineId.WORK_FLEET_EMERGENCY, _selectedRepowerUnitId, CommandType.ORDER_BESS_RACK_REPOWER,
+                new Dictionary<string, string>
+                {
+                    ["rackId"] = _selectedRepowerUnitId,
+                    ["modelId"] = _selectedModelId
+                });
         }
         else if (item.ScopeKind == UpgradeScopeKind.HIRE_CREW)
         {

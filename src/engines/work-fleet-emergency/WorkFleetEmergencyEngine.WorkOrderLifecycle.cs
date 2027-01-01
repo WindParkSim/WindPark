@@ -76,7 +76,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     : 240_000.0);
             finalCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(
                 initialRackCapex,
-                template?.BaseCostUsd ?? ExpansionPricingPolicy.BessMajorOverhaulFloorUsd);
+                template?.BaseCostUsd ?? ExpansionPricingPolicy.BessCellRefreshMinCostUsd);
         }
         else if (template is not null)
         {
@@ -122,7 +122,7 @@ public sealed partial class WorkFleetEmergencyEngine
         };
 
         bool keepFixedDuration = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-            || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+            || CrewExperiencePolicy.IsSecuritySentryTemplate(wo.TemplateId);
         int durationTicks = (template is not null && !keepFixedDuration)
             ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, priority)
             : wo.RemainingWorkTicks;

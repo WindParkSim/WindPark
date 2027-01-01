@@ -15,6 +15,7 @@ namespace WindPark.UI.Tests;
 /// preserving manual pause state, clean slot-switch/exit handling, and Channel A horn suspension
 /// while keeping Settings audio previews clear.
 /// </summary>
+[Collection("WpfUi")]
 public sealed class MenuAutoPauseTests
 {
     private sealed class RecordingAudioBackend : IScadaAudioBackend

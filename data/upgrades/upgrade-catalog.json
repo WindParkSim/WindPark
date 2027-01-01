@@ -81,6 +81,46 @@
       ]
     },
     {
+      "id": "BESS-RACK-REPOWER",
+      "code": "REP-BES",
+      "shortCode": "BRP",
+      "category": "INFRASTRUCTURE",
+      "sysTab": "BESS",
+      "subGroup": "Capacity Expansion",
+      "name": "BESS Rack Bay Repower / Model Upgrade",
+      "offshoreName": null,
+      "scope": "BES-001",
+      "scopeKind": "BESS_REPOWER",
+      "access": "ALL",
+      "capexUsd": 272000.0,
+      "capexDynamic": true,
+      "durationTicks": 1440,
+      "durationLabel": "1.0 Day (24 hr)",
+      "team": "External BESS Specialist",
+      "lotoGateKind": "BESS_SOC_AND_LOTO",
+      "lotoSummary": "All Racks <= 45% SoC + BES-001 Isolation & LOTO",
+      "minSubstationTier": 1,
+      "requiresBess": true,
+      "gearedOnly": false,
+      "requiresNoBladeHeaters": false,
+      "requiresNoHwrt": false,
+      "requiresNoStatcom": false,
+      "otSensorNote": "Preserves Bay ID & 12 BMS Sensors",
+      "hourlyOverheadUsd": 0.0,
+      "dailyRevenueUsd": 0.0,
+      "phases": [
+        "Retired Rack Decommission & Pad Prep",
+        "New LFP Container Install & PCS Re-Pairing",
+        "BMS Recalibration & Commissioning"
+      ],
+      "effect": "Replaces a commissioned BESS bay with any Substation Tier-eligible storage model (1 MWh, 4 MWh, or 8 MWh) with a health-scaled 20-40% salvage trade-in credit.",
+      "perks": [
+        "1.0-day pad-reuse turnaround (faster than new bay build)",
+        "Health-scaled 20-40% salvage credit on retired rack CapEx",
+        "Resets cell health to 100% and cycles to 0 while keeping OT sensors"
+      ]
+    },
+    {
       "id": "TURB-NEW-PAD",
       "code": "INF-PAD",
       "shortCode": "PAD",

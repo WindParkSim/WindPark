@@ -22,7 +22,7 @@ public sealed class BessConstructionAndDegradationTests
         {
             ("nebraska-great-plains", 4, 15),
             ("nevada-mojave-desert", 0, 13),
-            ("california-coastal-basin", 4, 8),
+            ("california-coastal-basin", 6, 8),
             ("michigan-upper-peninsula", 5, 11),
             ("colorado-front-range", 4, 10),
             ("utah-redrock-canyon", 5, 8),
@@ -72,7 +72,7 @@ public sealed class BessConstructionAndDegradationTests
             {
                 CashBalanceUsd = 10_000_000.0,
                 BessSocPct = 70.0, // Above 45% storage charge gate!
-                SubstationTier = 1
+                SubstationTier = 2
             }
         };
 
@@ -82,7 +82,7 @@ public sealed class BessConstructionAndDegradationTests
                 new WeatherSiteEngine(enableDynamicRainFronts: false),
                 new ChaosEngine(events: [], map: bundle.Map),
                 new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
-                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels, bessModels: bundle.SafeBessModels),
                 new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
             ],
             enforceWallClockWatchdog: false);
@@ -281,7 +281,7 @@ public sealed class BessConstructionAndDegradationTests
                 new WeatherSiteEngine(enableDynamicRainFronts: false),
                 new ChaosEngine(events: [], map: bundle.Map),
                 new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false),
-                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels),
+                new WorkFleetEmergencyEngine(activeMap: bundle.Map, turbineModels: bundle.TurbineModels, bessModels: bundle.SafeBessModels),
                 new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile, marketProfile: bundle.Map.SafeMarketProfile, mapMaxPads: bundle.Map.MaxPads)
             ],
             enforceWallClockWatchdog: false);
@@ -316,7 +316,7 @@ public sealed class BessConstructionAndDegradationTests
         await orch.StepTickAsync();
 
         double expectedRefreshCost = ExpansionPricingPolicy.ComputeBessRackCellRefreshCostUsd(capexRack2);
-        Assert.Equal(Math.Max(ExpansionPricingPolicy.BessMajorOverhaulFloorUsd, Math.Round(capexRack2 * 0.50, 0)), expectedRefreshCost, 1);
+        Assert.Equal(Math.Max(ExpansionPricingPolicy.BessCellRefreshMinCostUsd, Math.Round(capexRack2 * 0.50, 0)), expectedRefreshCost, 1);
 
         orch.EnqueueCommand(new CommandEnvelope(
             "disp-rfrh-102", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "BES-102",

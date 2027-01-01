@@ -135,15 +135,14 @@ public sealed class FinancialLedgerAccountingTests
             AssertStrictLedgerEquality(host);
             double singleTickBaseOpex = host.GetDailyFinancialLedger()[0].BaseAndPayrollOpexUsd;
 
-            // 1. Sequential BESS Rack Construction (next bay BES-105)
-            var existingRackIds = host.CurrentSnapshot.PlantBessGrid.SafeSubstationTelemetry.SafeRacks
-                .Select(static r => r.RackId).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var nextBessSlot = bundle.Map.SafeBessExpansionSlots.First(s => !existingRackIds.Contains(s.RackId));
-            double expectedBessCapex = ExpansionPricingPolicy.ComputeBessRackCapexUsd(nextBessSlot, bundle.Map);
+            // 1. Sequential BESS Rack Construction (next bay BES-105; Tier 1 selects Generac 1 MWh model)
+            double expectedBessCapex = bundle.SafeBessModels.TryGetValue(WindPark.Contracts.Presets.BessModelPreset.Legacy1MwhId, out var genModel)
+                ? ExpansionPricingPolicy.ComputeBessModelCapexUsd(genModel, bundle.Map)
+                : 80_000.0;
             host.SubmitCommand(new CommandEnvelope(
                 "capex-bess", host.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR,
                 EngineId.WORK_FLEET_EMERGENCY, "BES-001", CommandType.ORDER_NEW_BESS_RACK,
-                new Dictionary<string, string>()));
+                new Dictionary<string, string> { ["modelId"] = WindPark.Contracts.Presets.BessModelPreset.Legacy1MwhId }));
 
             // 2. Substation Upgrade (Tier 1 -> Tier 2)
             double expectedSubCapex = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(2, bundle.Map);
