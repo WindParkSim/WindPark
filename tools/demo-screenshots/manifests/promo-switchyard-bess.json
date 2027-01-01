@@ -1,0 +1,251 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-switchyard-bess",
+  "description": "Switchyard and auxiliary power controls, battery energy storage arbitrage consoles, and switchyard one-line popouts in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "bess-and-switchgear-control-dark",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-and-switchgear-control-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_GRID_CONTROL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Redesigned Switchyard & Auxiliary Power Console featuring an interactive electrical one-line diagram with directional power-flow pips, 5 Hero KPI tiles including crank-health diesel starter battery voltage, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, sensor-verified breaker control-power status lamps, BES-AUX isolator, and 138 kV / 34.5 kV switchgear electrical LOTO. (Dark theme.)",
+      "featuredControls": [
+        "Interactive Auxiliary Power One-Line & Directional Flow Pips",
+        "5 Hero KPI Tiles, 6 ATS Modes & 3-Mode UPS/Diesel Controls",
+        "Sensor-Verified Breaker Control-Power Lamps & Switchgear LOTO"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "dark",
+        "switchyard",
+        "bess",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-bess-switchgear.webp"
+    },
+    {
+      "id": "bess-and-switchgear-control-warm",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-and-switchgear-control-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_GRID_CONTROL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Redesigned Switchyard & Auxiliary Power Console featuring an interactive electrical one-line diagram with directional power-flow pips, 5 Hero KPI tiles including crank-health diesel starter battery voltage, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, sensor-verified breaker control-power status lamps, BES-AUX isolator, and 138 kV / 34.5 kV switchgear electrical LOTO. (Warm theme.)",
+      "featuredControls": [
+        "Interactive Auxiliary Power One-Line & Directional Flow Pips",
+        "5 Hero KPI Tiles, 6 ATS Modes & 3-Mode UPS/Diesel Controls",
+        "Sensor-Verified Breaker Control-Power Lamps & Switchgear LOTO"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "warm",
+        "switchyard",
+        "bess",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "bess-and-switchgear-control-light",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-and-switchgear-control-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_GRID_CONTROL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Redesigned Switchyard & Auxiliary Power Console featuring an interactive electrical one-line diagram with directional power-flow pips, 5 Hero KPI tiles including crank-health diesel starter battery voltage, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, sensor-verified breaker control-power status lamps, BES-AUX isolator, and 138 kV / 34.5 kV switchgear electrical LOTO. (Light theme.)",
+      "featuredControls": [
+        "Interactive Auxiliary Power One-Line & Directional Flow Pips",
+        "5 Hero KPI Tiles, 6 ATS Modes & 3-Mode UPS/Diesel Controls",
+        "Sensor-Verified Breaker Control-Power Lamps & Switchgear LOTO"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "light",
+        "switchyard",
+        "bess",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/realism-switchyard-light.webp"
+    },
+    {
+      "id": "bess-controls-and-arbitrage-dark",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-controls-and-arbitrage-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_CONTROLS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Dedicated BESS Controls & Arbitrage sub-window displaying PCS operating modes, EMS wholesale $/MWh arbitrage thresholds, automatic Substation-or-Diesel internal charge-source selection, manual POI export cap, economic curtailment floor, and modular rack telemetry. (Dark theme.)",
+      "featuredControls": [
+        "PCS Operating Mode Selector & Islanded Black-Start",
+        "EMS Auto-Arbitrage Thresholds & Reserve SoC",
+        "POI Export Cap & Economic $/MWh Cutoff Floor"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "dark",
+        "bess",
+        "arbitrage",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-bess-controls.webp"
+    },
+    {
+      "id": "bess-controls-and-arbitrage-warm",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-controls-and-arbitrage-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_CONTROLS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Dedicated BESS Controls & Arbitrage sub-window displaying PCS operating modes, EMS wholesale $/MWh arbitrage thresholds, automatic Substation-or-Diesel internal charge-source selection, manual POI export cap, economic curtailment floor, and modular rack telemetry. (Warm theme.)",
+      "featuredControls": [
+        "PCS Operating Mode Selector & Islanded Black-Start",
+        "EMS Auto-Arbitrage Thresholds & Reserve SoC",
+        "POI Export Cap & Economic $/MWh Cutoff Floor"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "warm",
+        "bess",
+        "arbitrage",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "bess-controls-and-arbitrage-light",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "bess-controls-and-arbitrage-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "BESS_CONTROLS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Dedicated BESS Controls & Arbitrage sub-window displaying PCS operating modes, EMS wholesale $/MWh arbitrage thresholds, automatic Substation-or-Diesel internal charge-source selection, manual POI export cap, economic curtailment floor, and modular rack telemetry. (Light theme.)",
+      "featuredControls": [
+        "PCS Operating Mode Selector & Islanded Black-Start",
+        "EMS Auto-Arbitrage Thresholds & Reserve SoC",
+        "POI Export Cap & Economic $/MWh Cutoff Floor"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "light",
+        "bess",
+        "arbitrage",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "switchyard-oneline-popout-dark",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "switchyard-oneline-popout-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SWITCHYARD_ONELINE_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Standalone multi-monitor Pop-Out Switchyard One-Line wallboard displaying live 138 kV / 34.5 kV switchgear, collector feeders, auxiliary bus, UPS, and backup diesel power flows. (Dark theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor Switchyard One-Line",
+        "Live Breaker States & Directional Flow Pips"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "dark",
+        "switchyard",
+        "popout",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-switchyard-oneline-popout.webp"
+    },
+    {
+      "id": "switchyard-oneline-popout-warm",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "switchyard-oneline-popout-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SWITCHYARD_ONELINE_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Standalone multi-monitor Pop-Out Switchyard One-Line wallboard displaying live 138 kV / 34.5 kV switchgear, collector feeders, auxiliary bus, UPS, and backup diesel power flows. (Warm theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor Switchyard One-Line",
+        "Live Breaker States & Directional Flow Pips"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "warm",
+        "switchyard",
+        "popout",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "switchyard-oneline-popout-light",
+      "demoScenarioId": "texas-market-negative-lmp",
+      "categoryFolder": "promo/switchyard-bess",
+      "filename": "switchyard-oneline-popout-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SWITCHYARD_ONELINE_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Standalone multi-monitor Pop-Out Switchyard One-Line wallboard displaying live 138 kV / 34.5 kV switchgear, collector feeders, auxiliary bus, UPS, and backup diesel power flows. (Light theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor Switchyard One-Line",
+        "Live Breaker States & Directional Flow Pips"
+      ],
+      "tags": [
+        "promo",
+        "switchyard-bess",
+        "light",
+        "switchyard",
+        "popout",
+        "dialogs"
+      ]
+    }
+  ]
+}

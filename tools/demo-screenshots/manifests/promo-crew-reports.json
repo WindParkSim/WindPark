@@ -1,0 +1,420 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-crew-reports",
+  "description": "Crew roster management, technician detail inspectors, recruitment postings, spare parts logistics, and detailed reports views in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "crew-resource-status-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-resource-status-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_RESOURCE_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, Post Open Position recruitment launcher, 3-tab unified DataGrids (Plant Field Crews with Job Titles, Grade Progress & hourly payroll; External Contractors including EXT-04; 911/USCG), inline rest buttons, and clickable WO tags. (Dark theme.)",
+      "featuredControls": [
+        "4-Tile Workforce KPI Strip & 7-Day Load Sparkline",
+        "Job Titles, Grade Progress, Hourly Payroll & Post Open Position Launcher",
+        "3-Tab Plant Crew, Contractor (EXT-01..EXT-04) & 911/USCG DataGrids"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "crew",
+        "roster",
+        "dialogs",
+        "workforce"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-crew-status.webp"
+    },
+    {
+      "id": "crew-resource-status-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-resource-status-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_RESOURCE_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, Post Open Position recruitment launcher, 3-tab unified DataGrids (Plant Field Crews with Job Titles, Grade Progress & hourly payroll; External Contractors including EXT-04; 911/USCG), inline rest buttons, and clickable WO tags. (Warm theme.)",
+      "featuredControls": [
+        "4-Tile Workforce KPI Strip & 7-Day Load Sparkline",
+        "Job Titles, Grade Progress, Hourly Payroll & Post Open Position Launcher",
+        "3-Tab Plant Crew, Contractor (EXT-01..EXT-04) & 911/USCG DataGrids"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "crew",
+        "roster",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "crew-resource-status-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-resource-status-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_RESOURCE_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Crew & Emergency Resource Status Report featuring a 4-tile KPI strip with 7-day crew load sparkline, Post Open Position recruitment launcher, 3-tab unified DataGrids (Plant Field Crews with Job Titles, Grade Progress & hourly payroll; External Contractors including EXT-04; 911/USCG), inline rest buttons, and clickable WO tags. (Light theme.)",
+      "featuredControls": [
+        "4-Tile Workforce KPI Strip & 7-Day Load Sparkline",
+        "Job Titles, Grade Progress, Hourly Payroll & Post Open Position Launcher",
+        "3-Tab Plant Crew, Contractor (EXT-01..EXT-04) & 911/USCG DataGrids"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "crew",
+        "roster",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "crew-detail-inspector-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-detail-inspector-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Individual Field Crew Detail console showing Job Title, Grade Progress, hourly shift payroll, stamina reserve, 7-day individual load sparkline, career financial spend, and 50-job completed history. (Dark theme.)",
+      "featuredControls": [
+        "Job Title, Grade Progress, Hourly Payroll & Stamina Reserve",
+        "7-Day Individual Load, Career Spend & 50-Job Completed History"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "crew",
+        "inspector",
+        "dialogs",
+        "workforce"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-crew-detail.webp"
+    },
+    {
+      "id": "crew-detail-inspector-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-detail-inspector-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Individual Field Crew Detail console showing Job Title, Grade Progress, hourly shift payroll, stamina reserve, 7-day individual load sparkline, career financial spend, and 50-job completed history. (Warm theme.)",
+      "featuredControls": [
+        "Job Title, Grade Progress, Hourly Payroll & Stamina Reserve",
+        "7-Day Individual Load, Career Spend & 50-Job Completed History"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "crew",
+        "inspector",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "crew-detail-inspector-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "crew-detail-inspector-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CREW_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Individual Field Crew Detail console showing Job Title, Grade Progress, hourly shift payroll, stamina reserve, 7-day individual load sparkline, career financial spend, and 50-job completed history. (Light theme.)",
+      "featuredControls": [
+        "Job Title, Grade Progress, Hourly Payroll & Stamina Reserve",
+        "7-Day Individual Load, Career Spend & 50-Job Completed History"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "crew",
+        "inspector",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "post-open-position-recruitment-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "post-open-position-recruitment-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "POST_OPEN_POSITION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Post Open Position recruitment dialog displaying all four technician tiers (Wind Technician I through Sr. Wind Technician), work speed and low-stamina thresholds, recruitment lead times, 100% upfront onboarding escrow, and hourly payroll rates. (Dark theme.)",
+      "featuredControls": [
+        "Four-Tier Technician Grade Cards (Wind Tech I to Sr.)",
+        "100% Upfront Onboarding Escrow & 80% Cancel Refund Terms",
+        "Workforce Slot Capacity & Training Bay Lead-Time Reduction"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "crew",
+        "recruitment",
+        "dialogs",
+        "workforce"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-post-open-position.webp"
+    },
+    {
+      "id": "post-open-position-recruitment-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "post-open-position-recruitment-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "POST_OPEN_POSITION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Post Open Position recruitment dialog displaying all four technician tiers (Wind Technician I through Sr. Wind Technician), work speed and low-stamina thresholds, recruitment lead times, 100% upfront onboarding escrow, and hourly payroll rates. (Warm theme.)",
+      "featuredControls": [
+        "Four-Tier Technician Grade Cards (Wind Tech I to Sr.)",
+        "100% Upfront Onboarding Escrow & 80% Cancel Refund Terms",
+        "Workforce Slot Capacity & Training Bay Lead-Time Reduction"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "crew",
+        "recruitment",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "post-open-position-recruitment-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "post-open-position-recruitment-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "POST_OPEN_POSITION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Post Open Position recruitment dialog displaying all four technician tiers (Wind Technician I through Sr. Wind Technician), work speed and low-stamina thresholds, recruitment lead times, 100% upfront onboarding escrow, and hourly payroll rates. (Light theme.)",
+      "featuredControls": [
+        "Four-Tier Technician Grade Cards (Wind Tech I to Sr.)",
+        "100% Upfront Onboarding Escrow & 80% Cancel Refund Terms",
+        "Workforce Slot Capacity & Training Bay Lead-Time Reduction"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "crew",
+        "recruitment",
+        "dialogs",
+        "workforce"
+      ]
+    },
+    {
+      "id": "logistics-and-spares-status-dark",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "logistics-and-spares-status-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "LOGISTICS_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Logistics, Cranes & Spares Status console tracking heavy crane bookings, component spare inventories, lead times, and active delivery shipments. (Dark theme.)",
+      "featuredControls": [
+        "Heavy Crane & Specialist Fleet Booking Status",
+        "Spare Parts Inventory & Active Delivery Tracking"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "logistics",
+        "spares",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-logistics-status.webp"
+    },
+    {
+      "id": "logistics-and-spares-status-warm",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "logistics-and-spares-status-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "LOGISTICS_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Logistics, Cranes & Spares Status console tracking heavy crane bookings, component spare inventories, lead times, and active delivery shipments. (Warm theme.)",
+      "featuredControls": [
+        "Heavy Crane & Specialist Fleet Booking Status",
+        "Spare Parts Inventory & Active Delivery Tracking"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "logistics",
+        "spares",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "logistics-and-spares-status-light",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "logistics-and-spares-status-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "LOGISTICS_STATUS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Logistics, Cranes & Spares Status console tracking heavy crane bookings, component spare inventories, lead times, and active delivery shipments. (Light theme.)",
+      "featuredControls": [
+        "Heavy Crane & Specialist Fleet Booking Status",
+        "Spare Parts Inventory & Active Delivery Tracking"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "logistics",
+        "spares",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "reports-detail-sensors-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-sensors-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "1",
+        "theme": "DARK"
+      },
+      "description": "Standalone 5-tab Reports Detail console opened to the Sensors Directory showing full 4-tier sensor metadata, status pips, watch toggles, and cascading filters. (Dark theme.)",
+      "featuredControls": [
+        "Standalone Non-Modal 5-Tab Reports Detail Console",
+        "4-Tier Sensors Directory With Status Pips & Watch Toggles"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "dark",
+        "reports",
+        "sensors",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-reports-detail.webp"
+    },
+    {
+      "id": "reports-detail-sensors-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-sensors-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "1",
+        "theme": "WARM"
+      },
+      "description": "Standalone 5-tab Reports Detail console opened to the Sensors Directory showing full 4-tier sensor metadata, status pips, watch toggles, and cascading filters. (Warm theme.)",
+      "featuredControls": [
+        "Standalone Non-Modal 5-Tab Reports Detail Console",
+        "4-Tier Sensors Directory With Status Pips & Watch Toggles"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "warm",
+        "reports",
+        "sensors",
+        "website"
+      ]
+    },
+    {
+      "id": "reports-detail-sensors-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/crew-reports",
+      "filename": "reports-detail-sensors-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "REPORTS_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "1",
+        "theme": "LIGHT"
+      },
+      "description": "Standalone 5-tab Reports Detail console opened to the Sensors Directory showing full 4-tier sensor metadata, status pips, watch toggles, and cascading filters. (Light theme.)",
+      "featuredControls": [
+        "Standalone Non-Modal 5-Tab Reports Detail Console",
+        "4-Tier Sensors Directory With Status Pips & Watch Toggles"
+      ],
+      "tags": [
+        "promo",
+        "crew-reports",
+        "light",
+        "reports",
+        "sensors",
+        "website"
+      ]
+    }
+  ]
+}

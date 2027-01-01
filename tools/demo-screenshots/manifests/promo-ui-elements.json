@@ -1,0 +1,574 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-ui-elements",
+  "description": "Focused crops of core SCADA shell panels, control strips, alarm rails, operations cards, inspections, and physical sensor matrices in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "ui-top-control-bar-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-control-bar-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_BAR",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "DARK"
+      },
+      "description": "Unified Top Control Bar with Menu, Quick Save, simulation clock, Pause and 1X-100X speed controls, ambient weather telemetry pills, Help launcher, and permanent zero-jitter Plant-Wide Status Bar. (Dark theme.)",
+      "featuredControls": [
+        "Simulation Clock & 1X-100X Speed Strip",
+        "Ambient Wind, Weather & Precipitation Telemetry",
+        "Permanent Plant-Wide ScadaStatusBar"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "topbar",
+        "website",
+        "top-bar"
+      ],
+      "siteOutputPath": "site/assets/images/ui-top-control-bar.webp"
+    },
+    {
+      "id": "ui-top-control-bar-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-control-bar-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_BAR",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "WARM"
+      },
+      "description": "Unified Top Control Bar with Menu, Quick Save, simulation clock, Pause and 1X-100X speed controls, ambient weather telemetry pills, Help launcher, and permanent zero-jitter Plant-Wide Status Bar. (Warm theme.)",
+      "featuredControls": [
+        "Simulation Clock & 1X-100X Speed Strip",
+        "Ambient Wind, Weather & Precipitation Telemetry",
+        "Permanent Plant-Wide ScadaStatusBar"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "topbar",
+        "website",
+        "top-bar"
+      ]
+    },
+    {
+      "id": "ui-top-control-bar-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-control-bar-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_BAR",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "LIGHT"
+      },
+      "description": "Unified Top Control Bar with Menu, Quick Save, simulation clock, Pause and 1X-100X speed controls, ambient weather telemetry pills, Help launcher, and permanent zero-jitter Plant-Wide Status Bar. (Light theme.)",
+      "featuredControls": [
+        "Simulation Clock & 1X-100X Speed Strip",
+        "Ambient Wind, Weather & Precipitation Telemetry",
+        "Permanent Plant-Wide ScadaStatusBar"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "topbar",
+        "website",
+        "top-bar"
+      ]
+    },
+    {
+      "id": "ui-scada-alarms-rail-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-scada-alarms-rail-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_ALARMS_PANEL",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Left-rail SCADA Alarms Annunciator displaying unified severity-coded Short alarm rows, the structured 4-tier Info inspection drawer with clickable Asset, Tier-3 Controller, Sensor, and Work Order shortcuts, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher. (Dark theme.)",
+      "featuredControls": [
+        "Unified Severity-Coded Short SCADA Alarm Feed",
+        "4-Tier Info Inspection Drawer With Clickable Entity Shortcuts",
+        "ACK, Silence, Mute & Alerts Management Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "alarms",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-scada-alarms-rail.webp"
+    },
+    {
+      "id": "ui-scada-alarms-rail-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-scada-alarms-rail-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_ALARMS_PANEL",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Left-rail SCADA Alarms Annunciator displaying unified severity-coded Short alarm rows, the structured 4-tier Info inspection drawer with clickable Asset, Tier-3 Controller, Sensor, and Work Order shortcuts, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher. (Warm theme.)",
+      "featuredControls": [
+        "Unified Severity-Coded Short SCADA Alarm Feed",
+        "4-Tier Info Inspection Drawer With Clickable Entity Shortcuts",
+        "ACK, Silence, Mute & Alerts Management Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "alarms",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-scada-alarms-rail-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-scada-alarms-rail-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_ALARMS_PANEL",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Left-rail SCADA Alarms Annunciator displaying unified severity-coded Short alarm rows, the structured 4-tier Info inspection drawer with clickable Asset, Tier-3 Controller, Sensor, and Work Order shortcuts, ACK ALARMS, horn Silence and Mute controls, and Alerts Management launcher. (Light theme.)",
+      "featuredControls": [
+        "Unified Severity-Coded Short SCADA Alarm Feed",
+        "4-Tier Info Inspection Drawer With Clickable Entity Shortcuts",
+        "ACK, Silence, Mute & Alerts Management Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "alarms",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-bottom-alarms-history-dark",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-alarms-history-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "ALARM_HISTORY",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Bottom control-room Alarms History tab displaying unified Long SCADA alarm cards with severity accent stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset, Sensor, and Work Order shortcuts, and one-click Set Active restoration. (Dark theme.)",
+      "featuredControls": [
+        "Unified Long SCADA Alarm Cards & Severity Accent Stripes",
+        "Clickable Asset, Sensor & Work Order Shortcuts",
+        "Chronological Alarms History Archive & Set Active Control"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "alarms",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-alarms-history.webp"
+    },
+    {
+      "id": "ui-bottom-alarms-history-warm",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-alarms-history-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "ALARM_HISTORY",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Bottom control-room Alarms History tab displaying unified Long SCADA alarm cards with severity accent stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset, Sensor, and Work Order shortcuts, and one-click Set Active restoration. (Warm theme.)",
+      "featuredControls": [
+        "Unified Long SCADA Alarm Cards & Severity Accent Stripes",
+        "Clickable Asset, Sensor & Work Order Shortcuts",
+        "Chronological Alarms History Archive & Set Active Control"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "alarms",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-bottom-alarms-history-light",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-alarms-history-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "ALARM_HISTORY",
+        "selectedTurbineId": "TUR-001",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Bottom control-room Alarms History tab displaying unified Long SCADA alarm cards with severity accent stripes across Warning, Advisory, and Critical tiers, compact 4-field metadata headers, clickable Asset, Sensor, and Work Order shortcuts, and one-click Set Active restoration. (Light theme.)",
+      "featuredControls": [
+        "Unified Long SCADA Alarm Cards & Severity Accent Stripes",
+        "Clickable Asset, Sensor & Work Order Shortcuts",
+        "Chronological Alarms History Archive & Set Active Control"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "alarms",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-right-rail-operations-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-right-rail-operations-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_DETAIL_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Right-rail control column combining the 3-column Plant-Wide Operations hero card (Generation, Demand, Cash Balance), Moving-Pip Power Balance bar, 2-hour price curve, Selected Turbine Summary card, and quick Dispatch/Switchyard launchers. (Dark theme.)",
+      "featuredControls": [
+        "3-Column Plant-Wide Operations Hero KPI Row",
+        "Moving-Pip Power Balance Bar & 2-Hour Market Curve",
+        "Selected Turbine Summary Card & Quick Action Launchers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "operations",
+        "website",
+        "right-rail"
+      ],
+      "siteOutputPath": "site/assets/images/ui-right-rail-operations.webp"
+    },
+    {
+      "id": "ui-right-rail-operations-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-right-rail-operations-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_DETAIL_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Right-rail control column combining the 3-column Plant-Wide Operations hero card (Generation, Demand, Cash Balance), Moving-Pip Power Balance bar, 2-hour price curve, Selected Turbine Summary card, and quick Dispatch/Switchyard launchers. (Warm theme.)",
+      "featuredControls": [
+        "3-Column Plant-Wide Operations Hero KPI Row",
+        "Moving-Pip Power Balance Bar & 2-Hour Market Curve",
+        "Selected Turbine Summary Card & Quick Action Launchers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "operations",
+        "website",
+        "right-rail"
+      ]
+    },
+    {
+      "id": "ui-right-rail-operations-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-right-rail-operations-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_DETAIL_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Right-rail control column combining the 3-column Plant-Wide Operations hero card (Generation, Demand, Cash Balance), Moving-Pip Power Balance bar, 2-hour price curve, Selected Turbine Summary card, and quick Dispatch/Switchyard launchers. (Light theme.)",
+      "featuredControls": [
+        "3-Column Plant-Wide Operations Hero KPI Row",
+        "Moving-Pip Power Balance Bar & 2-Hour Market Curve",
+        "Selected Turbine Summary Card & Quick Action Launchers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "operations",
+        "website",
+        "right-rail"
+      ]
+    },
+    {
+      "id": "ui-bottom-inspections-tab-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-inspections-tab-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "INSPECTIONS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Bottom control-room DataGrids focused on the Inspections Compliance & Maintenance Tracker tab displaying capability-gated recurring schedules, fleet sweeps, and custom user inspection trackers. (Dark theme.)",
+      "featuredControls": [
+        "Seven-Tab Operational DataGrid Strip",
+        "Capability-Gated Recurring Inspections & Custom Trackers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "inspections",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-inspections-tab.webp"
+    },
+    {
+      "id": "ui-bottom-inspections-tab-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-inspections-tab-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "INSPECTIONS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Bottom control-room DataGrids focused on the Inspections Compliance & Maintenance Tracker tab displaying capability-gated recurring schedules, fleet sweeps, and custom user inspection trackers. (Warm theme.)",
+      "featuredControls": [
+        "Seven-Tab Operational DataGrid Strip",
+        "Capability-Gated Recurring Inspections & Custom Trackers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "inspections",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-bottom-inspections-tab-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-inspections-tab-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "INSPECTIONS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Bottom control-room DataGrids focused on the Inspections Compliance & Maintenance Tracker tab displaying capability-gated recurring schedules, fleet sweeps, and custom user inspection trackers. (Light theme.)",
+      "featuredControls": [
+        "Seven-Tab Operational DataGrid Strip",
+        "Capability-Gated Recurring Inspections & Custom Trackers"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "inspections",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-bottom-sensors-matrix-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-sensors-matrix-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "DARK"
+      },
+      "description": "Bottom control-room DataGrid focused on the live 4-tier Physical Sensors Matrix showing full Sensor IDs, cascading filters, parent OT controllers, and live telemetry values. (Dark theme.)",
+      "featuredControls": [
+        "4-Tier Physical Sensors Matrix & Cascading Filters",
+        "Full Sensor ID Column & Live Polling Status"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "sensors",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-bottom-sensors-matrix.webp"
+    },
+    {
+      "id": "ui-bottom-sensors-matrix-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-sensors-matrix-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "WARM"
+      },
+      "description": "Bottom control-room DataGrid focused on the live 4-tier Physical Sensors Matrix showing full Sensor IDs, cascading filters, parent OT controllers, and live telemetry values. (Warm theme.)",
+      "featuredControls": [
+        "4-Tier Physical Sensors Matrix & Cascading Filters",
+        "Full Sensor ID Column & Live Polling Status"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "sensors",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-bottom-sensors-matrix-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-bottom-sensors-matrix-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TABS_CARD",
+      "paddingPx": 6,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "SENSORS",
+        "selectedTurbineId": "TUR-004",
+        "selectedAlarmIndex": -1,
+        "theme": "LIGHT"
+      },
+      "description": "Bottom control-room DataGrid focused on the live 4-tier Physical Sensors Matrix showing full Sensor IDs, cascading filters, parent OT controllers, and live telemetry values. (Light theme.)",
+      "featuredControls": [
+        "4-Tier Physical Sensors Matrix & Cascading Filters",
+        "Full Sensor ID Column & Live Polling Status"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "sensors",
+        "website"
+      ]
+    }
+  ]
+}

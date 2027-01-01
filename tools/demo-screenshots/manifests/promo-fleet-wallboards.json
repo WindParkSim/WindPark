@@ -1,0 +1,344 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-fleet-wallboards",
+  "description": "Fleet automation programs, plant operating policies, offshore plant mimic wallboards, and site map popout wallboards in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "fleet-automation-programs-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "fleet-automation-programs-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FLEET_AUTOMATION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Fleet Automation & Operating Policies console showing fixed-priority programs (1. Wind, 2. Schedule, 3. Default), the midnight-centered 24-hour draggable schedule bar with live clock pip, best-effort capability splits, and Fleet Status and History tabs. (Dark theme.)",
+      "featuredControls": [
+        "Fixed-Priority Wind, Schedule & Default Programs",
+        "Midnight-Centered 24-Hour Draggable Schedule Bar",
+        "Fleet Status Matrix & Program Change History"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "dark",
+        "fleet",
+        "automation",
+        "dialogs",
+        "fleet-automation"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-fleet-automation.webp"
+    },
+    {
+      "id": "fleet-automation-programs-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "fleet-automation-programs-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FLEET_AUTOMATION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Fleet Automation & Operating Policies console showing fixed-priority programs (1. Wind, 2. Schedule, 3. Default), the midnight-centered 24-hour draggable schedule bar with live clock pip, best-effort capability splits, and Fleet Status and History tabs. (Warm theme.)",
+      "featuredControls": [
+        "Fixed-Priority Wind, Schedule & Default Programs",
+        "Midnight-Centered 24-Hour Draggable Schedule Bar",
+        "Fleet Status Matrix & Program Change History"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "warm",
+        "fleet",
+        "automation",
+        "dialogs",
+        "fleet-automation"
+      ]
+    },
+    {
+      "id": "fleet-automation-programs-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "fleet-automation-programs-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FLEET_AUTOMATION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Fleet Automation & Operating Policies console showing fixed-priority programs (1. Wind, 2. Schedule, 3. Default), the midnight-centered 24-hour draggable schedule bar with live clock pip, best-effort capability splits, and Fleet Status and History tabs. (Light theme.)",
+      "featuredControls": [
+        "Fixed-Priority Wind, Schedule & Default Programs",
+        "Midnight-Centered 24-Hour Draggable Schedule Bar",
+        "Fleet Status Matrix & Program Change History"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "light",
+        "fleet",
+        "automation",
+        "dialogs",
+        "fleet-automation"
+      ]
+    },
+    {
+      "id": "plant-policies-and-compliance-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-policies-and-compliance-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_POLICIES",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Plant Policies & Site Compliance console housing Manual POI Export Cap, Economic Curtailment Floor, Ice-Throw Exclusion, discrete Avian/Bat curtailment, and read-only Shadow Flicker status. (Dark theme.)",
+      "featuredControls": [
+        "Grid & Export Policies (POI Cap & Economic Floor)",
+        "Site Safety & Wildlife Compliance"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "dark",
+        "policies",
+        "compliance",
+        "dialogs",
+        "fleet"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-fleet-feathering.webp"
+    },
+    {
+      "id": "plant-policies-and-compliance-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-policies-and-compliance-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_POLICIES",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Plant Policies & Site Compliance console housing Manual POI Export Cap, Economic Curtailment Floor, Ice-Throw Exclusion, discrete Avian/Bat curtailment, and read-only Shadow Flicker status. (Warm theme.)",
+      "featuredControls": [
+        "Grid & Export Policies (POI Cap & Economic Floor)",
+        "Site Safety & Wildlife Compliance"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "warm",
+        "policies",
+        "compliance",
+        "dialogs",
+        "fleet"
+      ]
+    },
+    {
+      "id": "plant-policies-and-compliance-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-policies-and-compliance-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_POLICIES",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Plant Policies & Site Compliance console housing Manual POI Export Cap, Economic Curtailment Floor, Ice-Throw Exclusion, discrete Avian/Bat curtailment, and read-only Shadow Flicker status. (Light theme.)",
+      "featuredControls": [
+        "Grid & Export Policies (POI Cap & Economic Floor)",
+        "Site Safety & Wildlife Compliance"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "light",
+        "policies",
+        "compliance",
+        "dialogs",
+        "fleet"
+      ]
+    },
+    {
+      "id": "plant-mimic-wallboard-offshore-dark",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-mimic-wallboard-offshore-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_MIMIC_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Standalone multi-monitor Pop-Out Plant & Grid Mimic Wallboard showing the Virginia Atlantic Offshore topology with Offshore Collector Substation, Subsea Export Cable, BESS yard, and live downstream grid balance. (Dark theme.)",
+      "featuredControls": [
+        "Multi-Monitor Pop-Out SCADA Wallboard (F11 Fullscreen)",
+        "Offshore Substation, Subsea Export Cable & Feeder-Grouped Turbines"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "dark",
+        "wallboard",
+        "mimic",
+        "offshore",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-plant-mimic-wallboard.webp"
+    },
+    {
+      "id": "plant-mimic-wallboard-offshore-warm",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-mimic-wallboard-offshore-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_MIMIC_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Standalone multi-monitor Pop-Out Plant & Grid Mimic Wallboard showing the Virginia Atlantic Offshore topology with Offshore Collector Substation, Subsea Export Cable, BESS yard, and live downstream grid balance. (Warm theme.)",
+      "featuredControls": [
+        "Multi-Monitor Pop-Out SCADA Wallboard (F11 Fullscreen)",
+        "Offshore Substation, Subsea Export Cable & Feeder-Grouped Turbines"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "warm",
+        "wallboard",
+        "mimic",
+        "offshore",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "plant-mimic-wallboard-offshore-light",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "plant-mimic-wallboard-offshore-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_MIMIC_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Standalone multi-monitor Pop-Out Plant & Grid Mimic Wallboard showing the Virginia Atlantic Offshore topology with Offshore Collector Substation, Subsea Export Cable, BESS yard, and live downstream grid balance. (Light theme.)",
+      "featuredControls": [
+        "Multi-Monitor Pop-Out SCADA Wallboard (F11 Fullscreen)",
+        "Offshore Substation, Subsea Export Cable & Feeder-Grouped Turbines"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "light",
+        "wallboard",
+        "mimic",
+        "offshore",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "site-map-popout-wallboard-dark",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "site-map-popout-wallboard-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SITE_MAP_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "theme": "DARK"
+      },
+      "description": "Standalone multi-monitor Pop-Out Site Map wallboard displaying the 48-turbine Nebraska Great Plains array, overlapping directional wake cones, and active storm front overlays. (Dark theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor 2D Site Map",
+        "48-Turbine Wake Cones & Pan/Zoom Wallboard"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "dark",
+        "wallboard",
+        "site-map",
+        "dialogs",
+        "popout",
+        "nebraska"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-site-map-popout.webp"
+    },
+    {
+      "id": "site-map-popout-wallboard-warm",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "site-map-popout-wallboard-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SITE_MAP_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "theme": "WARM"
+      },
+      "description": "Standalone multi-monitor Pop-Out Site Map wallboard displaying the 48-turbine Nebraska Great Plains array, overlapping directional wake cones, and active storm front overlays. (Warm theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor 2D Site Map",
+        "48-Turbine Wake Cones & Pan/Zoom Wallboard"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "warm",
+        "wallboard",
+        "site-map",
+        "dialogs",
+        "popout",
+        "nebraska"
+      ]
+    },
+    {
+      "id": "site-map-popout-wallboard-light",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/fleet-wallboards",
+      "filename": "site-map-popout-wallboard-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SITE_MAP_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "theme": "LIGHT"
+      },
+      "description": "Standalone multi-monitor Pop-Out Site Map wallboard displaying the 48-turbine Nebraska Great Plains array, overlapping directional wake cones, and active storm front overlays. (Light theme.)",
+      "featuredControls": [
+        "Full-Window Multi-Monitor 2D Site Map",
+        "48-Turbine Wake Cones & Pan/Zoom Wallboard"
+      ],
+      "tags": [
+        "promo",
+        "fleet-wallboards",
+        "light",
+        "wallboard",
+        "site-map",
+        "dialogs",
+        "popout",
+        "nebraska"
+      ]
+    }
+  ]
+}

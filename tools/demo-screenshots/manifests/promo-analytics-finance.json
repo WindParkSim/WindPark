@@ -1,0 +1,416 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-analytics-finance",
+  "description": "Plant analytics dashboards, 30-day wind historians across Texas and California, financial ledger statements, and contracts/grants consoles in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "plant-dashboards-analytics-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "plant-dashboards-analytics-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Unified 4-Tab Plant Analytics & Historical Dashboards console with 2H, 24H, 7D, and 30D timeframe toggles spanning Generation & Fleet, Grid Demand & BESS, Market & Prices, and Financials & P&L. (Dark theme.)",
+      "featuredControls": [
+        "4-Tab Historical Plant Analytics (Generation, Grid/BESS, Market, P&L)",
+        "Multi-Resolution 2H / 24H / 7D / 30D Time Horizon Switcher"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "dark",
+        "analytics",
+        "dashboards",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-plant-dashboards.webp"
+    },
+    {
+      "id": "plant-dashboards-analytics-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "plant-dashboards-analytics-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Unified 4-Tab Plant Analytics & Historical Dashboards console with 2H, 24H, 7D, and 30D timeframe toggles spanning Generation & Fleet, Grid Demand & BESS, Market & Prices, and Financials & P&L. (Warm theme.)",
+      "featuredControls": [
+        "4-Tab Historical Plant Analytics (Generation, Grid/BESS, Market, P&L)",
+        "Multi-Resolution 2H / 24H / 7D / 30D Time Horizon Switcher"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "warm",
+        "analytics",
+        "dashboards",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "plant-dashboards-analytics-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "plant-dashboards-analytics-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Unified 4-Tab Plant Analytics & Historical Dashboards console with 2H, 24H, 7D, and 30D timeframe toggles spanning Generation & Fleet, Grid Demand & BESS, Market & Prices, and Financials & P&L. (Light theme.)",
+      "featuredControls": [
+        "4-Tab Historical Plant Analytics (Generation, Grid/BESS, Market, P&L)",
+        "Multi-Resolution 2H / 24H / 7D / 30D Time Horizon Switcher"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "light",
+        "analytics",
+        "dashboards",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "wind-historian-30d-texas-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-texas-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "DARK"
+      },
+      "description": "30-day Wind Historian chart inside Plant Dashboards displaying the deterministic pre-Day-1 regional wind study, cut-in/rated/cut-out thresholds, and rolling wind speed distribution. (Dark theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve & Regional Wind Study",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "dark",
+        "historian",
+        "wind",
+        "texas",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-wind-historian-30d.webp"
+    },
+    {
+      "id": "wind-historian-30d-texas-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-texas-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "WARM"
+      },
+      "description": "30-day Wind Historian chart inside Plant Dashboards displaying the deterministic pre-Day-1 regional wind study, cut-in/rated/cut-out thresholds, and rolling wind speed distribution. (Warm theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve & Regional Wind Study",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "warm",
+        "historian",
+        "wind",
+        "texas",
+        "website"
+      ]
+    },
+    {
+      "id": "wind-historian-30d-texas-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-texas-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "LIGHT"
+      },
+      "description": "30-day Wind Historian chart inside Plant Dashboards displaying the deterministic pre-Day-1 regional wind study, cut-in/rated/cut-out thresholds, and rolling wind speed distribution. (Light theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve & Regional Wind Study",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "light",
+        "historian",
+        "wind",
+        "texas",
+        "website"
+      ]
+    },
+    {
+      "id": "wind-historian-30d-california-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-california-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "DARK"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Dark theme showing regional wind study and rolling wind speed distribution. (Dark theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Dark)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "dark",
+        "historian",
+        "wind",
+        "california"
+      ]
+    },
+    {
+      "id": "wind-historian-30d-california-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-california-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "WARM"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Dark theme showing regional wind study and rolling wind speed distribution. (Warm theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Dark)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "warm",
+        "historian",
+        "wind",
+        "california"
+      ]
+    },
+    {
+      "id": "wind-historian-30d-california-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "wind-historian-30d-california-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PLANT_DASHBOARDS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "WindHistorian:720",
+        "theme": "LIGHT"
+      },
+      "description": "30-day Wind Historian chart on the high-turbulence California Coastal Basin map in Dark theme showing regional wind study and rolling wind speed distribution. (Light theme.)",
+      "featuredControls": [
+        "30-Day Wind Historian Curve on California Coastal Basin (Dark)",
+        "Cut-In, Rated & Cut-Out Reference Bands"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "light",
+        "historian",
+        "wind",
+        "california"
+      ]
+    },
+    {
+      "id": "financial-ledger-and-pnl-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "financial-ledger-and-pnl-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FINANCIAL_REPORT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, Federal PTC, State RECs, Contract Awards, crew payroll, contractor spend, CapEx, and Lost-MWh attribution. (Dark theme.)",
+      "featuredControls": [
+        "Daily Financial Ledger Table (With Separate Awards Column)",
+        "Revenue, Federal PTC, State RECs, OpEx & Lost-MWh Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "dark",
+        "finance",
+        "ledger",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-financial-ledger.webp"
+    },
+    {
+      "id": "financial-ledger-and-pnl-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "financial-ledger-and-pnl-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FINANCIAL_REPORT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, Federal PTC, State RECs, Contract Awards, crew payroll, contractor spend, CapEx, and Lost-MWh attribution. (Warm theme.)",
+      "featuredControls": [
+        "Daily Financial Ledger Table (With Separate Awards Column)",
+        "Revenue, Federal PTC, State RECs, OpEx & Lost-MWh Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "warm",
+        "finance",
+        "ledger",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "financial-ledger-and-pnl-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "financial-ledger-and-pnl-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FINANCIAL_REPORT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Financial Ledger & P&L Report tracking multi-day wholesale revenue, PPA vs. spot splits, Federal PTC, State RECs, Contract Awards, crew payroll, contractor spend, CapEx, and Lost-MWh attribution. (Light theme.)",
+      "featuredControls": [
+        "Daily Financial Ledger Table (With Separate Awards Column)",
+        "Revenue, Federal PTC, State RECs, OpEx & Lost-MWh Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "light",
+        "finance",
+        "ledger",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "contracts-grants-and-awards-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "contracts-grants-and-awards-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CONTRACTS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Contracts, Grants & Awards console showing up to 3 concurrent active contract slots, live progress indicators, fleet peak acoustic dB(A) telemetry, and tabbed Government Grants, Municipal Awards, Financial Awards, and Completed History. (Dark theme.)",
+      "featuredControls": [
+        "Active Contracts Strip (Max 3 Concurrent Slots)",
+        "Government Grants, Municipal Awards & Financial Awards Tracks",
+        "Live Compliance, MWh Delivery & Acoustic dB(A) Tracking"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "dark",
+        "contracts",
+        "grants",
+        "dialogs",
+        "finance"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-contracts.webp"
+    },
+    {
+      "id": "contracts-grants-and-awards-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "contracts-grants-and-awards-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CONTRACTS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Contracts, Grants & Awards console showing up to 3 concurrent active contract slots, live progress indicators, fleet peak acoustic dB(A) telemetry, and tabbed Government Grants, Municipal Awards, Financial Awards, and Completed History. (Warm theme.)",
+      "featuredControls": [
+        "Active Contracts Strip (Max 3 Concurrent Slots)",
+        "Government Grants, Municipal Awards & Financial Awards Tracks",
+        "Live Compliance, MWh Delivery & Acoustic dB(A) Tracking"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "warm",
+        "contracts",
+        "grants",
+        "dialogs",
+        "finance"
+      ]
+    },
+    {
+      "id": "contracts-grants-and-awards-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/analytics-finance",
+      "filename": "contracts-grants-and-awards-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "CONTRACTS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Contracts, Grants & Awards console showing up to 3 concurrent active contract slots, live progress indicators, fleet peak acoustic dB(A) telemetry, and tabbed Government Grants, Municipal Awards, Financial Awards, and Completed History. (Light theme.)",
+      "featuredControls": [
+        "Active Contracts Strip (Max 3 Concurrent Slots)",
+        "Government Grants, Municipal Awards & Financial Awards Tracks",
+        "Live Compliance, MWh Delivery & Acoustic dB(A) Tracking"
+      ],
+      "tags": [
+        "promo",
+        "analytics-finance",
+        "light",
+        "contracts",
+        "grants",
+        "dialogs",
+        "finance"
+      ]
+    }
+  ]
+}
