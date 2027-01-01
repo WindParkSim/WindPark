@@ -443,6 +443,8 @@ public sealed partial class WeatherSiteEngine
 
     private void AdvanceActiveEventTimers(
         ISeededRng rng,
+        string? mapId,
+        SiteAccessMode accessMode,
         ref WeatherEventMode activeEvent,
         ref WeatherEventMode pendingArrivalEvent,
         ref int eventTicksRemaining,
@@ -499,23 +501,32 @@ public sealed partial class WeatherSiteEngine
             return;
         }
 
-        // Slow, realistic per-minute weather probabilities (1,440 ticks = 1 game day).
+        // Biome-calibrated per-minute natural weather probabilities (1,440 ticks = 1 game day).
         // Every natural weather system enters FORECAST_PENDING (0.5-2.0 game hr lead time) first!
-        // - Extreme flooding:  extremely rare (~0.0008% / min)
-        // - Severe gale:       very rare      (~0.0025% / min)
-        // - Severe rain:       very rare      (~0.0035% / min)
-        // - Moderate rain:     rare           (~0.0180% / min)
-        // - Light rain:        occasional     (~0.1250% / min)
-        // - High-wind caution: slightly more common (~0.1750% / min)
+        var rainProfile = ResolveBiomeRainProfile(mapId, accessMode);
+        double pFlood = 0.000008 * rainProfile.SevereRainScale;
+        double pGale = 0.000025;
+        double pSevereRain = 0.000035 * rainProfile.SevereRainScale;
+        double pModRain = 0.000180 * rainProfile.NaturalRainRateScale;
+        double pLightRain = 0.001250 * rainProfile.NaturalRainRateScale;
+        double pHighWind = 0.001750;
+
+        double cFlood = pFlood;
+        double cGale = cFlood + pGale;
+        double cSevereRain = cGale + pSevereRain;
+        double cModRain = cSevereRain + pModRain;
+        double cLightRain = cModRain + pLightRain;
+        double cHighWind = cLightRain + pHighWind;
+
         double roll = rng.NextUnitDouble();
         WeatherEventMode? nextPending = roll switch
         {
-            < 0.000008 => WeatherEventMode.SEVERE_FLOOD,
-            < 0.000033 => WeatherEventMode.SEVERE_GALE,
-            < 0.000068 => WeatherEventMode.SEVERE_RAIN,
-            < 0.000248 => WeatherEventMode.RAIN_FRONT,
-            < 0.001498 => WeatherEventMode.LIGHT_RAIN,
-            < 0.003248 => WeatherEventMode.HIGH_WIND_CAUTION,
+            _ when roll < cFlood => WeatherEventMode.SEVERE_FLOOD,
+            _ when roll < cGale => WeatherEventMode.SEVERE_GALE,
+            _ when roll < cSevereRain => WeatherEventMode.SEVERE_RAIN,
+            _ when roll < cModRain => WeatherEventMode.RAIN_FRONT,
+            _ when roll < cLightRain => WeatherEventMode.LIGHT_RAIN,
+            _ when roll < cHighWind => WeatherEventMode.HIGH_WIND_CAUTION,
             _ => null
         };
 

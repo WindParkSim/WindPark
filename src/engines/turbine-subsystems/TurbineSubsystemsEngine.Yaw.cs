@@ -748,7 +748,7 @@ public sealed partial class TurbineSubsystemsEngine
                 EventType: "YAW_MOTOR_FAILED",
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-407",
+                AlarmCode: "YAW-408",
                 Summary: $"{turbine.TurbineId}: Yaw drive motor failed. Yaw drive locked out; Yaw Motor Replacement required.",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (MOTOR FAULT)")));
         }

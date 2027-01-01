@@ -369,7 +369,7 @@ public sealed class DieselGenBreakerAndLotoTests
             "blk-fdr1", orchA.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "FDR-001",
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         var rFdr = await orchA.StepTickAsync();
-        Assert.Contains(rFdr.EmittedEvents, e => e.AlarmCode == "AUX-403" && e.TargetEntityId == "FDR-001");
+        Assert.Contains(rFdr.EmittedEvents, e => e.AlarmCode == "AUX-208" && e.TargetEntityId == "FDR-001");
         Assert.False(orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
 
         // 2. Virtual SCADA LOTO removal on GEN-001 succeeds at 0 V control power (3-tick verification).

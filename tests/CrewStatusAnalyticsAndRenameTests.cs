@@ -111,7 +111,7 @@ public sealed class CrewStatusAnalyticsAndRenameTests
         Assert.Null(police.CustomName);
         Assert.Equal("EXT-01", crane.EffectiveUnitCode);
         Assert.Equal("PD-01", police.EffectiveUnitCode);
-        Assert.Equal(2, r3.EmittedEvents.Count(e => e.EventType == "PLANT_CREW_RENAME_REJECTED" && e.AlarmCode == "CREW-208"));
+        Assert.Equal(2, r3.EmittedEvents.Count(e => e.EventType == "PLANT_CREW_RENAME_REJECTED" && e.AlarmCode == "CREW-210"));
     }
 
     [Fact]

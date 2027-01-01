@@ -273,8 +273,8 @@ public static class NevadaBuildoutPlaytestRunner
                 }
 
                 if (code is "EXP-201" or "EXP-202" or "EXP-203" or "EXP-204" or "EXP-205"
-                    or "EXP-210" or "EXP-211" or "EXP-212"
-                    or "BESS-203" or "LOTO-202" or "LOTO-401" or "ELEC-202" or "GRID-209")
+                    or "EXP-210" or "EXP-211" or "EXP-212" or "EXP-213"
+                    or "LOTO-202" or "LOTO-401" or "ELEC-202" or "GRID-211")
                 {
                     AddFinding(
                         alarm.Severity >= AlarmSeverity.CRITICAL ? "CRITICAL" : "WARN",

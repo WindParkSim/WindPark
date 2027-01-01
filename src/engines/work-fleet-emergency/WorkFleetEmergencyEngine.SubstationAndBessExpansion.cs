@@ -254,7 +254,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: "BES-001",
                 EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-211",
                 Summary: "BES-001: All pre-engineered BESS rack bays on this map are already commissioned."));
@@ -272,7 +272,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EventType: "EXPANSION_ORDER_REJECTED",
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-203",
+                AlarmCode: "EXP-213",
                 Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Substation Tier 1 not present."));
             return;
         }
@@ -291,7 +291,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     EventType: "EXPANSION_ORDER_REJECTED",
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-203",
+                    AlarmCode: "EXP-213",
                     Summary: $"BES-001: Unknown BESS rack model '{rawModelId.Trim()}'."));
                 return;
             }
@@ -327,7 +327,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EventType: "EXPANSION_ORDER_REJECTED",
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-203",
+                AlarmCode: "EXP-213",
                 Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Requires Substation Tier {nextSlot.RequiredSubstationTier} (current: Tier {currentTier})."));
             return;
         }
@@ -346,7 +346,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     EventType: "EXPANSION_ORDER_REJECTED",
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-203",
+                    AlarmCode: "EXP-213",
                     Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. {blockReason}"));
                 return;
             }
@@ -591,7 +591,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EventType: "EXPANSION_ORDER_REJECTED",
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-203",
+                AlarmCode: "EXP-213",
                 Summary: $"{targetRack.RackId}: BESS repower rejected. Unknown model '{modelId}'."));
             return;
         }
@@ -614,7 +614,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EventType: "EXPANSION_ORDER_REJECTED",
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-203",
+                AlarmCode: "EXP-213",
                 Summary: $"{targetRack.RackId}: BESS repower rejected. {blockReason}"));
             return;
         }

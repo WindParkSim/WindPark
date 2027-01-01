@@ -249,7 +249,7 @@ public sealed partial class TurbineSubsystemsEngine
                 EventType: EventTypes.TurbineFeederLoadRejectionTrip,
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-209",
+                AlarmCode: "GRID-211",
                 Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; peak {lrStep.PeakRpmDuringStep:F1} RPM, aerodynamic feathering initiated.",
                 Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
             // Surface the mid-tick load-rejection RPM peak on the trip tick so operators genuinely observe

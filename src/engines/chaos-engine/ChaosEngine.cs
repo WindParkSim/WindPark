@@ -30,7 +30,7 @@ public sealed class ChaosEngine : ISimulationEngine
 
     private readonly IReadOnlyList<EventDefinition> _events;
     private readonly IReadOnlyList<WrenchDefinition> _wrenches;
-    private readonly Dictionary<string, string> _wrenchCategoryById;
+    private readonly IReadOnlyDictionary<string, string> _wrenchCategoryById;
     private readonly string _mapId;
     private readonly MapEnvironmentProfile _environment;
     private readonly MapModifierProfile _modifiers;
@@ -39,6 +39,7 @@ public sealed class ChaosEngine : ISimulationEngine
     private readonly int _chaosHoldDays;
     private readonly MapDayOneTriggerConfig? _dayOneTrigger;
     private readonly bool _bypassHoldPeriods;
+    private readonly bool _isGreenfieldStart;
 
     public string ModuleId => "engine-chaos-internal";
     public EngineId EngineId => EngineId.CHAOS_ENGINE;
@@ -65,7 +66,8 @@ public sealed class ChaosEngine : ISimulationEngine
         WatchdogTimeout = watchdogTimeout ?? TimeSpan.FromSeconds(2);
         _events = (events ?? CreateDefaultEvents()).ToList();
         _wrenches = (wrenches ?? Array.Empty<WrenchDefinition>()).ToList();
-        _wrenchCategoryById = _wrenches.ToDictionary(w => w.WrenchId, w => w.Category, StringComparer.OrdinalIgnoreCase);
+        _wrenchCategoryById = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(
+            _wrenches.ToDictionary(w => w.WrenchId, w => w.Category, StringComparer.OrdinalIgnoreCase));
         _mapId = map?.MapId ?? (string.IsNullOrWhiteSpace(mapId) ? "texas-high-plains" : mapId.Trim());
         _environment = map?.EnvironmentProfile ?? environmentProfile ?? MapEnvironmentProfile.DefaultTemperatePlains;
         _modifiers = map?.ModifierProfile ?? modifierProfile ?? MapModifierProfile.Default;
@@ -75,6 +77,7 @@ public sealed class ChaosEngine : ISimulationEngine
         _chaosHoldDays = Math.Max(0, chaosHoldDays ?? map?.ChaosHoldDays ?? 0);
         _dayOneTrigger = dayOneTrigger ?? map?.DayOneTrigger;
         _bypassHoldPeriods = bypassHoldPeriods;
+        _isGreenfieldStart = string.Equals(map?.StartingArchetype, "FROM_SCRATCH", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -756,6 +759,12 @@ public sealed class ChaosEngine : ISimulationEngine
             return;
         }
 
+        // BL-183: Greenfield crew-readiness gate & asset-maturity burn-in guard.
+        if (!_bypassHoldPeriods && IsDeferredByGreenfieldOrBurnIn(evDef, input.ReadOnlyWorld.WorkEmergency, weather.DayNumber, turbines))
+        {
+            return;
+        }
+
         string zoneScope = string.IsNullOrWhiteSpace(evDef.ZoneScope) ? "site-wide" : evDef.ZoneScope;
         int trackerIdx = trackers.FindIndex(t =>
             string.Equals(t.EventId, evDef.EventId, StringComparison.OrdinalIgnoreCase)
@@ -1067,7 +1076,7 @@ public sealed class ChaosEngine : ISimulationEngine
         string targetId = !string.IsNullOrWhiteSpace(explicitTargetId)
             ? explicitTargetId
             : (zoneScope == "turbine-unit" && turbines.Count > 0
-                ? turbines[(int)(eventRng.NextUnitDouble() * turbines.Count) % turbines.Count].TurbineId
+                ? SelectEligibleEventTurbine(evDef, turbines, immediate, eventRng).TurbineId
                 : zoneScope);
 
         string causeKey = $"{evDef.EventId}:{targetId}";
@@ -1236,6 +1245,57 @@ public sealed class ChaosEngine : ISimulationEngine
                     ["forcesTrip"] = evDef.SurfaceSymptom.ForcesTurbineTrip ? "true" : "false"
                 }));
         }
+    }
+
+    private bool IsDeferredByGreenfieldOrBurnIn(
+        EventDefinition evDef,
+        WorkEmergencyState workEmergency,
+        int dayNumber,
+        IReadOnlyList<TurbineUnitState> turbines)
+    {
+        bool isSubstationAging = evDef.EventId is "substation-sf6-breaker-leak" or "substation-xfmr-cooling-dga-creep";
+        bool isTurbineAging = evDef.EventId is "yaw-brake-drag-heat-cascade" or "blade-delamination-propagation" or "pitch-backup-overspeed-crisis";
+
+        if (_isGreenfieldStart)
+        {
+            int activePlantCrews = workEmergency.CrewRoster?.Count(static c =>
+                c.ResourceType == DispatchResourceType.PLANT_WORKFORCE && !c.IsRemoteMutualAid) ?? 0;
+            bool isDisruptiveOrSevere = IsSecurityEventId(evDef.EventId) || isSubstationAging || evDef.StressWeight >= 3.0;
+            if (isDisruptiveOrSevere && activePlantCrews == 0 && dayNumber <= 16)
+            {
+                return true;
+            }
+            if (isSubstationAging && dayNumber < 10)
+            {
+                return true;
+            }
+        }
+
+        if (isTurbineAging && !turbines.Any(static t => t.OperatingHours >= 72.0))
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private static TurbineUnitState SelectEligibleEventTurbine(
+        EventDefinition evDef,
+        IReadOnlyList<TurbineUnitState> turbines,
+        bool immediate,
+        ISeededRng rng)
+    {
+        bool isTurbineAging = !immediate
+            && evDef.EventId is "yaw-brake-drag-heat-cascade" or "blade-delamination-propagation" or "pitch-backup-overspeed-crisis";
+        if (isTurbineAging)
+        {
+            var matured = turbines.Where(static t => t.OperatingHours >= 72.0).ToList();
+            if (matured.Count > 0)
+            {
+                return matured[(int)(rng.NextUnitDouble() * matured.Count) % matured.Count];
+            }
+        }
+        return turbines[(int)(rng.NextUnitDouble() * turbines.Count) % turbines.Count];
     }
 
     private static bool HasRequiredAssetsForEvent(

@@ -55,6 +55,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         var prev = input.ReadOnlyWorld.WeatherSite;
         var prevWxInt = input.ReadOnlyWorld.SafeDomainInternal.SafeWeather;
+        uint wxHystMask = prevWxInt.AlarmHysteresisMask;
         var activeEvent = prevWxInt.ActiveEvent;
         var pendingArrivalEvent = prevWxInt.PendingArrivalEvent;
         int eventTicksRemaining = prevWxInt.EventTicksRemaining;
@@ -497,6 +498,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         {
             AdvanceActiveEventTimers(
                 input.Rng,
+                prev.MapId,
+                prev.SiteAccessMode,
                 ref activeEvent,
                 ref pendingArrivalEvent,
                 ref eventTicksRemaining,
@@ -810,9 +813,9 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 BladeIceAccumulationPct: nextTempC < 0.0 ? 5.0 : 0.0);
         }
 
-        // 3. Emit tiered live weather arrival alerts:
+        // 3. Emit tiered live weather arrival alerts with hysteresis deadbands (BL-183):
         //    Blue INFO = Light rain; Yellow WARNING = Moderate rain / High wind; Red CRITICAL = Severe rain / Flood / Gale.
-        if (prev.PrecipitationMmph < LightRainThresholdMmph && nextPrecip >= LightRainThresholdMmph && nextPrecip < CautionRainThresholdMmph)
+        if (nextPrecip < CautionRainThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.LightRain, nextPrecip, LightRainThresholdMmph, 0.3))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-lightrain-start-t{input.Tick}",
@@ -830,8 +833,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h"
                 }));
         }
+        else if (nextPrecip <= 0.3)
+        {
+            AlarmHysteresis.ClearIfAtOrBelow(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.LightRain, nextPrecip, 0.3);
+        }
 
-        if (prev.PrecipitationMmph < CautionRainThresholdMmph && nextPrecip >= CautionRainThresholdMmph && nextPrecip < SevereRainThresholdMmph)
+        if (nextPrecip < SevereRainThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.ModerateRain, nextPrecip, CautionRainThresholdMmph, 2.5))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-rain-start-t{input.Tick}",
@@ -849,8 +856,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h"
                 }));
         }
+        else if (nextPrecip <= 2.5)
+        {
+            AlarmHysteresis.ClearIfAtOrBelow(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.ModerateRain, nextPrecip, 2.5);
+        }
 
-        if (prev.PrecipitationMmph < SevereRainThresholdMmph && nextPrecip >= SevereRainThresholdMmph && nextPrecip < ExtremeFloodThresholdMmph)
+        if (nextPrecip < ExtremeFloodThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.SevereRain, nextPrecip, SevereRainThresholdMmph, 9.0))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-rain-severe-t{input.Tick}",
@@ -869,8 +880,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     ["roadTransitMultiplier"] = $"{roadMultiplier:F2}x"
                 }));
         }
+        else if (nextPrecip <= 9.0)
+        {
+            AlarmHysteresis.ClearIfAtOrBelow(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.SevereRain, nextPrecip, 9.0);
+        }
 
-        if (prev.PrecipitationMmph < ExtremeFloodThresholdMmph && nextPrecip >= ExtremeFloodThresholdMmph)
+        if (AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.ExtremeFlood, nextPrecip, ExtremeFloodThresholdMmph, 14.0))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-flood-extreme-t{input.Tick}",
@@ -881,7 +896,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "WX-403",
-                Summary: $"MET-001: Extreme rainfall and site flooding ({nextPrecip:F1} mm/h). South culvert overflow/washout (transit x{roadMultiplier:F2}).",
+                Summary: $"CLV-001: Extreme rainfall and site flooding ({nextPrecip:F1} mm/h). South culvert overflow/washout (transit x{roadMultiplier:F2}).",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "South Culvert Flood Gauge & Field Crew Report",
@@ -890,7 +905,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 }));
         }
 
-        if (prev.FreeStreamWindSpeedMps < CautionWindThresholdMps && nextWind >= CautionWindThresholdMps && nextWind < SevereWindThresholdMps)
+        if (nextWind < SevereWindThresholdMps && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.HighWind, nextWind, CautionWindThresholdMps, 12.0))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-wind-high-t{input.Tick}",
@@ -909,8 +924,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     ["gustSpeedMps"] = $"{nextGust:F1} m/s"
                 }));
         }
+        else if (nextWind <= 12.0)
+        {
+            AlarmHysteresis.ClearIfAtOrBelow(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.HighWind, nextWind, 12.0);
+        }
 
-        if (prev.FreeStreamWindSpeedMps < SevereWindThresholdMps && nextWind >= SevereWindThresholdMps)
+        if (AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.SevereGale, nextWind, SevereWindThresholdMps, 19.0))
         {
             emitted.Add(new EventEnvelope(
                 EventId: $"wx-wind-severe-t{input.Tick}",
@@ -921,7 +940,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "WX-401",
-                Summary: $"MET-001: Severe wind gale ({nextWind:F1} m/s, gusts {nextGust:F1} m/s). Approaching turbine cut-out threshold.",
+                Summary: $"MET-002: Severe wind gale ({nextWind:F1} m/s, gusts {nextGust:F1} m/s). Approaching turbine cut-out threshold.",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site LiDAR Profiler / Met Mast #1",
@@ -1563,7 +1582,8 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             DiurnalPhaseShiftHours: diurnalPhaseShiftHours,
             DiurnalAmplitudeScale: diurnalAmplitudeScale,
             CycleModifiersInitialized: cycleModifiersInitialized,
-            WindDynamics: windDynamics);
+            WindDynamics: windDynamics,
+            AlarmHysteresisMask: wxHystMask);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

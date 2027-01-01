@@ -261,7 +261,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: cmd.TargetEntityId ?? "SITE",
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: busyMsg));
@@ -280,7 +280,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: string.IsNullOrWhiteSpace(targetId) ? "SITE" : targetId,
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: missingMsg));
@@ -314,7 +314,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: unit.TurbineId,
                     EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-201",
                     Summary: badKindMsg));
@@ -341,7 +341,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: unit.TurbineId,
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: cashMsg));

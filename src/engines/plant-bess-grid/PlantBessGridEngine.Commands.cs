@@ -118,9 +118,9 @@ public sealed partial class PlantBessGridEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "PLANT_EMERGENCY_RESET_BLOCKED",
-                    Severity: AlarmSeverity.INFO,
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-201",
+                    AlarmCode: "EMERG-204",
                     Summary: "PLANT: SYS ARM blocked. Plant-wide safety inspection required before arming.",
                     Metadata: new Dictionary<string, string>
                     {
@@ -378,9 +378,9 @@ public sealed partial class PlantBessGridEngine
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "BES-001",
                     EventType: "BESS_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
+                    Severity: AlarmSeverity.ADVISORY,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-301",
+                    AlarmCode: "BESS-202",
                     Summary: "BES-001: PCS mode change blocked. BMS thermal lockout active.",
                     Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(

@@ -137,7 +137,7 @@ public static class ScadaEventRouter
 
         // Explicit simulated human inspection/test/field reports (including AUX-105, BLD-105, CMS-100, SEC-104/105).
         if (HumanMessageEventTypes.Contains(eventType)
-            || code is "AUX-105" or "BLD-105" or "CMS-100" or "YAW-105" or "SEC-104" or "SEC-105" or "INSP-106" or "LOG-101" or "LOG-102" or "LOG-104" or "MAINT-103" or "OPS-201")
+            || code is "AUX-105" or "BLD-105" or "CMS-100" or "YAW-105" or "SEC-104" or "SEC-105" or "INSP-106" or "LOG-101" or "LOG-102" or "LOG-104" or "MAINT-103" or "OPS-105")
         {
             return ScadaEventRoute.Message;
         }

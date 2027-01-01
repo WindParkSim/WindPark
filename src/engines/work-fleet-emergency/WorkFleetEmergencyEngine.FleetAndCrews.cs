@@ -1483,7 +1483,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 EventType: "PLANT_CREW_RENAME_REJECTED",
                 Severity: AlarmSeverity.ADVISORY,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-208",
+                AlarmCode: "CREW-210",
                 Summary: $"{crew.EffectiveUnitCode}: Crew rename rejected. Custom names apply only to on-site plant field crews.",
                 Metadata: new Dictionary<string, string>
                 {

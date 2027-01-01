@@ -358,6 +358,32 @@ public sealed partial class WeatherSiteEngine
         return queue;
     }
 
+    internal readonly record struct BiomeRainProfile(
+        double SynopticRainProb,
+        double NaturalRainRateScale,
+        double SevereRainScale,
+        double MaxSynopticRainMmph);
+
+    internal static BiomeRainProfile ResolveBiomeRainProfile(string? mapId, SiteAccessMode accessMode)
+    {
+        if (accessMode == SiteAccessMode.OFFSHORE)
+        {
+            return new BiomeRainProfile(0.24, 1.10, 1.05, 8.0);
+        }
+
+        return (mapId ?? string.Empty).ToLowerInvariant() switch
+        {
+            "nevada-mojave-desert" => new BiomeRainProfile(0.025, 0.08, 0.05, 4.0),
+            "utah-redrock-canyon" => new BiomeRainProfile(0.07, 0.30, 0.35, 5.5),
+            "california-coastal-basin" => new BiomeRainProfile(0.10, 0.45, 0.40, 6.0),
+            "texas-high-plains" => new BiomeRainProfile(0.17, 0.85, 0.90, 7.5),
+            "colorado-front-range" => new BiomeRainProfile(0.17, 0.85, 0.90, 7.5),
+            "nebraska-great-plains" => new BiomeRainProfile(0.18, 0.90, 0.95, 7.5),
+            "michigan-upper-peninsula" => new BiomeRainProfile(0.24, 1.10, 1.05, 8.0),
+            _ => new BiomeRainProfile(0.18, 1.00, 1.00, 7.5)
+        };
+    }
+
     private ScheduledWeatherQueueEntry BuildNaturalSynopticEntry(
         string? mapId,
         SiteAccessMode accessMode,
@@ -369,6 +395,7 @@ public sealed partial class WeatherSiteEngine
     {
         double baseRh = ResolveBiomeBaselineHumidityPct(mapId, accessMode);
         double baseCloud = ResolveBiomeBaselineCloudPct(mapId, accessMode);
+        var rainProfile = ResolveBiomeRainProfile(mapId, accessMode);
 
         if (_enableDynamicRainFronts)
         {
@@ -383,9 +410,10 @@ public sealed partial class WeatherSiteEngine
                 return BuildPresetStormEntry($"wxq-nat-{stormKind.ToString().ToLowerInvariant()}-t{blockStart}", stormKind, blockStart, stormDur, baseRh);
             }
 
-            if (roll < 0.22)
+            if (roll < 0.055 + rainProfile.SynopticRainProb && roll >= 0.055)
             {
                 long rainDur = NextInt(rng, 180, 480);
+                double rawRain = Math.Min(rainProfile.MaxSynopticRainMmph, 2.0 + rng.NextRange(0.0, 5.5));
                 return new ScheduledWeatherQueueEntry(
                     EntryId: $"wxq-nat-rain-t{blockStart}",
                     HazardKind: NwsWeatherHazardKind.RAIN_FRONT,
@@ -395,7 +423,7 @@ public sealed partial class WeatherSiteEngine
                     EndTick: blockStart + rainDur,
                     PeakWindMps: Math.Round(10.5 + rng.NextRange(0.0, 3.0), 1),
                     PeakGustMps: Math.Round(13.5 + rng.NextRange(0.0, 3.5), 1),
-                    PeakPrecipMmph: Math.Round(3.5 + rng.NextRange(0.0, 4.0), 1),
+                    PeakPrecipMmph: Math.Round(rawRain, 1),
                     TempDeltaC: -2.0,
                     HumidityPct: Math.Clamp(baseRh + 26.0, 62.0, 95.0),
                     CloudCoverPct: Math.Round(82.0 + rng.NextRange(0.0, 15.0), 1));

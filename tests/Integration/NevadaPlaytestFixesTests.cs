@@ -162,7 +162,7 @@ public sealed class NevadaPlaytestFixesTests
             CommandType.OPEN_ELECTRICAL_BREAKER, new Dictionary<string, string>()));
         await orch.StepTickAsync();
         var afterTrip = await orch.StepTickAsync();
-        Assert.Contains(afterTrip.EmittedEvents, e => e.AlarmCode == "GRID-209" && e.TargetEntityId == tid);
+        Assert.Contains(afterTrip.EmittedEvents, e => e.AlarmCode == "GRID-211" && e.TargetEntityId == tid);
         var trippedUnit = afterTrip.WorldState.TurbineFleet.Turbines.Single(t => t.TurbineId == tid);
         Assert.False(trippedUnit.BreakerClosed);
         Assert.Equal(0.0, trippedUnit.ActivePowerMw);

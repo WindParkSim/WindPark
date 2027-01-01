@@ -441,17 +441,20 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         RemainingTravelTicks = orders[enRouteIdx].RemainingTravelTicks + 30
                     };
                 }
-                ev.Metadata.TryGetValue("alarmText", out var wText);
+                string frictionTarget = enRouteIdx >= 0 ? orders[enRouteIdx].TargetEntityId : "ADM-001";
+                string frictionSummary = weather.SiteAccessMode == SiteAccessMode.OFFSHORE
+                    ? $"{frictionTarget}: Marine CTV harbor transit delay. Crew transfer delayed (+30 min)."
+                    : $"{frictionTarget}: Service vehicle tire puncture on haul road. Field crew transit delayed (+30 min).";
                 emitted.Add(new EventEnvelope(
                     EventId: $"ops-fric-t{input.Tick}",
                     Tick: input.Tick,
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: enRouteIdx >= 0 ? orders[enRouteIdx].TargetEntityId : "ADM-001",
+                    TargetEntityId: frictionTarget,
                     EventType: "CREW_TRANSIT_FRICTION",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "OPS-201",
-                    Summary: $"OPS: {wText ?? "Field crew vehicle or staging delay (+30 min)."}",
+                    AlarmCode: "OPS-105",
+                    Summary: frictionSummary,
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = "Workforce Dispatch Desk" }));
             }
         }

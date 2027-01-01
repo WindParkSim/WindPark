@@ -49,7 +49,7 @@ public sealed partial class TurbineSubsystemsEngine
                     EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-403",
+                    AlarmCode: "AUX-208",
                     Summary: $"{current.TurbineId}: Remote command blocked. Substation auxiliary control bus de-energized (Station Blackout).",
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                 events.Add(ActionButtonCatalog.CreateReceiptEvent(
@@ -203,7 +203,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 EventType: "HVAC_DAMPER_JAM_BLOCKED",
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HVAC-402",
+                                AlarmCode: "HVAC-202",
                                 Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
                                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));

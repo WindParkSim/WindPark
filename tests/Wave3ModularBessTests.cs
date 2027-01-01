@@ -92,7 +92,7 @@ public sealed class Wave3ModularBessTests
             new Dictionary<string, string>()));
         var tickBlocked = await orch.StepTickAsync();
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveBessConstructionProject);
-        Assert.Contains(tickBlocked.EmittedEvents, e => e.AlarmCode == "BESS-203");
+        Assert.Contains(tickBlocked.EmittedEvents, e => e.AlarmCode == "EXP-213");
     }
 
     [Fact]
