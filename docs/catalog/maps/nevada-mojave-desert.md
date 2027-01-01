@@ -11,7 +11,7 @@ startingArchetype: "FROM_SCRATCH"
 defaultSeed: 58411
 startingCashUsd: 6800000
 startingDieselFuelPct: 60.0
-chaosHoldDays: 0
+chaosHoldDays: 10
 startingTurbineCount: 0
 maxPads: 42
 maxFeeders: 7
@@ -86,9 +86,9 @@ modifierProfile:
   icingRisk: 0.02
   heatWaveRisk: 2.20
   dustFoulingRisk: 2.30
-  severeStormRisk: 0.65
+  severeStormRisk: 0.20
   windShearTurbulenceRisk: 1.15
-  flashFloodRisk: 0.95
+  flashFloodRisk: 0.25
   seismicRisk: 0.65
   marineCorrosionRisk: 0.0
   hurricaneNoreasterRisk: 0.0

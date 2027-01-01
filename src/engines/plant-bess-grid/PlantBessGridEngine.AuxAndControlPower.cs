@@ -263,7 +263,31 @@ public sealed partial class PlantBessGridEngine
                     nextUpsEnergizeTicks = 0;
                     nextUpsOutputV = 125.0;
                 }
-                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"UPS-001 mode set to {parsedUnitMode}."));
+                string upsReceipt = $"UPS-001 mode set to {parsedUnitMode}.";
+                if (parsedUnitMode == AuxUnitOperatingMode.AUTO_STANDBY)
+                {
+                    var upsUnready = new List<string>(3);
+                    if (nextUpsChargePct <= 0.1) upsUnready.Add($"battery depleted ({nextUpsChargePct:F1}%)");
+                    if (!unitAsset.BreakerClosed) upsUnready.Add("tie breaker open");
+                    if (unitAsset.LotoLocked) upsUnready.Add("Electrical LOTO active");
+                    if (upsUnready.Count > 0)
+                    {
+                        string unreadyText = string.Join(", ", upsUnready);
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"aux-205-ups-{tick}",
+                            Tick: tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "UPS-001",
+                            EventType: "AUX_STANDBY_PREREQUISITES_UNREADY",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "AUX-205",
+                            Summary: $"UPS-001: Auto-Standby selected with unready prerequisites ({unreadyText}). Auto-start unavailable until prerequisites clear.",
+                            Metadata: OtMetadata.ForController(PlantControllerIds.UpsPlc)));
+                        upsReceipt = $"UPS-001 mode set to Auto-Standby (unready: {unreadyText}).";
+                    }
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, upsReceipt));
             }
         }
         else if (unitId == "GEN-001")
@@ -317,7 +341,32 @@ public sealed partial class PlantBessGridEngine
                     nextDieselOutputV = 0.0;
                     nextDieselAtsAutoStarted = false;
                 }
-                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"GEN-001 mode set to {parsedUnitMode}."));
+                string genReceipt = $"GEN-001 mode set to {parsedUnitMode}.";
+                if (parsedUnitMode == AuxUnitOperatingMode.AUTO_STANDBY)
+                {
+                    var genUnready = new List<string>(4);
+                    if (nextDieselFuelPct <= 0.5) genUnready.Add($"fuel tank empty ({nextDieselFuelPct:F1}%)");
+                    if (!unitAsset.BreakerClosed) genUnready.Add("tie breaker open");
+                    if (unitAsset.LotoLocked) genUnready.Add("Electrical LOTO active");
+                    if (nextDieselLocked) genUnready.Add("start lockout active");
+                    if (genUnready.Count > 0)
+                    {
+                        string unreadyText = string.Join(", ", genUnready);
+                        emitted.Add(new EventEnvelope(
+                            EventId: $"aux-205-gen-{tick}",
+                            Tick: tick,
+                            SourceEngine: EngineId.PLANT_BESS_GRID,
+                            TargetEntityId: "GEN-001",
+                            EventType: "AUX_STANDBY_PREREQUISITES_UNREADY",
+                            Severity: AlarmSeverity.ADVISORY,
+                            Visibility: EventVisibility.PLAYER_SCADA,
+                            AlarmCode: "AUX-205",
+                            Summary: $"GEN-001: Auto-Standby selected with unready prerequisites ({unreadyText}). Auto-start unavailable until prerequisites clear.",
+                            Metadata: OtMetadata.ForController(PlantControllerIds.GenRtuAux)));
+                        genReceipt = $"GEN-001 mode set to Auto-Standby (unready: {unreadyText}).";
+                    }
+                }
+                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, genReceipt));
             }
         }
     }
@@ -508,7 +557,7 @@ public sealed partial class PlantBessGridEngine
                         SourceEngine: EngineId.PLANT_BESS_GRID,
                         TargetEntityId: asset.AssetId,
                         EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
-                        Severity: AlarmSeverity.WARNING,
+                        Severity: AlarmSeverity.ADVISORY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-202",
                         Summary: "GEN-001: Electrical LOTO rejected. Backup diesel generator is currently running/energized.",
@@ -530,7 +579,7 @@ public sealed partial class PlantBessGridEngine
                         SourceEngine: EngineId.PLANT_BESS_GRID,
                         TargetEntityId: asset.AssetId,
                         EventType: "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
-                        Severity: AlarmSeverity.WARNING,
+                        Severity: AlarmSeverity.ADVISORY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-202",
                         Summary: "UPS-001: Electrical LOTO rejected. Station UPS is energized or carrying the auxiliary bus.",
@@ -702,7 +751,7 @@ public sealed partial class PlantBessGridEngine
                         SourceEngine: EngineId.PLANT_BESS_GRID,
                         TargetEntityId: "BES-AUX",
                         EventType: "LOTO_COMMAND_BLOCKED",
-                        Severity: AlarmSeverity.WARNING,
+                        Severity: AlarmSeverity.ADVISORY,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "LOTO-203",
                         Summary: "BES-AUX: Breaker close blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed).",
@@ -751,7 +800,7 @@ public sealed partial class PlantBessGridEngine
                         EventType: sensorFault ? "BREAKER_CONTROL_SENSOR_FAULT" : "STATION_BLACKOUT_CONTROL_LOCKED",
                         Severity: sensorFault ? AlarmSeverity.CRITICAL : AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: sensorFault ? "SENS-401" : "AUX-403",
+                        AlarmCode: sensorFault ? "SENS-401" : "AUX-208",
                         Summary: $"{asset.AssetId}: Breaker close blocked. {cpResult.Reason}",
                         Metadata: new Dictionary<string, string>
                         {

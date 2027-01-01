@@ -273,8 +273,8 @@ public static class NevadaBuildoutPlaytestRunner
                 }
 
                 if (code is "EXP-201" or "EXP-202" or "EXP-203" or "EXP-204" or "EXP-205"
-                    or "EXP-210" or "EXP-211" or "EXP-212"
-                    or "BESS-203" or "LOTO-202" or "LOTO-401" or "ELEC-202" or "GRID-209")
+                    or "EXP-210" or "EXP-211" or "EXP-212" or "EXP-213"
+                    or "LOTO-202" or "LOTO-401" or "ELEC-202" or "GRID-211")
                 {
                     AddFinding(
                         alarm.Severity >= AlarmSeverity.CRITICAL ? "CRITICAL" : "WARN",
@@ -889,8 +889,11 @@ public static class NevadaBuildoutPlaytestRunner
                 continue;
             }
 
+            bool restartBlocked = TurbineLockoutPolicy.GetBlockingRestartLockouts(t.LockoutReasons) != TurbineLockoutReason.None
+                || t.SafeTelemetry.StatorWindingTempC >= 100.0
+                || t.SafeTelemetry.ConverterTempC >= 86.0;
             bool feederReady = !feederClosedMap.TryGetValue(t.FeederId, out bool fc) || fc;
-            if ((t.ParkedByOperator || !t.BreakerClosed) && feederReady)
+            if ((t.ParkedByOperator || !t.BreakerClosed) && feederReady && !restartBlocked)
             {
                 anyPending = true;
                 send(CommandType.COMMAND_TURBINE_RESTART, EngineId.TURBINE_SUBSYSTEMS, t.TurbineId, null, false);

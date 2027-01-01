@@ -139,7 +139,7 @@ public sealed class Wave3GridAlarmsAndBaseloadEventsTests
         var trough = allEvents.Where(e => e.AlarmCode == "GRID-110").ToList();
         var peak = allEvents.Where(e => e.AlarmCode == "GRID-111").ToList();
         var agcOn = allEvents.Where(e => e.AlarmCode == "GRID-206").ToList();
-        var agcOff = allEvents.Where(e => e.AlarmCode == "GRID-112").ToList();
+        var agcOff = allEvents.Where(e => e.AlarmCode == "GRID-117").ToList();
         var txCong = allEvents.Where(e => e.AlarmCode == "GRID-207").ToList();
 
         Assert.InRange(trough.Count, 1, 2); // Edge-triggered (<= 2 if crossing $5 then $0), zero per-tick spam!

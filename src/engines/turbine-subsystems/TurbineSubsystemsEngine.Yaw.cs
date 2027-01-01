@@ -677,10 +677,10 @@ public sealed partial class TurbineSubsystemsEngine
         double coolRate = 1.0 - Math.Pow(1.0 - 0.09, Math.Max(1, stepMinutes));
         double cooledTempC = prevMotorTempC - ((prevMotorTempC - ambientBaseC) * coolRate);
         double slewHeatC = (!turbine.LotoLocked && Math.Abs(slewedDegThisTick) > 0.01)
-            ? ((Math.Abs(slewedDegThisTick) / YawSlewRateDegPerMin) * 3.8 * windLoadFactor * effectiveDragMult * lowPadMotorStrain * (1.0 + (internalState.YawMotorWearPct / 120.0)))
+            ? ((Math.Abs(slewedDegThisTick) / YawSlewRateDegPerMin) * 2.6 * windLoadFactor * effectiveDragMult * lowPadMotorStrain * (1.0 + (internalState.YawMotorWearPct / 120.0)))
             : 0.0;
         double effectiveHeatStepScale = coolRate / 0.09;
-        double dragHoldHeatC = (effectiveDragMult > 1.05 && yawMotorCanBeEnergized)
+        double dragHoldHeatC = (effectiveDragMult > 1.05 && yawMotorCanBeEnergized && Math.Abs(slewedDegThisTick) > 0.01)
             ? ((effectiveDragMult - 1.0) * 2.2 * windLoadFactor * effectiveHeatStepScale)
             : 0.0;
         double nextMotorTempC = Math.Round(Math.Clamp(cooledTempC + slewHeatC + dragHoldHeatC, ambientBaseC, 145.0), 1);
@@ -692,11 +692,10 @@ public sealed partial class TurbineSubsystemsEngine
             ? ((nextMotorTempC - 90.0) * 0.12 * effectiveDragMult * stepMinutes)
             : 0.0;
         double nextMotorWearPct = Math.Round(Math.Clamp(internalState.YawMotorWearPct + slewMotorWear + overheatMotorWear, 0.0, 100.0), 3);
-        internalState = internalState with { YawMotorWearPct = nextMotorWearPct };
+        uint yawHystMask = internalState.AlarmHysteresisMask;
 
         bool emittedYaw407 = false;
-        if (prevMotorTempC < TurbineSensorDescriptors.YawMotorTempWarningC
-            && nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC)
+        if (AlarmHysteresis.EvaluateRising(ref yawHystMask, (uint)TurbineAlarmHysteresisFlags.YawMotorWarn, nextMotorTempC, TurbineSensorDescriptors.YawMotorTempWarningC, TurbineSensorDescriptors.YawMotorTempWarningC - 7.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-207-{turbine.TurbineId}-t{tick}",
@@ -711,8 +710,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)")));
         }
 
-        if (prevMotorTempC < TurbineSensorDescriptors.YawMotorTempCriticalC
-            && nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempCriticalC)
+        if (AlarmHysteresis.EvaluateRising(ref yawHystMask, (uint)TurbineAlarmHysteresisFlags.YawMotorTrip, nextMotorTempC, TurbineSensorDescriptors.YawMotorTempCriticalC, YawMotorThermalRecoveryC))
         {
             emittedYaw407 = true;
             events.Add(new EventEnvelope(
@@ -727,6 +725,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Summary: $"{turbine.TurbineId}: Yaw drive motor over-temperature ({nextMotorTempC:F1} °C; limit >= 105.0 °C). Active yaw tracking paused until cooled.",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)")));
         }
+        internalState = internalState with { YawMotorWearPct = nextMotorWearPct, AlarmHysteresisMask = yawHystMask };
 
         bool nextThermalLockout = turbine.YawMotorThermalLockout;
         if (nextMotorTempC >= TurbineSensorDescriptors.YawMotorTempCriticalC)
@@ -749,7 +748,7 @@ public sealed partial class TurbineSubsystemsEngine
                 EventType: "YAW_MOTOR_FAILED",
                 Severity: AlarmSeverity.CRITICAL,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-407",
+                AlarmCode: "YAW-408",
                 Summary: $"{turbine.TurbineId}: Yaw drive motor failed. Yaw drive locked out; Yaw Motor Replacement required.",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (MOTOR FAULT)")));
         }

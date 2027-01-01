@@ -172,8 +172,8 @@ public sealed class BackupDieselGeneratorTests
             "cmd-blocked-tur", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "70" }));
         var rBlocked = await orch.StepTickAsync();
-        Assert.Contains(rBlocked.EmittedEvents, e => e.AlarmCode == "AUX-403" && e.SourceEngine == EngineId.PLANT_BESS_GRID);
-        Assert.Contains(rBlocked.EmittedEvents, e => e.AlarmCode == "AUX-403" && e.SourceEngine == EngineId.TURBINE_SUBSYSTEMS);
+        Assert.Contains(rBlocked.EmittedEvents, e => e.AlarmCode == "AUX-208" && e.SourceEngine == EngineId.PLANT_BESS_GRID);
+        Assert.Contains(rBlocked.EmittedEvents, e => e.AlarmCode == "AUX-208" && e.SourceEngine == EngineId.TURBINE_SUBSYSTEMS);
         Assert.NotEqual(BessPcsMode.CHARGE_ARBITRAGE, orch.CurrentState.PlantBessGrid.BessPcsMode);
 
         // 3. Dispatch Bulk Diesel Fuel Delivery while DE_ENERGIZED -> completes, refills tank to 100%, and auto-restores Aux Bus!

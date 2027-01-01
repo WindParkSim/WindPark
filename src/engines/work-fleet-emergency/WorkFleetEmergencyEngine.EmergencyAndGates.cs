@@ -108,8 +108,8 @@ public sealed partial class WorkFleetEmergencyEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: isExit ? "SEC-102" : "SEC-101",
             Summary: isExit
-                ? $"[{wo.TargetEntityId}] Authorized PACS badge exit logged for {crewName} ({wo.WorkOrderId})."
-                : $"[{wo.TargetEntityId}] Authorized PACS badge access granted for {crewName} ({wo.WorkOrderId}).",
+                ? $"{wo.TargetEntityId}: Authorized PACS badge exit logged for {crewName} ({wo.WorkOrderId})."
+                : $"{wo.TargetEntityId}: Authorized PACS badge access granted for {crewName} ({wo.WorkOrderId}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)"
@@ -876,8 +876,8 @@ public sealed partial class WorkFleetEmergencyEngine
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "SEC-101",
             Summary: isEntryCode
-                ? $"[{zone.LocationEntityId}] Authorized PACS entry code accepted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId})."
-                : $"[{zone.LocationEntityId}] Authorized PACS badge access granted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId}).",
+                ? $"{zone.LocationEntityId}: Authorized PACS entry code accepted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId})."
+                : $"{zone.LocationEntityId}: Authorized PACS badge access granted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId}).",
             Metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)",

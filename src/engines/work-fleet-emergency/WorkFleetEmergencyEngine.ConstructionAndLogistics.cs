@@ -8,9 +8,7 @@ namespace WindPark.Engines.WorkFleetEmergency;
 
 public sealed partial class WorkFleetEmergencyEngine
 {
-    private readonly Dictionary<string, long> _lastCraneWeatherClearTick = new(StringComparer.OrdinalIgnoreCase);
-
-    private void AdvanceLogisticsAndCranes(
+    private static void AdvanceLogisticsAndCranes(
         List<PartsShipmentRecord> shipments,
         List<CraneBookingRecord> cranes,
         IReadOnlyList<WorkOrderRecord> orders,
@@ -18,6 +16,7 @@ public sealed partial class WorkFleetEmergencyEngine
         int stepMinutes,
         long tick,
         List<EventEnvelope> emitted,
+        Dictionary<string, CraneStandbyAlertState> craneStandbyAlerts,
         double craneStandbyScale = 1.0)
     {
         for (int i = 0; i < shipments.Count; i++)
@@ -71,7 +70,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 && (wo is null || wo.Status is WorkOrderStatus.DEMOBILIZING or WorkOrderStatus.RETURNING or WorkOrderStatus.COMPLETED or WorkOrderStatus.CANCELLED or WorkOrderStatus.ABORTED_FAILED))
             {
                 cranes[i] = c with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
-                _lastCraneWeatherClearTick.Remove(c.BookingId);
+                craneStandbyAlerts.Remove(c.BookingId);
                 emitted.Add(new EventEnvelope(
                     EventId: $"log-crn-rel-{c.BookingId}-t{tick}",
                     Tick: tick,
@@ -104,6 +103,10 @@ public sealed partial class WorkFleetEmergencyEngine
                     ? CraneBookingStatus.READY
                     : CraneBookingStatus.WEATHER_STANDBY;
                 cranes[i] = c with { MobilizationTicksRemaining = 0, Status = arrivedStatus };
+                if (arrivedStatus == CraneBookingStatus.WEATHER_STANDBY)
+                {
+                    craneStandbyAlerts[c.BookingId] = new CraneStandbyAlertState(tick, StandbyAlertActive: true);
+                }
 
                 emitted.Add(new EventEnvelope(
                     EventId: $"log-crn-mob-{c.BookingId}-t{tick}",
@@ -116,7 +119,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     AlarmCode: arrivedStatus == CraneBookingStatus.WEATHER_STANDBY ? "LOG-201" : "LOG-102",
                     Summary: arrivedStatus == CraneBookingStatus.WEATHER_STANDBY
                         ? $"{c.TargetEntityId}: {c.AssetLabel} mobilized ({c.WorkOrderId}). Held on WEATHER STANDBY (${c.DailyStandbyRateUsd:N0}/day) due to wind/wave limit."
-                        : $"[{c.TargetEntityId}] {c.AssetLabel} mobilized and READY for lift ({c.WorkOrderId}).",
+                        : $"{c.TargetEntityId}: {c.AssetLabel} mobilized and ready for lift ({c.WorkOrderId}).",
                     Metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
@@ -160,11 +163,13 @@ public sealed partial class WorkFleetEmergencyEngine
 
                 if (enteringStandby)
                 {
-                    // Suppress rapid re-alerts inside a 15-minute debounce window so borderline gusts never flood LOG-201/LOG-104.
-                    bool debounceActive = _lastCraneWeatherClearTick.TryGetValue(c.BookingId, out long lastClr)
-                        && (tick - lastClr) < 15;
-                    if (!debounceActive)
+                    craneStandbyAlerts.TryGetValue(c.BookingId, out var alertState);
+                    alertState ??= new CraneStandbyAlertState();
+                    // Symmetric persisted LOG-201/LOG-104 debounce: suppress rapid re-alerts inside a 15-minute window (BL-183).
+                    bool debounceActive = alertState.LastChangeTick > 0 && (tick - alertState.LastChangeTick) < 15;
+                    if (!alertState.StandbyAlertActive && !debounceActive)
                     {
+                        craneStandbyAlerts[c.BookingId] = new CraneStandbyAlertState(tick, StandbyAlertActive: true);
                         emitted.Add(new EventEnvelope(
                             EventId: $"log-crn-stby-{c.BookingId}-t{tick}",
                             Tick: tick,
@@ -192,30 +197,27 @@ public sealed partial class WorkFleetEmergencyEngine
                     : CraneBookingStatus.READY;
                 cranes[i] = c with { Status = nextStatus };
 
-                if (wasStandby)
+                if (wasStandby
+                    && craneStandbyAlerts.TryGetValue(c.BookingId, out var activeAlert)
+                    && activeAlert.StandbyAlertActive)
                 {
-                    bool debounceActive = _lastCraneWeatherClearTick.TryGetValue(c.BookingId, out long lastClr)
-                        && (tick - lastClr) < 15;
-                    if (!debounceActive)
-                    {
-                        _lastCraneWeatherClearTick[c.BookingId] = tick;
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"log-crn-clr-{c.BookingId}-t{tick}",
-                            Tick: tick,
-                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                            TargetEntityId: c.TargetEntityId,
-                            EventType: "CRANE_WEATHER_CLEAR",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LOG-104",
-                            Summary: $"{c.TargetEntityId}: Wind window clear. {c.AssetLabel} off weather standby and ready for lift (accrued standby: ${c.AccruedStandbyFeesUsd:N0}).",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
-                                ["workOrderId"] = c.WorkOrderId,
-                                ["bookingId"] = c.BookingId
-                            }));
-                    }
+                    craneStandbyAlerts[c.BookingId] = new CraneStandbyAlertState(tick, StandbyAlertActive: false);
+                    emitted.Add(new EventEnvelope(
+                        EventId: $"log-crn-clr-{c.BookingId}-t{tick}",
+                        Tick: tick,
+                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        TargetEntityId: c.TargetEntityId,
+                        EventType: "CRANE_WEATHER_CLEAR",
+                        Severity: AlarmSeverity.INFO,
+                        Visibility: EventVisibility.PLAYER_SCADA,
+                        AlarmCode: "LOG-104",
+                        Summary: $"{c.TargetEntityId}: Wind window clear. {c.AssetLabel} off weather standby and ready for lift (accrued standby: ${c.AccruedStandbyFeesUsd:N0}).",
+                        Metadata: new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
+                            ["workOrderId"] = c.WorkOrderId,
+                            ["bookingId"] = c.BookingId
+                        }));
                 }
             }
         }
@@ -261,7 +263,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: cmd.TargetEntityId ?? "SITE",
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: busyMsg));
@@ -280,7 +282,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: string.IsNullOrWhiteSpace(targetId) ? "SITE" : targetId,
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: missingMsg));
@@ -314,7 +316,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: unit.TurbineId,
                     EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-201",
                     Summary: badKindMsg));
@@ -341,7 +343,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                 TargetEntityId: unit.TurbineId,
                 EventType: "CONSTRUCTION_PROJECT_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
+                Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "EXP-201",
                 Summary: cashMsg));

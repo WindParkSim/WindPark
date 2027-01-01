@@ -282,7 +282,7 @@ public sealed partial class TurbineSubsystemsEngine
             : (current.YawMotorThermalLockout
                 ? "THERMAL HOLD"
                 : (tel.YawMotorTempC >= TurbineSensorDescriptors.YawMotorTempWarningC ? "HIGH TEMP" : "OK"));
-        string yawMotorNote = $" Yaw Motor: {tel.YawMotorTempC:F1} Â°C ({yawMotorState}).";
+        string yawMotorNote = $" Yaw Motor: {tel.YawMotorTempC:F1} °C ({yawMotorState}).";
         bool hasFinding = tel.YawBrakePadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm
             || current.YawBrakeDragActive
             || current.YawBrakeDepletedLockout

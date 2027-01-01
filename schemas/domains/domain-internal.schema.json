@@ -187,6 +187,11 @@
         "windDynamics": {
           "$ref": "#/$defs/WindDynamicsInternalState",
           "description": "INTERNAL_ONLY wind-style state machine and boundary-transition parameters persisted for zero-drift save/load parity (BL-136)."
+        },
+        "alarmHysteresisMask": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY bitmask of latched continuous weather threshold alarms awaiting hysteresis clear deadband (BL-183)."
         }
       }
     },
@@ -208,6 +213,11 @@
           "minimum": -0.1,
           "maximum": 0.1,
           "description": "INTERNAL_ONLY AR(1) diurnal grid demand noise ratio (-0.04..0.04) persisted for zero-drift save/load parity."
+        },
+        "alarmHysteresisMask": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY bitmask of latched continuous plant/substation/BESS threshold alarms awaiting hysteresis clear deadband (BL-183)."
         }
       }
     },
@@ -305,6 +315,11 @@
           "type": "string",
           "enum": ["NONE", "MAIN_SHAFT", "GEARBOX", "GENERATOR", "PITCH", "YAW"],
           "description": "INTERNAL_ONLY bearing assembly currently holding Stage-2 protective trip (BL-114)."
+        },
+        "alarmHysteresisMask": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "INTERNAL_ONLY bitmask of latched continuous turbine threshold alarms awaiting hysteresis clear deadband (BL-183)."
         }
       }
     },
@@ -345,6 +360,21 @@
         }
       }
     },
+    "CraneStandbyAlertState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lastChangeTick", "standbyAlertActive"],
+      "properties": {
+        "lastChangeTick": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex",
+          "description": "INTERNAL_ONLY tick when the last LOG-201 crane weather standby alert was emitted."
+        },
+        "standbyAlertActive": {
+          "type": "boolean",
+          "description": "INTERNAL_ONLY symmetric pairing flag ensuring LOG-104 weather-clear only emits after an active LOG-201 standby alert (BL-183)."
+        }
+      }
+    },
     "WorkEmergencyInternalState": {
       "type": "object",
       "additionalProperties": false,
@@ -359,6 +389,11 @@
           "type": "object",
           "description": "INTERNAL_ONLY map of PLANT_WORKFORCE crewId -> hidden within-tier XP state (BL-110).",
           "additionalProperties": { "$ref": "#/$defs/CrewExperienceInternalState" }
+        },
+        "craneStandbyAlerts": {
+          "type": "object",
+          "description": "INTERNAL_ONLY map of crane bookingId -> symmetric LOG-201/LOG-104 standby debounce state (BL-183).",
+          "additionalProperties": { "$ref": "#/$defs/CraneStandbyAlertState" }
         }
       }
     }

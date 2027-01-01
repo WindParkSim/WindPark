@@ -249,7 +249,7 @@ public sealed class YawBrakeMotorPhysicsTests
         Assert.True(u1.YawBrakeDragActive);
         Assert.True(int1.YawBrakeDragMultiplier >= 2.5);
         Assert.True(u1.YawMotorFailed);
-        Assert.Contains(ev1, static e => e.AlarmCode == "YAW-407");
+        Assert.Contains(ev1, static e => e.AlarmCode == "YAW-408");
 
         // Even after cooling back down, YawMotorFailed stays latched and yaw stays frozen.
         double lockedYaw = u1.SafeTelemetry.YawAngleDeg;

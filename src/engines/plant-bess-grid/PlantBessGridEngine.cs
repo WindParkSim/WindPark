@@ -620,7 +620,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-403",
+                    AlarmCode: "AUX-208",
                     Summary: "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
                     Metadata: nextSubstationTier >= 1
                         ? OtMetadata.ForController(PlantControllerIds.SubRtuAux)
@@ -1132,7 +1132,7 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     EventType: "ISO_AGC_CURTAILMENT_CLEARED",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-112",
+                    AlarmCode: "GRID-117",
                     Summary: $"SYSOP: Utility AGC curtailment order cleared. POI export ceiling restored to {maxExportMw:F1} MW.",
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
@@ -1604,7 +1604,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             HealAllBessSensors: healAllBessSensors,
             ControllerStates: plantControllerStates,
             ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds,
-            ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors));
+            ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors,
+            InitialAlarmHysteresisMask: prevPlantInt.AlarmHysteresisMask));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -1829,7 +1830,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         var nextPlantInternal = new PlantBessGridInternalState(
             DieselHealthPct: nextDieselHealthPct,
             DieselLifespanPct: nextDieselLifespanPct,
-            DemandNoiseOffsetRatio: nextDemandNoiseOffsetRatio);
+            DemandNoiseOffsetRatio: nextDemandNoiseOffsetRatio,
+            AlarmHysteresisMask: telResult.NextAlarmHysteresisMask);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

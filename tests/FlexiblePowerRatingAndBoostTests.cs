@@ -65,8 +65,10 @@ public sealed class FlexiblePowerRatingAndBoostTests
         orch.EnqueueCommand(new CommandEnvelope("boost-0", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, t0.TurbineId, CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "110" }));
         orch.EnqueueCommand(new CommandEnvelope("boost-1", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, t1.TurbineId, CommandType.SET_TURBINE_DERATE_CAP, new Dictionary<string, string> { ["derateCapPct"] = "110" }));
 
-        await orch.StepTickAsync();
-        await orch.StepTickAsync();
+        for (int i = 0; i < 10; i++)
+        {
+            await orch.StepTickAsync();
+        }
 
         var boostedT0 = orch.CurrentState.TurbineFleet.Turbines[0];
         var clampedT1 = orch.CurrentState.TurbineFleet.Turbines[1];

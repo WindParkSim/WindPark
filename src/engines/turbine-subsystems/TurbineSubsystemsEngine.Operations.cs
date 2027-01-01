@@ -249,7 +249,7 @@ public sealed partial class TurbineSubsystemsEngine
                 EventType: EventTypes.TurbineFeederLoadRejectionTrip,
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-209",
+                AlarmCode: "GRID-211",
                 Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; peak {lrStep.PeakRpmDuringStep:F1} RPM, aerodynamic feathering initiated.",
                 Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
             // Surface the mid-tick load-rejection RPM peak on the trip tick so operators genuinely observe
@@ -685,6 +685,7 @@ public sealed partial class TurbineSubsystemsEngine
         double boostThermalPenaltyC = boostExcessRatio * 85.0;
         // BL-026 + BL-063: Blade Icing Accumulation & Electro-Thermal Anti-Icing / Reliability Physics
         double prevIcePct = turbine.BladeIceAccumulationPct;
+        uint hystMask = internalState.AlarmHysteresisMask;
         bool icingWeatherActive = weather.AmbientTempC <= 1.5 && (weather.PrecipitationMmph >= 0.3 || wind.BladeIceAccumulationPct >= 2.0);
         var heaterEval = EvaluateBladeHeaterStep(
             turbine,
@@ -713,8 +714,7 @@ public sealed partial class TurbineSubsystemsEngine
         double nextIcePct = Math.Round(Math.Clamp(prevIcePct + ((iceAccretionPerMin - iceMeltPerMin) * stepMinutes), 0.0, 100.0), 2);
         double iceAeroFactor = Math.Clamp(1.0 - (nextIcePct * 0.0085), 0.45, 1.0);
 
-        if (prevIcePct < TurbineSensorDescriptors.BladeIceWarningPct
-            && nextIcePct >= TurbineSensorDescriptors.BladeIceWarningPct)
+        if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.BladeIceWarn, nextIcePct, TurbineSensorDescriptors.BladeIceWarningPct, TurbineSensorDescriptors.BladeIceWarningPct - 5.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"ice-201-{turbine.TurbineId}-t{tick}",
@@ -728,8 +728,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Summary: $"Blade ice accretion at {nextIcePct:F0} % (warning threshold >= 20 %).",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).IceDet, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextIcePct:F0}% (warn >= 20%)")));
         }
-        else if (prevIcePct < TurbineSensorDescriptors.BladeIceCriticalPct
-            && nextIcePct >= TurbineSensorDescriptors.BladeIceCriticalPct)
+        if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.BladeIceCrit, nextIcePct, TurbineSensorDescriptors.BladeIceCriticalPct, TurbineSensorDescriptors.BladeIceCriticalPct - 7.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"ice-401-{turbine.TurbineId}-t{tick}",
@@ -783,11 +782,11 @@ public sealed partial class TurbineSubsystemsEngine
         double prevFoulingPct = turbine.IntakeFilterFoulingPct;
         double airborneParticulateRate = modelCaps.NacelleCoolingType == NacelleCoolingType.PASSIVE_VENT
             ? 0.0
-            : (weather.SmokePlumeDensityRatio * 0.14) + (weather.DustStormIntensityRatio * 0.30);
+            : (weather.SmokePlumeDensityRatio * 0.035) + (weather.DustStormIntensityRatio * 0.048);
         double nextFoulingPct = Math.Round(Math.Clamp(prevFoulingPct + (airborneParticulateRate * (smokeRecircActive ? 0.20 : 1.0) * stepMinutes), 0.0, 100.0), 2);
         double nextIntakeDpPa = Math.Round(Math.Clamp(Math.Max(tel.IntakeFilterDeltaPPa, 60.0 + (nextFoulingPct * 3.6)), 55.0, 420.0), 1);
 
-        if (prevFoulingPct < 45.0 && nextFoulingPct >= 45.0)
+        if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.IntakeFouling, nextFoulingPct, 45.0, 35.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"cool-201-{turbine.TurbineId}-t{tick}",
@@ -822,7 +821,8 @@ public sealed partial class TurbineSubsystemsEngine
         finalPowerMw = Math.Max(0.0, Math.Round(finalPowerMw - hvacEval.DrawMw, 3));
         loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
-        double foulingThermalPenaltyC = (nextFoulingPct * 0.42) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC + hvacEval.InternalTempOffsetC;
+        double foulingThermalPenaltyC = (nextFoulingPct * 0.24) + (smokeRecircActive ? 6.5 : 0.0) + boostThermalPenaltyC + hvacEval.InternalTempOffsetC;
+        internalState = internalState with { AlarmHysteresisMask = hystMask };
         var multiLoopEval = EvaluateMultiLoopCoolingStep(
             turbine,
             ref internalState,
@@ -836,15 +836,21 @@ public sealed partial class TurbineSubsystemsEngine
             stepMinutes,
             tick,
             events);
+        hystMask = internalState.AlarmHysteresisMask;
         finalPowerMw = Math.Max(0.0, Math.Round(finalPowerMw - multiLoopEval.BoostDrawMw, 3));
         loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.15);
 
-        double nextStatorTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC + multiLoopEval.StatorTempOffsetC), 1);
-        double nextConvTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92) + multiLoopEval.ConverterTempOffsetC), 1);
+        // Exponential thermal relaxation prevents instantaneous 1-tick algebraic jumps on grid sync (BL-183).
+        double thermalAlphaFast = 1.0 - Math.Pow(1.0 - 0.16, Math.Max(1, stepMinutes));
+        double thermalAlphaMed = 1.0 - Math.Pow(1.0 - 0.12, Math.Max(1, stepMinutes));
+        double targetStatorTempC = Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 34.0 + (loadRatio * 26.0) + foulingThermalPenaltyC + multiLoopEval.StatorTempOffsetC);
+        double targetConvTempC = Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 24.0 + (loadRatio * 21.0) + (foulingThermalPenaltyC * 0.92) + multiLoopEval.ConverterTempOffsetC);
+        double nextStatorTempC = Math.Round(tel.StatorWindingTempC + ((targetStatorTempC - tel.StatorWindingTempC) * thermalAlphaFast), 1);
+        double nextConvTempC = Math.Round(tel.ConverterTempC + ((targetConvTempC - tel.ConverterTempC) * thermalAlphaFast), 1);
         bool nextThermalDerate = ambientThermalDeratePct >= 1.0;
         bool thermalTripOccurred = false;
 
-        if (tel.StatorWindingTempC < 95.0 && nextStatorTempC >= 95.0)
+        if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.StatorWarn, nextStatorTempC, 95.0, 90.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"therm-201-{turbine.TurbineId}-t{tick}",
@@ -858,7 +864,7 @@ public sealed partial class TurbineSubsystemsEngine
                 Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (warning threshold >= 95.0 C).",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (warn >= 95.0 C)")));
         }
-        if (tel.ConverterTempC < 82.0 && nextConvTempC >= 82.0)
+        if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvWarn, nextConvTempC, 82.0, 77.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"conv-201-{turbine.TurbineId}-t{tick}",
@@ -878,7 +884,9 @@ public sealed partial class TurbineSubsystemsEngine
             thermalTripOccurred = true;
             finalPowerMw = 0.0;
             loadRatio = 0.0;
-            if (nextStatorTempC >= 112.0)
+            bool statorTrippedNow = AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.StatorTrip, nextStatorTempC, 112.0, 100.0);
+            bool convTrippedNow = AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvTrip, nextConvTempC, TurbineSensorDescriptors.ConverterTempTripC, 86.0);
+            if (statorTrippedNow)
             {
                 events.Add(new EventEnvelope(
                     EventId: $"therm-401-{turbine.TurbineId}-t{tick}",
@@ -892,7 +900,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (critical limit >= 112.0 C). Automated protective shutdown in progress.",
                     Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (crit >= 112.0 C)")));
             }
-            if (nextConvTempC >= TurbineSensorDescriptors.ConverterTempTripC)
+            if (convTrippedNow)
             {
                 events.Add(new EventEnvelope(
                     EventId: $"conv-401-{turbine.TurbineId}-t{tick}",
@@ -906,14 +914,17 @@ public sealed partial class TurbineSubsystemsEngine
                     Summary: $"Converter IGBT junction temperature at {nextConvTempC:F1} C (critical limit >= 96.0 C). Automated protective shutdown in progress.",
                     Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvTmp, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} C (crit >= 96.0 C)")));
             }
-            EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "therm-401");
+            if (statorTrippedNow || convTrippedNow)
+            {
+                EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "therm-401");
+            }
         }
         else if (nextStatorTempC >= TurbineSensorDescriptors.StatorTempDerateC || nextConvTempC >= TurbineSensorDescriptors.ConverterTempDerateC)
         {
             nextThermalDerate = true;
             finalPowerMw = Math.Round(finalPowerMw * 0.70, 3);
             loadRatio = Math.Clamp(finalPowerMw / Math.Max(0.1, ratedRef), 0.0, 1.0);
-            if (tel.StatorWindingTempC < TurbineSensorDescriptors.StatorTempDerateC && nextStatorTempC >= TurbineSensorDescriptors.StatorTempDerateC)
+            if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.StatorDerate, nextStatorTempC, TurbineSensorDescriptors.StatorTempDerateC, TurbineSensorDescriptors.StatorTempDerateC - 5.0))
             {
                 string statRtdId = TurbineSensorIds.For(turbine.TurbineId).StatRtd;
                 events.Add(new EventEnvelope(
@@ -928,7 +939,7 @@ public sealed partial class TurbineSubsystemsEngine
                     Summary: $"Generator stator winding RTD ({statRtdId}) at {nextStatorTempC:F1} °C (derate threshold >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C). Protective output derate active.",
                     Metadata: OtMetadata.ForSensor(statRtdId, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} °C (derate >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C)")));
             }
-            if (tel.ConverterTempC < TurbineSensorDescriptors.ConverterTempDerateC && nextConvTempC >= TurbineSensorDescriptors.ConverterTempDerateC)
+            if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvDerate, nextConvTempC, TurbineSensorDescriptors.ConverterTempDerateC, TurbineSensorDescriptors.ConverterTempDerateC - 5.0))
             {
                 string convTmpId = TurbineSensorIds.For(turbine.TurbineId).ConvTmp;
                 events.Add(new EventEnvelope(
@@ -945,7 +956,7 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        if (!thermalTripOccurred && turbine.AmbientThermalDeratePct < 1.0 && ambientThermalDeratePct >= 1.0)
+        if (!thermalTripOccurred && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.AmbientDerate, ambientThermalDeratePct, 1.0, 0.0))
         {
             double derateStartC = modelCaps.AmbientDerateStartC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 5.0 : 0.0);
             string nacEnvId = TurbineSensorIds.For(turbine.TurbineId).NacEnv;
@@ -1149,15 +1160,16 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         double oilTempPenalty = nextFire ? 130.0 : (nextCatastrophic ? 78.0 : (nextOilPct <= CriticalGearOilThresholdPct ? 30.0 : (nextOilPct <= LowGearOilThresholdPct ? 11.0 : 0.0)));
-        double gearOilTempC = Math.Round(Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC), 1);
+        double targetGearOilTempC = Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 26.0 + (loadRatio * 20.0) + oilTempPenalty + (boostThermalPenaltyC * 0.85) + multiLoopEval.GearboxOilTempOffsetC);
+        double gearOilTempC = Math.Round(tel.GearboxOilTempC + ((targetGearOilTempC - tel.GearboxOilTempC) * thermalAlphaMed), 1);
         double gearOilBar = nextCatastrophic ? 0.1 : Math.Round(nextOilPct <= CriticalGearOilThresholdPct ? 1.05 : (nextOilPct <= LowGearOilThresholdPct ? 2.15 : 3.25), 2);
         // BL-073: Predictive Drivetrain CMS — Leading-indicator ferrous micro-pitting progression
         // OilDebrisPpm climbs days ahead of CMS vibration spikes (stage 0..45 -> debris advisory GEAR-205 >= 65 ppm; stage > 45 -> spalling drives VIB-201 >= 2.8 mm/s)
         double pittingStressRate = isDirectDrive ? 0.0
             : ((boostExcessRatio > 0.0 ? 0.024 * (1.0 + boostExcessRatio * 10.0) : 0.0)
                + (nextOilPct <= 40.0 ? 0.018 : 0.0)
-               + (gearOilTempC >= 70.0 ? 0.012 : 0.0)
-               + (loadRatio >= 0.85 ? 0.0022 * wearMult : 0.0));
+               + (gearOilTempC >= 84.0 ? 0.008 : 0.0)
+               + (loadRatio >= 0.85 ? 0.0007 * wearMult : 0.0));
         double nextMicroPitting = isDirectDrive
             ? 0.0
             : Math.Round(Math.Clamp(internalState.BearingMicroPittingStage + (pittingStressRate * stepMinutes), 0.0, 100.0), 3);
@@ -1207,7 +1219,8 @@ public sealed partial class TurbineSubsystemsEngine
         double nextOilDebrisPpm = Math.Round(8.0 + (nextGearWear * 0.95) + (oilTempPenalty * 0.5) + (nextMicroPitting * 1.85), 1);
         double nextLubeFilterDpBar = Math.Round(0.35 + (nextGearWear * 0.018) + (nextMicroPitting * 0.014), 2);
 
-        if ((modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS")) && tel.OilDebrisPpm < 65.0 && nextOilDebrisPpm >= 65.0)
+        if ((modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS"))
+            && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.GearOilDebris, nextOilDebrisPpm, 65.0, 55.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"gear-205-{turbine.TurbineId}-t{tick}",
@@ -1223,9 +1236,8 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         if (nextMicroPitting > 45.0
-            && tel.GearboxVibrationMmS < TurbineSensorDescriptors.DrivetrainVibWarningMmS
-            && gearVibMmS >= TurbineSensorDescriptors.DrivetrainVibWarningMmS
-            && !nextCatastrophic)
+            && !nextCatastrophic
+            && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.VibWarn, gearVibMmS, TurbineSensorDescriptors.DrivetrainVibWarningMmS, TurbineSensorDescriptors.DrivetrainVibWarningMmS - 0.45))
         {
             events.Add(new EventEnvelope(
                 EventId: $"vib-201-{turbine.TurbineId}-t{tick}",
@@ -1261,8 +1273,7 @@ public sealed partial class TurbineSubsystemsEngine
         if (isNightWindow
             && weather.EffectiveResidentialNoisePermitEnabled
             && finalPowerMw > 0.1
-            && acousticNoiseDba > 100.0
-            && tel.AcousticNoiseDba <= 100.0)
+            && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.NoiseWarn, acousticNoiseDba, 100.01, 97.5))
         {
             events.Add(new EventEnvelope(
                 EventId: $"noise-201-{turbine.TurbineId}-t{tick}",
@@ -1273,10 +1284,11 @@ public sealed partial class TurbineSubsystemsEngine
                 Severity: AlarmSeverity.WARNING,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "NOISE-201",
-                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit. Enable Low-Noise mode or install Serrated Blades retrofit.",
+                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit.",
                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).RotorAcoust, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype)));
         }
-        double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear + (turbine.YawBrakeDragActive ? 0.12 * stepMinutes : 0.0), 0.0, 100.0), 2);
+        // Yaw caliper drag wears yaw brake pads via YawBrakeDragMultiplier in Yaw.cs, not the main rotor holding brake (BL-183).
+        double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear, 0.0, 100.0), 2);
         double yawDragHeatC = turbine.YawBrakeDragActive ? Math.Min(32.0, 14.0 + (tel.YawWearPct * 0.45)) : 0.0;
         double nextNacelleTempC = Math.Round(weather.AmbientTempC + 9.0 + yawDragHeatC + (nextFire ? 95.0 : 0.0), 1);
         double desiredYawDeg = NormalizeCompassDeg(weather.WindDirectionDeg + turbine.WakeSteeringOffsetDeg);
@@ -1423,9 +1435,8 @@ public sealed partial class TurbineSubsystemsEngine
                 }));
         }
 
-        if (tel.NacelleAmbientTempC < TurbineSensorDescriptors.NacelleAmbientTempWarningC
-            && nextNacelleTempC >= TurbineSensorDescriptors.NacelleAmbientTempWarningC
-            && !nextFire)
+        if (!nextFire
+            && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.YawAmbientWarn, nextNacelleTempC, TurbineSensorDescriptors.NacelleAmbientTempWarningC, TurbineSensorDescriptors.NacelleAmbientTempWarningC - 4.0))
         {
             events.Add(new EventEnvelope(
                 EventId: $"yaw-201-{turbine.TurbineId}-t{tick}",
@@ -1444,6 +1455,7 @@ public sealed partial class TurbineSubsystemsEngine
                     ["controllerModuleId"] = TurbineControllerIds.For(turbine.TurbineId).IoNenv
                 }));
         }
+        internalState = internalState with { AlarmHysteresisMask = hystMask };
 
         // BL-031: Pitch hydraulic / backup accumulator degradation under high cycling or seal seepage
         double prevPitchReserve = tel.PitchReservePct > 0.0 ? tel.PitchReservePct : 98.0;
@@ -1556,7 +1568,7 @@ public sealed partial class TurbineSubsystemsEngine
             YawWearPct = Math.Round(nextYawWear, 2),
             SmokeDetected = nextSmoke,
             ConverterTempC = nextConvTempWithQ,
-            TransformerTempC = Math.Round(weather.AmbientTempC + 28.0 + (loadRatio * 24.0) + (nextFoulingPct * 0.25), 1),
+            TransformerTempC = Math.Round(tel.TransformerTempC + ((Math.Max(weather.AmbientTempC + 4.0, weather.AmbientTempC + 28.0 + (loadRatio * 24.0) + (nextFoulingPct * 0.16)) - tel.TransformerTempC) * thermalAlphaMed), 1),
             ConverterWearPct = Math.Round(Math.Clamp(nextConvWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
             NacelleAmbientTempC = Math.Round(nextNacelleTempC + (smokeRecircActive ? 4.5 : 0.0), 1),
             NacelleHumidityPct = Math.Round(weather.PrecipitationMmph >= 1.0 ? (turbine.HasRetrofit("NACELLE_WEATHER_SEALS") ? 52.0 : 74.0) : 46.0, 1),

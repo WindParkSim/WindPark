@@ -49,7 +49,7 @@ public sealed partial class TurbineSubsystemsEngine
                     EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-403",
+                    AlarmCode: "AUX-208",
                     Summary: $"{current.TurbineId}: Remote command blocked. Substation auxiliary control bus de-energized (Station Blackout).",
                     Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                 events.Add(ActionButtonCatalog.CreateReceiptEvent(
@@ -203,7 +203,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 EventType: "HVAC_DAMPER_JAM_BLOCKED",
                                 Severity: AlarmSeverity.WARNING,
                                 Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HVAC-402",
+                                AlarmCode: "HVAC-202",
                                 Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
                                 Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
@@ -553,7 +553,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: targetPinEngaged ? "ROTOR-101" : "ROTOR-102",
                             Summary: targetPinEngaged
-                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}Â°)."
+                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}°)."
                                 : $"{current.TurbineId}: Mechanical rotor lock pin released.",
                             Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoBrak, turbineArchetype: current.Archetype)));
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
@@ -595,7 +595,7 @@ public sealed partial class TurbineSubsystemsEngine
                             EngineId.TURBINE_SUBSYSTEMS,
                             cmd,
                             ActuatorProgressState.EXECUTING,
-                            $"{current.TurbineId}: Rotor indexing to {targetAz:F0}Â°.",
+                            $"{current.TurbineId}: Rotor indexing to {targetAz:F0}°.",
                             estimatedTicksRemaining: 2));
                     }
                     break;
@@ -644,7 +644,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 EngineId.TURBINE_SUBSYSTEMS,
                                 cmd,
                                 ActuatorProgressState.COMPLETED,
-                                $"{current.TurbineId}: Manual feather (88Â°) override engaged."));
+                                $"{current.TurbineId}: Manual feather (88°) override engaged."));
                         }
                         else
                         {
@@ -1169,6 +1169,17 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         break;
                     }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && (current.SafeTelemetry.StatorWindingTempC >= 100.0 || current.SafeTelemetry.ConverterTempC >= 86.0))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: Thermal cooldown active (stator {current.SafeTelemetry.StatorWindingTempC:F1} °C, converter {current.SafeTelemetry.ConverterTempC:F1} °C). Restart blocked until cooled."));
+                        break;
+                    }
                     if (current.ParkedByOperator || !current.BreakerClosed)
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
@@ -1359,6 +1370,17 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))
                     {
+                        if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                            && (current.SafeTelemetry.StatorWindingTempC >= 100.0 || current.SafeTelemetry.ConverterTempC >= 86.0))
+                        {
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.TURBINE_SUBSYSTEMS,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{current.TurbineId}: Thermal cooldown active (stator {current.SafeTelemetry.StatorWindingTempC:F1} °C, converter {current.SafeTelemetry.ConverterTempC:F1} °C). Breaker close blocked until cooled."));
+                            break;
+                        }
                         current = current with { BreakerClosed = true };
                     }
                     break;

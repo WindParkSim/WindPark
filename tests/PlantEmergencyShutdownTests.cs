@@ -279,7 +279,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Contains(interlockTick.EmittedEvents, e => e.AlarmCode == "EMERG-202" && e.Severity == AlarmSeverity.INFO);
         Assert.Contains(interlockTick.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.Severity == AlarmSeverity.INFO && e.TargetEntityId == "SUB-001");
         Assert.Contains(interlockTick.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.Severity == AlarmSeverity.INFO && e.TargetEntityId == "BES-001");
-        Assert.Contains(interlockTick.EmittedEvents, e => e.AlarmCode == "EMERG-201" && e.Severity == AlarmSeverity.INFO);
+        Assert.Contains(interlockTick.EmittedEvents, e => e.AlarmCode == "EMERG-204" && e.Severity == AlarmSeverity.WARNING);
         Assert.True(orch.CurrentState.PlantBessGrid.PlantEmergencyActive);
 
         // 3. Dispatch 7-Area Safety Inspection while catastrophic TUR-005 remains active -> fails at Wind Turbine Field (SAFE-301)!
@@ -585,7 +585,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Equal(1, session.SpeedMultiplier);
 
         var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
-        Assert.Equal(AlarmSeverity.CRITICAL, immediateAlarm.Severity);
+        Assert.Equal(AlarmSeverity.EMERGENCY, immediateAlarm.Severity);
         Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", immediateAlarm.Summary);
         Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 

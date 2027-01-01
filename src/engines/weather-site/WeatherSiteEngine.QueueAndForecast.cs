@@ -358,6 +358,32 @@ public sealed partial class WeatherSiteEngine
         return queue;
     }
 
+    internal readonly record struct BiomeRainProfile(
+        double SynopticRainProb,
+        double NaturalRainRateScale,
+        double SevereRainScale,
+        double MaxSynopticRainMmph);
+
+    internal static BiomeRainProfile ResolveBiomeRainProfile(string? mapId, SiteAccessMode accessMode)
+    {
+        if (accessMode == SiteAccessMode.OFFSHORE)
+        {
+            return new BiomeRainProfile(0.24, 1.10, 1.05, 8.0);
+        }
+
+        return (mapId ?? string.Empty).ToLowerInvariant() switch
+        {
+            "nevada-mojave-desert" => new BiomeRainProfile(0.025, 0.08, 0.05, 4.0),
+            "utah-redrock-canyon" => new BiomeRainProfile(0.07, 0.30, 0.35, 5.5),
+            "california-coastal-basin" => new BiomeRainProfile(0.10, 0.45, 0.40, 6.0),
+            "texas-high-plains" => new BiomeRainProfile(0.17, 0.85, 0.90, 7.5),
+            "colorado-front-range" => new BiomeRainProfile(0.17, 0.85, 0.90, 7.5),
+            "nebraska-great-plains" => new BiomeRainProfile(0.18, 0.90, 0.95, 7.5),
+            "michigan-upper-peninsula" => new BiomeRainProfile(0.24, 1.10, 1.05, 8.0),
+            _ => new BiomeRainProfile(0.18, 1.00, 1.00, 7.5)
+        };
+    }
+
     private ScheduledWeatherQueueEntry BuildNaturalSynopticEntry(
         string? mapId,
         SiteAccessMode accessMode,
@@ -369,6 +395,7 @@ public sealed partial class WeatherSiteEngine
     {
         double baseRh = ResolveBiomeBaselineHumidityPct(mapId, accessMode);
         double baseCloud = ResolveBiomeBaselineCloudPct(mapId, accessMode);
+        var rainProfile = ResolveBiomeRainProfile(mapId, accessMode);
 
         if (_enableDynamicRainFronts)
         {
@@ -383,9 +410,10 @@ public sealed partial class WeatherSiteEngine
                 return BuildPresetStormEntry($"wxq-nat-{stormKind.ToString().ToLowerInvariant()}-t{blockStart}", stormKind, blockStart, stormDur, baseRh);
             }
 
-            if (roll < 0.22)
+            if (roll < 0.055 + rainProfile.SynopticRainProb && roll >= 0.055)
             {
                 long rainDur = NextInt(rng, 180, 480);
+                double rawRain = Math.Min(rainProfile.MaxSynopticRainMmph, 2.0 + rng.NextRange(0.0, 5.5));
                 return new ScheduledWeatherQueueEntry(
                     EntryId: $"wxq-nat-rain-t{blockStart}",
                     HazardKind: NwsWeatherHazardKind.RAIN_FRONT,
@@ -395,7 +423,7 @@ public sealed partial class WeatherSiteEngine
                     EndTick: blockStart + rainDur,
                     PeakWindMps: Math.Round(10.5 + rng.NextRange(0.0, 3.0), 1),
                     PeakGustMps: Math.Round(13.5 + rng.NextRange(0.0, 3.5), 1),
-                    PeakPrecipMmph: Math.Round(3.5 + rng.NextRange(0.0, 4.0), 1),
+                    PeakPrecipMmph: Math.Round(rawRain, 1),
                     TempDeltaC: -2.0,
                     HumidityPct: Math.Clamp(baseRh + 26.0, 62.0, 95.0),
                     CloudCoverPct: Math.Round(82.0 + rng.NextRange(0.0, 15.0), 1));
@@ -561,8 +589,8 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ANEMOMETER_HUB,
                 LocationLabel: "Met Mast #1 (90m Hub)",
                 Status: windStatus,
-                PrimaryReading: $"{hubWindMps:F1} m/s @ {windDirDeg:F0}Â°",
-                SecondaryReading: $"Corridor {prevailingCorridorDeg:F0}Â° | Gust {gustMps:F1} m/s | Crane: {(craneAllowed ? "OK" : "HOLD")}",
+                PrimaryReading: $"{hubWindMps:F1} m/s @ {windDirDeg:F0}°",
+                SecondaryReading: $"Corridor {prevailingCorridorDeg:F0}° | Gust {gustMps:F1} m/s | Crane: {(craneAllowed ? "OK" : "HOLD")}",
                 LastUpdatedTick: tick),
             new(
                 SensorId: WeatherSensorIds.Met1Anem40,
@@ -570,7 +598,7 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ANEMOMETER_LOWER,
                 LocationLabel: "Met Mast #1 (40m Mast)",
                 Status: windStatus == WeatherSensorStatus.CRITICAL ? WeatherSensorStatus.WARNING : WeatherSensorStatus.ONLINE,
-                PrimaryReading: $"{lowerWindMps:F1} m/s @ {windDirDeg:F0}Â°",
+                PrimaryReading: $"{lowerWindMps:F1} m/s @ {windDirDeg:F0}°",
                 SecondaryReading: $"Vertical Shear Exp: {shearExponent:F2}",
                 LastUpdatedTick: tick),
             new(
@@ -589,7 +617,7 @@ public sealed partial class WeatherSiteEngine
                 LocationLabel: "Central Substation Ridge",
                 Status: windStatus,
                 PrimaryReading: $"{hubWindMps:F1} m/s (Peak {gustMps:F1} m/s)",
-                SecondaryReading: $"Rotor Sweep 40mâ€“160m | Dir {windDirDeg:F0}Â° (Target {prevailingCorridorDeg:F0}Â°)",
+                SecondaryReading: $"Rotor Sweep 40m-160m | Dir {windDirDeg:F0}° (Target {prevailingCorridorDeg:F0}°)",
                 LastUpdatedTick: tick),
             new(
                 SensorId: WeatherSensorIds.Clv1Flood,
@@ -608,7 +636,7 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ATMOSPHERIC_STATION,
                 LocationLabel: "Met Mast #1 (10m Shelter)",
                 Status: ambientTempC >= 35.0 || ambientTempC <= -15.0 ? WeatherSensorStatus.WARNING : WeatherSensorStatus.ONLINE,
-                PrimaryReading: $"{ambientTempC:F1} Â°C",
+                PrimaryReading: $"{ambientTempC:F1} °C",
                 SecondaryReading: $"{pressureHpa:F1} hPa | {humidityPct:F0}% RH | {skyCode} {cloudCoverPct:F0}% ({dayPhase})",
                 LastUpdatedTick: tick),
             new(
@@ -618,7 +646,7 @@ public sealed partial class WeatherSiteEngine
                 LocationLabel: "North Ridge Met Tower",
                 Status: iceStatus,
                 PrimaryReading: iceStatus == WeatherSensorStatus.WARNING ? "ICING RISK ACTIVE" : "0.0 mm (Clear)",
-                SecondaryReading: $"Ambient {ambientTempC:F1} Â°C | Dew Margin {(ambientTempC - 4.0):F1} Â°C",
+                SecondaryReading: $"Ambient {ambientTempC:F1} °C | Dew Margin {(ambientTempC - 4.0):F1} °C",
                 LastUpdatedTick: tick)
         };
 

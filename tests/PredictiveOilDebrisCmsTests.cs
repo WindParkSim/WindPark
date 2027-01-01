@@ -55,7 +55,7 @@ public sealed class PredictiveOilDebrisCmsTests
         double? vibAtGear205 = null;
         long? vib201Tick = null;
 
-        for (int tick = 1; tick <= 60; tick++)
+        for (int tick = 1; tick <= 160; tick++)
         {
             var res = await engine.ExecuteTickAsync(
                 new EngineTickInput(tick, 60, world, [], [], new DeterministicRng(73001UL, "engine-turbine-subsystems", tick)),

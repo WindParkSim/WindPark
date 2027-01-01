@@ -57,7 +57,7 @@ public sealed class Wave2FarmExpansionTests
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveConstructionProject);
         Assert.Null(orch.CurrentState.WorkEmergency.ActiveBessConstructionProject);
         Assert.Contains(blockedRep.EmittedEvents, e => e.AlarmCode == "EXP-203");
-        Assert.Contains(blockedRep.EmittedEvents, e => e.AlarmCode == "BESS-203");
+        Assert.Contains(blockedRep.EmittedEvents, e => e.AlarmCode == "EXP-213");
 
         // Build greenfield Tier 1 Substation first (no LOTO required when Tier 0).
         orch.EnqueueCommand(new CommandEnvelope(

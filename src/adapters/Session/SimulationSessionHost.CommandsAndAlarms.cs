@@ -274,7 +274,7 @@ public sealed partial class SimulationSessionHost
                     SourceEngine: EngineId.PLANT_BESS_GRID,
                     TargetEntityId: "SUB-001",
                     EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
-                    Severity: AlarmSeverity.CRITICAL,
+                    Severity: AlarmSeverity.EMERGENCY,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EMERG-400",
                     Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",

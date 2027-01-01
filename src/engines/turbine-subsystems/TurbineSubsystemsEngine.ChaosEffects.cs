@@ -7,6 +7,29 @@ namespace WindPark.Engines.TurbineSubsystems;
 
 public sealed partial class TurbineSubsystemsEngine
 {
+    private static string FormatWrenchAlarmText(string? rawText, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(rawText)) return fallback;
+        string trimmed = rawText.Trim();
+        bool hasLetter = false;
+        bool allUpper = true;
+        foreach (char ch in trimmed)
+        {
+            if (char.IsLetter(ch))
+            {
+                hasLetter = true;
+                if (!char.IsUpper(ch)) { allUpper = false; break; }
+            }
+        }
+        if (hasLetter && allUpper)
+        {
+            string lower = trimmed.ToLowerInvariant();
+            string sentence = char.ToUpperInvariant(lower[0]) + lower[1..];
+            return sentence.EndsWith('.') ? sentence : $"{sentence}.";
+        }
+        return trimmed;
+    }
+
     private static void ApplyTurbineChaosEffects(
         ref TurbineUnitState current,
         ref TurbineInternalState internalState,
@@ -98,6 +121,7 @@ public sealed partial class TurbineSubsystemsEngine
                             ? sensorList[sIdx] with { SoftGlitchActive = true }
                             : sensorList[sIdx] with { HardwareFaultActive = true };
                         current = current with { Sensors = sensorList };
+                        string formattedWrenchText = FormatWrenchAlarmText(wText, "Telemetry drift or soft glitch detected.");
                         events.Add(new EventEnvelope(
                             EventId: $"tur-sens-wrench-{sensorList[sIdx].SensorId}-t{input.Tick}",
                             Tick: input.Tick,
@@ -107,7 +131,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.WARNING,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "SENS-201" : wCode,
-                            Summary: $"{current.TurbineId}: {sensorList[sIdx].DisplayName}: {wText ?? "Telemetry drift or soft glitch detected."}",
+                            Summary: $"{current.TurbineId}: {sensorList[sIdx].DisplayName}: {formattedWrenchText}",
                             Metadata: new Dictionary<string, string>
                             {
                                 ["sensorId"] = sensorList[sIdx].SensorId,
@@ -276,7 +300,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.WARNING,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GEAR-203",
-                            Summary: $"{current.TurbineId}: Gearbox inline lube filter high-Î”P bypass active (oil temp {nextOilTemp:F1} Â°C).",
+                            Summary: $"{current.TurbineId}: Gearbox inline lube filter high-ΔP bypass active (oil temp {nextOilTemp:F1} °C).",
                             Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype)));
                     }
                     else if (string.Equals(mWid, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase))
@@ -297,7 +321,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.WARNING,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "GEN-204",
-                            Summary: $"{current.TurbineId}: Generator carbon-brush and slip-ring arc warning (stator {nextStatorTemp:F1} Â°C).",
+                            Summary: $"{current.TurbineId}: Generator carbon-brush and slip-ring arc warning (stator {nextStatorTemp:F1} °C).",
                             Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoGenr, turbineArchetype: current.Archetype)));
                     }
                     else if (string.Equals(mWid, "pad-transformer-buchholz-gas-bubble", StringComparison.OrdinalIgnoreCase))
@@ -313,7 +337,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.WARNING,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "XFMR-205",
-                            Summary: $"{current.TurbineId}: Pad-mount step-up transformer Buchholz gas pre-alarm ({nextXfmrTemp:F1} Â°C).",
+                            Summary: $"{current.TurbineId}: Pad-mount step-up transformer Buchholz gas pre-alarm ({nextXfmrTemp:F1} °C).",
                             Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
                     }
                     else
@@ -455,7 +479,7 @@ public sealed partial class TurbineSubsystemsEngine
                 }
                 else if (string.Equals(eid, "pitch-backup-overspeed-crisis", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
                 {
-                    // BL-031: Pitch Backup Failure Crisis â€” severely degrades accumulator/ultracap reserve so high wind or blackout risks ROTOR-501 overspeed!
+                    // BL-031: Pitch Backup Failure Crisis - severely degrades accumulator/ultracap reserve so high wind or blackout risks ROTOR-501 overspeed!
                     tel = current.SafeTelemetry;
                     double degradedReserve = Math.Min(tel.PitchReservePct, 52.0);
                     double degradedDelta = Math.Max(tel.BladePitchDeltaDeg, 1.8);

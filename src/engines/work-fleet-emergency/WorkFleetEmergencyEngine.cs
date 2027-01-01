@@ -102,6 +102,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         var pendingCrewResignation = prev.PendingCrewResignation;
         var crewBurnoutMap = CloneCrewBurnoutMap(world);
         var crewExperienceMap = CloneCrewExperienceMap(world);
+        var craneStandbyAlerts = new Dictionary<string, CraneStandbyAlertState>(
+            world.SafeDomainInternal.SafeWorkEmergency.SafeCraneStandbyAlerts,
+            StringComparer.OrdinalIgnoreCase);
         var openPostings = prev.SafeOpenPositionPostings.ToList();
         double hiringCostMult = _activeMap?.EconomyProfile.CrewHiringCostMultiplier ?? 1.0;
         double payrollMult = _activeMap?.EconomyProfile.CrewPayrollMultiplier ?? 1.0;
@@ -441,17 +444,20 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         RemainingTravelTicks = orders[enRouteIdx].RemainingTravelTicks + 30
                     };
                 }
-                ev.Metadata.TryGetValue("alarmText", out var wText);
+                string frictionTarget = enRouteIdx >= 0 ? orders[enRouteIdx].TargetEntityId : "ADM-001";
+                string frictionSummary = weather.SiteAccessMode == SiteAccessMode.OFFSHORE
+                    ? $"{frictionTarget}: Marine CTV harbor transit delay. Crew transfer delayed (+30 min)."
+                    : $"{frictionTarget}: Service vehicle tire puncture on haul road. Field crew transit delayed (+30 min).";
                 emitted.Add(new EventEnvelope(
                     EventId: $"ops-fric-t{input.Tick}",
                     Tick: input.Tick,
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: enRouteIdx >= 0 ? orders[enRouteIdx].TargetEntityId : "ADM-001",
+                    TargetEntityId: frictionTarget,
                     EventType: "CREW_TRANSIT_FRICTION",
                     Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "OPS-201",
-                    Summary: $"OPS: {wText ?? "Field crew vehicle or staging delay (+30 min)."}",
+                    AlarmCode: "OPS-105",
+                    Summary: frictionSummary,
                     Metadata: new Dictionary<string, string> { ["sensorSource"] = "Workforce Dispatch Desk" }));
             }
         }
@@ -667,7 +673,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         // 1B. Advance in-transit major-component shipments & Heavy Crane / Jack-Up Vessel mobilization + weather-standby fees (BL-011).
-        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted, upgradeMods.CraneStandbyScale);
+        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted, craneStandbyAlerts, upgradeMods.CraneStandbyScale);
 
         // 1C. Advance BL-041 4-Stage Phased Construction, 3-Day BESS Rack Construction, & Substation Tier Upgrade projects,
         //     and synchronize BL-050 Capital Expansion Master & Per-Phase Work Orders in the Work Orders list.
@@ -1461,7 +1467,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             OpenPositionPostings = openPostings
         };
 
-        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap, crewExperienceMap);
+        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap, crewExperienceMap, craneStandbyAlerts);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

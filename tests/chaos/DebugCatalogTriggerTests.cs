@@ -236,7 +236,7 @@ public sealed class DebugCatalogTriggerTests
             }
             else if (wr.WrenchId == "service-vehicle-flat-delay")
             {
-                Assert.Contains(combined, e => e.AlarmCode == "OPS-201");
+                Assert.Contains(combined, e => e.AlarmCode == "OPS-105");
             }
             else if (wr.WrenchId == "uncalibrated-post-service-sensor")
             {

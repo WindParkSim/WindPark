@@ -925,13 +925,13 @@ public sealed partial class BessGridControlViewModel
         if (res.IsValid)
         {
             _pendingAtsMode = (targetMode, snap.Tick);
-            StatusMessage = $"[ATS-001] Transfer mode queued: {FormatAtsModeDisplay(targetMode)}.";
+            StatusMessage = $"ATS-001: Transfer mode queued: {FormatAtsModeDisplay(targetMode)}.";
             StatusBrush = targetMode == AtsTransferMode.MANUAL_OFF ? WarningBrush : NominalBrush;
             RefreshFromSnapshot(snap);
         }
         else
         {
-            StatusMessage = res.RejectionReason ?? "[ATS-001] Transfer mode rejected.";
+            StatusMessage = res.RejectionReason ?? "ATS-001: Transfer mode rejected.";
             StatusBrush = CriticalBrush;
         }
     }
