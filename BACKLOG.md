@@ -17,6 +17,8 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 - **Simulation Timing, Pause & HV Switching:** `BL-147` (Pause/Resume Interval Preservation & Epoch Guard) · `BL-151` (`Backburner`: Optional 1X Pacing & Scan-Cycle Feedback Exploration) ↔ `BL-107` (`Backburner`: HV Breaker Actuation Timing & Surge) ↔ `BL-109` (Sequential Ramp-In Review) · `BL-155` (Dynamic ATS Aux Load).
 - **SCADA Telemetry, Consoles & Mimics:** `BL-159` (Status Message Prioritization Review) · `BL-158` (Tag-Driven Mimic & One-Line Alignment) · `BL-156` (Format A Sensor Display Names) · `BL-099` (Custom Operator Dashboards) · `BL-153` (Tier-3 OT Controller Console) · `BL-121` (Plant Mimic Breakers) · `BL-160` (Dedicated Plant Policies Console, Fleet Aux Systems Tab & Acoustic/Compliance Harmonization).
 - **Copy, Tooltips, Playtesting & Help Parity:** `BL-150` (Player-Facing Copy Audit) · `BL-090` (Tooltip Revisit) · `BL-144` (Automated Playtester Script) · `BL-083` (`HOLD`: Help Hub — maintain XAML `x:Name` & `UiWalkthroughCatalog` parity).
+- **BESS Architecture, Routing & Markets:** `BL-189` (34.5 kV Feedline Isolation Breaker) · `BL-190` (BESS Console Visual Overhaul & Containerized Architecture) · `BL-194` (Separate Charge Controllers, Dedicated Chillers & Full Wind-to-BESS Arbitrage Routing) · `BL-186` (Negative LMP Calibration).
+- **Field, Mechanical, Inspection & Sensor Realism:** `BL-192` (Turbine Hydraulic Systems) · `BL-193` (Work Order Realism: NFF, Forgotten Items & Tooling Friction) · `BL-195` (Realistic Inspection Failures & Remediation) · `BL-187` (Seasonal Inspections & Transitions) · `BL-196` (<= 1,000 V Control/Sensor Wrenches & Baseline Non-Functional Sensors) · `BL-088` (Event & Wrench Catalog Audit) · `BL-197` (California Non-Functional Generator).
 
 ---
 
@@ -26,10 +28,16 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (15)
+## 📋 Planned (21)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-197`](docs/backlog/BL-197.md) | 🔵 Medium | Medium | **California Coastal Basin: Pre-Existing Non-Functional Generator Requiring Maintenance & Inspection to Recommission** | — |
+| [`BL-196`](docs/backlog/BL-196.md) | 🔵 Medium | High | **Low-Voltage (<= 1,000 V) Control & Sensor Wrench Failures + Normalized Baseline Non-Functional Sensors Across Maps** | — |
+| [`BL-195`](docs/backlog/BL-195.md) | 🔵 Medium | High | **Realistic Inspection Failures, Typed Defect Findings & Multi-Step Remediation Workflows** | — |
+| [`BL-194`](docs/backlog/BL-194.md) | 🔵 Medium | High | **Deepened BESS Architecture: Separate Charge Controllers, Dedicated Chillers & Full Wind-to-BESS Arbitrage Routing** | Deps: `BL-177` ✅ |
+| [`BL-193`](docs/backlog/BL-193.md) | 🔵 Medium | High | **Expanded Work Order Realism: No-Fault-Found Dispatches, Forgotten Up-Tower Items, Tooling & Field Management Friction** | — |
+| [`BL-192`](docs/backlog/BL-192.md) | 🔵 Medium | High | **Turbine Hydraulic Systems: Hub/Blade Pitch, Yaw Brakes & Rotor Brakes Equipment, Circuits & Sensors** | — |
 | [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** | Deps: `BL-184` |
 | [`BL-190`](docs/backlog/BL-190.md) | 🔵 Medium | High | **BESS Console Visual Overhaul: Containerized Architecture, BESS Mimic/One-Line, Enhanced Cooling Loop & Advanced Telemetry Visualizations** | Deps: `BL-177` ✅ |
 | [`BL-189`](docs/backlog/BL-189.md) | 🔵 Medium | Medium | **BESS 34.5 kV Collector Feedline Isolation Breaker in BESS Panel & Switchyard Topology** | — |
