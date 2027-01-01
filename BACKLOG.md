@@ -41,7 +41,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-192`](docs/backlog/BL-192.md) | 🔵 Medium | High | **Turbine Hydraulic Systems: Hub/Blade Pitch, Yaw Brakes & Rotor Brakes Equipment, Circuits & Sensors** | — |
 | [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** | Deps: `BL-184` |
 | [`BL-190`](docs/backlog/BL-190.md) | 🔵 Medium | High | **BESS Console Visual Overhaul: Containerized Architecture, BESS Mimic/One-Line, Enhanced Cooling Loop & Advanced Telemetry Visualizations** | Deps: `BL-177` ✅ |
-| [`BL-189`](docs/backlog/BL-189.md) | 🔵 Medium | Medium | **BESS 34.5 kV Collector Feedline Isolation Breaker in BESS Panel & Switchyard Topology** | — |
+| [`BL-189`](docs/backlog/BL-189.md) | 🔵 Medium | Medium | **BESS 34.5 kV Collector Bus Isolation Breaker (Three-Breaker Hierarchy, Anti-Islanding Interlock & Switchyard Topology)** | — |
 | [`BL-188`](docs/backlog/BL-188.md) | 🔵 Medium | Medium | **Switchyard Console Layout Redesign: Simultaneous One-Line & Breaker Controls (Non-Clickable One-Line Compliant)** | — |
 | [`BL-187`](docs/backlog/BL-187.md) | 🔵 Medium | Medium | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | — |
 | [`BL-186`](docs/backlog/BL-186.md) | 🔵 Medium | Medium | **Realistic Power-Grid Negative LMP Frequency Research & Per-Map Wholesale Market Calibration** | — |
