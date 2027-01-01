@@ -388,11 +388,9 @@ public sealed class Phase3ReportsAndRightRailTests
     }
 
     [Fact]
-    public void Phase3_CaptureMainWindowAndReportsDetail_ThreeThemes_WhenRequested()
+    public void Phase3_MainWindowAndReportsDetail_RenderThreeThemesCleanly()
     {
-        string? outDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE3_CAPTURE_DIR");
-        if (string.IsNullOrWhiteSpace(outDir)) return;
-        Directory.CreateDirectory(outDir);
+        string? outDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
 
         var prevTheme = ScadaThemeManager.CurrentMode;
         WpfTestStaRunner.Run(() =>
@@ -443,7 +441,7 @@ public sealed class Phase3ReportsAndRightRailTests
                     vm.PostLogNoteCommand.Execute(null);
                     try
                     {
-                        var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(main, Path.Combine(outDir, $"phase3-mainwindow-{slug}.png"));
+                        var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(main, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase3-mainwindow-{slug}.png"));
                         if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, "Phase3 Dark");
                         else if (mode == UiThemeMode.Warm) WpfVisualCaptureHelper.AssertWarmScadaSurface(rtb, "Phase3 Warm");
                         else WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, "Phase3 Light");
@@ -451,7 +449,7 @@ public sealed class Phase3ReportsAndRightRailTests
                         if (mode == UiThemeMode.GraphiteDark)
                         {
                             tabs.SelectedIndex = 4; // Log tab
-                            WpfVisualCaptureHelper.CaptureRenderedWindow(main, Path.Combine(outDir, "phase3-mainwindow-log-dark.png"));
+                            WpfVisualCaptureHelper.CaptureRenderedWindow(main, WpfVisualCaptureHelper.OptionalOutputPath(outDir, "phase3-mainwindow-log-dark.png"));
                         }
                     }
                     finally
@@ -467,7 +465,7 @@ public sealed class Phase3ReportsAndRightRailTests
                             repWin.SelectTab(1); // Sensors Directory
                             var repGrid = (DataGrid)repWin.FindName("WP_REPDET_SENSORS_GRID");
                             repGrid.SelectedIndex = 2;
-                            WpfVisualCaptureHelper.ShowAndCaptureWindow(repWin, Path.Combine(outDir, $"phase3-reports-detail-{slug}.png"));
+                            WpfVisualCaptureHelper.ShowAndCaptureWindow(repWin, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase3-reports-detail-{slug}.png"));
                         }
                         finally
                         {

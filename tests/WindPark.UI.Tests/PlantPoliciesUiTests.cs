@@ -259,14 +259,9 @@ public sealed class PlantPoliciesUiTests
     }
 
     [Fact]
-    public async Task VisualCapture_Bl160DualThemeParity_WhenCaptureDirConfigured()
+    public async Task VisualCapture_Bl160DualThemeParity_RendersCleanly()
     {
-        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_BL160_CAPTURE_DIR");
-        if (string.IsNullOrWhiteSpace(captureDir))
-        {
-            return;
-        }
-        Directory.CreateDirectory(captureDir);
+        string? captureDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
 
         await using var session = CreateSession("texas-high-plains", 160105UL, out var orch, world =>
             world with
@@ -295,30 +290,30 @@ public sealed class PlantPoliciesUiTests
                     var pp = new PlantPoliciesWindow(session);
                     try
                     {
-                        var r0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(pp, Path.Combine(captureDir, $"ppol-tab0-{suffix}.png"));
+                        var r0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(pp, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"ppol-tab0-{suffix}.png"));
                         if (theme == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(r0, "PlantPolicies Tab 0 Dark");
                         pp.SelectTab(1);
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(pp, Path.Combine(captureDir, $"ppol-tab1-{suffix}.png"));
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(pp, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"ppol-tab1-{suffix}.png"));
                     }
                     finally { pp.Close(); }
 
                     var fa = new FleetAutomationWindow(session);
                     try
                     {
-                        var f0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(fa, Path.Combine(captureDir, $"fauto-tab0-{suffix}.png"));
+                        var f0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(fa, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"fauto-tab0-{suffix}.png"));
                         if (theme == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(f0, "FleetAuto Tab 0 Dark");
                         fa.SelectTab(1);
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(fa, Path.Combine(captureDir, $"fauto-tab1-{suffix}.png"));
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(fa, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"fauto-tab1-{suffix}.png"));
                     }
                     finally { fa.Close(); }
 
                     var td = new TurbineDetailWindow(session, "TUR-001");
                     try
                     {
-                        var t0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(td, Path.Combine(captureDir, $"tdet-overview-24lamp-{suffix}.png"));
+                        var t0 = WpfVisualCaptureHelper.ShowAndCaptureWindow(td, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"tdet-overview-24lamp-{suffix}.png"));
                         if (theme == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(t0, "TurbineDetail 24-Lamp Dark");
                         td.SelectTab(4); // ECS tab
-                        WpfVisualCaptureHelper.CaptureRenderedWindow(td, Path.Combine(captureDir, $"tdet-ecs-{suffix}.png"));
+                        WpfVisualCaptureHelper.CaptureRenderedWindow(td, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"tdet-ecs-{suffix}.png"));
                     }
                     finally { td.Close(); }
                 }

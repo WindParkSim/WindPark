@@ -153,7 +153,7 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
         finally
         {
             ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best-effort temp cleanup */ }
         }
     }
 
@@ -648,15 +648,9 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
     }
 
     [Fact]
-    public async Task Phase6_BatchBAndDialogs_CaptureThreeThemes_WhenRequested()
+    public async Task Phase6_BatchBAndDialogs_RenderThreeThemesCleanly()
     {
-        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
-        if (string.IsNullOrWhiteSpace(captureDir))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(captureDir);
+        string? captureDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
         string tempDir = Path.Combine(Path.GetTempPath(), "windpark-phase6-cap-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
 
@@ -704,7 +698,7 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
                             var win = factory();
                             try
                             {
-                                string outPath = Path.Combine(captureDir, $"phase6-{slug}-{suffix}.png");
+                                string? outPath = WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"phase6-{slug}-{suffix}.png");
                                 var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, outPath);
                                 if (mode == UiThemeMode.GraphiteDark)
                                     WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, $"{slug} ({suffix})");
@@ -725,7 +719,7 @@ public sealed class Phase6BatchBAndGlobalComplianceTests
         finally
         {
             ScadaThemeManager.ApplyTheme(prevTheme, forceBroadcast: true);
-            try { Directory.Delete(tempDir, recursive: true); } catch { }
+            try { Directory.Delete(tempDir, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* best-effort temp cleanup */ }
         }
     }
 }

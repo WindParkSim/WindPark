@@ -224,10 +224,8 @@ public sealed class VisualPopoutWindowTests
     [Fact]
     public void VisualCapture_PlaytestPolish_AllModifiedSurfacesAndPopOuts()
     {
-        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
-        if (string.IsNullOrWhiteSpace(captureDir)) return;
-        Directory.CreateDirectory(captureDir);
-        string Out(string name) => System.IO.Path.Combine(captureDir, name);
+        string? captureDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
+        string? Out(string name) => WpfVisualCaptureHelper.OptionalOutputPath(captureDir, name);
 
         WpfTestStaRunner.Run(() =>
         {
@@ -242,7 +240,8 @@ public sealed class VisualPopoutWindowTests
                 var main = new MainWindow(session, enableDebugTags: false) { PersistWindowPlacementOnClose = false, Width = 1440, Height = 900 };
                 try
                 {
-                    WpfVisualCaptureHelper.ShowAndCaptureWindow(main, Out("01-main-dark.png"));
+                    var mainRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(main, Out("01-main-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(mainRtb, "MainWindow Dark");
                     main.SelectPlantMimicTab();
                     WpfVisualCaptureHelper.CaptureRenderedWindow(main, Out("02-main-plant-mimic-dark.png"));
                 }
@@ -269,7 +268,11 @@ public sealed class VisualPopoutWindowTests
 
                 ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
                 var bess = new BessGridControlWindow(session);
-                try { WpfVisualCaptureHelper.ShowAndCaptureWindow(bess, Out("08-bess-switchyard-dark.png")); }
+                try
+                {
+                    var bessRtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(bess, Out("08-bess-switchyard-dark.png"));
+                    WpfVisualCaptureHelper.AssertDarkScadaSurface(bessRtb, "BessGridControlWindow Dark");
+                }
                 finally { bess.Close(); }
 
                 var mimicPop = PopoutWindowRegistry.OpenOrFocusTurbine(session, t1, TurbinePopoutKind.OrthographicMimic, showWindow: false);

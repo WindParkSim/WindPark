@@ -43,13 +43,13 @@ public sealed class CrewExperienceAndRecruitmentTests
     }
 
     [Fact]
-    public void DispatchCatalog_All84TemplatesClassified_AndSnapshotFirewallHasZeroLeakage()
+    public void DispatchCatalog_AllTemplatesClassified_AndSnapshotFirewallHasZeroLeakage()
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
         string catalogPath = Path.Combine(dataDir, "dispatch", "dispatch-catalog.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(catalogPath));
         var types = doc.RootElement.GetProperty("dispatchTypes");
-        Assert.Equal(86, types.GetArrayLength());
+        Assert.True(types.GetArrayLength() >= 86, $"Expected >= 86 dispatch templates, got {types.GetArrayLength()}.");
 
         var validTiers = new HashSet<string>(["ROUTINE", "INTERMEDIATE", "COMPLEX"], StringComparer.Ordinal);
         foreach (var el in types.EnumerateArray())

@@ -14,6 +14,26 @@ namespace WindPark.UI.Tests;
 /// </summary>
 internal static class WpfVisualCaptureHelper
 {
+    public const string CaptureDirEnvVar = "WINDPARK_UI_CAPTURE_DIR";
+
+    /// <summary>
+    /// Returns the unified optional PNG capture directory (<c>WINDPARK_UI_CAPTURE_DIR</c>) if set,
+    /// creating it once so visual tests always execute render/surface assertions even when unset.
+    /// </summary>
+    public static string? ResolveOptionalCaptureDir()
+    {
+        string? dir = Environment.GetEnvironmentVariable(CaptureDirEnvVar);
+        if (string.IsNullOrWhiteSpace(dir))
+        {
+            return null;
+        }
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    public static string? OptionalOutputPath(string? captureDir, string fileName) =>
+        string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, fileName);
+
     public static RenderTargetBitmap ShowAndCaptureWindow(Window win, string? outputPngPath = null)
     {
         win.WindowStartupLocation = WindowStartupLocation.Manual;

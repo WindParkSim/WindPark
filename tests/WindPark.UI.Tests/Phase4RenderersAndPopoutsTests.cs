@@ -186,11 +186,9 @@ public sealed class Phase4RenderersAndPopoutsTests
     }
 
     [Fact]
-    public async Task Phase4_CaptureThreeThemeRenderers_WhenRequested()
+    public async Task Phase4_ThreeThemeRenderers_RenderCleanly()
     {
-        string? outDir = Environment.GetEnvironmentVariable("WINDPARK_PHASE4_CAPTURE_DIR");
-        if (string.IsNullOrWhiteSpace(outDir)) return;
-        Directory.CreateDirectory(outDir);
+        string? outDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
 
         var (altSession, _) = CreateLiveSession("california-coastal-basin");
         var (nebSession, nebBundle) = CreateLiveSession("nebraska-great-plains");
@@ -216,18 +214,18 @@ public sealed class Phase4RenderersAndPopoutsTests
                     })
                     {
                         ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
-                        CaptureCanvas(mode, Path.Combine(outDir, $"phase4-site-map-altamont-{slug}.png"), 920, 460,
+                        CaptureCanvas(mode, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase4-site-map-altamont-{slug}.png"), $"phase4-site-map-altamont-{slug}", 920, 460,
                             c => new SiteWakeMapRenderer().Render(c, altSnap, altSnap.TurbineFleet.Turbines[0].TurbineId, 0, 1.0, 0, 0, 1, force: true));
-                        CaptureCanvas(mode, Path.Combine(outDir, $"phase4-plant-mimic-{slug}.png"), 980, 392,
+                        CaptureCanvas(mode, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase4-plant-mimic-{slug}.png"), $"phase4-plant-mimic-{slug}", 980, 392,
                             c => new PlantGridDiagramRenderer().Render(c, nebSnap, nebBundle.Map, nebBundle.Map.DisplayName));
-                        CaptureCanvas(mode, Path.Combine(outDir, $"phase4-turbine-mimic-{slug}.png"), 940, 370,
+                        CaptureCanvas(mode, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase4-turbine-mimic-{slug}.png"), $"phase4-turbine-mimic-{slug}", 940, 370,
                             c => new TurbineMimicRenderer().TryRender(c, mimicModel, showCalloutCards: true, forceRebuild: true));
-                        CaptureCanvas(mode, Path.Combine(outDir, $"phase4-turbine-switching-{slug}.png"), 940, 370,
+                        CaptureCanvas(mode, WpfVisualCaptureHelper.OptionalOutputPath(outDir, $"phase4-turbine-switching-{slug}.png"), $"phase4-turbine-switching-{slug}", 940, 370,
                             c => new TurbineSwitchingRenderer().TryRender(c, mimicModel, forceRebuild: true));
 
                         if (mode == UiThemeMode.Warm)
                         {
-                            CaptureCanvas(mode, Path.Combine(outDir, "phase4-switchyard-oneline-warm.png"), 860, 238,
+                            CaptureCanvas(mode, WpfVisualCaptureHelper.OptionalOutputPath(outDir, "phase4-switchyard-oneline-warm.png"), "phase4-switchyard-oneline-warm", 860, 238,
                                 c => new SwitchyardOneLineRenderer().Render(c, nebSnap, _ => { }));
                         }
                     }
@@ -271,7 +269,7 @@ public sealed class Phase4RenderersAndPopoutsTests
         }
     }
 
-    private static void CaptureCanvas(UiThemeMode mode, string path, double w, double h, Action<Canvas> draw)
+    private static void CaptureCanvas(UiThemeMode mode, string? path, string label, double w, double h, Action<Canvas> draw)
     {
         var canvas = new Canvas { Width = w, Height = h, Background = ScadaThemeManager.CurrentPalette.BgWell };
         var host = new Window
@@ -292,9 +290,9 @@ public sealed class Phase4RenderersAndPopoutsTests
             host.UpdateLayout();
             draw(canvas);
             var rtb = WpfVisualCaptureHelper.CaptureRenderedWindow(host, path);
-            if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, path);
-            else if (mode == UiThemeMode.Warm) WpfVisualCaptureHelper.AssertWarmScadaSurface(rtb, path);
-            else WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, path);
+            if (mode == UiThemeMode.GraphiteDark) WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, label);
+            else if (mode == UiThemeMode.Warm) WpfVisualCaptureHelper.AssertWarmScadaSurface(rtb, label);
+            else WpfVisualCaptureHelper.AssertLightScadaSurface(rtb, label);
         }
         finally
         {
