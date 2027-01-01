@@ -102,6 +102,9 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         var pendingCrewResignation = prev.PendingCrewResignation;
         var crewBurnoutMap = CloneCrewBurnoutMap(world);
         var crewExperienceMap = CloneCrewExperienceMap(world);
+        var craneStandbyAlerts = new Dictionary<string, CraneStandbyAlertState>(
+            world.SafeDomainInternal.SafeWorkEmergency.SafeCraneStandbyAlerts,
+            StringComparer.OrdinalIgnoreCase);
         var openPostings = prev.SafeOpenPositionPostings.ToList();
         double hiringCostMult = _activeMap?.EconomyProfile.CrewHiringCostMultiplier ?? 1.0;
         double payrollMult = _activeMap?.EconomyProfile.CrewPayrollMultiplier ?? 1.0;
@@ -670,7 +673,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
         }
 
         // 1B. Advance in-transit major-component shipments & Heavy Crane / Jack-Up Vessel mobilization + weather-standby fees (BL-011).
-        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted, upgradeMods.CraneStandbyScale);
+        AdvanceLogisticsAndCranes(shipments, cranes, orders, weather, stepMinutes, input.Tick, emitted, craneStandbyAlerts, upgradeMods.CraneStandbyScale);
 
         // 1C. Advance BL-041 4-Stage Phased Construction, 3-Day BESS Rack Construction, & Substation Tier Upgrade projects,
         //     and synchronize BL-050 Capital Expansion Master & Per-Phase Work Orders in the Work Orders list.
@@ -1464,7 +1467,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             OpenPositionPostings = openPostings
         };
 
-        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap, crewExperienceMap);
+        var nextWorkInternal = new WorkEmergencyInternalState(crewBurnoutMap, crewExperienceMap, craneStandbyAlerts);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

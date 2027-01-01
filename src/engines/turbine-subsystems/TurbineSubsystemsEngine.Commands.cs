@@ -553,7 +553,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: targetPinEngaged ? "ROTOR-101" : "ROTOR-102",
                             Summary: targetPinEngaged
-                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}Â°)."
+                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}°)."
                                 : $"{current.TurbineId}: Mechanical rotor lock pin released.",
                             Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoBrak, turbineArchetype: current.Archetype)));
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
@@ -595,7 +595,7 @@ public sealed partial class TurbineSubsystemsEngine
                             EngineId.TURBINE_SUBSYSTEMS,
                             cmd,
                             ActuatorProgressState.EXECUTING,
-                            $"{current.TurbineId}: Rotor indexing to {targetAz:F0}Â°.",
+                            $"{current.TurbineId}: Rotor indexing to {targetAz:F0}°.",
                             estimatedTicksRemaining: 2));
                     }
                     break;
@@ -644,7 +644,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 EngineId.TURBINE_SUBSYSTEMS,
                                 cmd,
                                 ActuatorProgressState.COMPLETED,
-                                $"{current.TurbineId}: Manual feather (88Â°) override engaged."));
+                                $"{current.TurbineId}: Manual feather (88°) override engaged."));
                         }
                         else
                         {

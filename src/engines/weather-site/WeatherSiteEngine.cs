@@ -1036,7 +1036,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "WX-204",
-                    Summary: $"MET-001: Site ambient heat wave ({nextTempC:F1} Â°C). Fleet thermal derating possible.",
+                    Summary: $"MET-001: Site ambient heat wave ({nextTempC:F1} °C). Fleet thermal derating possible.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
@@ -1055,7 +1055,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.CRITICAL,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "WX-404",
-                    Summary: $"MET-001: Extreme ambient heat wave ({nextTempC:F1} Â°C). Severe thermal derating active.",
+                    Summary: $"MET-001: Extreme ambient heat wave ({nextTempC:F1} °C). Severe thermal derating active.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
@@ -1074,7 +1074,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "WX-205",
-                    Summary: $"MET-001: Site extreme cold advisory ({nextTempC:F1} Â°C). Cold-weather icing and lube stress elevated.",
+                    Summary: $"MET-001: Site extreme cold advisory ({nextTempC:F1} °C). Cold-weather icing and lube stress elevated.",
                     Metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
@@ -1146,7 +1146,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     {
                         Status = WeatherSensorStatus.FAULT_COMMS,
                         PrimaryReading = "REBOOTING...",
-                        SecondaryReading = $"Power-cycling RTU ({h.RebootTicksRemaining} min remaining) â€¢ Health {h.HealthPct:F0}%"
+                        SecondaryReading = $"Power-cycling RTU ({h.RebootTicksRemaining} min remaining) • Health {h.HealthPct:F0}%"
                     });
                     continue;
                 }
@@ -1241,7 +1241,7 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                         Severity: AlarmSeverity.WARNING,
                         Visibility: EventVisibility.PLAYER_SCADA,
                         AlarmCode: "ICE-202",
-                        Summary: $"MET-001: Freezing precipitation and blade icing front active ({nextTempC:F1} Â°C, {nextPrecip:F1} mm/h).",
+                        Summary: $"MET-001: Freezing precipitation and blade icing front active ({nextTempC:F1} °C, {nextPrecip:F1} mm/h).",
                         Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "coastal-tsunami-advisory", StringComparison.OrdinalIgnoreCase))

@@ -889,8 +889,11 @@ public static class NevadaBuildoutPlaytestRunner
                 continue;
             }
 
+            bool restartBlocked = TurbineLockoutPolicy.GetBlockingRestartLockouts(t.LockoutReasons) != TurbineLockoutReason.None
+                || t.SafeTelemetry.StatorWindingTempC >= 100.0
+                || t.SafeTelemetry.ConverterTempC >= 86.0;
             bool feederReady = !feederClosedMap.TryGetValue(t.FeederId, out bool fc) || fc;
-            if ((t.ParkedByOperator || !t.BreakerClosed) && feederReady)
+            if ((t.ParkedByOperator || !t.BreakerClosed) && feederReady && !restartBlocked)
             {
                 anyPending = true;
                 send(CommandType.COMMAND_TURBINE_RESTART, EngineId.TURBINE_SUBSYSTEMS, t.TurbineId, null, false);

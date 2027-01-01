@@ -500,7 +500,7 @@ public sealed partial class TurbineSubsystemsEngine
                     else
                     {
                         // BL-027 / BL-031 Clean Split: Plant Workforce pw-rotor-blade-service services Pitch Hydraulics,
-                        // Accumulators & Hub Actuators ONLY â€” external blade surface erosion remains untouched!
+                        // Accumulators & Hub Actuators ONLY - external blade surface erosion remains untouched!
                         tel = tel with
                         {
                             BladePitchDeltaDeg = 0.15,
@@ -808,7 +808,7 @@ public sealed partial class TurbineSubsystemsEngine
                             Severity: AlarmSeverity.INFO,
                             Visibility: EventVisibility.PLAYER_SCADA,
                             AlarmCode: "YAW-107",
-                            Summary: $"Yaw drive motor replaced ({TurbineSensorIds.For(current.TurbineId).YawMotTmp} reset to {ambientMotorTempC:F1} Â°C; thermal and motor fault lockouts cleared).",
+                            Summary: $"Yaw drive motor replaced ({TurbineSensorIds.For(current.TurbineId).YawMotTmp} reset to {ambientMotorTempC:F1} °C; thermal and motor fault lockouts cleared).",
                             Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Motor Replacement",
                                 extraKey: "yawMotorTempC", extraValue: $"{ambientMotorTempC:F1}")));
                     }

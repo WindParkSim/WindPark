@@ -965,17 +965,19 @@ public sealed partial class WorkFleetEmergencyEngine
                         ? $"Awaiting corridor shutdown on units: {string.Join(", ", project.RequiredCorridorShutdownUnitIds)}"
                         : null
                 };
+                bool corridorBlocked = project.RequiredCorridorShutdownUnitIds.Any(id =>
+                    turbineLookup.TryGetValue(id, out var ct) && !IsTurbineSafelyParked(ct));
                 emitted.Add(new EventEnvelope(
                     EventId: $"exp-s2-{project.TurbineId}-t{tick}",
                     Tick: tick,
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: project.TurbineId,
                     EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: corridorBlocked ? AlarmSeverity.ADVISORY : AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-101",
                     Summary: $"{project.TurbineId}: Stage 2/4: Heavy Crane & Blade Corridor Transit ready." +
-                        (project.RequiredCorridorShutdownUnitIds.Count > 0
+                        (corridorBlocked
                             ? $" Haul-corridor units not parked: {string.Join(", ", project.RequiredCorridorShutdownUnitIds)}."
                             : " Haul corridor clear.")));
                 return;
@@ -1011,7 +1013,7 @@ public sealed partial class WorkFleetEmergencyEngine
                     SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
                     TargetEntityId: project.TurbineId,
                     EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: AlarmSeverity.ADVISORY,
+                    Severity: AlarmSeverity.INFO,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "EXP-102",
                     Summary: $"{project.TurbineId}: Stage 3/4: Tower Erection & Rotor Lift. Awaiting mobilized crane and safe wind window."));

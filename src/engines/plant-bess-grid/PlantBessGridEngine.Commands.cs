@@ -237,8 +237,8 @@ public sealed partial class PlantBessGridEngine
                 nextEconCurtailFloor = Math.Clamp(parsedFl, -100.0, 150.0);
             }
             string econSummary = nextEconCurtailEnabled
-                ? $"[SUB-001] PPC Economic Curtailment ENABLED (Floor: ${nextEconCurtailFloor:F0}/MWh)."
-                : "[SUB-001] PPC Economic Curtailment DISABLED.";
+                ? $"SUB-001: PPC Economic Curtailment enabled (floor: ${nextEconCurtailFloor:F0}/MWh)."
+                : "SUB-001: PPC Economic Curtailment disabled.";
             emitted.Add(new EventEnvelope(
                 EventId: $"econ-curt-t{input.Tick}",
                 Tick: input.Tick,
@@ -415,7 +415,7 @@ public sealed partial class PlantBessGridEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "AUX-202",
-                    Summary: "SUB-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS SoC <= 10%."));
+                    Summary: "BES-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS SoC <= 10%."));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS SoC too low for black-start."));
             }

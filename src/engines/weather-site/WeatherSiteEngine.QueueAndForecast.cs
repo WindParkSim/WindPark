@@ -589,8 +589,8 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ANEMOMETER_HUB,
                 LocationLabel: "Met Mast #1 (90m Hub)",
                 Status: windStatus,
-                PrimaryReading: $"{hubWindMps:F1} m/s @ {windDirDeg:F0}Â°",
-                SecondaryReading: $"Corridor {prevailingCorridorDeg:F0}Â° | Gust {gustMps:F1} m/s | Crane: {(craneAllowed ? "OK" : "HOLD")}",
+                PrimaryReading: $"{hubWindMps:F1} m/s @ {windDirDeg:F0}°",
+                SecondaryReading: $"Corridor {prevailingCorridorDeg:F0}° | Gust {gustMps:F1} m/s | Crane: {(craneAllowed ? "OK" : "HOLD")}",
                 LastUpdatedTick: tick),
             new(
                 SensorId: WeatherSensorIds.Met1Anem40,
@@ -598,7 +598,7 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ANEMOMETER_LOWER,
                 LocationLabel: "Met Mast #1 (40m Mast)",
                 Status: windStatus == WeatherSensorStatus.CRITICAL ? WeatherSensorStatus.WARNING : WeatherSensorStatus.ONLINE,
-                PrimaryReading: $"{lowerWindMps:F1} m/s @ {windDirDeg:F0}Â°",
+                PrimaryReading: $"{lowerWindMps:F1} m/s @ {windDirDeg:F0}°",
                 SecondaryReading: $"Vertical Shear Exp: {shearExponent:F2}",
                 LastUpdatedTick: tick),
             new(
@@ -617,7 +617,7 @@ public sealed partial class WeatherSiteEngine
                 LocationLabel: "Central Substation Ridge",
                 Status: windStatus,
                 PrimaryReading: $"{hubWindMps:F1} m/s (Peak {gustMps:F1} m/s)",
-                SecondaryReading: $"Rotor Sweep 40mâ€“160m | Dir {windDirDeg:F0}Â° (Target {prevailingCorridorDeg:F0}Â°)",
+                SecondaryReading: $"Rotor Sweep 40m-160m | Dir {windDirDeg:F0}° (Target {prevailingCorridorDeg:F0}°)",
                 LastUpdatedTick: tick),
             new(
                 SensorId: WeatherSensorIds.Clv1Flood,
@@ -636,7 +636,7 @@ public sealed partial class WeatherSiteEngine
                 SensorType: WeatherSensorType.ATMOSPHERIC_STATION,
                 LocationLabel: "Met Mast #1 (10m Shelter)",
                 Status: ambientTempC >= 35.0 || ambientTempC <= -15.0 ? WeatherSensorStatus.WARNING : WeatherSensorStatus.ONLINE,
-                PrimaryReading: $"{ambientTempC:F1} Â°C",
+                PrimaryReading: $"{ambientTempC:F1} °C",
                 SecondaryReading: $"{pressureHpa:F1} hPa | {humidityPct:F0}% RH | {skyCode} {cloudCoverPct:F0}% ({dayPhase})",
                 LastUpdatedTick: tick),
             new(
@@ -646,7 +646,7 @@ public sealed partial class WeatherSiteEngine
                 LocationLabel: "North Ridge Met Tower",
                 Status: iceStatus,
                 PrimaryReading: iceStatus == WeatherSensorStatus.WARNING ? "ICING RISK ACTIVE" : "0.0 mm (Clear)",
-                SecondaryReading: $"Ambient {ambientTempC:F1} Â°C | Dew Margin {(ambientTempC - 4.0):F1} Â°C",
+                SecondaryReading: $"Ambient {ambientTempC:F1} °C | Dew Margin {(ambientTempC - 4.0):F1} °C",
                 LastUpdatedTick: tick)
         };
 
