@@ -90,6 +90,14 @@
       "maximum": 43200,
       "description": "Ticks to run headlessly before executing scripted actions so Historian, Sensor History, and Financial Ledger buffers are populated."
     },
+    "stageOverdueInspections": {
+      "type": "boolean",
+      "description": "Optional post-staging flag for demo saves that ages select inspection/maintenance due days so Inspections Tracker displays realistic OVERDUE, DUE SOON, and NOMINAL entries."
+    },
+    "stageDiverseCrewRoster": {
+      "type": "boolean",
+      "description": "Optional post-staging flag for demo saves that stages Plant Field Crews across all four experience tiers, varied stamina, burnout/fatigue levels, active rest/working states, and 7-day load history."
+    },
     "actions": {
       "type": "array",
       "items": {

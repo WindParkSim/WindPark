@@ -65,7 +65,7 @@
             <a class="nav-drop-item" href="systems.html" aria-current="page"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
             <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
-            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, 3 Themes, Historian &amp; Tools</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Wind Historian, Dashboards &amp; Tools</span></a>
             <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
@@ -161,8 +161,8 @@
         <div class="narrative-row">
           <div class="narrative-media">
             <figure class="shot-frame" style="margin: 0;">
-              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Details Console (Phase 1 Redesign)" data-lightbox-caption="Redesigned 9-tab Phase 1 console featuring an orthographic 2D turbine mimic, Switching tab, persistent Status Readout rail, yaw compass, live OEM power curve, supervisory derate/park/LOTO controls, and tracked PLC/RTU diagnostics.">
-                <img src="assets/images/dialog-turbine-detail.webp" alt="WindPark redesigned Phase 1 Turbine Details console displaying the orthographic 2D turbine mimic, 9-tab layout, and persistent right-hand Status Readout rail." width="1384" height="821">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-turbine-detail.webp" data-lightbox-title="Turbine Details Console" data-lightbox-caption="Monitor live OEM power curves, check yaw alignment, adjust output derates, manage switching and safety lockouts, and review subsystem diagnostics.">
+                <img src="assets/images/dialog-turbine-detail.webp" alt="WindPark Turbine Details console displaying the orthographic turbine view, controls, and live status readout." width="1384" height="821">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
             </figure>
@@ -200,9 +200,9 @@
               Commanding dozens of turbines during an approaching Plains squall line, wildfire smoke event, or spring raptor migration requires coordinated fleet policy. The Fleet Policies &amp; Blade Pitch Manager pairs eight interlocked fleet commands with automated feathering profiles and economic curtailment rules.
             </p>
             <ul class="check-list">
-              <li><strong>Unified Control Lockouts:</strong> Equipment respects real operational gates during spin-down, incomplete spin-up, and active LOTO isolation.</li>
-              <li><strong>Archetype Diversity:</strong> Operate legacy stall-regulated units, geared DFIG workhorses, and massive offshore direct-drive turbines with unique failure signatures.</li>
-              <li><strong>Wake Awareness:</strong> Toggle wake cones on the site map to understand why downwind rows deliver less output at the same regional wind speed.</li>
+              <li><strong>Protect Crews &amp; Equipment:</strong> Park rotors safely, apply output derates, and enforce lockouts before sending technicians up a tower.</li>
+              <li><strong>Run Mixed Fleets:</strong> Operate legacy stall-regulated units, geared workhorses, and massive offshore direct-drive turbines side by side.</li>
+              <li><strong>Spot Wake Losses Quickly:</strong> Turn wake cones on and off on the site map to see why downwind rows generate less than front-row units.</li>
             </ul>
           </div>
         </div>
@@ -210,8 +210,8 @@
         <div class="narrative-row" style="margin-top: 52px;">
           <div class="narrative-media">
             <figure class="shot-frame" style="margin: 0;">
-              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-fleet-automation.webp" data-lightbox-title="Fleet Automation & Operating Policies" data-lightbox-caption="Automate high-wind protection and overnight low-noise cycles using fixed-priority Wind, midnight-centered Schedule, and Default baseline programs with bumpless Remote/Local transfers.">
-                <img src="assets/images/dialog-fleet-automation.webp" alt="WindPark Fleet Automation console showing Wind, midnight-centered Schedule bar, and Default baseline controls." loading="lazy">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-fleet-automation.webp" data-lightbox-title="Fleet Automation & Operating Policies" data-lightbox-caption="Set plant-wide wind protection, overnight scheduling, and baseline rules once, then override individual turbines whenever conditions change.">
+                <img src="assets/images/dialog-fleet-automation.webp" alt="WindPark Fleet Automation console showing Wind, Schedule, and Default baseline operating policies." loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
             </figure>
@@ -223,9 +223,9 @@
               Real wind power plants do not rely on operators clicking every tower at dusk and dawn. The Fleet Automation &amp; Operating Policies console lets you define three clear, prioritized programs (Wind, Schedule, and Default) once for the entire plant while each turbine applies the best setting its hardware supports.
             </p>
             <ul class="check-list">
-              <li><strong>Midnight-Centered Schedule Bar:</strong> Drag overnight low-noise and bat-curtailment windows across 00:00 with a live clock marker that stays visible over handles.</li>
-              <li><strong>Bumpless Control Transfers:</strong> Pull any unit into Local without jumping setpoints, hold manual overrides with OVERRIDE / HOLD, and re-arm automation safely with RUN PROGRAM.</li>
-              <li><strong>Clear Lockout Visibility:</strong> Units in Remote / Fleet display a distinct striped REMOTE overlay over program-owned controls while keeping safety and reactive-power controls at your fingertips.</li>
+              <li><strong>Easy-to-Use Scheduling Controls:</strong> Adjust overnight low-noise and wildlife curtailment timelines quickly by dragging the schedule markers.</li>
+              <li><strong>Override Any Unit on the Fly:</strong> Take individual turbines out of fleet automation to hold manual settings, then return them to the program with a single click.</li>
+              <li><strong>See What Automation Owns:</strong> Tell at a glance which turbine controls are managed by your plant policy while keeping safety and grid-support controls ready.</li>
             </ul>
           </div>
         </div>
@@ -279,7 +279,7 @@
         <div class="narrative-row">
           <div class="narrative-media">
             <figure class="shot-frame" style="margin: 0;">
-              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Interactive electrical one-line diagram with directional power-flow pips, 6 ATS transfer modes, 3-mode UPS and diesel generator controls, and sensor-verified breaker control power lamps.">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-bess-switchgear.webp" data-lightbox-title="Switchyard & Auxiliary Power Console" data-lightbox-caption="Operate high-voltage breakers, route battery energy storage, manage backup diesel and UPS power, and isolate energized bays safely.">
                 <img src="assets/images/dialog-bess-switchgear.webp" alt="WindPark Switchyard and Auxiliary Power Console with interactive one-line diagram." width="1124" height="721" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
@@ -296,9 +296,9 @@
               In WindPark, you can build, isolate, and operate your Automatic Transfer Switch (<code>ATS-001</code>), 125 V DC station UPS (<code>UPS-001</code>), and backup diesel generator (<code>GEN-001</code>). Indicator lamps reflect live sensor-verified control power, so if the station loses DC control voltage during a dark blackout, remote breaker switches truly refuse to actuate until power is restored.
             </p>
             <ul class="check-list">
-              <li><strong>Six ATS Transfer Modes:</strong> Run in Auto or manually steer station auxiliary loads between Grid, Diesel, BESS, UPS, or Off.</li>
-              <li><strong>Two-Step Electrical LOTO:</strong> Open, verify, and lock out 138 kV / 34.5 kV breakers before crews work inside energized bays.</li>
-              <li><strong>Black-Start Readiness:</strong> Recover safely from total grid outages using BESS or diesel generator backup.</li>
+              <li><strong>Steer Station Backup Power:</strong> Let the plant switch automatically or manually route auxiliary loads between the grid, diesel backup, battery storage, and UPS.</li>
+              <li><strong>Isolate Switchgear Safely:</strong> Open, verify, and lock out high- and medium-voltage breakers before crews step inside energized bays.</li>
+              <li><strong>Recover From Total Blackouts:</strong> Bring dark collector buses back online step by step using battery storage or backup diesel generation.</li>
             </ul>
           </div>
         </div>

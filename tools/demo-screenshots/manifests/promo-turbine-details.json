@@ -1,0 +1,435 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-turbine-details",
+  "description": "Turbine Details consoles, orthographic 2D cutaways, nacelle/rotor position controls, and turbine visual popouts across onshore and offshore models in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "turbine-ortho-ge-offshore-dark",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-ge-offshore-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "DARK"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Dark theme alongside its persistent Status Readout rail. (Dark theme.)",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "dark",
+        "turbine",
+        "orthographic",
+        "offshore"
+      ]
+    },
+    {
+      "id": "turbine-ortho-ge-offshore-warm",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-ge-offshore-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "WARM"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Dark theme alongside its persistent Status Readout rail. (Warm theme.)",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "warm",
+        "turbine",
+        "orthographic",
+        "offshore"
+      ]
+    },
+    {
+      "id": "turbine-ortho-ge-offshore-light",
+      "demoScenarioId": "virginia-offshore-buildout",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-ge-offshore-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-005",
+        "dialogTargetId": "TUR-005",
+        "theme": "LIGHT"
+      },
+      "description": "Orthographic 2D cutaway mimic of the GE Haliade-X 15.0 MW Offshore Mega turbine in Dark theme alongside its persistent Status Readout rail. (Light theme.)",
+      "featuredControls": [
+        "GE Haliade-X 15.0 MW Offshore Mega Orthographic Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "light",
+        "turbine",
+        "orthographic",
+        "offshore"
+      ]
+    },
+    {
+      "id": "turbine-ortho-vestas-coolertop-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-vestas-coolertop-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "DARK"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Dark theme. (Dark theme.)",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "dark",
+        "turbine",
+        "orthographic",
+        "coolertop"
+      ]
+    },
+    {
+      "id": "turbine-ortho-vestas-coolertop-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-vestas-coolertop-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "WARM"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Dark theme. (Warm theme.)",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "warm",
+        "turbine",
+        "orthographic",
+        "coolertop"
+      ]
+    },
+    {
+      "id": "turbine-ortho-vestas-coolertop-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-ortho-vestas-coolertop-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-009",
+        "dialogTargetId": "TUR-009",
+        "theme": "LIGHT"
+      },
+      "description": "Orthographic 2D cutaway mimic of the mid-tier Vestas V136-3.6 Cold-Climate turbine with roof-mounted CoolerTop cooling tower in Dark theme. (Light theme.)",
+      "featuredControls": [
+        "Vestas V136-3.6 CoolerTop Cooling Tower Cutaway (Dark)",
+        "Persistent Status Readout Rail & IEC 60073 Annunciator"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "light",
+        "turbine",
+        "orthographic",
+        "coolertop"
+      ]
+    },
+    {
+      "id": "turbine-detail-nebraska-storm-dark",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-detail-nebraska-storm-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "theme": "DARK"
+      },
+      "description": "Redesigned Phase 1 Turbine Details console featuring a locked 9-tab layout, orthographic 2D turbine mimic, Switching tab, persistent right-hand Status Readout rail, yaw compass, live OEM power curve, supervisory commands, and tracked PLC/RTU subsystem diagnostics. (Dark theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Mimic & Switching Tab (9 OEM Models)",
+        "Persistent Status Readout Rail & Supervisory LOTO Controls",
+        "9-Tab Layout with Tracked PLC/RTU Controllers & Subsystems"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "dark",
+        "turbine",
+        "storm"
+      ]
+    },
+    {
+      "id": "turbine-detail-nebraska-storm-warm",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-detail-nebraska-storm-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "theme": "WARM"
+      },
+      "description": "Redesigned Phase 1 Turbine Details console featuring a locked 9-tab layout, orthographic 2D turbine mimic, Switching tab, persistent right-hand Status Readout rail, yaw compass, live OEM power curve, supervisory commands, and tracked PLC/RTU subsystem diagnostics. (Warm theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Mimic & Switching Tab (9 OEM Models)",
+        "Persistent Status Readout Rail & Supervisory LOTO Controls",
+        "9-Tab Layout with Tracked PLC/RTU Controllers & Subsystems"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "warm",
+        "turbine",
+        "storm"
+      ]
+    },
+    {
+      "id": "turbine-detail-nebraska-storm-light",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-detail-nebraska-storm-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "theme": "LIGHT"
+      },
+      "description": "Redesigned Phase 1 Turbine Details console featuring a locked 9-tab layout, orthographic 2D turbine mimic, Switching tab, persistent right-hand Status Readout rail, yaw compass, live OEM power curve, supervisory commands, and tracked PLC/RTU subsystem diagnostics. (Light theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Mimic & Switching Tab (9 OEM Models)",
+        "Persistent Status Readout Rail & Supervisory LOTO Controls",
+        "9-Tab Layout with Tracked PLC/RTU Controllers & Subsystems"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "light",
+        "turbine",
+        "storm"
+      ]
+    },
+    {
+      "id": "turbine-position-controls-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-position-controls-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "DARK"
+      },
+      "description": "Turbine Details Position controls in Dark theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls. (Dark theme.)",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Dark)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "dark",
+        "turbine",
+        "position",
+        "controls"
+      ]
+    },
+    {
+      "id": "turbine-position-controls-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-position-controls-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "WARM"
+      },
+      "description": "Turbine Details Position controls in Dark theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls. (Warm theme.)",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Dark)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "warm",
+        "turbine",
+        "position",
+        "controls"
+      ],
+      "siteOutputPath": "site/assets/images/realism-turbine-position-warm.webp"
+    },
+    {
+      "id": "turbine-position-controls-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-position-controls-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "WP_TDET_TAB_POSITION",
+        "theme": "LIGHT"
+      },
+      "description": "Turbine Details Position controls in Dark theme featuring custom yaw compass, active wake steering, blade pitch dials, rotor orientation, and lock pin controls. (Light theme.)",
+      "featuredControls": [
+        "Custom Yaw Compass, Pitch & Rotor Orientation Gauges (Dark)",
+        "Active Wake Steering & Cable Untwist Controls"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "light",
+        "turbine",
+        "position",
+        "controls"
+      ]
+    },
+    {
+      "id": "turbine-visual-popout-dark",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-visual-popout-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_VISUAL_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "MIMIC",
+        "theme": "DARK"
+      },
+      "description": "Standalone multi-monitor Turbine Visual Pop-Out displaying the zoomable orthographic 2D nacelle cutaway mimic with optional subsystem callout cards. (Dark theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Cutaway Mimic",
+        "Independent Multi-Monitor Zoom, Pan & Callouts"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "dark",
+        "turbine",
+        "popout",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-turbine-visual-popout.webp"
+    },
+    {
+      "id": "turbine-visual-popout-warm",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-visual-popout-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_VISUAL_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "MIMIC",
+        "theme": "WARM"
+      },
+      "description": "Standalone multi-monitor Turbine Visual Pop-Out displaying the zoomable orthographic 2D nacelle cutaway mimic with optional subsystem callout cards. (Warm theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Cutaway Mimic",
+        "Independent Multi-Monitor Zoom, Pan & Callouts"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "warm",
+        "turbine",
+        "popout",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "turbine-visual-popout-light",
+      "demoScenarioId": "nebraska-48-mega-storm",
+      "categoryFolder": "promo/turbine-details",
+      "filename": "turbine-visual-popout-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_VISUAL_POPOUT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-004",
+        "dialogTargetId": "TUR-004",
+        "dialogSubTab": "MIMIC",
+        "theme": "LIGHT"
+      },
+      "description": "Standalone multi-monitor Turbine Visual Pop-Out displaying the zoomable orthographic 2D nacelle cutaway mimic with optional subsystem callout cards. (Light theme.)",
+      "featuredControls": [
+        "Orthographic 2D Turbine Cutaway Mimic",
+        "Independent Multi-Monitor Zoom, Pan & Callouts"
+      ],
+      "tags": [
+        "promo",
+        "turbine-details",
+        "light",
+        "turbine",
+        "popout",
+        "dialogs"
+      ]
+    }
+  ]
+}

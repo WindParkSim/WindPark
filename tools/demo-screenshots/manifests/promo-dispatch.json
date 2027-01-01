@@ -1,0 +1,250 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-dispatch",
+  "description": "CMMS work-order dispatch consoles, maintenance ticket details, and inspection record windows in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "dispatch-cmms-console-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "dispatch-cmms-console-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002",
+        "theme": "DARK"
+      },
+      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew (Auto Assigned default with tiered job titles), External Contractor best-fit role auto-selection (EXT-01 to EXT-04), 911/USCG pools, and live ticket preview sidebar. (Dark theme.)",
+      "featuredControls": [
+        "4-Tier CMMS Target Hierarchy & Always-Open Template Chooser",
+        "Live Ticket Details Preview Sidebar (LOTO, ETA, Cost & Stamina)",
+        "Plant Workforce (Auto Assigned), Contractor Roles (EXT-01..EXT-04) & 911/USCG"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "dark",
+        "cmms",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-dispatch-cmms.webp"
+    },
+    {
+      "id": "dispatch-cmms-console-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "dispatch-cmms-console-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002",
+        "theme": "WARM"
+      },
+      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew (Auto Assigned default with tiered job titles), External Contractor best-fit role auto-selection (EXT-01 to EXT-04), 911/USCG pools, and live ticket preview sidebar. (Warm theme.)",
+      "featuredControls": [
+        "4-Tier CMMS Target Hierarchy & Always-Open Template Chooser",
+        "Live Ticket Details Preview Sidebar (LOTO, ETA, Cost & Stamina)",
+        "Plant Workforce (Auto Assigned), Contractor Roles (EXT-01..EXT-04) & 911/USCG"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "warm",
+        "cmms",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "dispatch-cmms-console-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "dispatch-cmms-console-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "DISPATCH_ORDER",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "selectedTurbineId": "TUR-002",
+        "dialogTargetId": "TUR-002",
+        "theme": "LIGHT"
+      },
+      "description": "Unified CMMS Dispatch & Ticketing console showing 4-tier hierarchy targeting, always-open standardized job template chooser, Plant Crew (Auto Assigned default with tiered job titles), External Contractor best-fit role auto-selection (EXT-01 to EXT-04), 911/USCG pools, and live ticket preview sidebar. (Light theme.)",
+      "featuredControls": [
+        "4-Tier CMMS Target Hierarchy & Always-Open Template Chooser",
+        "Live Ticket Details Preview Sidebar (LOTO, ETA, Cost & Stamina)",
+        "Plant Workforce (Auto Assigned), Contractor Roles (EXT-01..EXT-04) & 911/USCG"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "light",
+        "cmms",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "work-order-detail-ticket-dark",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "work-order-detail-ticket-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "WORK_ORDER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Unified Work Order Detail console presenting live ticket status, responder telemetry, editable operator notes, reciprocal parent/child linked work orders, and safety/logistics hold tracking. (Dark theme.)",
+      "featuredControls": [
+        "Unified Work Ticket View & Live Status Bar",
+        "Editable Operator Notes & Linked Parent/Child Tickets"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "dark",
+        "work-orders",
+        "cmms",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-work-order-detail.webp"
+    },
+    {
+      "id": "work-order-detail-ticket-warm",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "work-order-detail-ticket-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "WORK_ORDER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Unified Work Order Detail console presenting live ticket status, responder telemetry, editable operator notes, reciprocal parent/child linked work orders, and safety/logistics hold tracking. (Warm theme.)",
+      "featuredControls": [
+        "Unified Work Ticket View & Live Status Bar",
+        "Editable Operator Notes & Linked Parent/Child Tickets"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "warm",
+        "work-orders",
+        "cmms",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "work-order-detail-ticket-light",
+      "demoScenarioId": "california-crisis-cascade",
+      "categoryFolder": "promo/dispatch",
+      "filename": "work-order-detail-ticket-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "WORK_ORDER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Unified Work Order Detail console presenting live ticket status, responder telemetry, editable operator notes, reciprocal parent/child linked work orders, and safety/logistics hold tracking. (Light theme.)",
+      "featuredControls": [
+        "Unified Work Ticket View & Live Status Bar",
+        "Editable Operator Notes & Linked Parent/Child Tickets"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "light",
+        "work-orders",
+        "cmms",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "inspection-detail-record-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dispatch",
+      "filename": "inspection-detail-record-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "INSPECTION_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Inspection & Test Record dialog showing fleet sweep or asset compliance status, last completion timestamp, next due date, and linked work order dispatch actions. (Dark theme.)",
+      "featuredControls": [
+        "Compliance Cycle & Fleet Sweep Breakdown",
+        "Due Dates, Linked Orders & Equipment Shortcuts"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "dark",
+        "inspections",
+        "cmms",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-inspection-detail.webp"
+    },
+    {
+      "id": "inspection-detail-record-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dispatch",
+      "filename": "inspection-detail-record-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "INSPECTION_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Inspection & Test Record dialog showing fleet sweep or asset compliance status, last completion timestamp, next due date, and linked work order dispatch actions. (Warm theme.)",
+      "featuredControls": [
+        "Compliance Cycle & Fleet Sweep Breakdown",
+        "Due Dates, Linked Orders & Equipment Shortcuts"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "warm",
+        "inspections",
+        "cmms",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "inspection-detail-record-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/dispatch",
+      "filename": "inspection-detail-record-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "INSPECTION_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Inspection & Test Record dialog showing fleet sweep or asset compliance status, last completion timestamp, next due date, and linked work order dispatch actions. (Light theme.)",
+      "featuredControls": [
+        "Compliance Cycle & Fleet Sweep Breakdown",
+        "Due Dates, Linked Orders & Equipment Shortcuts"
+      ],
+      "tags": [
+        "promo",
+        "dispatch",
+        "light",
+        "inspections",
+        "cmms",
+        "dialogs"
+      ]
+    }
+  ]
+}

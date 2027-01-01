@@ -74,7 +74,8 @@ public sealed partial class PlantBessGridEngine
         bool ZeroBessOffGas = false,
         List<OtControllerRuntimeState>? ControllerStates = null,
         IReadOnlySet<string>? RequestedPlantSensorGlitchIds = null,
-        uint InitialAlarmHysteresisMask = 0u);
+        uint InitialAlarmHysteresisMask = 0u,
+        double TotalFleetRatedMw = 24.0);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -528,7 +529,8 @@ public sealed partial class PlantBessGridEngine
                 || subAsset is null
                 || !subAsset.BreakerClosed
                 || subAsset.LotoLocked;
-            double loadRatio = subDeEnergized ? 0.0 : Math.Clamp(Math.Max(totalMw, bessGridImportMw) / 24.0, 0.0, 1.4);
+            double xfmrRatedMw = Math.Max(24.0, p.TotalFleetRatedMw);
+            double loadRatio = subDeEnergized ? 0.0 : Math.Clamp(Math.Max(totalMw, bessGridImportMw) / xfmrRatedMw, 0.0, 1.4);
             double xfmrFoulingRatePerMin = (weatherNow.DustStormIntensityRatio * 0.042) + (weatherNow.SmokePlumeDensityRatio * 0.030);
             nextXfmrFoulingPct = substationCoolingServiced
                 ? 0.0

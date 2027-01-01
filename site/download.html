@@ -65,7 +65,7 @@
             <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
             <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
-            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, 3 Themes, Historian &amp; Tools</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Wind Historian, Dashboards &amp; Tools</span></a>
             <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
@@ -211,13 +211,18 @@ Get-FileHash .\WindPark-v0.8.1-playtest-win-x64.zip -Algorithm SHA256
 # Optional GitHub CLI SLSA provenance verification
 gh attestation verify .\WindPark-v0.8.1-playtest-win-x64.zip --repo WindParkSim/WindPark</code></pre>
 
-        <div class="table-wrap" style="margin-top: 28px;">
+        <h3 class="table-section-title">RECOMMENDED SYSTEM</h3>
+        <div class="table-wrap" style="margin-top: 8px;">
           <table class="spec-table">
             <thead><tr><th>Requirement</th><th>Details</th></tr></thead>
             <tbody>
               <tr><td>Operating System</td><td>Windows 11 (recommended) or Windows 10, 64-bit (<code>win-x64</code>)</td></tr>
+              <tr><td>Processor (CPU)</td><td>Modern 64-bit quad-core processor (Intel Core i5 / AMD Ryzen 5 or equivalent)</td></tr>
+              <tr><td>Memory (RAM)</td><td>8 GB RAM minimum; 16 GB recommended for large multi-feeder plants and multi-monitor wallboards</td></tr>
+              <tr><td>Graphics (GPU)</td><td>DirectX 11 compatible integrated or dedicated GPU (no high-end 3D graphics card required)</td></tr>
+              <tr><td>Storage</td><td>250 MB free disk space (SSD recommended for fast save loading)</td></tr>
+              <tr><td>Display</td><td>1920&times;1080 (minimum recommended); scales cleanly on 1440p, 4K, and ultrawide monitors. Optional second display for the Pop-Out Plant Mimic Wallboard (<code>F11</code>)</td></tr>
               <tr><td>Runtime Dependencies</td><td>None (.NET runtime bundled inside the portable folder)</td></tr>
-              <tr><td>Display</td><td>1920&times;1080 recommended; optional second monitor for Pop-Out Plant Mimic Wallboard (<code>F11</code>)</td></tr>
               <tr><td>Saves &amp; Upgrades</td><td>Stored locally under <code>%LOCALAPPDATA%\WindPark\</code>; extract newer versions cleanly without losing careers</td></tr>
               <tr><td>Feedback &amp; Bug Reports</td><td><a href="https://github.com/WindParkSim/WindPark/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> or <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">r/WindParkSim</a> (attach exported offline diagnostic ZIP if reporting a bug)</td></tr>
             </tbody>

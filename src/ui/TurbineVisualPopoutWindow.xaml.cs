@@ -48,6 +48,7 @@ public partial class TurbineVisualPopoutWindow : Window
     public TurbineVisualPopoutWindow(ISimulationSessionHost session, string turbineId, TurbinePopoutKind kind)
     {
         InitializeComponent();
+        AppIconHelper.AttachNativeWindowIcon(this);
         _session = session;
         _turbineId = turbineId;
         _kind = kind;

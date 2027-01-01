@@ -1,13 +1,16 @@
 {
   "schemaVersion": "1.0.0",
   "scenarioId": "california-crisis-cascade",
-  "displayName": "California Coastal Basin — Wildfire Smoke, Faults & Emergency Dispatch",
-  "description": "High-stakes California shift with wildfire smoke plume, heat dome, electrical ground fault, low gearbox oil warning, LOTO-isolated unit, and active SCADA alarm cascade.",
+  "displayName": "California Coastal Basin - Wildfire Smoke, Faults & Emergency Dispatch",
+  "description": "High-stakes California shift with wildfire smoke plume, heat dome, electrical ground fault, low gearbox oil warning, LOTO-isolated unit, overdue compliance inspections, diverse crew stamina/burnout states, and active SCADA alarm cascade.",
   "mapId": "california-coastal-basin",
   "seed": 20260704,
   "customPlantName": "Altamont Ridge Legacy Wind Station",
   "buildoutPreset": "STARTER",
+  "hireTargetCrewCount": 6,
   "prewarmTicks": 1620,
+  "stageOverdueInspections": true,
+  "stageDiverseCrewRoster": true,
   "actions": [
     {
       "actionType": "ACK_ALL_ALARMS"

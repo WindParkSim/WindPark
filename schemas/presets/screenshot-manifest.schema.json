@@ -113,6 +113,12 @@
             "minimum": 0,
             "maximum": 64
           },
+          "renderScaleOverride": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "Optional per-shot vector DPI multiplier override (e.g., 4 for 384 DPI ultra-high-resolution close-ups of compact toolbar elements)."
+          },
           "windowSetup": {
             "type": "object",
             "additionalProperties": false,

@@ -664,4 +664,37 @@ public sealed class Isa101ComplianceGuardrailTests
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
+
+    [Fact]
+    public void ExpandedTriageAccordionRow_UsesTransparentNeutralBackgroundInAllThreeThemes()
+    {
+        var prev = ScadaThemeManager.CurrentMode;
+        WpfTestStaRunner.Run(() =>
+        {
+            try
+            {
+                foreach (var mode in new[] { UiThemeMode.GraphiteDark, UiThemeMode.Warm, UiThemeMode.WinCcLight })
+                {
+                    ScadaThemeManager.ApplyTheme(mode, forceBroadcast: true);
+                    var row = new ScadaTriageAccordionRow
+                    {
+                        Tier = ScadaPriorityTier.Critical,
+                        TimestampText = "14:16",
+                        AssetText = "TUR-004",
+                        SummaryText = "Gearbox sump oil level at 38.4% (below 40.0% critical limit).",
+                        IsRead = true,
+                        IsExpanded = true
+                    };
+                    var outer = Assert.IsType<Border>(row.FindName("PART_RowOuter"));
+                    Assert.Same(Brushes.Transparent, outer.Background);
+                    Assert.NotSame(ScadaThemeManager.CurrentPalette.BgRowSelected, outer.Background);
+                    Assert.Same(ScadaThemeManager.CurrentPalette.BorderMinor, outer.BorderBrush);
+                }
+            }
+            finally
+            {
+                ScadaThemeManager.ApplyTheme(prev, forceBroadcast: true);
+            }
+        });
+    }
 }

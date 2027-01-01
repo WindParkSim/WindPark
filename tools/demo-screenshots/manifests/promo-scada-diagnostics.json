@@ -1,0 +1,338 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-scada-diagnostics",
+  "description": "Alarm rule management, single-value physical sensor historians, and Tier-3 OT controller diagnostic consoles in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "alerts-management-custom-rules-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "alerts-management-custom-rules-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "ALERTS_MANAGEMENT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Alerts Management console showing custom operator threshold rules (USR-*), OEM sensor alert silencing controls, and 4-tier sensor alert bindings. (Dark theme.)",
+      "featuredControls": [
+        "Custom User Threshold Alerts (USR-*)",
+        "OEM Sensor Alert Silencing & Copy-to-Similar"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "dark",
+        "alerts",
+        "rules",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-alerts-management.webp"
+    },
+    {
+      "id": "alerts-management-custom-rules-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "alerts-management-custom-rules-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "ALERTS_MANAGEMENT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Alerts Management console showing custom operator threshold rules (USR-*), OEM sensor alert silencing controls, and 4-tier sensor alert bindings. (Warm theme.)",
+      "featuredControls": [
+        "Custom User Threshold Alerts (USR-*)",
+        "OEM Sensor Alert Silencing & Copy-to-Similar"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "warm",
+        "alerts",
+        "rules",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "alerts-management-custom-rules-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "alerts-management-custom-rules-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "ALERTS_MANAGEMENT",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Alerts Management console showing custom operator threshold rules (USR-*), OEM sensor alert silencing controls, and 4-tier sensor alert bindings. (Light theme.)",
+      "featuredControls": [
+        "Custom User Threshold Alerts (USR-*)",
+        "OEM Sensor Alert Silencing & Copy-to-Similar"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "light",
+        "alerts",
+        "rules",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "sensor-detail-and-history-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "sensor-detail-and-history-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SENSOR_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-GEAR-OIL-T",
+        "theme": "DARK"
+      },
+      "description": "Redesigned Physical Sensor Detail dialog featuring a taller no-scroll telemetry history chart, explicit COMMS_LOSS/UNKN gaps, dual-metric hover tooltip, parent tracked OT controller chain, OEM/USR threshold bands, Reset History, Watchlist pinning, remote reboot, and three sensor service dispatches. (Dark theme.)",
+      "featuredControls": [
+        "64-Point Ring Buffer Trend Chart with Threshold Bands & Hover Tooltip",
+        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata",
+        "Reset History, Remote Reboot & Three Sensor Service Dispatches"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "dark",
+        "sensors",
+        "historian",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-sensor-detail.webp"
+    },
+    {
+      "id": "sensor-detail-and-history-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "sensor-detail-and-history-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SENSOR_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-GEAR-OIL-T",
+        "theme": "WARM"
+      },
+      "description": "Redesigned Physical Sensor Detail dialog featuring a taller no-scroll telemetry history chart, explicit COMMS_LOSS/UNKN gaps, dual-metric hover tooltip, parent tracked OT controller chain, OEM/USR threshold bands, Reset History, Watchlist pinning, remote reboot, and three sensor service dispatches. (Warm theme.)",
+      "featuredControls": [
+        "64-Point Ring Buffer Trend Chart with Threshold Bands & Hover Tooltip",
+        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata",
+        "Reset History, Remote Reboot & Three Sensor Service Dispatches"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "warm",
+        "sensors",
+        "historian",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "sensor-detail-and-history-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "sensor-detail-and-history-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SENSOR_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-GEAR-OIL-T",
+        "theme": "LIGHT"
+      },
+      "description": "Redesigned Physical Sensor Detail dialog featuring a taller no-scroll telemetry history chart, explicit COMMS_LOSS/UNKN gaps, dual-metric hover tooltip, parent tracked OT controller chain, OEM/USR threshold bands, Reset History, Watchlist pinning, remote reboot, and three sensor service dispatches. (Light theme.)",
+      "featuredControls": [
+        "64-Point Ring Buffer Trend Chart with Threshold Bands & Hover Tooltip",
+        "4-Tier Facility -> Asset -> Controller -> Sensor Metadata",
+        "Reset History, Remote Reboot & Three Sensor Service Dispatches"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "light",
+        "sensors",
+        "historian",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "ot-controllers-console-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controllers-console-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLERS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Tier-3 OT Controllers Console listing supervised PLCs, RTUs, IEDs, I/O modules, PIDS/PACS panels, and OT gateways with live health and child sensor counts. (Dark theme.)",
+      "featuredControls": [
+        "Supervised Tier-3 PLC/RTU/IED Controller Roster",
+        "Direct Links to Host Assets & Child Sensor Matrix"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "dark",
+        "ot",
+        "controllers",
+        "dialogs",
+        "ot-controllers"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-ot-controllers.webp"
+    },
+    {
+      "id": "ot-controllers-console-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controllers-console-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLERS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Tier-3 OT Controllers Console listing supervised PLCs, RTUs, IEDs, I/O modules, PIDS/PACS panels, and OT gateways with live health and child sensor counts. (Warm theme.)",
+      "featuredControls": [
+        "Supervised Tier-3 PLC/RTU/IED Controller Roster",
+        "Direct Links to Host Assets & Child Sensor Matrix"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "warm",
+        "ot",
+        "controllers",
+        "dialogs",
+        "ot-controllers"
+      ]
+    },
+    {
+      "id": "ot-controllers-console-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controllers-console-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLERS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Tier-3 OT Controllers Console listing supervised PLCs, RTUs, IEDs, I/O modules, PIDS/PACS panels, and OT gateways with live health and child sensor counts. (Light theme.)",
+      "featuredControls": [
+        "Supervised Tier-3 PLC/RTU/IED Controller Roster",
+        "Direct Links to Host Assets & Child Sensor Matrix"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "light",
+        "ot",
+        "controllers",
+        "dialogs",
+        "ot-controllers"
+      ]
+    },
+    {
+      "id": "ot-controller-detail-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controller-detail-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-PLC-CONV",
+        "theme": "DARK"
+      },
+      "description": "Tier-3 OT Controller Detail inspector showing live heartbeat supervision, remote reboot and diagnostic actions, security/bypass controls, and linked child Tier-4 sensors. (Dark theme.)",
+      "featuredControls": [
+        "Tier-3 Controller Heartbeat & Supervision Status",
+        "Remote Reboot, Diagnostics & Child Sensor Links"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "dark",
+        "ot",
+        "controller-detail",
+        "dialogs",
+        "ot-controllers"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-ot-controller-detail.webp"
+    },
+    {
+      "id": "ot-controller-detail-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controller-detail-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-PLC-CONV",
+        "theme": "WARM"
+      },
+      "description": "Tier-3 OT Controller Detail inspector showing live heartbeat supervision, remote reboot and diagnostic actions, security/bypass controls, and linked child Tier-4 sensors. (Warm theme.)",
+      "featuredControls": [
+        "Tier-3 Controller Heartbeat & Supervision Status",
+        "Remote Reboot, Diagnostics & Child Sensor Links"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "warm",
+        "ot",
+        "controller-detail",
+        "dialogs",
+        "ot-controllers"
+      ]
+    },
+    {
+      "id": "ot-controller-detail-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/scada-diagnostics",
+      "filename": "ot-controller-detail-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "OT_CONTROLLER_DETAIL",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001-PLC-CONV",
+        "theme": "LIGHT"
+      },
+      "description": "Tier-3 OT Controller Detail inspector showing live heartbeat supervision, remote reboot and diagnostic actions, security/bypass controls, and linked child Tier-4 sensors. (Light theme.)",
+      "featuredControls": [
+        "Tier-3 Controller Heartbeat & Supervision Status",
+        "Remote Reboot, Diagnostics & Child Sensor Links"
+      ],
+      "tags": [
+        "promo",
+        "scada-diagnostics",
+        "light",
+        "ot",
+        "controller-detail",
+        "dialogs",
+        "ot-controllers"
+      ]
+    }
+  ]
+}

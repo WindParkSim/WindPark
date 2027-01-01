@@ -10,6 +10,9 @@
     <Resource Include="..\app\Assets\WindPark.ico" Link="Assets\WindPark.ico" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="WindPark.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\contracts\WindPark.Contracts.csproj" />
     <ProjectReference Include="..\persistence\WindPark.Persistence.csproj" />
     <ProjectReference Include="..\adapters\WindPark.Adapters.csproj" />

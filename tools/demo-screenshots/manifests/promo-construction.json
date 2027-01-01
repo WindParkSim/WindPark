@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-construction",
+  "description": "Plant expansion, civil project catalog browsing, and turbine repowering upgrade consoles in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "farm-expansion-and-construction-dark",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "farm-expansion-and-construction-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FARM_EXPANSION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Unified Plant Construction, Infrastructure & Upgrades Hub featuring system tabs, a turbine retrofit matrix, Substation Tiers, modular BESS rack expansion, workforce gear, plant equipment, and active construction tracking. (Dark theme.)",
+      "featuredControls": [
+        "System-Tabbed Construction & Upgrade Hub",
+        "Turbine Retrofit Matrix & Active Construction Tracker"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "dark",
+        "expansion",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-expansion-buildout.webp"
+    },
+    {
+      "id": "farm-expansion-and-construction-warm",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "farm-expansion-and-construction-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FARM_EXPANSION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Unified Plant Construction, Infrastructure & Upgrades Hub featuring system tabs, a turbine retrofit matrix, Substation Tiers, modular BESS rack expansion, workforce gear, plant equipment, and active construction tracking. (Warm theme.)",
+      "featuredControls": [
+        "System-Tabbed Construction & Upgrade Hub",
+        "Turbine Retrofit Matrix & Active Construction Tracker"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "warm",
+        "expansion",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "farm-expansion-and-construction-light",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "farm-expansion-and-construction-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "FARM_EXPANSION",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Unified Plant Construction, Infrastructure & Upgrades Hub featuring system tabs, a turbine retrofit matrix, Substation Tiers, modular BESS rack expansion, workforce gear, plant equipment, and active construction tracking. (Light theme.)",
+      "featuredControls": [
+        "System-Tabbed Construction & Upgrade Hub",
+        "Turbine Retrofit Matrix & Active Construction Tracker"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "light",
+        "expansion",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "project-catalog-browser-dark",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "project-catalog-browser-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PROJECT_CATALOG",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "DARK"
+      },
+      "description": "Full 52-Item Project & Infrastructure Catalog Browser with category filter chips, Ready-Only filter, keyword search, and split-pane engineering specs inspector across Substation, BESS, Turbines, Workforce, Plant, and HQ. (Dark theme.)",
+      "featuredControls": [
+        "52-Item Searchable Retrofit & Infrastructure Catalog",
+        "Category Chips, Ready-Only Filter & Engineering Specs Inspector"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "dark",
+        "projects",
+        "dialogs",
+        "expansion"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-project-catalog.webp"
+    },
+    {
+      "id": "project-catalog-browser-warm",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "project-catalog-browser-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PROJECT_CATALOG",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "WARM"
+      },
+      "description": "Full 52-Item Project & Infrastructure Catalog Browser with category filter chips, Ready-Only filter, keyword search, and split-pane engineering specs inspector across Substation, BESS, Turbines, Workforce, Plant, and HQ. (Warm theme.)",
+      "featuredControls": [
+        "52-Item Searchable Retrofit & Infrastructure Catalog",
+        "Category Chips, Ready-Only Filter & Engineering Specs Inspector"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "warm",
+        "projects",
+        "dialogs",
+        "expansion"
+      ]
+    },
+    {
+      "id": "project-catalog-browser-light",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "project-catalog-browser-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "PROJECT_CATALOG",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "theme": "LIGHT"
+      },
+      "description": "Full 52-Item Project & Infrastructure Catalog Browser with category filter chips, Ready-Only filter, keyword search, and split-pane engineering specs inspector across Substation, BESS, Turbines, Workforce, Plant, and HQ. (Light theme.)",
+      "featuredControls": [
+        "52-Item Searchable Retrofit & Infrastructure Catalog",
+        "Category Chips, Ready-Only Filter & Engineering Specs Inspector"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "light",
+        "projects",
+        "dialogs",
+        "expansion"
+      ]
+    },
+    {
+      "id": "turbine-repowering-upgrade-dark",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "turbine-repowering-upgrade-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_UPGRADE",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001",
+        "theme": "DARK"
+      },
+      "description": "3-Step New Project Walkthrough pre-targeted to Turbine Repowering, displaying condition-based salvage credits, gross/salvage/net CAPEX comparison, OEM model specs, LOTO safety gates, and project ticket review. (Dark theme.)",
+      "featuredControls": [
+        "3-Step Project Stepper (Select, Configure, Review & Confirm)",
+        "Commissioned Unit Salvage Credit & Net CAPEX Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "dark",
+        "repowering",
+        "upgrade",
+        "dialogs",
+        "repower"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-turbine-repowering.webp"
+    },
+    {
+      "id": "turbine-repowering-upgrade-warm",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "turbine-repowering-upgrade-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_UPGRADE",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001",
+        "theme": "WARM"
+      },
+      "description": "3-Step New Project Walkthrough pre-targeted to Turbine Repowering, displaying condition-based salvage credits, gross/salvage/net CAPEX comparison, OEM model specs, LOTO safety gates, and project ticket review. (Warm theme.)",
+      "featuredControls": [
+        "3-Step Project Stepper (Select, Configure, Review & Confirm)",
+        "Commissioned Unit Salvage Credit & Net CAPEX Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "warm",
+        "repowering",
+        "upgrade",
+        "dialogs",
+        "repower"
+      ]
+    },
+    {
+      "id": "turbine-repowering-upgrade-light",
+      "demoScenarioId": "texas-expansion-repower",
+      "categoryFolder": "promo/construction",
+      "filename": "turbine-repowering-upgrade-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "TURBINE_UPGRADE",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "TUR-001",
+        "theme": "LIGHT"
+      },
+      "description": "3-Step New Project Walkthrough pre-targeted to Turbine Repowering, displaying condition-based salvage credits, gross/salvage/net CAPEX comparison, OEM model specs, LOTO safety gates, and project ticket review. (Light theme.)",
+      "featuredControls": [
+        "3-Step Project Stepper (Select, Configure, Review & Confirm)",
+        "Commissioned Unit Salvage Credit & Net CAPEX Breakdown"
+      ],
+      "tags": [
+        "promo",
+        "construction",
+        "light",
+        "repowering",
+        "upgrade",
+        "dialogs",
+        "repower"
+      ]
+    }
+  ]
+}

@@ -121,8 +121,8 @@ public partial class ScadaTriageAccordionRow : UserControl
     private void ApplyVisualState()
     {
         var p = ScadaThemeManager.CurrentPalette;
-        PART_RowOuter.Background = IsExpanded ? p.BgRowSelected : (IsRead ? p.AlertReadBg : p.AlertUnreadBg);
-        PART_RowOuter.BorderBrush = IsExpanded ? p.AccentSteel : p.BorderMinor;
+        PART_RowOuter.Background = IsExpanded ? Brushes.Transparent : (IsRead ? p.AlertReadBg : p.AlertUnreadBg);
+        PART_RowOuter.BorderBrush = p.BorderMinor;
 
         var accent = Tier switch
         {
@@ -172,7 +172,7 @@ public partial class ScadaTriageAccordionRow : UserControl
         if (chevron is not null)
         {
             chevron.Text = IsExpanded ? "▾" : "▸";
-            chevron.Foreground = IsExpanded ? p.AccentSteel : p.TextSecondary;
+            chevron.Foreground = IsExpanded ? p.TextPrimary : p.TextSecondary;
         }
         if (summaryTb is not null)
         {

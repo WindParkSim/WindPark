@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "1.0.0",
+  "manifestId": "promo-maps-settings",
+  "description": "US state map selector and plant settings windows for diagnostics and audio customization in Dark, Warm, and Light themes.",
+  "shots": [
+    {
+      "id": "us-state-map-selector-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "us-state-map-selector-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "MAP_SELECTOR",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "texas-high-plains",
+        "theme": "DARK"
+      },
+      "description": "8-Map US-State Career Selector showcasing West Texas (Beginner default), Nebraska Great Plains, California Coastal Basin, Nevada Mojave, Colorado Front Range, Utah Redrock Canyon, Michigan Upper Peninsula, and Virginia Atlantic Offshore. (Dark theme.)",
+      "featuredControls": [
+        "8 Playable US-State Maps & Difficulty Tiers",
+        "Site Environment, Economy & Turbine Eligibility Specs"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "dark",
+        "maps",
+        "selector",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-map-selector.webp"
+    },
+    {
+      "id": "us-state-map-selector-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "us-state-map-selector-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "MAP_SELECTOR",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "texas-high-plains",
+        "theme": "WARM"
+      },
+      "description": "8-Map US-State Career Selector showcasing West Texas (Beginner default), Nebraska Great Plains, California Coastal Basin, Nevada Mojave, Colorado Front Range, Utah Redrock Canyon, Michigan Upper Peninsula, and Virginia Atlantic Offshore. (Warm theme.)",
+      "featuredControls": [
+        "8 Playable US-State Maps & Difficulty Tiers",
+        "Site Environment, Economy & Turbine Eligibility Specs"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "warm",
+        "maps",
+        "selector",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "us-state-map-selector-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "us-state-map-selector-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "MAP_SELECTOR",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogTargetId": "texas-high-plains",
+        "theme": "LIGHT"
+      },
+      "description": "8-Map US-State Career Selector showcasing West Texas (Beginner default), Nebraska Great Plains, California Coastal Basin, Nevada Mojave, Colorado Front Range, Utah Redrock Canyon, Michigan Upper Peninsula, and Virginia Atlantic Offshore. (Light theme.)",
+      "featuredControls": [
+        "8 Playable US-State Maps & Difficulty Tiers",
+        "Site Environment, Economy & Turbine Eligibility Specs"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "light",
+        "maps",
+        "selector",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "settings-plant-diagnostics-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-plant-diagnostics-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "plant",
+        "theme": "DARK"
+      },
+      "description": "Settings & Preferences console on the Plant & Career section displaying custom station naming, walkthrough controls, hover tooltip timing, Debug & Test mode toggle, and offline Diagnostic Bundle Exporter. (Dark theme.)",
+      "featuredControls": [
+        "Plant Naming, Walkthroughs & Hover Tooltip Preferences",
+        "Offline Playtester Diagnostic Bundle Exporter (Zero Telemetry)"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "dark",
+        "settings",
+        "diagnostics",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-settings-diagnostics.webp"
+    },
+    {
+      "id": "settings-plant-diagnostics-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-plant-diagnostics-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "plant",
+        "theme": "WARM"
+      },
+      "description": "Settings & Preferences console on the Plant & Career section displaying custom station naming, walkthrough controls, hover tooltip timing, Debug & Test mode toggle, and offline Diagnostic Bundle Exporter. (Warm theme.)",
+      "featuredControls": [
+        "Plant Naming, Walkthroughs & Hover Tooltip Preferences",
+        "Offline Playtester Diagnostic Bundle Exporter (Zero Telemetry)"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "warm",
+        "settings",
+        "diagnostics",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "settings-plant-diagnostics-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-plant-diagnostics-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "plant",
+        "theme": "LIGHT"
+      },
+      "description": "Settings & Preferences console on the Plant & Career section displaying custom station naming, walkthrough controls, hover tooltip timing, Debug & Test mode toggle, and offline Diagnostic Bundle Exporter. (Light theme.)",
+      "featuredControls": [
+        "Plant Naming, Walkthroughs & Hover Tooltip Preferences",
+        "Offline Playtester Diagnostic Bundle Exporter (Zero Telemetry)"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "light",
+        "settings",
+        "diagnostics",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "settings-audio-customization-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-audio-customization-dark.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "audio",
+        "theme": "DARK"
+      },
+      "description": "Settings & Preferences console on the Audio section displaying annunciator horn volume, alert sound previews, and custom drop-in WAV sound pack controls. (Dark theme.)",
+      "featuredControls": [
+        "Annunciator Horn Volume & Per-Severity Sound Previews",
+        "Custom Drop-In WAV Audio Pack Support"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "dark",
+        "settings",
+        "audio",
+        "dialogs"
+      ],
+      "siteOutputPath": "site/assets/images/dialog-settings-audio.webp"
+    },
+    {
+      "id": "settings-audio-customization-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-audio-customization-warm.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "audio",
+        "theme": "WARM"
+      },
+      "description": "Settings & Preferences console on the Audio section displaying annunciator horn volume, alert sound previews, and custom drop-in WAV sound pack controls. (Warm theme.)",
+      "featuredControls": [
+        "Annunciator Horn Volume & Per-Severity Sound Previews",
+        "Custom Drop-In WAV Audio Pack Support"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "warm",
+        "settings",
+        "audio",
+        "dialogs"
+      ]
+    },
+    {
+      "id": "settings-audio-customization-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/maps-settings",
+      "filename": "settings-audio-customization-light.png",
+      "targetKind": "DIALOG",
+      "dialogKey": "SETTINGS",
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "dialogSubTab": "audio",
+        "theme": "LIGHT"
+      },
+      "description": "Settings & Preferences console on the Audio section displaying annunciator horn volume, alert sound previews, and custom drop-in WAV sound pack controls. (Light theme.)",
+      "featuredControls": [
+        "Annunciator Horn Volume & Per-Severity Sound Previews",
+        "Custom Drop-In WAV Audio Pack Support"
+      ],
+      "tags": [
+        "promo",
+        "maps-settings",
+        "light",
+        "settings",
+        "audio",
+        "dialogs"
+      ]
+    }
+  ]
+}

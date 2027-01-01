@@ -1605,7 +1605,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ControllerStates: plantControllerStates,
             ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds,
             ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors,
-            InitialAlarmHysteresisMask: prevPlantInt.AlarmHysteresisMask));
+            InitialAlarmHysteresisMask: prevPlantInt.AlarmHysteresisMask,
+            TotalFleetRatedMw: totalRatedMw));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,

@@ -269,4 +269,148 @@ public sealed class Wave3ThermalCoolingAndSmokeTests
             - worldWithOnaf.PlantBessGrid.SafeSubstationTelemetry.MainXfmrTopOilTempC;
         Assert.InRange(diffC, 7.5, 8.5);
     }
+
+    [Fact]
+    public async Task SubstationTransformer_LargeFleetAtRatedExport_DoesNotFalseTripXfmr401()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "virginia-atlantic-offshore");
+        var world = ScenarioBuildoutHelper.CreateScaledWorld(
+            bundle,
+            new ScenarioBuildoutOptions(
+                Preset: ScenarioBuildoutPreset.MID_EXPANSION,
+                TargetTurbineCount: 12,
+                TargetSubstationTier: 4,
+                TargetBessRackCount: 6,
+                TargetPlantCrewCount: 8));
+
+        // 12 x 15 MW = 180 MW fleet exporting at 85% rated output in mild 18°C weather with 0% fouling.
+        var producing = world.TurbineFleet.Turbines
+            .Select(t => t with { ActivePowerMw = t.RatedPowerMw * 0.85, BreakerClosed = true })
+            .ToList();
+        world = world with
+        {
+            WeatherSite = world.WeatherSite with
+            {
+                AmbientTempC = 18.0,
+                DustStormIntensityRatio = 0.0,
+                SmokePlumeDensityRatio = 0.0
+            },
+            TurbineFleet = world.TurbineFleet with { Turbines = producing },
+            PlantBessGrid = world.PlantBessGrid with
+            {
+                BessSubstationTelemetry = world.PlantBessGrid.SafeSubstationTelemetry with
+                {
+                    MainXfmrCoolingFoulingPct = 0.0,
+                    MainXfmrTopOilTempC = 45.0,
+                    MainXfmrDgaH2Ppm = 22.0
+                }
+            }
+        };
+
+        var plantEngine = new PlantBessGridEngine(
+            economyProfile: bundle.Map.EconomyProfile,
+            marketProfile: bundle.Map.SafeMarketProfile,
+            mapMaxPads: bundle.Map.MaxPads,
+            turbineModels: bundle.TurbineModels,
+            siteAccessMode: SiteAccessMode.OFFSHORE);
+
+        var allEvents = new List<EventEnvelope>();
+        for (int t = 1; t <= 60; t++)
+        {
+            var tickOut = await plantEngine.ExecuteTickAsync(
+                new EngineTickInput(t, 1, world, [], [], new DeterministicRng(750999UL, "plant-bess-grid", t)),
+                CancellationToken.None);
+            world = tickOut.StatePatch!(world);
+            allEvents.AddRange(tickOut.EmittedEvents);
+        }
+
+        var subAfter = world.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "SUB-001");
+        Assert.True(subAfter.BreakerClosed);
+        Assert.False(subAfter.Faulted);
+        Assert.DoesNotContain(allEvents, e => e.AlarmCode == "XFMR-401");
+        Assert.True(
+            world.PlantBessGrid.SafeSubstationTelemetry.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC,
+            $"Expected top-oil < {PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC} °C, got {world.PlantBessGrid.SafeSubstationTelemetry.MainXfmrTopOilTempC} °C");
+    }
+
+    [Fact]
+    public async Task FleetAutomation_WithFaultedSubstation_DoesNotSpinStartAbortLoopOrDepleteYawBrakePads()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "texas-high-plains");
+        var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
+
+        var target = world.TurbineFleet.Turbines[0] with
+        {
+            RemoteFleetControl = true,
+            ParkedByOperator = true,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+            TransitionPhase = TurbineTransitionPhase.NONE,
+            TransitionTicksRemaining = 0,
+            TransitionTotalTicks = 0,
+            Telemetry = world.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = 0.0,
+                PitchAngleDeg = 88.0,
+                HoldingBrakeEngaged = true,
+                YawBrakePadDepthMm = 18.0
+            }
+        };
+
+        var faultedAssets = world.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "SUB-001" ? a with { Faulted = true, BreakerClosed = false } : a)
+            .ToList();
+
+        world = world with
+        {
+            TurbineFleet = world.TurbineFleet with
+            {
+                Turbines = [target],
+                FleetAutomation = world.TurbineFleet.SafeFleetAutomation with
+                {
+                    ActiveProgram = FleetAutomationProgramId.DEFAULT,
+                    DefaultProgram = world.TurbineFleet.SafeFleetAutomation.DefaultProgram with
+                    {
+                        RunPosture = FleetDefaultRunPosture.RUN
+                    }
+                }
+            },
+            PlantBessGrid = world.PlantBessGrid with { ElectricalAssets = faultedAssets }
+        };
+
+        var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
+        var allEvents = new List<EventEnvelope>();
+        for (int t = 1; t <= 40; t++)
+        {
+            var tickOut = await engine.ExecuteTickAsync(
+                new EngineTickInput(t, 1, world, [], [], new DeterministicRng(750888UL, "turbine-subsystems", t)),
+                CancellationToken.None);
+            world = tickOut.StatePatch!(world);
+            allEvents.AddRange(tickOut.EmittedEvents);
+        }
+
+        var unitAfterOutage = world.TurbineFleet.Turbines[0];
+        Assert.DoesNotContain(allEvents, e => e.AlarmCode == "ELEC-202");
+        Assert.True(unitAfterOutage.SafeTelemetry.YawBrakePadDepthMm >= 17.9);
+        Assert.False(unitAfterOutage.YawBrakeDepletedLockout);
+        Assert.True(unitAfterOutage.ParkedByOperator);
+
+        // Once SUB-001 is restored, Fleet Automation cleanly resumes startup on the next tick.
+        var restoredAssets = world.PlantBessGrid.ElectricalAssets!
+            .Select(a => a.AssetId == "SUB-001" ? a with { Faulted = false, BreakerClosed = true } : a)
+            .ToList();
+        world = world with
+        {
+            PlantBessGrid = world.PlantBessGrid with { ElectricalAssets = restoredAssets }
+        };
+
+        var resumeOut = await engine.ExecuteTickAsync(
+            new EngineTickInput(41, 1, world, [], [], new DeterministicRng(750888UL, "turbine-subsystems", 41)),
+            CancellationToken.None);
+        var resumedUnit = resumeOut.StatePatch!(world).TurbineFleet.Turbines[0];
+        Assert.False(resumedUnit.ParkedByOperator);
+    }
 }

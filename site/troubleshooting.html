@@ -65,7 +65,7 @@
             <a class="nav-drop-item" href="systems.html"><strong>Systems Detail</strong><span>Turbines, Battery Storage (BESS), Switchyard &amp; Aux Power</span></a>
             <a class="nav-drop-item" href="operations.html"><strong>Resource Management</strong><span>Dispatch, Crews, Work Orders, Construction, Finance &amp; Markets</span></a>
             <a class="nav-drop-item" href="troubleshooting.html" aria-current="page"><strong>Troubleshooting</strong><span>Sensors, OT Controllers, Inspections, Alarms &amp; Real Events</span></a>
-            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, 3 Themes, Historian &amp; Tools</span></a>
+            <a class="nav-drop-item" href="more.html"><strong>Control Room &amp; More</strong><span>Plant Mimic, Wind Historian, Dashboards &amp; Tools</span></a>
             <a class="nav-drop-item" href="changelog.html"><strong>Changelog &amp; Releases</strong><span>Full Version History From Core Prototype to Latest Playtest</span></a>
           </div>
         </div>
@@ -241,35 +241,41 @@
 
         <div class="photo-grid-3" style="margin-top: 38px;">
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-ot-controllers.webp" data-lightbox-title="Tier-3 OT Controllers & Supervision Console" data-lightbox-caption="Monitor every PLC, RTU, IED, I/O module, PIDS/PACS security panel, and OT gateway wired to plant field sensors.">
-              <img src="assets/images/dialog-ot-controllers.webp" alt="WindPark Tier-3 OT Controllers console showing supervised PLCs, RTUs, IEDs, and gateways." width="1124" height="621" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-ot-controllers.webp" data-lightbox-title="OT Controllers Console" data-lightbox-caption="Check communications health across every plant controller, spot silent hardware immediately, and trace which sensors sit behind it.">
+                <img src="assets/images/dialog-ot-controllers.webp" alt="WindPark OT Controllers console showing supervised PLCs, RTUs, IEDs, and gateways." width="2248" height="1242" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>OT Controllers Console</h3>
-              <p>Inspect live comms health, host assets, and child sensor counts across every PLC, RTU, IED, and gateway.</p>
+              <h3>Trace Offline Controllers</h3>
+              <p>Check communications health across every PLC, RTU, IED, and gateway so you can spot a single offline controller before sending crews to healthy gear.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-sensors-matrix.webp" data-lightbox-title="Plant-Wide 4-Tier Physical Sensors Matrix" data-lightbox-caption="Search hundreds to over a thousand single-value sensors by Sensor ID, category, location, component, or abnormal state.">
-              <img src="assets/images/ui-bottom-sensors-matrix.webp" alt="WindPark Sensors Matrix tab displaying full Sensor ID column, filters, and live polling status." width="1160" height="437" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-reports-detail.webp" data-lightbox-title="Cascading Sensor Matrix" data-lightbox-caption="Filter hundreds to over a thousand individual sensors by asset, subsystem, fault status, or watchlist pin inside the standalone Reports Detail view.">
+                <img src="assets/images/dialog-reports-detail.webp" alt="WindPark Sensors Directory displaying single-value physical instruments, live readings, and filter controls." width="2328" height="1362" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Cascading Sensor Matrix</h3>
-              <p>Filter hundreds to over a thousand physical instruments by full Sensor ID, subsystem, location, or watched status.</p>
+              <h3>Search &amp; Watch Any Sensor</h3>
+              <p>Filter hundreds to over a thousand single-value instruments by location, subsystem, or fault state and pin key probes to watch them closely.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-sensor-detail.webp" data-lightbox-title="Physical Sensor Detail & Telemetry Trend" data-lightbox-caption="Redesigned no-scroll trend chart with explicit COMMS_LOSS/UNKN gaps, dual-metric hover tooltip, parent OT controller health, Reset History, Watchlist pinning, remote reboot, and three sensor service dispatches.">
-              <img src="assets/images/dialog-sensor-detail.webp" alt="WindPark redesigned Sensor Detail dialog showing the telemetry trend chart, dual-metric cursor tooltip, threshold bands, parent controller status, and sensor service actions." width="1004" height="681" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-sensor-detail.webp" data-lightbox-title="Physical Sensor Detail & Trends" data-lightbox-caption="Inspect live reading trends, spot comms gaps, verify the parent controller, pin probes to your watchlist, reboot remotely, or dispatch service.">
+                <img src="assets/images/dialog-sensor-detail.webp" alt="WindPark Sensor Detail dialog showing trend chart, threshold bands, parent controller health, and service actions." width="2008" height="1362" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Sensor Detail &amp; Trends</h3>
-              <p>Verify polling latency, inspect historical trends, pin probes to your Watchlist, or issue a remote sensor reboot.</p>
+              <h3>Inspect Trends &amp; Reboot Probes</h3>
+              <p>Compare historical readings against alarm bands, spot dropout gaps, try a remote sensor reboot, or dispatch technicians to calibrate or replace a bad probe.</p>
             </div>
           </article>
         </div>
@@ -282,8 +288,8 @@
         <div class="narrative-row narrative-row--reverse">
           <div class="narrative-media">
             <figure class="shot-frame" style="margin: 0;">
-              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-inspections-tab.webp" data-lightbox-title="Inspections Compliance & Maintenance Tracker" data-lightbox-caption="Manage capability-gated recurring inspections, drone blade sweeps, fleet checklists, and custom operator trackers.">
-                <img src="assets/images/ui-bottom-inspections-tab.webp" alt="WindPark Inspections Compliance and Maintenance Tracker tab." width="1160" height="437" loading="lazy">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/dialog-reports-inspections.webp" data-lightbox-title="Inspections Compliance & Maintenance Tracker" data-lightbox-caption="Spot overdue and due-soon regulatory compliance and maintenance items across your fleet, filter by urgency, and launch work orders directly.">
+                <img src="assets/images/dialog-reports-inspections.webp" alt="WindPark Inspections Tracker showing multiple overdue and due-soon compliance items in California." width="2328" height="1362" loading="lazy">
                 <span class="shot-zoom-hint">Click to zoom</span>
               </button>
             </figure>
@@ -318,35 +324,41 @@
 
         <div class="photo-grid-3">
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/crisis-california-alarms.webp" data-lightbox-title="California Crisis Shift: Active Alarm Cascade" data-lightbox-caption="Triage simultaneous alarms, active LOTO isolations, and dispatched CMMS work orders across an aging coastal fleet.">
-              <img src="assets/images/crisis-california-alarms.webp" alt="WindPark California crisis shift console with active alarms, LOTO unit, and work orders." width="1904" height="1041" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/crisis-california-alarms.webp" data-lightbox-title="California Crisis Shift: Active Alarm Cascade" data-lightbox-caption="Triage simultaneous alarms, spot isolated units, and launch repairs across an aging coastal fleet during wildfire smoke.">
+                <img src="assets/images/crisis-california-alarms.webp" alt="WindPark California crisis shift console with active alarms, LOTO unit, and work orders." width="3808" height="2082" loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Live Triage Under Pressure</h3>
-              <p>Read bare operational facts, spot LOTO-isolated units on the site map, and launch repairs straight from the queue.</p>
+              <h3>Triage Alarms Under Pressure</h3>
+              <p>Read clear facts fast, spot locked-out units on the site map, and launch repairs straight from the active alarm queue.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" style="background: #121519; padding: 8px 0;" data-lightbox-src="assets/images/ui-scada-alarms-rail.webp" data-lightbox-title="Left-Rail SCADA Alarm Annunciator" data-lightbox-caption="Compact five-tier severity counters, unread-to-read tracking, ACK ALARMS, horn Silence, and clickable entity links.">
-              <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark left-rail SCADA alarm annunciator with severity counters and alarm rows." width="310" height="932" loading="lazy" style="max-height:240px; width:auto; margin:0 auto;">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-scada-alarms-rail.webp" data-lightbox-title="SCADA Alarm Annunciator" data-lightbox-caption="Filter active alerts by severity, silence the horn, mark alerts read as you triage, and jump straight to affected equipment.">
+                <img src="assets/images/ui-scada-alarms-rail.webp" alt="WindPark SCADA alarm annunciator with severity filter counters and active alarm rows." loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Filterable Alarm Counters</h3>
-              <p>Click any Critical, Warning, Advisory, Info, or LOTO counter pill to isolate what needs attention first, plus pin sticky notes for shift handoff.</p>
+              <h3>Filter &amp; Focus Quickly</h3>
+              <p>Click Critical, Warning, Advisory, Info, or LOTO filters to cut through noise during busy shifts, and pin notes for shift handoff.</p>
             </div>
           </article>
 
           <article class="photo-card">
-            <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-alarms-history.webp" data-lightbox-title="Alarms History Archive" data-lightbox-caption="Review full-width alarm cards chronologically with clickable Asset, Sensor, and Work Order shortcuts.">
-              <img src="assets/images/ui-bottom-alarms-history.webp" alt="WindPark Alarms History tab showing full-width severity-coded alarm cards." width="1160" height="437" loading="lazy">
-              <span class="shot-zoom-hint">Click to zoom</span>
-            </button>
+            <div class="card-shot-media">
+              <button type="button" class="shot-trigger" data-lightbox-src="assets/images/ui-bottom-alarms-history.webp" data-lightbox-title="Alarms History Archive" data-lightbox-caption="Review past alarms chronologically with quick links to affected assets, sensors, and work orders.">
+                <img src="assets/images/ui-bottom-alarms-history.webp" alt="WindPark Alarms History tab showing chronological alarm cards." loading="lazy">
+                <span class="shot-zoom-hint">Click to zoom</span>
+              </button>
+            </div>
             <div class="photo-card-body">
-              <h3>Chronological Alarm History</h3>
-              <p>Reconstruct what happened overnight across every severity tier and restore archived alerts for closer follow-up.</p>
+              <h3>Review Overnight History</h3>
+              <p>Trace what happened while you sped through the night and restore archived alerts whenever an issue needs closer follow-up.</p>
             </div>
           </article>
         </div>

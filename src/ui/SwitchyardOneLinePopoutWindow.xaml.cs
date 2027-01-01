@@ -37,6 +37,7 @@ public partial class SwitchyardOneLinePopoutWindow : Window
     public SwitchyardOneLinePopoutWindow(ISimulationSessionHost session)
     {
         InitializeComponent();
+        AppIconHelper.AttachNativeWindowIcon(this);
         _session = session;
         _latestSnapshot = session.CurrentSnapshot;
 

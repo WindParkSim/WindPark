@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Demo;
 using WindPark.Adapters.Session;
@@ -40,16 +40,11 @@ public partial class App : Application
     private bool _isSwitchingSlots;
     private bool _pendingCleanStartWelcomeAlarm;
 
-    private const string AppUserModelId = "WindParkSim.WindPark";
-
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
-    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
-
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        TrySetProcessAppUserModelId();
+        AppIconHelper.TrySetProcessAppUserModelId();
         AppIconHelper.RegisterGlobalWindowIcon();
         RegisterCrashHandlers();
 
@@ -152,18 +147,6 @@ public partial class App : Application
                 ShowOfflineCrashNotice("WindPark failed to initialize critical kernel services.", ex, crashFile);
             }
             Shutdown(1);
-        }
-    }
-
-    private static void TrySetProcessAppUserModelId()
-    {
-        try
-        {
-            _ = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
-        }
-        catch
-        {
-            // Keep running cleanly in non-shell or restricted hosts.
         }
     }
 
@@ -274,6 +257,9 @@ public partial class App : Application
             MainWindow = mainWindow;
             mainWindow.Show();
             mainWindow.Activate();
+
+            // Let MainWindow pump its initial Win32 shell/icon messages before the modal menu loop starts.
+            await Dispatcher.Yield(DispatcherPriority.Loaded);
 
             // Strict modal GameMenuWindow owned by the standby SCADA backdrop (shows first-run welcome on top once).
             var menu = new GameMenuWindow(
