@@ -26,10 +26,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (7)
+## 📋 Planned (8)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-183`](docs/backlog/BL-183.md) | 🟠 High | High | **Automated Nevada Playtest Bug Response** | — |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Message Prioritization Across All Consoles** | — |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Explore & Review Black-Start "Sequential Ramp-In" Mechanic, UX & Help Documentation** | — |
