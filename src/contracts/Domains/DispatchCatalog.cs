@@ -283,6 +283,16 @@ public static class DispatchCatalog
 
             result.Add(t.TemplateId switch
             {
+                "ec-security-patrol" => t with
+                {
+                    AllowedLocationIds = ["ADM-001", "BAY-001", "GAT-001", "BES-001"],
+                    Description = "Dispatch licensed unarmed security contractor (EXT-05) for a 60-minute patrol of onshore port and coastal landing facilities (ADM-001, BAY-001, GAT-001, BES-001)."
+                },
+                "ec-security-sentry" => t with
+                {
+                    AllowedLocationIds = ["ADM-001", "BAY-001", "GAT-001", "BES-001"],
+                    Description = "Station licensed unarmed security contractor (EXT-05) on continuous 3-hour fixed watch at onshore port and coastal landing facilities (ADM-001, BAY-001, GAT-001, BES-001). 30-minute turnaround after shift."
+                },
                 "ec-major-drivetrain-overhaul" => t with
                 {
                     DisplayName = "Offshore Jack-Up Vessel Major Drivetrain / Fire Overhaul",
@@ -414,6 +424,7 @@ public static class DispatchCatalog
             new("contractor-hv-1", "HV Substation & BESS Specialist Crew", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Utility Grid Yard", 30, false, 22.0, "EXT-02"),
             new("contractor-civil-1", "Civil Earthworks & Road Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "County Civil Depot", 35, false, 25.0, "EXT-03"),
             new("contractor-wind-tech-1", "Wind Technician Contractor (Tier III)", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Regional Wind O&M Services Depot (36 km)", 35, false, 24.0, "EXT-04", CrewExperienceTier.WIND_TECH_3),
+            new("contractor-security-1", "Licensed Site Security Contractor", DispatchResourceType.EXTERNAL_CONTRACTOR, EmergencyAgencyType.NONE, EmergencyUnitRole.NONE, "Regional Licensed Security Operations Center (24 km)", 25, false, 25.0, "EXT-05"),
             new("pol-squad-1", "Police Squad 1", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, "County Substation South", 5, false, 40.0),
             new("pol-squad-2", "Police Squad 2", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_SQUAD, "Township Precinct East", 6, false, 40.0),
             new("pol-k9-1", "Police K9 Unit", DispatchResourceType.EMERGENCY_SERVICES, EmergencyAgencyType.POLICE, EmergencyUnitRole.POLICE_K9, "County Sheriff HQ", 6, false, 40.0),

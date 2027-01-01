@@ -127,10 +127,10 @@ internal static class SiteSecurityCoordinator
 
         string defaultTurbineTarget = input.ReadOnlyWorld.TurbineFleet.Turbines.FirstOrDefault()?.TurbineId ?? "SUB-001";
 
-        // Active non-recallable Security Sentry posts deter ALL intruders at their guarded locations!
+        // Active non-recallable Security Sentry posts (plant or EXT-05 contractor) deter ALL intruders at their guarded locations!
         var activeSentryLocations = (input.ReadOnlyWorld.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())
             .Where(static o => o.Status == WorkOrderStatus.IN_PROGRESS
-                && string.Equals(o.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+                && CrewExperiencePolicy.IsSecuritySentryTemplate(o.TemplateId))
             .Select(static o => o.TargetEntityId)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 

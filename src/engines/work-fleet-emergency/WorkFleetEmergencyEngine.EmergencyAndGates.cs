@@ -149,14 +149,13 @@ public sealed partial class WorkFleetEmergencyEngine
     }
 
     private static bool IsSecurityDispatchTemplate(string? templateId) =>
-        !string.IsNullOrWhiteSpace(templateId)
-        && templateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase);
+        CrewExperiencePolicy.IsAnySecurityDispatchTemplate(templateId);
 
     private static bool IsWeatherBureauForecastTemplate(string? templateId) =>
         string.Equals(templateId, "pw-nws-weather-forecast-briefing", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsNonRecallableSecurityOrder(string? templateId) =>
-        string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        CrewExperiencePolicy.IsSecuritySentryTemplate(templateId);
 
     private static void ExecuteSecurityDispatchCompletion(
         WorkOrderRecord wo,
@@ -224,7 +223,7 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Job 1: Patrol / Survey Location
-        if (string.Equals(wo.TemplateId, "pw-security-patrol", StringComparison.OrdinalIgnoreCase))
+        if (CrewExperiencePolicy.IsSecurityPatrolTemplate(wo.TemplateId))
         {
             if (matchingInc is not null || physicalTamperDetected)
             {
@@ -272,8 +271,13 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Job 2: Maintain Location Sentry (3 Hours — Non-Recallable)
-        if (string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+        if (CrewExperiencePolicy.IsSecuritySentryTemplate(wo.TemplateId))
         {
+            bool isExtSecurity = CrewExperiencePolicy.IsSecurityContractor(wo.AssignedCrewId)
+                || string.Equals(wo.TemplateId, "ec-security-sentry", StringComparison.OrdinalIgnoreCase);
+            string cooldownClause = isExtSecurity
+                ? "Contractor entering 30-minute shift turnaround."
+                : "Crew entering 90-minute recovery.";
             emitted.Add(new EventEnvelope(
                 EventId: $"sec-sentry-done-{wo.WorkOrderId}-t{input.Tick}",
                 Tick: input.Tick,
@@ -283,7 +287,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 Severity: AlarmSeverity.INFO,
                 Visibility: EventVisibility.PLAYER_SCADA,
                 AlarmCode: "SEC-104",
-                Summary: $"{loc}: 3-hour security sentry complete ({crewName}). Crew entering 90-minute recovery.",
+                Summary: $"{loc}: 3-hour security sentry complete ({crewName}). {cooldownClause}",
                 Metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Site Security Sentry Watch ({crewName})",
@@ -293,7 +297,7 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Job 3: Security Sensor Test & Physical Inspection
-        if (string.Equals(wo.TemplateId, "pw-security-test-inspection", StringComparison.OrdinalIgnoreCase))
+        if (CrewExperiencePolicy.IsSecurityTestInspectionTemplate(wo.TemplateId))
         {
             bool isOffshore = world.WeatherSite.SiteAccessMode == SiteAccessMode.OFFSHORE;
             var hostSecuritySensors = new List<SensorHealthRecord>();

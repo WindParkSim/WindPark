@@ -188,6 +188,10 @@ public static class CrewExperiencePolicy
 {
     public const string ContractWindTechCrewId = "contractor-wind-tech-1";
     public const string ContractWindTechUnitCode = "EXT-04";
+    public const string SecurityContractorCrewId = "contractor-security-1";
+    public const string SecurityContractorUnitCode = "EXT-05";
+    public const int SecurityContractorCooldownTicks = 30;
+    public const double SecurityContractorTestInspectionBaseCostUsd = 1_100.0;
     public const double ContractWindTechCostMultiplier = 2.25;
     public const double ContractWindTechMinCalloutUsd = 1_250.0;
     public const string TrainingCenterUpgradeId = "BAY_TECH_TRAINING_CENTER";
@@ -377,6 +381,60 @@ public static class CrewExperiencePolicy
     public static bool IsContractWindTech(string? crewId) =>
         string.Equals(crewId, ContractWindTechCrewId, StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsSecurityContractor(string? crewId) =>
+        string.Equals(crewId, SecurityContractorCrewId, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsSecurityPatrolTemplate(string? templateId) =>
+        string.Equals(templateId, "pw-security-patrol", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(templateId, "ec-security-patrol", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsSecuritySentryTemplate(string? templateId) =>
+        string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(templateId, "ec-security-sentry", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsSecurityTestInspectionTemplate(string? templateId) =>
+        string.Equals(templateId, "pw-security-test-inspection", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsAnySecurityDispatchTemplate(string? templateId) =>
+        !string.IsNullOrWhiteSpace(templateId)
+        && (templateId.StartsWith("pw-security-", StringComparison.OrdinalIgnoreCase)
+            || templateId.StartsWith("ec-security-", StringComparison.OrdinalIgnoreCase));
+
+    public static bool CanSecurityContractorHandleTemplate(DispatchOrderTemplate? template) =>
+        template is not null
+        && (string.Equals(template.TemplateId, "ec-security-patrol", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(template.TemplateId, "ec-security-sentry", StringComparison.OrdinalIgnoreCase)
+            || IsSecurityTestInspectionTemplate(template.TemplateId));
+
+    public static bool IsLocationAllowedForSecurityContractor(string? locationId, SiteAccessMode siteAccessMode)
+    {
+        if (siteAccessMode != SiteAccessMode.OFFSHORE)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(locationId))
+        {
+            return false;
+        }
+
+        return locationId.Trim().ToUpperInvariant() is "ADM-001" or "BAY-001" or "GAT-001" or "BES-001";
+    }
+
+    public static double ComputeSecurityContractorTestInspectionCostUsd(
+        DispatchPriority priority,
+        double contractorDispatchMultiplier,
+        int scheduledLeadDays = DispatchPricingPolicy.MinScheduledLeadDays)
+    {
+        double mult = priority switch
+        {
+            DispatchPriority.SCHEDULE => DispatchPricingPolicy.ScheduleCostMultiplier * (1.0 - DispatchPricingPolicy.ComputeLeadTimeAdditionalDiscountPct(scheduledLeadDays)),
+            DispatchPriority.EMERGENCY => DispatchPricingPolicy.EmergencyCostMultiplier,
+            _ => DispatchPricingPolicy.NormalCostMultiplier
+        };
+        return Math.Round(SecurityContractorTestInspectionBaseCostUsd * Math.Max(0.5, contractorDispatchMultiplier) * mult, 2);
+    }
+
     public static string PredictNextPlantUnitCode(
         IReadOnlyList<CrewUnitState> roster,
         IReadOnlyList<OpenPositionPosting> postings,
@@ -448,12 +506,22 @@ public static class CrewExperiencePolicy
 
     public static bool MatchesContractorForTemplate(string contractorCrewId, DispatchOrderTemplate template)
     {
+        if (IsSecurityContractor(contractorCrewId))
+        {
+            return CanSecurityContractorHandleTemplate(template);
+        }
+
         if (IsContractWindTech(contractorCrewId))
         {
             return CanContractWindTechHandleTemplate(template);
         }
 
         if (template.ResourceType != DispatchResourceType.EXTERNAL_CONTRACTOR)
+        {
+            return false;
+        }
+
+        if (IsAnySecurityDispatchTemplate(template.TemplateId))
         {
             return false;
         }
@@ -500,6 +568,11 @@ public static class CrewExperiencePolicy
             return null;
         }
 
+        if (IsAnySecurityDispatchTemplate(template.TemplateId))
+        {
+            return SecurityContractorCrewId;
+        }
+
         return template.MappedSubsystem switch
         {
             WorkOrderSubsystem.MV_FEEDER_SUBSTATION
@@ -543,7 +616,7 @@ public static class CrewWorkloadModel
 
     public static double ComputeCompletedJobStaminaDrain(DispatchPriority priority, string? templateId)
     {
-        if (string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase))
+        if (CrewExperiencePolicy.IsSecuritySentryTemplate(templateId))
         {
             return 14.0;
         }
@@ -577,7 +650,7 @@ public static class CrewWorkloadModel
         double roadMultiplier = 1.0)
     {
         bool keepFixed = template.MappedWorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-            || string.Equals(template.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+            || CrewExperiencePolicy.IsSecuritySentryTemplate(template.TemplateId);
         int workMin = ComputeEffectiveWorkDurationMinutes(template.WorkDurationTicks, priority, tier, keepFixed);
         var mob = DispatchPricingPolicy.ComputeMobilizationBounds(
             DispatchResourceType.PLANT_WORKFORCE,

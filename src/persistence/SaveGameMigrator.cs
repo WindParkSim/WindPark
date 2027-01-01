@@ -303,6 +303,29 @@ public static class SaveGameMigrator
                     HourlyPayrollUsd: 0.0));
             }
 
+            // BL-180: Backfill licensed EXT-05 Security Services Contractor on legacy saves.
+            if (!normalizedRoster.Any(static c => CrewExperiencePolicy.IsSecurityContractor(c.CrewId)))
+            {
+                rosterChanged = true;
+                normalizedRoster.Add(new CrewUnitState(
+                    CrewId: CrewExperiencePolicy.SecurityContractorCrewId,
+                    DisplayName: "Licensed Site Security Contractor",
+                    ResourceType: DispatchResourceType.EXTERNAL_CONTRACTOR,
+                    EmergencyAgency: EmergencyAgencyType.NONE,
+                    EmergencyRole: EmergencyUnitRole.NONE,
+                    HomeStation: "Regional Licensed Security Operations Center (24 km)",
+                    BaseEtaMin: 25,
+                    IsRemoteMutualAid: false,
+                    WeatherWindLimitMps: 25.0,
+                    Status: CrewOperationalStatus.NOMINAL,
+                    FatiguePct: 100.0,
+                    CooldownTicksRemaining: 0,
+                    UnitCode: CrewExperiencePolicy.SecurityContractorUnitCode,
+                    ExperienceTier: CrewExperienceTier.WIND_TECH_2,
+                    ReadinessStage: CrewExperiencePolicy.ComputeReadinessStage(CrewExperienceTier.WIND_TECH_2, 0.0),
+                    HourlyPayrollUsd: 0.0));
+            }
+
             if (rosterChanged)
             {
                 nextState = nextState with { WorkEmergency = work with { CrewRoster = normalizedRoster } };

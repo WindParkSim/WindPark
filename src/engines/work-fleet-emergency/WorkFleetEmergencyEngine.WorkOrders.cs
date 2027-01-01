@@ -32,11 +32,27 @@ public sealed partial class WorkFleetEmergencyEngine
 
         bool requestedExt04Early = cmd.Payload.TryGetValue("requestedCrewId", out string? rawReqCrewPre)
             && CrewExperiencePolicy.IsContractWindTech(rawReqCrewPre?.Trim());
+        bool requestedExt05Early = CrewExperiencePolicy.IsSecurityContractor(rawReqCrewPre?.Trim());
         DispatchResponderGroup? parsedEarlyResponder = cmd.Payload.TryGetValue("responderGroup", out var rawGrpEarly)
             && Enum.TryParse<DispatchResponderGroup>(rawGrpEarly, true, out var earlyGrp)
             ? earlyGrp
             : null;
-        if ((requestedExt04Early
+        if (requestedExt05Early && !CrewExperiencePolicy.CanSecurityContractorHandleTemplate(template))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-ext05-lockout-{rawTargetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: rawTargetId.ToUpperInvariant(),
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{rawTargetId.ToUpperInvariant()}: Dispatch '{template?.DisplayName ?? templateId}' rejected. EXT-05 Security Services Contractor is not authorized for this work order template."));
+            return;
+        }
+        if (!requestedExt05Early
+            && (requestedExt04Early
                 || (parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR
                     && template is { ResourceType: DispatchResourceType.PLANT_WORKFORCE }))
             && !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
@@ -284,8 +300,32 @@ public sealed partial class WorkFleetEmergencyEngine
                         : WorkOrderType.CORRECTIVE)));
 
         bool isPostIncidentSafety = IsPostIncidentSafetyInspection(templateId, workType);
+        bool isSecurityContractorDispatch = (requestedExt05Early && CrewExperiencePolicy.CanSecurityContractorHandleTemplate(template))
+            || string.Equals(templateId, "ec-security-patrol", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(templateId, "ec-security-sentry", StringComparison.OrdinalIgnoreCase);
+
+        if (isSecurityContractorDispatch
+            && !CrewExperiencePolicy.IsLocationAllowedForSecurityContractor(targetId, weather.SiteAccessMode))
+        {
+            emitted.Add(new EventEnvelope(
+                EventId: $"wo-ext05-offshore-{targetId.ToLowerInvariant()}-{input.Tick}",
+                Tick: input.Tick,
+                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                TargetEntityId: targetId,
+                EventType: "WORK_ORDER_REJECTED",
+                Severity: AlarmSeverity.ADVISORY,
+                Visibility: EventVisibility.PLAYER_SCADA,
+                AlarmCode: "WO-202",
+                Summary: $"{targetId}: EXT-05 Security Services Contractor is limited to onshore port and coastal landing facilities (ADM-001, BAY-001, GAT-001, BES-001) on offshore maps."));
+            return;
+        }
+
         bool isContractWindTechDispatch = false;
-        if (resourceType == DispatchResourceType.PLANT_WORKFORCE
+        if (isSecurityContractorDispatch)
+        {
+            resourceType = DispatchResourceType.EXTERNAL_CONTRACTOR;
+        }
+        else if (resourceType == DispatchResourceType.PLANT_WORKFORCE
             && (requestedExt04Early || parsedEarlyResponder == DispatchResponderGroup.EXTERNAL_CONTRACTOR))
         {
             if (isPostIncidentSafety || !CrewExperiencePolicy.CanContractWindTechHandleTemplate(template))
@@ -392,7 +432,7 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderType.EMERGENCY_RESCUE_RESPONSE => 5,
             _ => 6
         };
-        bool isSentryOrder = string.Equals(templateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+        bool isSentryOrder = CrewExperiencePolicy.IsSecuritySentryTemplate(templateId);
         bool keepFixedDuration = workType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION || isSentryOrder;
         int durationTicks = keepFixedDuration
             ? baseTicks
@@ -462,6 +502,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 : RoutineComplianceBaseCostUsd;
             if (orderedEarly) costNote = " [+20% Early Order]";
         }
+        else if (isSecurityContractorDispatch && CrewExperiencePolicy.IsSecurityTestInspectionTemplate(templateId))
+        {
+            double contractorMult = _activeMap?.EconomyProfile.ContractorDispatchMultiplier ?? 1.0;
+            finalCost = CrewExperiencePolicy.ComputeSecurityContractorTestInspectionCostUsd(priority, contractorMult, scheduledLeadDays);
+            costNote = " [EXT-05 Security Contractor]";
+        }
         else if (isContractWindTechDispatch)
         {
             double contractorMult = _activeMap?.EconomyProfile.ContractorDispatchMultiplier ?? 1.0;
@@ -503,7 +549,12 @@ public sealed partial class WorkFleetEmergencyEngine
         cmd.Payload.TryGetValue("targetControllerModuleId", out string? targetControllerId);
         cmd.Payload.TryGetValue("parentWorkOrderId", out string? requestedParentWorkOrderId);
         cmd.Payload.TryGetValue("linkedChildWorkOrderIds", out string? rawLinkedChildIds);
-        string? requestedCrewId = ResolveValidatedRequestedCrewId(resourceType, cmd.Payload, roster, isContractWindTechDispatch: isContractWindTechDispatch);
+        string? requestedCrewId = ResolveValidatedRequestedCrewId(
+            resourceType,
+            cmd.Payload,
+            roster,
+            isContractWindTechDispatch: isContractWindTechDispatch,
+            isSecurityContractorDispatch: isSecurityContractorDispatch);
         DispatchTargetTier targetTier = cmd.Payload.TryGetValue("targetTier", out var rawTier)
             && Enum.TryParse<DispatchTargetTier>(rawTier, true, out var parsedTier)
             ? parsedTier
@@ -1116,7 +1167,7 @@ public sealed partial class WorkFleetEmergencyEngine
         if (wo.Status == WorkOrderStatus.PENDING_APPROVAL)
         {
             bool keepFixedPending = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-                || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+                || CrewExperiencePolicy.IsSecuritySentryTemplate(wo.TemplateId);
             int pendingWorkTicks = (template is not null && !keepFixedPending)
                 ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, newPriority)
                 : wo.RemainingWorkTicks;
@@ -1243,7 +1294,7 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool keepFixedDuration = wo.WorkType is WorkOrderType.ROUTINE_COMPLIANCE or WorkOrderType.EMERGENCY_SAFETY_INSPECTION
-            || string.Equals(wo.TemplateId, "pw-security-sentry", StringComparison.OrdinalIgnoreCase);
+            || CrewExperiencePolicy.IsSecuritySentryTemplate(wo.TemplateId);
         int updatedWorkTicks = (template is not null && !keepFixedDuration)
             ? DispatchPricingPolicy.ComputeEffectiveWorkDurationTicks(template.WorkDurationTicks, newPriority)
             : wo.RemainingWorkTicks;
