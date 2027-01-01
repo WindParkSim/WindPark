@@ -569,6 +569,197 @@
         "sensors",
         "website"
       ]
+    },
+    {
+      "id": "ui-top-time-controls-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-time-controls-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_CONTROLS",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "DARK"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar plant clock, Pause button, and 1X through 100X speed controls. (Dark theme.)",
+      "featuredControls": [
+        "Plant Day & 24-Hour Operational Clock",
+        "Pause (Space) & 1X-100X Speed Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "topbar",
+        "time-controls",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-top-time-controls.webp"
+    },
+    {
+      "id": "ui-top-time-controls-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-time-controls-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_CONTROLS",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "WARM"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar plant clock, Pause button, and 1X through 100X speed controls. (Warm theme.)",
+      "featuredControls": [
+        "Plant Day & 24-Hour Operational Clock",
+        "Pause (Space) & 1X-100X Speed Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "topbar",
+        "time-controls",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-top-time-controls-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-time-controls-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_CONTROLS",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1920,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "LIGHT"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar plant clock, Pause button, and 1X through 100X speed controls. (Light theme.)",
+      "featuredControls": [
+        "Plant Day & 24-Hour Operational Clock",
+        "Pause (Space) & 1X-100X Speed Controls"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "topbar",
+        "time-controls",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-top-weather-registers-dark",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-weather-registers-dark.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_KPIS_FRAME",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1480,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "DARK"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar live weather registers displaying wind speed and direction, ambient temperature, humidity, sky cover, and precipitation rate. (Dark theme.)",
+      "featuredControls": [
+        "Free-Stream Wind Speed & Direction Register",
+        "Ambient Temp, Humidity & Cloud Cover Register",
+        "Precipitation Rate Register"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "dark",
+        "element",
+        "topbar",
+        "weather",
+        "website"
+      ],
+      "siteOutputPath": "site/assets/images/ui-top-weather-registers.webp"
+    },
+    {
+      "id": "ui-top-weather-registers-warm",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-weather-registers-warm.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_KPIS_FRAME",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1480,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "WARM"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar live weather registers displaying wind speed and direction, ambient temperature, humidity, sky cover, and precipitation rate. (Warm theme.)",
+      "featuredControls": [
+        "Free-Stream Wind Speed & Direction Register",
+        "Ambient Temp, Humidity & Cloud Cover Register",
+        "Precipitation Rate Register"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "warm",
+        "element",
+        "topbar",
+        "weather",
+        "website"
+      ]
+    },
+    {
+      "id": "ui-top-weather-registers-light",
+      "demoScenarioId": "texas-day-shift-nominal",
+      "categoryFolder": "promo/ui-elements",
+      "filename": "ui-top-weather-registers-light.png",
+      "targetKind": "ELEMENT",
+      "elementName": "WP_TOP_KPIS_FRAME",
+      "paddingPx": 10,
+      "renderScaleOverride": 4,
+      "windowSetup": {
+        "width": 1480,
+        "height": 1080,
+        "mapTab": "SITE_OVERVIEW",
+        "bottomTab": "TURBINE_MATRIX",
+        "theme": "LIGHT"
+      },
+      "description": "Ultra-high-resolution close-up of the top control bar live weather registers displaying wind speed and direction, ambient temperature, humidity, sky cover, and precipitation rate. (Light theme.)",
+      "featuredControls": [
+        "Free-Stream Wind Speed & Direction Register",
+        "Ambient Temp, Humidity & Cloud Cover Register",
+        "Precipitation Rate Register"
+      ],
+      "tags": [
+        "promo",
+        "ui-elements",
+        "light",
+        "element",
+        "topbar",
+        "weather",
+        "website"
+      ]
     }
   ]
 }

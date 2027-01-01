@@ -3276,6 +3276,36 @@ table.spec-table {
   aspect-ratio: 16 / 7;
 }
 
+.topbar-stack-media {
+  aspect-ratio: 16 / 7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 14px;
+  background: var(--dark-well);
+  border-bottom: 1px solid var(--border-minor);
+}
+
+.topbar-stack-media .shot-trigger {
+  width: 100%;
+  border: 1px solid var(--dark-border-minor);
+  border-radius: var(--radius-xs);
+  background: var(--dark-panel);
+  transition: border-color 0.14s ease;
+}
+
+.topbar-stack-media .shot-trigger:hover {
+  border-color: var(--accent);
+}
+
+.topbar-stack-media .shot-trigger img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
 .guide-figure .guide-shot-btn img {
   max-height: 520px;
   width: auto;

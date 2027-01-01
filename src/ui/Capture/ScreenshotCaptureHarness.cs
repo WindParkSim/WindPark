@@ -131,7 +131,10 @@ public static class ScreenshotCaptureHarness
                                 captureRoot = openDialog;
                             }
 
-                            var (bitmap, widthPx, heightPx) = CaptureVisual(captureRoot, shot, clampedScale);
+                            int effectiveScale = shot.RenderScaleOverride.HasValue
+                                ? Math.Clamp(shot.RenderScaleOverride.Value, 1, 6)
+                                : clampedScale;
+                            var (bitmap, widthPx, heightPx) = CaptureVisual(captureRoot, shot, effectiveScale);
                             string pngPath = ScreenshotOutputManager.ResolveContainedPath(outputDir, shot.CategoryFolder, shot.Filename);
                             Directory.CreateDirectory(Path.GetDirectoryName(pngPath)!);
                             SavePng(bitmap, pngPath);
@@ -140,7 +143,7 @@ public static class ScreenshotCaptureHarness
                                 spec: shot,
                                 pixelWidth: widthPx,
                                 pixelHeight: heightPx,
-                                scaleFactor: clampedScale,
+                                scaleFactor: effectiveScale,
                                 snapshot: session.CurrentSnapshot,
                                 mapTitle: session.EffectivePlantName);
 

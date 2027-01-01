@@ -31,7 +31,8 @@ public sealed record ScreenshotShotSpec(
     IReadOnlyList<ScreenshotAnnotationSpec>? Annotations = null,
     IReadOnlyList<string>? FeaturedControls = null,
     string? ReadmeOutputPath = null,
-    string? SiteOutputPath = null);
+    string? SiteOutputPath = null,
+    int? RenderScaleOverride = null);
 
 public sealed record ScreenshotWindowSetup(
     int Width = 1920,
