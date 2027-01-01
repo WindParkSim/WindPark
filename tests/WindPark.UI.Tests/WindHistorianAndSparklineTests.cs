@@ -217,15 +217,9 @@ public sealed class WindHistorianAndSparklineTests
     }
 
     [Fact]
-    public async Task WindSpark_And_30DayWindStudy_CaptureThreeThemes_WhenRequested()
+    public async Task WindSpark_And_30DayWindStudy_RenderThreeThemesCleanly()
     {
-        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
-        if (string.IsNullOrWhiteSpace(captureDir))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(captureDir);
+        string? captureDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
         var (session, _, _) = CreateLiveSession("nebraska-great-plains");
         await using (session)
         {
@@ -263,7 +257,7 @@ public sealed class WindHistorianAndSparklineTests
                         {
                             var vm = (PlantDashboardsViewModel)dashWin.DataContext;
                             vm.HorizonHours = 720;
-                            WpfVisualCaptureHelper.ShowAndCaptureWindow(dashWin, System.IO.Path.Combine(captureDir, $"dashboards-wind-30d-{suffix}.png"));
+                            WpfVisualCaptureHelper.ShowAndCaptureWindow(dashWin, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"dashboards-wind-30d-{suffix}.png"));
                         }
                         finally
                         {
@@ -280,7 +274,7 @@ public sealed class WindHistorianAndSparklineTests
     }
 
     private static void CaptureMap(
-        string captureDir,
+        string? captureDir,
         string fileName,
         ScadaSnapshot snap,
         IReadOnlyList<HistorianSample> windHistory,
@@ -307,7 +301,7 @@ public sealed class WindHistorianAndSparklineTests
                 renderer.Render(canvas, snap, null, wakeConeMode: 0, zoom: 1.0, panX: 0, panY: 0, speedMultiplier: 1, force: true,
                     windHistory: windHistory, windSparkMode: sparkMode);
             };
-            var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(host, System.IO.Path.Combine(captureDir, fileName));
+            var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(host, WpfVisualCaptureHelper.OptionalOutputPath(captureDir, fileName));
             if (mode == UiThemeMode.GraphiteDark)
                 WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, fileName);
             else if (mode == UiThemeMode.Warm)

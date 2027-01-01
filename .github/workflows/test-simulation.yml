@@ -35,7 +35,14 @@ jobs:
         run: dotnet build WindPark.sln --no-restore -c Release
 
       - name: Run unit, fault-isolation & Chaos Firewall tests
-        run: dotnet test tests/WindPark.Tests.csproj --no-build -c Release --verbosity normal
+        run: dotnet test tests/WindPark.Tests.csproj --no-build -c Release --blame-hang-timeout 30s --verbosity normal
 
       - name: Run headless UI ViewModel tests
-        run: dotnet test tests/WindPark.UI.Tests/WindPark.UI.Tests.csproj --no-build -c Release --verbosity normal
+        run: dotnet test tests/WindPark.UI.Tests/WindPark.UI.Tests.csproj --no-build -c Release --blame-hang-timeout 30s --verbosity normal
+
+      - name: Collect line coverage summary (dotnet-coverage, non-blocking)
+        continue-on-error: true
+        run: |
+          dotnet tool install --global dotnet-coverage --version 17.14.2
+          dotnet-coverage collect "dotnet test tests/WindPark.Tests.csproj --no-build -c Release" --output coverage-core.cobertura.xml --output-format cobertura
+          python -c "import xml.etree.ElementTree as ET, os; root = ET.parse('coverage-core.cobertura.xml').getroot(); lr = float(root.attrib.get('line-rate', 0)) * 100; br = float(root.attrib.get('branch-rate', 0)) * 100; rows = ['### Core Test Coverage (`WindPark.Tests`)', '', f'- **Line coverage:** {lr:.1f}%', f'- **Branch coverage:** {br:.1f}%', '', '| Assembly | Line % | Branch % |', '| --- | ---: | ---: |']; [rows.append(f'| `{p.attrib[\"name\"]}` | {float(p.attrib.get(\"line-rate\",0))*100:.1f}% | {float(p.attrib.get(\"branch-rate\",0))*100:.1f}% |') for p in root.findall('.//package')]; open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('\n'.join(rows) + '\n')"

@@ -89,12 +89,13 @@ public sealed class Bl100ConstructionUiTests
         var vm = new NewProjectWalkthroughViewModel(session);
         Assert.Equal(1, vm.Step);
         Assert.True(vm.BuildReadyOnly);
-        Assert.True(vm.Step1Rows.Count < 63);
+        int expectedCatalogCount = UpgradeCatalog.All.Count;
+        Assert.True(vm.Step1Rows.Count < expectedCatalogCount);
         Assert.DoesNotContain(vm.Step1Rows, r => r.Item.Id == "HQ_CFO_OFFICE");
 
-        // Unchecking Build Ready reveals all 63 catalog rows (including installed items for Compact B inspection).
+        // Unchecking Build Ready reveals all catalog rows (including installed items for Compact B inspection).
         vm.BuildReadyOnly = false;
-        Assert.Equal(64, vm.Step1Rows.Count);
+        Assert.Equal(expectedCatalogCount, vm.Step1Rows.Count);
 
         // Compact B requirement: installed items remain selectable/inspectable, while Next Step is disabled!
         var installedRow = vm.Step1Rows.Single(r => r.Item.Id == "HQ_CFO_OFFICE");

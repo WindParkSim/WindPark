@@ -344,7 +344,7 @@ public sealed class WpfThreadingAuditTests
     public void UiTestsMutatingGlobalState_DeclareWpfUiCollection()
     {
         string testsDir = Path.Combine(LocateRepoRoot(), "tests", "WindPark.UI.Tests");
-        string[] mutators =
+        string[] staticMutators =
         [
             "ScadaThemeManager.",
             "WpfTestStaRunner.",
@@ -359,6 +359,24 @@ public sealed class WpfThreadingAuditTests
             "DebugTag.SetEnabled",
             "ScadaTooltipController.Apply"
         ];
+
+        // Dynamically discover every UI type that subscribes to ScadaThemeManager.ThemeChanged internally
+        // so tests constructing those types can never run in parallel with ThemeChangedSubscriberCount assertions.
+        var themeSubscriberCtors = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string uiFile in EnumerateUiSourceFiles())
+        {
+            string uiText = File.ReadAllText(uiFile);
+            if (!uiText.Contains("ThemeChanged +=", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            string typeName = Path.GetFileNameWithoutExtension(uiFile).Split('.')[0];
+            if (!string.IsNullOrWhiteSpace(typeName))
+            {
+                themeSubscriberCtors.Add($"new {typeName}(");
+            }
+        }
+        var mutators = staticMutators.Concat(themeSubscriberCtors).Distinct(StringComparer.Ordinal).ToArray();
 
         var violations = new List<string>();
         foreach (var file in Directory.EnumerateFiles(testsDir, "*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
@@ -380,6 +398,36 @@ public sealed class WpfThreadingAuditTests
         Assert.True(
             violations.Count == 0,
             "UI test classes mutating or reading global WPF/theme state must declare [Collection(\"WpfUi\")]:\n"
+            + string.Join('\n', violations));
+    }
+
+    [Fact]
+    public void UiTests_NeverContainEarlyReturnNoOpEnvVarFacts()
+    {
+        string testsDir = Path.Combine(LocateRepoRoot(), "tests", "WindPark.UI.Tests");
+        var earlyNoOpRegex = new Regex(
+            @"Environment\.GetEnvironmentVariable\s*\([^)]+\)[^;{]*;\s*if\s*\([^)]*(?:IsNullOrWhiteSpace|IsNullOrEmpty|!=|!string\.Equals)[^)]*\)\s*(?:\{\s*)?return;",
+            RegexOptions.Compiled | RegexOptions.Singleline);
+
+        var violations = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(testsDir, "*.cs").OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            string fileName = Path.GetFileName(file);
+            if (fileName is "WpfVisualCaptureHelper.cs" or "WpfThreadingAuditTests.cs")
+            {
+                continue;
+            }
+
+            string text = File.ReadAllText(file);
+            if (earlyNoOpRegex.IsMatch(text))
+            {
+                violations.Add(fileName);
+            }
+        }
+
+        Assert.True(
+            violations.Count == 0,
+            "UI tests must never silently early-return when an env var is unset (use WpfVisualCaptureHelper.ResolveOptionalCaptureDir() instead):\n"
             + string.Join('\n', violations));
     }
 

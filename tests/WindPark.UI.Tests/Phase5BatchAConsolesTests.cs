@@ -224,15 +224,9 @@ public sealed class Phase5BatchAConsolesTests
     }
 
     [Fact]
-    public async Task Phase5_BatchAConsoles_CaptureThreeThemes_WhenRequested()
+    public async Task Phase5_BatchAConsoles_RenderThreeThemesCleanly()
     {
-        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_CAPTURE_VERIFY_DIR");
-        if (string.IsNullOrWhiteSpace(captureDir))
-        {
-            return;
-        }
-
-        Directory.CreateDirectory(captureDir);
+        string? captureDir = WpfVisualCaptureHelper.ResolveOptionalCaptureDir();
         var (session, orch, _) = CreateLiveSession();
         await using (session)
         {
@@ -281,7 +275,7 @@ public sealed class Phase5BatchAConsolesTests
                             var win = factory();
                             try
                             {
-                                string outPath = Path.Combine(captureDir, $"phase5-{slug}-{suffix}.png");
+                                string? outPath = WpfVisualCaptureHelper.OptionalOutputPath(captureDir, $"phase5-{slug}-{suffix}.png");
                                 var rtb = WpfVisualCaptureHelper.ShowAndCaptureWindow(win, outPath);
                                 if (mode == UiThemeMode.GraphiteDark)
                                     WpfVisualCaptureHelper.AssertDarkScadaSurface(rtb, $"{slug} ({suffix})");
