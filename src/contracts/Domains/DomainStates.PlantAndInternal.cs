@@ -643,6 +643,103 @@ public sealed record WindDynamicsInternalState(
     public static readonly WindDynamicsInternalState Default = new();
 }
 
+/// <summary>
+/// Shared hysteresis deadband evaluator preventing repeat threshold alarm chatter on continuous sensors (BL-183).
+/// </summary>
+public static class AlarmHysteresis
+{
+    public static bool EvaluateRising(ref uint mask, uint flag, double value, double triggerAt, double clearAt)
+    {
+        bool latched = (mask & flag) != 0;
+        if (!latched && value >= triggerAt)
+        {
+            mask |= flag;
+            return true;
+        }
+        if (latched && value <= clearAt)
+        {
+            mask &= ~flag;
+        }
+        return false;
+    }
+
+    public static bool EvaluateFalling(ref uint mask, uint flag, double value, double triggerAt, double clearAt)
+    {
+        bool latched = (mask & flag) != 0;
+        if (!latched && value <= triggerAt)
+        {
+            mask |= flag;
+            return true;
+        }
+        if (latched && value >= clearAt)
+        {
+            mask &= ~flag;
+        }
+        return false;
+    }
+
+    public static void ClearIfAtOrBelow(ref uint mask, uint flag, double value, double clearAt)
+    {
+        if ((mask & flag) != 0 && value <= clearAt)
+        {
+            mask &= ~flag;
+        }
+    }
+
+    public static void ClearIfAtOrAbove(ref uint mask, uint flag, double value, double clearAt)
+    {
+        if ((mask & flag) != 0 && value >= clearAt)
+        {
+            mask &= ~flag;
+        }
+    }
+}
+
+[Flags]
+public enum TurbineAlarmHysteresisFlags : uint
+{
+    None = 0u,
+    StatorWarn = 1u << 0,
+    StatorDerate = 1u << 1,
+    StatorTrip = 1u << 2,
+    ConvWarn = 1u << 3,
+    ConvDerate = 1u << 4,
+    ConvTrip = 1u << 5,
+    AmbientDerate = 1u << 6,
+    IntakeFouling = 1u << 7,
+    CoolerTopDeltaT = 1u << 8,
+    VibWarn = 1u << 9,
+    NoiseWarn = 1u << 10,
+    YawAmbientWarn = 1u << 11,
+    YawMotorWarn = 1u << 12,
+    YawMotorTrip = 1u << 13,
+    GearOilDebris = 1u << 14,
+    BladeIceWarn = 1u << 15,
+    BladeIceCrit = 1u << 16
+}
+
+[Flags]
+public enum PlantAlarmHysteresisFlags : uint
+{
+    None = 0u,
+    XfmrOilWarn = 1u << 0,
+    XfmrDgaWarn = 1u << 1,
+    SubThermalCamWarn = 1u << 2,
+    BessThermalCamWarn = 1u << 3
+}
+
+[Flags]
+public enum WeatherAlarmHysteresisFlags : uint
+{
+    None = 0u,
+    LightRain = 1u << 0,
+    ModerateRain = 1u << 1,
+    SevereRain = 1u << 2,
+    ExtremeFlood = 1u << 3,
+    HighWind = 1u << 4,
+    SevereGale = 1u << 5
+}
+
 public sealed record WeatherInternalState(
     IReadOnlyList<ScheduledWeatherQueueEntry>? InternalWeatherQueue = null,
     WeatherEventMode ActiveEvent = WeatherEventMode.NONE,
@@ -655,7 +752,8 @@ public sealed record WeatherInternalState(
     double DiurnalPhaseShiftHours = 0.0,
     double DiurnalAmplitudeScale = 1.0,
     bool CycleModifiersInitialized = false,
-    WindDynamicsInternalState? WindDynamics = null)
+    WindDynamicsInternalState? WindDynamics = null,
+    uint AlarmHysteresisMask = 0u)
 {
     public static readonly WeatherInternalState Default = new(
         InternalWeatherQueue: Array.Empty<ScheduledWeatherQueueEntry>(),
@@ -678,7 +776,8 @@ public sealed record WeatherInternalState(
 public sealed record PlantBessGridInternalState(
     double DieselHealthPct = 100.0,
     double DieselLifespanPct = 100.0,
-    double DemandNoiseOffsetRatio = 0.0)
+    double DemandNoiseOffsetRatio = 0.0,
+    uint AlarmHysteresisMask = 0u)
 {
     public static readonly PlantBessGridInternalState Default = new();
 }
@@ -707,7 +806,8 @@ public sealed record TurbineInternalState(
     double PitchBearingWearPct = 0.0,
     double YawBearingWearPct = 0.0,
     int BearingTripOverrideCount = 0,
-    BearingAssemblyKind TrippedBearingAssembly = BearingAssemblyKind.NONE)
+    BearingAssemblyKind TrippedBearingAssembly = BearingAssemblyKind.NONE,
+    uint AlarmHysteresisMask = 0u)
 {
     public static readonly TurbineInternalState Default = new();
 }
@@ -736,11 +836,19 @@ public sealed record CrewExperienceInternalState(
 }
 
 /// <summary>
+/// INTERNAL_ONLY: Symmetric LOG-201/LOG-104 crane weather standby alert tracking persisted in save-game state (BL-183).
+/// </summary>
+public sealed record CraneStandbyAlertState(
+    long LastChangeTick = 0,
+    bool StandbyAlertActive = false);
+
+/// <summary>
 /// INTERNAL_ONLY: Hidden WORK_FLEET_EMERGENCY internal state persisted in save-game.schema.json.
 /// </summary>
 public sealed record WorkEmergencyInternalState(
     IReadOnlyDictionary<string, CrewBurnoutInternalState>? CrewBurnout = null,
-    IReadOnlyDictionary<string, CrewExperienceInternalState>? CrewExperience = null)
+    IReadOnlyDictionary<string, CrewExperienceInternalState>? CrewExperience = null,
+    IReadOnlyDictionary<string, CraneStandbyAlertState>? CraneStandbyAlerts = null)
 {
     private static readonly IReadOnlyDictionary<string, CrewBurnoutInternalState> EmptyCrewBurnout =
         new Dictionary<string, CrewBurnoutInternalState>(0, StringComparer.OrdinalIgnoreCase);
@@ -748,13 +856,19 @@ public sealed record WorkEmergencyInternalState(
     private static readonly IReadOnlyDictionary<string, CrewExperienceInternalState> EmptyCrewExperience =
         new Dictionary<string, CrewExperienceInternalState>(0, StringComparer.OrdinalIgnoreCase);
 
-    public static readonly WorkEmergencyInternalState Default = new(EmptyCrewBurnout, EmptyCrewExperience);
+    private static readonly IReadOnlyDictionary<string, CraneStandbyAlertState> EmptyCraneStandbyAlerts =
+        new Dictionary<string, CraneStandbyAlertState>(0, StringComparer.OrdinalIgnoreCase);
+
+    public static readonly WorkEmergencyInternalState Default = new(EmptyCrewBurnout, EmptyCrewExperience, EmptyCraneStandbyAlerts);
 
     [JsonIgnore]
     public IReadOnlyDictionary<string, CrewBurnoutInternalState> SafeCrewBurnout => CrewBurnout ?? EmptyCrewBurnout;
 
     [JsonIgnore]
     public IReadOnlyDictionary<string, CrewExperienceInternalState> SafeCrewExperience => CrewExperience ?? EmptyCrewExperience;
+
+    [JsonIgnore]
+    public IReadOnlyDictionary<string, CraneStandbyAlertState> SafeCraneStandbyAlerts => CraneStandbyAlerts ?? EmptyCraneStandbyAlerts;
 
     public CrewExperienceInternalState GetCrewExperience(string crewId)
     {

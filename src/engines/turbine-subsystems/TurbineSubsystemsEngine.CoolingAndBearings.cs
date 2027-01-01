@@ -58,8 +58,8 @@ public sealed partial class TurbineSubsystemsEngine
         double coolerTopTempAdjustmentC = 0.0;
         if (arch.HasFactoryCoolerTop)
         {
-            double dustRate = Math.Max(0.0, weather.DustStormIntensityRatio) * 0.045;
-            double smokeRate = Math.Max(0.0, weather.SmokePlumeDensityRatio) * 0.038;
+            double dustRate = Math.Max(0.0, weather.DustStormIntensityRatio) * 0.020;
+            double smokeRate = Math.Max(0.0, weather.SmokePlumeDensityRatio) * 0.020;
             double saltRate = weather.SiteAccessMode == SiteAccessMode.OFFSHORE ? 0.0014 : 0.0;
             double iceRate = nextIcePct >= 15.0 ? 0.0045 : 0.0;
             double foulingAdd = (dustRate + smokeRate + saltRate + iceRate) * stepMinutes;
@@ -86,7 +86,8 @@ public sealed partial class TurbineSubsystemsEngine
             double upgradeMarginC = hasExtendedUpgrade ? -4.0 : 0.0;
             coolerTopTempAdjustmentC = foulingHeatPenaltyC + upgradeMarginC;
 
-            if (tel.CoolerTopDeltaTC > 5.0 && coolerTopDeltaTC <= 5.0 && loadRatio > 0.25)
+            uint ctMask = internalState.AlarmHysteresisMask;
+            if (loadRatio > 0.25 && AlarmHysteresis.EvaluateFalling(ref ctMask, (uint)TurbineAlarmHysteresisFlags.CoolerTopDeltaT, coolerTopDeltaTC, 5.0, 6.5))
             {
                 events.Add(new EventEnvelope(
                     EventId: $"cool-204-{turbine.TurbineId}-t{tick}",
@@ -97,9 +98,10 @@ public sealed partial class TurbineSubsystemsEngine
                     Severity: AlarmSeverity.WARNING,
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "COOL-204",
-                    Summary: $"{turbine.TurbineId}: External CoolerTop radiator heat rejection dropped to {coolerTopDeltaTC:F1} °C ΔT. Schedule radiator fin wash inspection.",
+                    Summary: $"{turbine.TurbineId}: External CoolerTop radiator heat rejection dropped to {coolerTopDeltaTC:F1} °C ΔT.",
                     Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CtopDt, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype)));
             }
+            internalState = internalState with { AlarmHysteresisMask = ctMask };
         }
         else if (hasExtendedUpgrade)
         {

@@ -1604,7 +1604,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             HealAllBessSensors: healAllBessSensors,
             ControllerStates: plantControllerStates,
             ClearSoftGlitchAssetIds: clearSoftGlitchAssetIds,
-            ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors));
+            ZeroBessOffGas: bessOffGasClearedThisTick || majorOverhaulCompleted || healAllBessSensors,
+            InitialAlarmHysteresisMask: prevPlantInt.AlarmHysteresisMask));
         var plantSensors = telResult.PlantSensors;
         var nextInstalledUpgrades = ApplyPlantUpgradeCommissioningEvents(
             currentUpgrades,
@@ -1829,7 +1830,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         var nextPlantInternal = new PlantBessGridInternalState(
             DieselHealthPct: nextDieselHealthPct,
             DieselLifespanPct: nextDieselLifespanPct,
-            DemandNoiseOffsetRatio: nextDemandNoiseOffsetRatio);
+            DemandNoiseOffsetRatio: nextDemandNoiseOffsetRatio,
+            AlarmHysteresisMask: telResult.NextAlarmHysteresisMask);
 
         return Task.FromResult(new EngineTickOutput(
             ModuleId: ModuleId,

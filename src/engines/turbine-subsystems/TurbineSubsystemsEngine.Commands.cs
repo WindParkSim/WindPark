@@ -1169,6 +1169,17 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         break;
                     }
+                    if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                        && (current.SafeTelemetry.StatorWindingTempC >= 100.0 || current.SafeTelemetry.ConverterTempC >= 86.0))
+                    {
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: Thermal cooldown active (stator {current.SafeTelemetry.StatorWindingTempC:F1} °C, converter {current.SafeTelemetry.ConverterTempC:F1} °C). Restart blocked until cooled."));
+                        break;
+                    }
                     if (current.ParkedByOperator || !current.BreakerClosed)
                     {
                         var (_, nominalUp) = ResolveNominalInertiaTicks(current, turbineModels);
@@ -1359,6 +1370,17 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))
                     {
+                        if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
+                            && (current.SafeTelemetry.StatorWindingTempC >= 100.0 || current.SafeTelemetry.ConverterTempC >= 86.0))
+                        {
+                            events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                                input.Tick,
+                                EngineId.TURBINE_SUBSYSTEMS,
+                                cmd,
+                                ActuatorProgressState.REJECTED,
+                                $"{current.TurbineId}: Thermal cooldown active (stator {current.SafeTelemetry.StatorWindingTempC:F1} °C, converter {current.SafeTelemetry.ConverterTempC:F1} °C). Breaker close blocked until cooled."));
+                            break;
+                        }
                         current = current with { BreakerClosed = true };
                     }
                     break;

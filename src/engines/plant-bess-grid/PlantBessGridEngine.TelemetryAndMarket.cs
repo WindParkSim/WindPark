@@ -73,7 +73,8 @@ public sealed partial class PlantBessGridEngine
         IReadOnlySet<string>? ClearSoftGlitchAssetIds = null,
         bool ZeroBessOffGas = false,
         List<OtControllerRuntimeState>? ControllerStates = null,
-        IReadOnlySet<string>? RequestedPlantSensorGlitchIds = null);
+        IReadOnlySet<string>? RequestedPlantSensorGlitchIds = null,
+        uint InitialAlarmHysteresisMask = 0u);
 
     private sealed record PlantTelemetryResult(
         List<SensorHealthRecord> PlantSensors,
@@ -89,7 +90,8 @@ public sealed partial class PlantBessGridEngine
         double SysStoredKwh,
         double SysChargeA,
         double SysDischargeA,
-        double SysAvgVoltV);
+        double SysAvgVoltV,
+        uint NextAlarmHysteresisMask = 0u);
 
     private static PlantTelemetryResult EvaluatePlantTelemetryAndSecurity(PlantTelemetryInputs p)
     {
@@ -251,7 +253,9 @@ public sealed partial class PlantBessGridEngine
         double bankVoltageV = Math.Round(1215.0 + (effectiveSoc * 2.15), 1);
         double bankCurrentA = bankVoltageV > 100.0 ? Math.Round((bessPowerMw * 1_000_000.0) / bankVoltageV, 1) : 0.0;
         double cRateAbs = Math.Abs(bessPowerMw) / Math.Max(1.0, bessCapacityMwh);
-        double pcsIgbtTargetC = Math.Clamp(ambTempC + 18.0 + (cRateAbs * 36.0), 22.0, 96.0);
+        double pcsIgbtTargetC = cRateAbs > 0.01
+            ? Math.Clamp(ambTempC + 12.0 + (cRateAbs * 34.0), 22.0, 96.0)
+            : Math.Clamp(ambTempC + 4.0, 20.0, 65.0);
         double nextIgbtTempC = Math.Round(prevSubTel.BessPcsIgbtTempC + ((pcsIgbtTargetC - prevSubTel.BessPcsIgbtTempC) * 0.25), 1);
         double nextHvacTempC = Math.Round(Math.Clamp(21.5 + Math.Max(0.0, (ambTempC - 22.0) * 0.18) + (cRateAbs * 3.5), 18.0, 44.0), 1);
         double nextOffGasPpm = (bessAsset?.FireActive == true)
@@ -504,6 +508,7 @@ public sealed partial class PlantBessGridEngine
             nextRackTempC = Math.Round(nextRacks.Max(static r => r.MaxTempC), 1);
         }
 
+        uint plantHystMask = p.InitialAlarmHysteresisMask;
         double nextXfmrFoulingPct;
         double nextXfmrOilC;
         double nextDgaPpm;
@@ -514,6 +519,8 @@ public sealed partial class PlantBessGridEngine
             nextXfmrOilC = Math.Round(ambTempC, 1);
             nextDgaPpm = 18.0;
             nextXfmrThermalDerate = false;
+            AlarmHysteresis.ClearIfAtOrBelow(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrOilWarn, nextXfmrOilC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC - 5.0);
+            AlarmHysteresis.ClearIfAtOrBelow(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrDgaWarn, nextDgaPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm - 15.0);
         }
         else
         {
@@ -522,7 +529,7 @@ public sealed partial class PlantBessGridEngine
                 || !subAsset.BreakerClosed
                 || subAsset.LotoLocked;
             double loadRatio = subDeEnergized ? 0.0 : Math.Clamp(Math.Max(totalMw, bessGridImportMw) / 24.0, 0.0, 1.4);
-            double xfmrFoulingRatePerMin = (weatherNow.DustStormIntensityRatio * 0.24) + (weatherNow.SmokePlumeDensityRatio * 0.10);
+            double xfmrFoulingRatePerMin = (weatherNow.DustStormIntensityRatio * 0.042) + (weatherNow.SmokePlumeDensityRatio * 0.030);
             nextXfmrFoulingPct = substationCoolingServiced
                 ? 0.0
                 : Math.Round(Math.Clamp(
@@ -530,26 +537,33 @@ public sealed partial class PlantBessGridEngine
                     0.0,
                     100.0), 2);
             double onafCoolingOffsetC = p.HasSubTxOnafCooling ? 8.0 : 0.0;
+            // Realistic IEEE C57.91-style heating: modest no-load core rise + quadratic I^2R load heating + load-coupled fouling penalty (BL-183).
             double xfmrOilTargetC = subDeEnergized
                 ? Math.Clamp(ambTempC + 2.0, -20.0, 55.0)
                 : Math.Clamp(
-                    ambTempC + 24.0 + (loadRatio * 34.0) + (nextXfmrFoulingPct * 0.40) - onafCoolingOffsetC,
+                    ambTempC + 12.0 + (loadRatio * loadRatio * 42.0) + (nextXfmrFoulingPct * (0.10 + (0.26 * loadRatio))) - onafCoolingOffsetC,
                     p.HasSubTxOnafCooling ? 22.0 : 25.0,
                     122.0);
             nextXfmrOilC = substationCoolingServiced
                 ? Math.Round(Math.Min(prevSubTel.MainXfmrTopOilTempC, Math.Max(22.0, ambTempC + 28.0 - onafCoolingOffsetC)), 1)
                 : Math.Round(prevSubTel.MainXfmrTopOilTempC + ((xfmrOilTargetC - prevSubTel.MainXfmrTopOilTempC) * 0.22), 1);
+            double dgaThermalRate = nextXfmrOilC >= 95.0
+                ? 0.22 * stepMinutes
+                : (nextXfmrOilC >= 88.0
+                    ? 0.06 * stepMinutes
+                    : (nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
+                        ? 0.015 * stepMinutes
+                        : 0.0005 * stepMinutes));
             double dgaDelta = subDeEnergized
                 ? 0.0
-                : ((nextXfmrOilC > PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC ? 0.55 * stepMinutes : 0.002) + (xfmrDgaCreepTriggered ? 32.0 : 0.0));
+                : (dgaThermalRate + (xfmrDgaCreepTriggered ? 32.0 : 0.0));
             nextDgaPpm = substationCoolingServiced
                 ? 22.0
                 : Math.Round(Math.Clamp(prevSubTel.MainXfmrDgaH2Ppm + dgaDelta, 18.0, 500.0), 1);
             nextXfmrThermalDerate = !subDeEnergized && !substationCoolingServiced && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrThermalDerateC;
 
             if (!subDeEnergized
-                && prevSubTel.MainXfmrTopOilTempC < PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC
-                && nextXfmrOilC >= PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC)
+                && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrOilWarn, nextXfmrOilC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC - 5.0))
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"xfmr-201-t{input.Tick}",
@@ -563,10 +577,13 @@ public sealed partial class PlantBessGridEngine
                     Summary: $"SUB-001: Main 138 kV XFMR top-oil temperature exceeded threshold ({nextXfmrOilC:F1} °C, limit: 82.0 °C; radiator fouling {nextXfmrFoulingPct:F0}%).",
                     Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrOil, PlantControllerIds.SubRtuXfmr)));
             }
+            else if (subDeEnergized || substationCoolingServiced)
+            {
+                AlarmHysteresis.ClearIfAtOrBelow(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrOilWarn, nextXfmrOilC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC - 5.0);
+            }
 
             if (!subDeEnergized
-                && prevSubTel.MainXfmrDgaH2Ppm < PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm
-                && nextDgaPpm >= PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm)
+                && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrDgaWarn, nextDgaPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm - 15.0))
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"xfmr-202-t{input.Tick}",
@@ -579,6 +596,10 @@ public sealed partial class PlantBessGridEngine
                     AlarmCode: "XFMR-202",
                     Summary: $"SUB-001: Main 138 kV XFMR dissolved H₂ gas exceeded threshold ({nextDgaPpm:F1} ppm, limit: 120 ppm).",
                     Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrDga, PlantControllerIds.SubRtuXfmr)));
+            }
+            else if (subDeEnergized || substationCoolingServiced)
+            {
+                AlarmHysteresis.ClearIfAtOrBelow(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrDgaWarn, nextDgaPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm - 15.0);
             }
 
             bool xfmrOilTripped = !subDeEnergized
@@ -694,14 +715,18 @@ public sealed partial class PlantBessGridEngine
         double nextSubCamTempC = Math.Round(Math.Clamp(
             (nextXfmrOilC * 0.94) + (subAsset?.FireActive == true ? 58.0 : (subAsset?.Faulted == true ? 18.0 : 0.0)),
             ambTempC, 160.0), 1);
-        double nextBessCamTempC = Math.Round(Math.Clamp(
-            Math.Max(maxRackTempC + 2.5, nextIgbtTempC * 0.85) + (bessAsset?.FireActive == true ? 55.0 : (bessAsset?.Faulted == true ? 14.0 : 0.0)),
-            ambTempC, 150.0), 1);
+        double nextBessCamTempC = nextRacks.Count == 0
+            ? Math.Round(ambTempC, 1)
+            : Math.Round(Math.Clamp(
+                Math.Max(maxRackTempC + 2.0, ambTempC + 3.0 + (cRateAbs * 11.0))
+                    + (nextHvacFaulted ? 12.0 : 0.0)
+                    + (bessAsset?.FireActive == true ? 55.0 : (bessAsset?.Faulted == true ? 14.0 : 0.0)),
+                ambTempC, 150.0), 1);
 
         // Independent radiometric thermal excursion alerts (acts as visual backup even if internal RTDs fail!)
         if (IsPlantSensorOnline(PlantSensorIds.SubThrmCam))
         {
-            if (prevSubTel.SubstationThermalCamMaxTempC < 78.0 && nextSubCamTempC >= 78.0 && nextSubCamTempC < 95.0)
+            if (nextSubCamTempC < 95.0 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.SubThermalCamWarn, nextSubCamTempC, 78.0, 72.0))
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"thrm-201-t{input.Tick}",
@@ -731,9 +756,9 @@ public sealed partial class PlantBessGridEngine
             }
         }
 
-        if (IsPlantSensorOnline(PlantSensorIds.BesThrmCam))
+        if (nextRacks.Count > 0 && IsPlantSensorOnline(PlantSensorIds.BesThrmCam))
         {
-            if (prevSubTel.BessThermalCamMaxTempC < 50.0 && nextBessCamTempC >= 50.0 && nextBessCamTempC < 68.0)
+            if (nextBessCamTempC < 68.0 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.BessThermalCamWarn, nextBessCamTempC, 50.0, 45.0))
             {
                 emitted.Add(new EventEnvelope(
                     EventId: $"thrm-202-t{input.Tick}",
@@ -761,6 +786,10 @@ public sealed partial class PlantBessGridEngine
                     Summary: $"BES-001: BESS yard thermal camera thermal runaway signature ({nextBessCamTempC:F1} °C, limit: 68.0 °C).",
                     Metadata: OtMetadata.ForSensor(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe)));
             }
+        }
+        else if (nextRacks.Count == 0)
+        {
+            AlarmHysteresis.ClearIfAtOrBelow(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.BessThermalCamWarn, 0.0, 45.0);
         }
 
         SecuritySensorStatus nextSubSec = prevSubTel.SubstationSecurityStatus;
@@ -1081,7 +1110,8 @@ public sealed partial class PlantBessGridEngine
             SysStoredKwh: sysStoredKwh,
             SysChargeA: sysChargeA,
             SysDischargeA: sysDischargeA,
-            SysAvgVoltV: sysAvgVoltV);
+            SysAvgVoltV: sysAvgVoltV,
+            NextAlarmHysteresisMask: plantHystMask);
     }
 
     private static List<SubsystemSupervisionRecord> BuildPlantControllerSupervision(

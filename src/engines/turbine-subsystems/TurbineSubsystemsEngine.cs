@@ -459,6 +459,9 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
 
             nextTurbine = SyncCatastrophicNacelleControllers(nextTurbine, input.Tick, childSupervision);
 
+            // Clear latched threshold hysteresis bits once cooled/recovered (covers stopped, parked, LOTO, and running paths).
+            ClearRecoveredTurbineHysteresisLatches(ref turbineInternal, nextTurbine);
+
             nextTurbinesInternal[nextTurbine.TurbineId] = turbineInternal;
             updatedTurbines.Add(nextTurbine);
         }
@@ -936,6 +939,36 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             });
 
         return (null, record, faultEvent);
+    }
+
+    private static void ClearRecoveredTurbineHysteresisLatches(ref TurbineInternalState internalState, TurbineUnitState turbine)
+    {
+        uint mask = internalState.AlarmHysteresisMask;
+        if (mask == 0u) return;
+
+        var tel = turbine.SafeTelemetry;
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.StatorWarn, tel.StatorWindingTempC, 90.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.StatorDerate, tel.StatorWindingTempC, TurbineSensorDescriptors.StatorTempDerateC - 5.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.StatorTrip, tel.StatorWindingTempC, 100.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.ConvWarn, tel.ConverterTempC, 77.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.ConvDerate, tel.ConverterTempC, TurbineSensorDescriptors.ConverterTempDerateC - 5.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.ConvTrip, tel.ConverterTempC, 86.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.AmbientDerate, turbine.AmbientThermalDeratePct, 0.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.IntakeFouling, turbine.IntakeFilterFoulingPct, 35.0);
+        AlarmHysteresis.ClearIfAtOrAbove(ref mask, (uint)TurbineAlarmHysteresisFlags.CoolerTopDeltaT, tel.CoolerTopDeltaTC, 6.5);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.VibWarn, tel.GearboxVibrationMmS, TurbineSensorDescriptors.DrivetrainVibWarningMmS - 0.45);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.NoiseWarn, tel.AcousticNoiseDba, 97.5);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.YawAmbientWarn, tel.NacelleAmbientTempC, TurbineSensorDescriptors.NacelleAmbientTempWarningC - 4.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.YawMotorWarn, tel.YawMotorTempC, TurbineSensorDescriptors.YawMotorTempWarningC - 7.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.YawMotorTrip, tel.YawMotorTempC, YawMotorThermalRecoveryC);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.GearOilDebris, tel.OilDebrisPpm, 55.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.BladeIceWarn, turbine.BladeIceAccumulationPct, TurbineSensorDescriptors.BladeIceWarningPct - 5.0);
+        AlarmHysteresis.ClearIfAtOrBelow(ref mask, (uint)TurbineAlarmHysteresisFlags.BladeIceCrit, turbine.BladeIceAccumulationPct, TurbineSensorDescriptors.BladeIceCriticalPct - 7.0);
+
+        if (mask != internalState.AlarmHysteresisMask)
+        {
+            internalState = internalState with { AlarmHysteresisMask = mask };
+        }
     }
 
 }
