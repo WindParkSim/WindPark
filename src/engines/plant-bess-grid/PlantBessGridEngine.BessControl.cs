@@ -663,8 +663,10 @@ public sealed partial class PlantBessGridEngine
         ref bool nextUtilityBlackout,
         ref int nextUtilityBlackoutTicks,
         ref double? nextAgcCap,
-        ref int nextAgcCurtailmentTicks)
+        ref int nextAgcCurtailmentTicks,
+        out bool agcCurtailmentEndedThisTick)
     {
+        agcCurtailmentEndedThisTick = false;
         int stepMinutes = Math.Max(1, simulatedMinutesPerTick);
         if (nextUtilityBlackout && nextUtilityBlackoutTicks > 0)
         {
@@ -686,6 +688,7 @@ public sealed partial class PlantBessGridEngine
             if (nextAgcCurtailmentTicks == 0)
             {
                 nextAgcCap = null;
+                agcCurtailmentEndedThisTick = true;
                 emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoAgcCurtailmentEnded(
                     eventId: $"grid-agc-ended-t{tick}",
                     tick: tick,

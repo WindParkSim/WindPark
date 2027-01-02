@@ -51,6 +51,7 @@ public static partial class ScadaEventEmitter
         public const string AltTurbPitchLockoutCmdBlocked = "ALT_TURB_PITCH_LOCKOUT_CMD_BLOCKED";
         public const string AltTurbStormBroadsideCmdBlocked = "ALT_TURB_STORM_BROADSIDE_CMD_BLOCKED";
         public const string AltTurbYawBrakeLockoutCmdBlocked = "ALT_TURB_YAW_BRAKE_LOCKOUT_CMD_BLOCKED";
+        public const string AltTurbGroundFaultCmdBlocked = "ALT_TURB_GROUND_FAULT_CMD_BLOCKED";
         public const string AltTurbDoorHeldOpen = "ALT_TURB_DOOR_HELD_OPEN";
         public const string AltTurbPacsDoorForcedTamper = "ALT_TURB_PACS_DOOR_FORCED_TAMPER";
         public const string AltTurbYawBatteryLow = "ALT_TURB_YAW_BATTERY_LOW";
@@ -537,6 +538,15 @@ public static partial class ScadaEventEmitter
             var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("YAW-406", AlarmSeverity.CRITICAL, AlertOriginKind.SAFETY_INTERLOCK, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(EngineId.TURBINE_SUBSYSTEMS, eventId, tick, targetEntityId, eventTypeOverride ?? "HARDWARE_LOCKOUT_COMMAND_BLOCKED", AltTurbYawBrakeLockoutCmdBlocked, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltTurbGroundFaultCmdBlocked(string eventId, long tick, string? targetEntityId, string unitId, string verbKey, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("unitId", unitId), MessageArg.LocaleKey("verbKey", verbKey));
+            var resolvedLinks = ScadaEventEmitter.ResolveSingleLink(EventEntityLinkKind.ASSET, unitId, null, "PRIMARY", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("ELEC-402", AlarmSeverity.CRITICAL, AlertOriginKind.SAFETY_INTERLOCK, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(EngineId.TURBINE_SUBSYSTEMS, eventId, tick, targetEntityId, eventTypeOverride ?? "GROUND_FAULT_COMMAND_BLOCKED", AltTurbGroundFaultCmdBlocked, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
         public static EventEnvelope EmitAltTurbDoorHeldOpen(string eventId, long tick, string? targetEntityId, string unitId, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)

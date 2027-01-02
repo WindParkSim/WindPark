@@ -188,7 +188,9 @@ public sealed class CrewBurnoutAndResignationTests
         var r2 = await orch.StepTickAsync();
 
         var adv1 = Assert.Single(r1.EmittedEvents, e => e.EventType == "CREW_TIME_OFF_REQUESTED" && e.AlarmCode == "CREW-208");
-        Assert.Equal(AlarmSeverity.ADVISORY, adv1.Severity);
+        Assert.Equal(EventChannel.MESSAGE, adv1.Channel);
+        Assert.NotNull(adv1.Message);
+        Assert.Equal(MessageUrgency.PRIORITY, adv1.Message!.Urgency);
         Assert.DoesNotContain("%", adv1.Summary);
         Assert.DoesNotContain(r2.EmittedEvents, e => e.EventType == "CREW_TIME_OFF_REQUESTED");
 

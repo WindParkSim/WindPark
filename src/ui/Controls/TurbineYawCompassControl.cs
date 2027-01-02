@@ -177,8 +177,15 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._yawChannel.IsInitialized) return;
+            ctl._yawChannel.SetTarget(next, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         int forcedDir = string.Equals(ctl.YawSystemState, "Untwist", StringComparison.OrdinalIgnoreCase)
             && !ctl.IsUntwistRealigning
             && Math.Abs(ctl.CableTwistTurns) >= 0.005
@@ -194,8 +201,15 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._windChannel.IsInitialized) return;
+            ctl._windChannel.SetTarget(next, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._windChannel.PeekSignedDelta(next, isCircularAngle: true));
         double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool anim = ctl._windChannel.SetTarget(next, dur, isCircularAngle: true, snapImmediately: snap);
@@ -207,13 +221,20 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineYawCompassControl)d;
         double? next = (double?)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (!next.HasValue || ctl._cmdYawChannel.IsInitialized) return;
+            ctl._cmdYawChannel.SetTarget(next.Value, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
         if (!next.HasValue)
         {
             ctl._cmdYawChannel.Reset();
             ctl.InvalidateVisual();
             return;
         }
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool snap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._cmdYawChannel.PeekSignedDelta(next.Value, isCircularAngle: true));
         double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool anim = ctl._cmdYawChannel.SetTarget(next.Value, dur, isCircularAngle: true, snapImmediately: snap);
@@ -224,7 +245,29 @@ public sealed class TurbineYawCompassControl : FrameworkElement
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineYawCompassControl)d;
-        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            bool snap = !ctl._driver.CanAnimate;
+            double yd = Math.Abs(ctl._yawChannel.PeekSignedDelta(ctl.YawAzimuthDeg, isCircularAngle: true));
+            bool a = ctl._yawChannel.SetTarget(ctl.YawAzimuthDeg, LinearSlewChannel.ComputeYawSlewDurationSeconds(yd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            double wd = Math.Abs(ctl._windChannel.PeekSignedDelta(ctl.WindDirectionDeg, isCircularAngle: true));
+            bool b = ctl._windChannel.SetTarget(ctl.WindDirectionDeg, LinearSlewChannel.ComputeYawSlewDurationSeconds(wd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            bool c = false;
+            if (ctl.CommandedYawDeg.HasValue)
+            {
+                double cd = Math.Abs(ctl._cmdYawChannel.PeekSignedDelta(ctl.CommandedYawDeg.Value, isCircularAngle: true));
+                c = ctl._cmdYawChannel.SetTarget(ctl.CommandedYawDeg.Value, LinearSlewChannel.ComputeYawSlewDurationSeconds(cd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            }
+            else
+            {
+                ctl._cmdYawChannel.Reset();
+            }
+            if ((a || b || c) && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
+        }
         ctl.InvalidateVisual();
     }
 

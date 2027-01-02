@@ -39,7 +39,6 @@ public sealed partial class PlantBessGridEngine
     {
         if (cmd.CommandType is not (CommandType.PLANT_EMERGENCY_STOP
             or CommandType.RESET_PLANT_EMERGENCY
-            or CommandType.START_SEQUENTIAL_RAMP_IN
             or CommandType.SET_PLANT_POSTURE
             or CommandType.SET_ECONOMIC_CURTAILMENT_RULE
             or CommandType.SET_MANUAL_POI_CAP
@@ -131,55 +130,7 @@ public sealed partial class PlantBessGridEngine
             return true;
         }
 
-        if (cmd.CommandType == CommandType.START_SEQUENTIAL_RAMP_IN)
-        {
-            if (plantEmergencyActive)
-            {
-                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyCmdBlocked(
-                    eventId: $"emerg-ramp-blk-t{input.Tick}",
-                    tick: input.Tick,
-                    targetEntityId: "SUB-001",
-                    assetId: "SUB-001",
-                    actionKey: "plant_emerg_blk.ramp_in",
-                    metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
-                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Plant Emergency isolation active."));
-                return true;
-            }
-            var subCur = assets.FirstOrDefault(a => string.Equals(a.AssetId, "SUB-001", StringComparison.OrdinalIgnoreCase));
-            bool subClosed = subCur is null || (subCur.BreakerClosed && !subCur.LotoLocked && !subCur.Faulted);
-            if (nextUtilityBlackout || !subClosed)
-            {
-                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSequentialRampInBlocked(
-                    eventId: $"ramp-blk-t{input.Tick}",
-                    tick: input.Tick,
-                    targetEntityId: "SUB-001"));
-                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Utility 138 kV line or POI breaker open."));
-            }
-            else
-            {
-                nextRampInActive = true;
-                nextRampInTicks = 10;
-                posture = PlantPosture.NORMAL_AUTO_DISPATCH;
-                targetPosture = null;
-                postureTicksRemaining = 0;
-                nextDieselSpoolUpTicks = 0;
-                nextDieselTestTicks = 0;
-                nextDieselAtsStartDelayTicks = 0;
-                auxBusSource = AuxBusSource.GRID_STATION_SERVICE;
-                nextAtsMode = AtsTransferMode.AUTO;
-                if (bessMode == BessPcsMode.ISLANDED_BLACK_START)
-                {
-                    bessMode = BessPcsMode.IDLE;
-                }
-                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantSequentialRampInStarted(
-                    eventId: $"ramp-start-t{input.Tick}",
-                    tick: input.Tick,
-                    targetEntityId: "SUB-001"));
-            }
-        }
-        else if (cmd.CommandType == CommandType.SET_PLANT_POSTURE
+        if (cmd.CommandType == CommandType.SET_PLANT_POSTURE
             && cmd.Payload.TryGetValue("posture", out string? rawPosture)
             && Enum.TryParse<PlantPosture>(rawPosture, out var parsed))
         {

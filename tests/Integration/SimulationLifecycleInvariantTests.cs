@@ -729,6 +729,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.Null(cur.PlantBessGrid.AgcCurtailmentCapMw);
         Assert.Contains(events, e => e.Channel == EventChannel.NOTICE && e.EventType == "UTILITY_GRID_RESTORED");
         Assert.Contains(events, e => e.AlarmCode == "GRID-114");
+        Assert.DoesNotContain(events, e => e.AlarmCode == "GRID-117");
 
         // Debug FORCE_GRID_BLACKOUT stays indefinite (timer = 0).
         var dbgCmd = MakeCmd(

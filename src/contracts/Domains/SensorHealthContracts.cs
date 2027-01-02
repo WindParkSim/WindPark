@@ -149,12 +149,25 @@ public sealed record ControllerModuleDefinition(
 /// </summary>
 public static class ControllerModuleCatalog
 {
-    private static readonly ConcurrentDictionary<(string TurbineId, DrivetrainArchetype Archetype), IReadOnlyList<ControllerModuleDefinition>> TurbineModulesCache = new();
+    private sealed class TurbineModuleKeyComparer : IEqualityComparer<(string TurbineId, DrivetrainArchetype Archetype)>
+    {
+        public static readonly TurbineModuleKeyComparer Instance = new();
+        public bool Equals((string TurbineId, DrivetrainArchetype Archetype) x, (string TurbineId, DrivetrainArchetype Archetype) y) =>
+            x.Archetype == y.Archetype && string.Equals(x.TurbineId, y.TurbineId, StringComparison.OrdinalIgnoreCase);
+        public int GetHashCode((string TurbineId, DrivetrainArchetype Archetype) obj) =>
+            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(obj.TurbineId), obj.Archetype);
+    }
+
+    private static readonly ConcurrentDictionary<(string TurbineId, DrivetrainArchetype Archetype), IReadOnlyList<ControllerModuleDefinition>> TurbineModulesCache = new(TurbineModuleKeyComparer.Instance);
 
     public static IReadOnlyList<ControllerModuleDefinition> CreateTurbineModules(
         string turbineId,
         DrivetrainArchetype archetype)
     {
+        if (TurbineModulesCache.TryGetValue((turbineId, archetype), out var cached))
+        {
+            return cached;
+        }
         string normalizedId = turbineId.Trim().ToUpperInvariant();
         return TurbineModulesCache.GetOrAdd((normalizedId, archetype), static key =>
         {

@@ -105,6 +105,24 @@ public static class OtControllerPolicy
         IReadOnlyList<OtControllerRuntimeState>? existing,
         IReadOnlyList<ControllerModuleDefinition> defs)
     {
+        // Fast path: zero allocations when existing states already align 1:1 with defs (BL-201).
+        if (existing is not null && existing.Count == defs.Count)
+        {
+            bool aligned = true;
+            for (int i = 0; i < defs.Count; i++)
+            {
+                if (!string.Equals(existing[i].ControllerModuleId, defs[i].ControllerModuleId, StringComparison.OrdinalIgnoreCase))
+                {
+                    aligned = false;
+                    break;
+                }
+            }
+            if (aligned)
+            {
+                return existing;
+            }
+        }
+
         Dictionary<string, OtControllerRuntimeState>? byId = null;
         if (existing is { Count: > 0 })
         {

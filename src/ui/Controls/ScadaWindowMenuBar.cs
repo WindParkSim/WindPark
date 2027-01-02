@@ -45,6 +45,7 @@ public sealed class ScadaWindowMenuBar : Menu
     private readonly List<Control> _extraFileItems = new();
     private readonly List<Control> _extraViewItems = new();
     private bool _isSubscribed;
+    private Window? _hostWindow;
     private bool _built;
 
     static ScadaWindowMenuBar()
@@ -298,15 +299,31 @@ public sealed class ScadaWindowMenuBar : Menu
             ScadaThemeManager.ThemeChanged += OnThemeChanged;
             _isSubscribed = true;
         }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
         SyncThemeChecks();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
     {
         if (_isSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _isSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
         }
     }
 

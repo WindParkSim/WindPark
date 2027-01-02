@@ -466,11 +466,6 @@ public static class ActionButtonCatalog
                 ActionButtonKind.STATEFUL,
                 "ATS-001:TRANSFER_MODE"),
 
-            CommandType.START_SEQUENTIAL_RAMP_IN => new(
-                "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
-                ActionButtonKind.ONE_SHOT,
-                "PLANT:RAMP_IN"),
-
             CommandType.OPEN_ELECTRICAL_BREAKER or CommandType.ISOLATE_ELECTRICAL_ASSET => new(
                 $"ACTION_BTN:SWITCHYARD:BREAKER:OPEN",
                 ActionButtonKind.STATEFUL,

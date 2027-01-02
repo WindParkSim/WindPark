@@ -31,8 +31,10 @@ public sealed partial class ScadaMainViewModel
     private IReadOnlyList<EventEnvelope>? _lastRenderedMessagesRef;
     private IReadOnlyList<EventEnvelope>? _lastRenderedOpLogHistoryRef;
     private bool _forceHistoryRebuild;
+    private bool _historyViewDirty;
     private readonly HashSet<string> _knownSessionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasSeededSessionEvents;
+    private int _unreadAlertCount;
     private int _unseenMessageCount;
 
     public ObservableCollection<AlarmRowItem> ActiveMessages { get; } = new();
@@ -133,6 +135,10 @@ public sealed partial class ScadaMainViewModel
                 }
 
                 NotifyAlertsBrowserTabChanged();
+                if (value == ScadaAlertsBrowserTab.History && _historyViewDirty)
+                {
+                    RefreshMasterHistoryFilterView();
+                }
             }
         }
     }
@@ -213,9 +219,13 @@ public sealed partial class ScadaMainViewModel
     public int ActiveAlertCount => ActiveAlarms.Count;
     public int ActiveMessageCount => ActiveMessages.Count;
     public int HistoryItemCount => _restorableHistoryCount;
+    public int UnreadAlertCount { get => _unreadAlertCount; private set => SetProperty(ref _unreadAlertCount, value); }
+    public bool HasUnreadAlerts => _unreadAlertCount > 0;
+    public Visibility UnreadAlertBadgeVisibility => _unreadAlertCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     public int UnseenMessageCount { get => _unseenMessageCount; private set => SetProperty(ref _unseenMessageCount, value); }
     public bool HasUnseenMessages => _unseenMessageCount > 0;
     public Visibility UnseenMessageDotVisibility => _unseenMessageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility UnreadMessageBadgeVisibility => _unseenMessageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public string BottomBulkButtonLabel => _activeBrowserTab switch
     {
@@ -403,11 +413,24 @@ public sealed partial class ScadaMainViewModel
         NotifyAlertsBrowserCountsChanged();
     }
 
+    private int CountMatchingHistoryRowsLocked()
+    {
+        int visible = 0;
+        for (int i = 0; i < AcknowledgedAlarms.Count; i++)
+        {
+            if (MasterHistoryRowBuilder.MatchesFilter(AcknowledgedAlarms[i], _historyChannelFilter, _historyIncludeOpLog, _alarmsHistoryFilterText))
+            {
+                visible++;
+            }
+        }
+        return visible;
+    }
+
     private int GetVisibleHistoryRowCount()
     {
         lock (_collectionSync)
         {
-            return AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+            return CountMatchingHistoryRowsLocked();
         }
     }
 
@@ -419,8 +442,16 @@ public sealed partial class ScadaMainViewModel
             int total;
             lock (_collectionSync)
             {
-                AcknowledgedAlarmsView?.Refresh();
-                visible = AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+                if (_activeBrowserTab == ScadaAlertsBrowserTab.History)
+                {
+                    AcknowledgedAlarmsView?.Refresh();
+                    _historyViewDirty = false;
+                }
+                else
+                {
+                    _historyViewDirty = true;
+                }
+                visible = CountMatchingHistoryRowsLocked();
                 total = AcknowledgedAlarms.Count;
             }
             MasterHistoryMatchCountDisplay = $"{visible} / {total}";
@@ -433,8 +464,12 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(ActiveAlertCount));
         OnPropertyChanged(nameof(ActiveMessageCount));
         OnPropertyChanged(nameof(HistoryItemCount));
+        OnPropertyChanged(nameof(UnreadAlertCount));
+        OnPropertyChanged(nameof(HasUnreadAlerts));
+        OnPropertyChanged(nameof(UnreadAlertBadgeVisibility));
         OnPropertyChanged(nameof(HasUnseenMessages));
         OnPropertyChanged(nameof(UnseenMessageDotVisibility));
+        OnPropertyChanged(nameof(UnreadMessageBadgeVisibility));
         OnPropertyChanged(nameof(BottomBulkButtonLabel));
         OnPropertyChanged(nameof(BottomBulkCount));
         OnPropertyChanged(nameof(AlertsEmptyStateVisibility));

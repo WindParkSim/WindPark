@@ -154,8 +154,20 @@ public sealed partial class ScadaMainViewModel
             var activeEventIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < alertEvents.Count; i++)
             {
-                activeEventIds.Add(alertEvents[i].EventId);
-                if (alertEvents[i].IsRead) _readAlarmEventIds.Add(alertEvents[i].EventId);
+                var ev = alertEvents[i];
+                activeEventIds.Add(ev.EventId);
+                if (ev.IsRead)
+                {
+                    _readAlarmEventIds.Add(ev.EventId);
+                }
+                else
+                {
+                    var prevRow = ActiveAlarms.FirstOrDefault(r => string.Equals(r.EventId, ev.EventId, StringComparison.Ordinal));
+                    if (prevRow is not null && ev.Severity > prevRow.RawEvent.Severity)
+                    {
+                        _readAlarmEventIds.Remove(ev.EventId);
+                    }
+                }
             }
             for (int i = 0; i < messageEvents.Count; i++)
             {
@@ -1049,6 +1061,7 @@ public sealed partial class ScadaMainViewModel
         AdvAlarmCount = adv;
         InfoAlarmCount = info;
         LotoAlarmCount = loto;
+        UnreadAlertCount = unreadAlerts;
         UnseenMessageCount = unseenMsgs;
         AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unreadAlerts} UNREAD";
         RefreshAckVisibleButtonState();

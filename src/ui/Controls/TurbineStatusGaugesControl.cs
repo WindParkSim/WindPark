@@ -136,7 +136,15 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniRadialGaugeControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        // During COMMS_LOSS, snap only once on initial late-open bind; keep needle frozen against live telemetry thereafter (BL-199).
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._valChannel.IsInitialized) return;
+            ctl._valChannel.SetTarget((double)e.NewValue, 0.0, isCircularAngle: false, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         double dur = LinearSlewChannel.ComputeRadialSlewDurationSeconds(ctl.SimulationSpeedMultiplier);
         bool anim = ctl._valChannel.SetTarget((double)e.NewValue, dur, isCircularAngle: false, snapImmediately: snap);
         ctl.InvalidateVisual();
@@ -146,7 +154,17 @@ public sealed class TurbineMiniRadialGaugeControl : FrameworkElement
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniRadialGaugeControl)d;
-        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            bool snap = !ctl._driver.CanAnimate;
+            double dur = LinearSlewChannel.ComputeRadialSlewDurationSeconds(ctl.SimulationSpeedMultiplier);
+            bool anim = ctl._valChannel.SetTarget(ctl.Value, dur, isCircularAngle: false, snapImmediately: snap);
+            if (anim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
+        }
         ctl.InvalidateVisual();
     }
 
@@ -411,8 +429,15 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private static void OnYawChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniYawCompassControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._yawChannel.IsInitialized) return;
+            ctl._yawChannel.SetTarget(next, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         int forcedDir = string.Equals(ctl.YawSystemState, "Untwist", StringComparison.OrdinalIgnoreCase)
             && !ctl.IsUntwistRealigning
             && Math.Abs(ctl.CableTwistTurns) >= 0.005
@@ -428,8 +453,15 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private static void OnWindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniYawCompassControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._windChannel.IsInitialized) return;
+            ctl._windChannel.SetTarget(next, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._windChannel.PeekSignedDelta(next, isCircularAngle: true));
         double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool anim = ctl._windChannel.SetTarget(next, dur, isCircularAngle: true, snapImmediately: snap);
@@ -441,13 +473,20 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     {
         var ctl = (TurbineMiniYawCompassControl)d;
         double? next = (double?)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (!next.HasValue || ctl._cmdYawChannel.IsInitialized) return;
+            ctl._cmdYawChannel.SetTarget(next.Value, 0.0, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
         if (!next.HasValue)
         {
             ctl._cmdYawChannel.Reset();
             ctl.InvalidateVisual();
             return;
         }
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
+        bool snap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._cmdYawChannel.PeekSignedDelta(next.Value, isCircularAngle: true));
         double dur = LinearSlewChannel.ComputeYawSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool anim = ctl._cmdYawChannel.SetTarget(next.Value, dur, isCircularAngle: true, snapImmediately: snap);
@@ -458,7 +497,29 @@ public sealed class TurbineMiniYawCompassControl : FrameworkElement
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniYawCompassControl)d;
-        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            bool snap = !ctl._driver.CanAnimate;
+            double yd = Math.Abs(ctl._yawChannel.PeekSignedDelta(ctl.YawAzimuthDeg, isCircularAngle: true));
+            bool a = ctl._yawChannel.SetTarget(ctl.YawAzimuthDeg, LinearSlewChannel.ComputeYawSlewDurationSeconds(yd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            double wd = Math.Abs(ctl._windChannel.PeekSignedDelta(ctl.WindDirectionDeg, isCircularAngle: true));
+            bool b = ctl._windChannel.SetTarget(ctl.WindDirectionDeg, LinearSlewChannel.ComputeYawSlewDurationSeconds(wd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            bool c = false;
+            if (ctl.CommandedYawDeg.HasValue)
+            {
+                double cd = Math.Abs(ctl._cmdYawChannel.PeekSignedDelta(ctl.CommandedYawDeg.Value, isCircularAngle: true));
+                c = ctl._cmdYawChannel.SetTarget(ctl.CommandedYawDeg.Value, LinearSlewChannel.ComputeYawSlewDurationSeconds(cd, ctl.SimulationSpeedMultiplier), isCircularAngle: true, snapImmediately: snap);
+            }
+            else
+            {
+                ctl._cmdYawChannel.Reset();
+            }
+            if ((a || b || c) && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
+        }
         ctl.InvalidateVisual();
     }
 
@@ -732,8 +793,15 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniPitchGaugeControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._pitchChannel.IsInitialized) return;
+            ctl._pitchChannel.SetTarget(next, 0.0, isCircularAngle: false, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._pitchChannel.PeekSignedDelta(next, isCircularAngle: false));
         double dur = LinearSlewChannel.ComputePitchSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool anim = ctl._pitchChannel.SetTarget(next, dur, isCircularAngle: false, snapImmediately: snap);
@@ -744,7 +812,18 @@ public sealed class TurbineMiniPitchGaugeControl : FrameworkElement
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineMiniPitchGaugeControl)d;
-        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            bool snap = !ctl._driver.CanAnimate;
+            double absDelta = Math.Abs(ctl._pitchChannel.PeekSignedDelta(ctl.PitchAngleDeg, isCircularAngle: false));
+            double dur = LinearSlewChannel.ComputePitchSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+            bool anim = ctl._pitchChannel.SetTarget(ctl.PitchAngleDeg, dur, isCircularAngle: false, snapImmediately: snap);
+            if (anim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
+        }
         ctl.InvalidateVisual();
     }
 

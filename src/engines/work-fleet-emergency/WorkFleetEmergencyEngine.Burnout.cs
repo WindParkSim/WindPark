@@ -244,7 +244,7 @@ public sealed partial class WorkFleetEmergencyEngine
             else if (effectiveStrain >= BurnoutAdvisoryThresholdPct && !warningEmitted)
             {
                 warningEmitted = true;
-                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewTimeOffRequested(
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewTimeOffRequested(
                     eventId: $"crew-timeoff-{crew.CrewId}-t{tick}",
                     tick: tick,
                     targetEntityId: crew.CrewId,

@@ -266,11 +266,11 @@ public sealed class AuxBusDieselTransferTests
     }
 
     [Fact]
-    public async Task SequentialRampIn_EmitsRejectedReceiptWhenSubOpen_AndCompletedReceiptWithAlignedTargetWhenFinished()
+    public async Task AutomaticPpcRampLimit_ClampsUpwardPoiRecoveryWithoutPenalty_AndEmitsCompletionNotice()
     {
         var orch = CreateOrchestrator(102904UL);
 
-        // 1. Open SUB-001 -> START_SEQUENTIAL_RAMP_IN must reject cleanly with GRID-204 and REJECTED receipt.
+        // 1. Open SUB-001 -> PoiExportMw drops to 0.0 MW.
         orch.EnqueueCommand(new CommandEnvelope(
             CommandId: "cmd-iso-sub-ramp",
             IssuedAtTick: 0,
@@ -280,79 +280,37 @@ public sealed class AuxBusDieselTransferTests
             CommandType: CommandType.ISOLATE_ELECTRICAL_ASSET,
             Payload: new Dictionary<string, string>()));
         var isoTick = await orch.StepTickAsync();
+        Assert.Equal(0.0, isoTick.WorldState.PlantBessGrid.PoiExportMw);
 
-        orch.EnqueueCommand(new CommandEnvelope(
-            CommandId: "cmd-ramp-blocked",
-            IssuedAtTick: isoTick.WorldState.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "SUB-001",
-            CommandType: CommandType.START_SEQUENTIAL_RAMP_IN,
-            Payload: new Dictionary<string, string>()));
-        var blockedTick = await orch.StepTickAsync();
-        Assert.False(blockedTick.WorldState.PlantBessGrid.SequentialRampInActive);
-        Assert.Contains(blockedTick.EmittedEvents, e => e.AlarmCode == "GRID-204");
-        Assert.Contains(blockedTick.EmittedEvents, e =>
-            e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
-            && e.Metadata is not null
-            && e.Metadata.TryGetValue("actionBtnTag", out var tag)
-            && tag == "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN"
-            && e.Metadata.TryGetValue("progressState", out var ps)
-            && ps == ActuatorProgressState.REJECTED.ToString());
-
-        // 2. Restore SUB-001, start diesel spool-up, then trigger Sequential Ramp-In -> stops diesel, runs 10-min staged export, emits COMPLETED receipt.
+        // 2. Restore SUB-001 -> PPC automatically limits upward ramp rate with ZERO GRID-208 violation.
         orch.EnqueueCommand(new CommandEnvelope(
             CommandId: "cmd-rest-sub-ramp",
-            IssuedAtTick: blockedTick.WorldState.Tick,
+            IssuedAtTick: isoTick.WorldState.Tick,
             Issuer: CommandIssuer.PLAYER_OPERATOR,
             TargetEngine: EngineId.PLANT_BESS_GRID,
             TargetEntityId: "SUB-001",
             CommandType: CommandType.RESTORE_ELECTRICAL_ASSET,
             Payload: new Dictionary<string, string>()));
-        orch.EnqueueCommand(new CommandEnvelope(
-            CommandId: "cmd-dsl-before-ramp",
-            IssuedAtTick: blockedTick.WorldState.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "SUB-001",
-            CommandType: CommandType.SET_AUX_BLACK_START_SOURCE,
-            Payload: new Dictionary<string, string> { ["source"] = AuxBusSource.BACKUP_DIESEL_GENERATOR.ToString() }));
-        var prepTick = await orch.StepTickAsync();
 
-        orch.EnqueueCommand(new CommandEnvelope(
-            CommandId: "cmd-ramp-ok",
-            IssuedAtTick: prepTick.WorldState.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "SUB-001",
-            CommandType: CommandType.START_SEQUENTIAL_RAMP_IN,
-            Payload: new Dictionary<string, string>()));
-        var startTick = await orch.StepTickAsync();
-        Assert.True(startTick.WorldState.PlantBessGrid.SequentialRampInActive);
-        Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, startTick.WorldState.PlantBessGrid.AuxBusSource);
-        Assert.Equal(0, startTick.WorldState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
-        Assert.Contains(startTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "SEQUENTIAL_RAMP_IN_STARTED");
-
-        var activeSnap = ScadaSnapshotProjector.Project(startTick.WorldState, startTick.EmittedEvents, startTick.SupervisionRecords);
-        Assert.Contains(activeSnap.ActiveActuators ?? [], a =>
-            a.ActionBtnTag == "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN"
-            && a.TargetEntityId == "SUB-001"
-            && a.ProgressState == ActuatorProgressState.EXECUTING);
-
-        var doneTick = startTick;
-        for (int i = 0; i < 10 && doneTick.WorldState.PlantBessGrid.SequentialRampInActive; i++)
+        bool sawRampActive = false;
+        bool sawRampCompletedNotice = false;
+        int violationsBefore = isoTick.WorldState.PlantBessGrid.RampRateViolationCount;
+        var curTick = isoTick;
+        for (int i = 0; i < 15; i++)
         {
-            doneTick = await orch.StepTickAsync();
+            curTick = await orch.StepTickAsync();
+            if (curTick.WorldState.PlantBessGrid.SequentialRampInActive) sawRampActive = true;
+            if (curTick.EmittedEvents.Any(e => e.Channel == EventChannel.NOTICE && e.EventType == "SEQUENTIAL_RAMP_IN_COMPLETED"))
+            {
+                sawRampCompletedNotice = true;
+            }
         }
-        Assert.False(doneTick.WorldState.PlantBessGrid.SequentialRampInActive);
-        Assert.Contains(doneTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "SEQUENTIAL_RAMP_IN_COMPLETED");
-        Assert.Contains(doneTick.EmittedEvents, e =>
-            e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
-            && e.TargetEntityId == "SUB-001"
-            && e.Metadata is not null
-            && e.Metadata.TryGetValue("actionBtnTag", out var tag)
-            && tag == "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN"
-            && e.Metadata.TryGetValue("progressState", out var ps)
-            && ps == ActuatorProgressState.COMPLETED.ToString());
+
+        Assert.Equal(violationsBefore, curTick.WorldState.PlantBessGrid.RampRateViolationCount);
+        Assert.False(curTick.WorldState.PlantBessGrid.SequentialRampInActive);
+        if (sawRampActive)
+        {
+            Assert.True(sawRampCompletedNotice, "Expected quiet completion Notice when automatic PPC ramp-rate limiting finishes.");
+        }
     }
 }

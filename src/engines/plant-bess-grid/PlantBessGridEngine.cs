@@ -562,7 +562,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         AdvanceTimedGridAndAgcEvents(
             input.Tick, input.SimulatedMinutesPerTick, emitted,
             ref nextUtilityBlackout, ref nextUtilityBlackoutTicks,
-            ref nextAgcCap, ref nextAgcCurtailmentTicks);
+            ref nextAgcCap, ref nextAgcCurtailmentTicks,
+            out bool agcCurtailmentEndedThisTick);
 
         ApplyIncomingPlantChaosEffects(
             input, assets, emitted, nextBessCapacityMwh, nextSubstationTier,
@@ -1093,7 +1094,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     availMw: availableTurbineMw,
                     metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
-            else if (prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
+            else if (!agcCurtailmentEndedThisTick
+                && prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
                 && activeCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER)
             {
                 emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoAgcCurtailmentCleared(
@@ -1133,32 +1135,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
         }
 
-        // Apply Sequential Ramp-In power ceiling during post-blackout restoration (BL-005).
         double preBessFarmMw = availableTurbineMw;
-        if (nextRampInActive)
-        {
-            double rampFactor = Math.Clamp(1.0 - (nextRampInTicks / 12.0), 0.15, 1.0);
-            preBessFarmMw *= rampFactor;
-            nextRampInTicks = Math.Max(0, nextRampInTicks - 1);
-            if (nextRampInTicks == 0)
-            {
-                nextRampInActive = false;
-                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantSequentialRampInCompleted(
-                    eventId: $"ramp-done-t{input.Tick}",
-                    tick: input.Tick,
-                    targetEntityId: "SUB-001"));
-                emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                    tick: input.Tick,
-                    sourceEngine: EngineId.PLANT_BESS_GRID,
-                    actionBtnTag: "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
-                    commandType: CommandType.START_SEQUENTIAL_RAMP_IN,
-                    kind: ActionButtonKind.ONE_SHOT,
-                    targetEntityId: "SUB-001",
-                    mutexGroupKey: "PLANT:RAMP_IN",
-                    progressState: ActuatorProgressState.COMPLETED,
-                    statusMessage: "SUB-001: Sequential Ramp-In complete."));
-            }
-        }
+        nextRampInTicks = 0;
 
         // Unified Auto mode (AUTO_PLANT_BALANCE) evaluates Arbitrage rules internally; manual modes are pure overrides.
         bool bessHealthyForCycling = bessMode != BessPcsMode.FAULT_ISOLATED
@@ -1365,44 +1343,41 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             ref bessDischargeMw, ref bessCapturedCurtailMwh, ref autoBalanceSubState,
             out double bessAuxDrawMw);
 
-        // Compute POI export strictly bounded by maxExportMw & plant POI ramp-rate cap (MW/min)!
+        // Compute POI export strictly bounded by maxExportMw & automatic continuous PPC POI ramp-rate cap (MW/min, BL-109).
         double netAvailableAfterBessMw = Math.Max(0.0, preBessFarmMw - farmUsedForBessMw + bessDischargeMw);
         double uncappedTargetPoiMw = (nextUtilityBlackout || substationOpen) ? 0.0 : Math.Min(maxExportMw, netAvailableAfterBessMw);
         double totalMw = uncappedTargetPoiMw;
 
         double rampLimitMwPerMin = Math.Max(1.0, _market.PoiRampRateLimitMwPerMin * ComputePlantUpgradePoiRampScale(currentUpgrades));
         double maxRampStepMw = rampLimitMwPerMin * Math.Max(1, input.SimulatedMinutesPerTick);
+        bool prevRampInActive = nextRampInActive;
+        nextRampInActive = false;
+        nextRampInTicks = 0;
+
         if (prev.Tick > 2
-            && prev.PoiExportMw > 0.05
             && !nextUtilityBlackout
             && !substationOpen
-            && posture != PlantPosture.EMERGENCY_PLANT_TRIP
-            && Math.Abs(uncappedTargetPoiMw - prev.PoiExportMw) > maxRampStepMw + 0.05)
+            && posture != PlantPosture.EMERGENCY_PLANT_TRIP)
         {
-            // On upward spikes the PPC physically clamps export down to prev + maxRampStepMw;
-            // on abrupt downward drops (e.g., sudden fault/breaker trip) the plant cannot fabricate
-            // power it no longer generates, so totalMw stays at actual uncappedTargetPoiMw.
-            totalMw = uncappedTargetPoiMw > prev.PoiExportMw
-                ? Math.Min(maxExportMw, prev.PoiExportMw + maxRampStepMw)
-                : uncappedTargetPoiMw;
-            nextRampViolations++;
-            rampViolationPenaltyUsd = 500.0;
-            var rampMeta = new Dictionary<string, string>
+            if (uncappedTargetPoiMw > prev.PoiExportMw + maxRampStepMw + 0.05)
             {
-                ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
-                ["sensorSource"] = "Plant Power Controller",
-                ["costUsd"] = "500"
-            };
-            emitted.Add(uncappedTargetPoiMw > prev.PoiExportMw
-                ? ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiRampViolationUp(
-                    eventId: $"poi-ramp-viol-t{input.Tick}",
-                    tick: input.Tick,
-                    targetEntityId: "SUB-001",
-                    rampLimitMwPerMin: rampLimitMwPerMin,
-                    exportMw: totalMw,
-                    controllerModuleId: PlantControllerIds.SubIedPoi,
-                    metadata: rampMeta)
-                : ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiRampViolationDown(
+                // Automatic PPC upward POI ramp-rate limiting (calm status cue, no violation penalty).
+                totalMw = Math.Min(maxExportMw, prev.PoiExportMw + maxRampStepMw);
+                nextRampInActive = true;
+            }
+            else if (prev.PoiExportMw > 0.05 && uncappedTargetPoiMw < prev.PoiExportMw - maxRampStepMw - 0.05)
+            {
+                // Abrupt downward uncontrolled drop: plant cannot fabricate power it no longer generates.
+                totalMw = uncappedTargetPoiMw;
+                nextRampViolations++;
+                rampViolationPenaltyUsd = 500.0;
+                var rampMeta = new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
+                    ["sensorSource"] = "Plant Power Controller",
+                    ["costUsd"] = "500"
+                };
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiRampViolationDown(
                     eventId: $"poi-ramp-viol-t{input.Tick}",
                     tick: input.Tick,
                     targetEntityId: "SUB-001",
@@ -1410,6 +1385,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     exportMw: totalMw,
                     controllerModuleId: PlantControllerIds.SubIedPoi,
                     metadata: rampMeta));
+            }
+            else if (prevRampInActive && totalMw > 0.05)
+            {
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantSequentialRampInCompleted(
+                    eventId: $"ramp-done-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+            }
         }
 
         // Plant-level unstored excess generation (spilled/curtailed above maxExportMw or above consumer demand).

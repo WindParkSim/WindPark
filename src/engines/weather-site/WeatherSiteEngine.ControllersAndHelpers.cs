@@ -70,9 +70,9 @@ public sealed partial class WeatherSiteEngine
                     eventId: $"wx-dc-brownout-t{input.Tick}",
                     tick: input.Tick,
                     targetEntityId: "MET-001",
-                    prefixId: WeatherControllerIds.Met1Rtu,
+                    prefixId: "MET-001",
                     controllerModuleId: WeatherControllerIds.Met1Rtu,
-                    detailText: "OT control cabinet 24V DC brownout stalled Met Mast RTU telemetry buffer.",
+                    detailText: $"OT control cabinet 24V DC brownout stalled {WeatherControllerIds.Met1Rtu} telemetry buffer.",
                     metadataOverride: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             }
         }

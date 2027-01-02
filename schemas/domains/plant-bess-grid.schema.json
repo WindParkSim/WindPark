@@ -82,7 +82,10 @@
         "rampRateLimitMwPerMin": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
         "powerFactorTarget": { "type": "number", "minimum": 0.8, "maximum": 1.0 },
         "curtailmentOrderMw": { "$ref": "../common/units-and-ids.schema.json#/$defs/NonNegativeNumber" },
-        "sequentialRampInActive": { "type": "boolean" },
+        "sequentialRampInActive": {
+          "type": "boolean",
+          "description": "True while the PPC is automatically limiting upward POI export ramp rate to the configured MW/min ceiling (BL-109)."
+        },
         "manualPoiCapMw": { "type": ["number", "null"], "minimum": 0 },
         "economicCurtailmentEnabled": { "type": "boolean" },
         "economicCurtailmentFloorUsdPerMwh": { "type": "number" },

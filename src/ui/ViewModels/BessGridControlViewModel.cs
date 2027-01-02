@@ -134,12 +134,9 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
     private string? _pendingAuxLabel;
     private long _pendingAuxIssuedTick = -1;
     private bool _pendingAutoBalance;
-    private bool _pendingRampIn;
-    private long _pendingRampInIssuedTick = -1;
     private bool _canEnableAutoPlantBalance = true;
     private bool _canOperateSubstationAux = true;
     private bool _canOperateAts = true;
-    private bool _canRunSequentialRampIn = true;
     private string? _highlightedAssetId;
     private Visibility _switchyardEmptyVisibility = Visibility.Collapsed;
     private string _switchyardEmptyTitle = string.Empty;
@@ -167,7 +164,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
         SetAuxBusSourceCommand = new RelayCommand(p => SetAuxBusSource(p?.ToString()));
         SetAtsTransferModeCommand = new RelayCommand(p => SetAtsTransferMode(p?.ToString()));
         SetAuxUnitModeCommand = new RelayCommand(p => SetAuxUnitMode(p?.ToString()));
-        StartSequentialRampInCommand = new RelayCommand(_ => StartSequentialRampIn());
         ToggleFeederBreakerCommand = new RelayCommand(p => ToggleFeederBreaker(p?.ToString()));
         ToggleElectricalLotoCommand = new RelayCommand(p => ToggleElectricalLoto(p?.ToString()));
         EngageElectricalLotoCommand = new RelayCommand(p => SetElectricalLoto(p?.ToString(), targetLocked: true));
@@ -209,7 +205,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
     public ICommand SetAuxBusSourceCommand { get; }
     public ICommand SetAtsTransferModeCommand { get; }
     public ICommand SetAuxUnitModeCommand { get; }
-    public ICommand StartSequentialRampInCommand { get; }
     public ICommand ToggleFeederBreakerCommand { get; }
     public ICommand ToggleElectricalLotoCommand { get; }
     public ICommand EngageElectricalLotoCommand { get; }
@@ -268,7 +263,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
     public Brush BessThermalBrush { get; private set; } = NominalBrush;
     public string BlackStartSummary { get; private set; } = string.Empty;
     public Brush BlackStartBrush { get; private set; } = NominalBrush;
-    public string RampInButtonLabel => "Sequential Ramp-In";
 
     // BESS sub-window hero KPI tiles & isolation banner
     public string BessHeroCapacityValue { get; private set; } = "0.0 MW / 0.0 MWh";
@@ -304,11 +298,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
         private set => SetProperty(ref _canOperateAts, value);
     }
 
-    public bool CanRunSequentialRampIn
-    {
-        get => _canRunSequentialRampIn;
-        private set => SetProperty(ref _canRunSequentialRampIn, value);
-    }
 
     public Visibility SwitchyardEmptyVisibility
     {
@@ -371,7 +360,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
     public ActionButtonLifecycleState AuxGridActionState { get; private set; } = ActionButtonLifecycleState.CONFIRMED_SELECTED;
     public ActionButtonLifecycleState AuxDieselActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
     public ActionButtonLifecycleState AuxBessActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
-    public ActionButtonLifecycleState RampInActionState { get; private set; } = ActionButtonLifecycleState.IDLE;
 
 
 
@@ -438,7 +426,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
         OnPropertyChanged(nameof(BessThermalBrush));
         OnPropertyChanged(nameof(BlackStartSummary));
         OnPropertyChanged(nameof(BlackStartBrush));
-        OnPropertyChanged(nameof(RampInButtonLabel));
         OnPropertyChanged(nameof(BessHeroCapacityValue));
         OnPropertyChanged(nameof(BessHeroCapacitySub));
         OnPropertyChanged(nameof(BessHeroSocValue));
@@ -460,7 +447,6 @@ public sealed partial class BessGridControlViewModel : ObservableBase, IDisposab
         OnPropertyChanged(nameof(AuxGridActionState));
         OnPropertyChanged(nameof(AuxDieselActionState));
         OnPropertyChanged(nameof(AuxBessActionState));
-        OnPropertyChanged(nameof(RampInActionState));
 
         NotifyExpandedBessPropertiesChanged();
         NotifySwitchyardPropertiesChanged();

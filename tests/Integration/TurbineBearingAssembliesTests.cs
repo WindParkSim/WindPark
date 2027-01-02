@@ -168,12 +168,17 @@ public sealed class TurbineBearingAssembliesTests
         var (world, bundle, tid) = CreateWorld(internalOverride: new TurbineInternalState(MainBearingWearPct: 82.0));
         var eng = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
-        // Stage 2: protective trip fires automatically
+        // Stage 2: protective trip fires automatically and spins down smoothly (BL-199).
         world = await StepTurbineAsync(eng, world, ticks: 1);
         var tripped = world.TurbineFleet.Turbines.Single(t => t.TurbineId == tid);
         Assert.True(tripped.BearingOverridableTripActive);
         Assert.False(tripped.CatastrophicFailure);
         Assert.False(tripped.BreakerClosed);
+
+        for (int i = 0; i < 15 && world.TurbineFleet.Turbines.Single(t => t.TurbineId == tid).TransitionPhase != TurbineTransitionPhase.NONE; i++)
+        {
+            world = await StepTurbineAsync(eng, world, ticks: 1);
+        }
 
         // First override: clears trip with BRG-202 warning, NO catastrophic seizure
         world = await StepTurbineAsync(eng, world, ticks: 1, commands:

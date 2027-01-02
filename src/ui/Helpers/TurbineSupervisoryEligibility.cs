@@ -542,6 +542,17 @@ public static class TurbineSupervisoryEligibility
             restartReason = hwDisabledReason;
             restartBucket = hwSkipBucket;
         }
+        else if (TurbineLockoutPolicy.TryGetGroundFaultRestartBlocker(
+            unit.LockoutReasons,
+            unit.TurbineId,
+            out _,
+            out string gfDisabledReason,
+            out string gfSkipBucket))
+        {
+            canRestart = false;
+            restartReason = gfDisabledReason;
+            restartBucket = gfSkipBucket;
+        }
         else if (isStarting)
         {
             canRestart = false;

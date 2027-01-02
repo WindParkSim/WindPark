@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="WindPark.Tests" />
+    <InternalsVisibleTo Include="WindPark.TurbinePhysicsLab" />
   </ItemGroup>
 </Project>

@@ -64,7 +64,7 @@ internal static class TurbineRotorDynamics
     public const double ScadaTimeDilation = 5.5;
     public const int SubStepsPerMinute = 12;
     private const double PhysicalSecondsPerTick = 60.0 / ScadaTimeDilation;
-    private const double DiscCoolRatePerSec = 0.0045;
+    public const double DiscCoolRatePerSec = 0.0045;
 
     public static TurbineRotorPhysics ResolvePhysics(
         TurbineUnitState turbine,
@@ -206,13 +206,14 @@ internal static class TurbineRotorDynamics
         {
             double coolAlpha = Math.Clamp(1.0 - Math.Pow(1.0 - (DiscCoolRatePerSec * PhysicalSecondsPerTick), stepMinutes), 0.0, 0.85);
             double targetTemp = input.AmbientTempC + 2.0;
+            double coldFloor = Math.Min(brakeTempC, targetTemp);
             double nextTemp = brakeTempC <= targetTemp ? brakeTempC : brakeTempC - ((brakeTempC - targetTemp) * coolAlpha);
             return new RotorStepOutput(
                 NextRpm: 0.0,
                 NextGeneratorRpm: 0.0,
                 NextPitchDeg: 88.0,
                 NextActiveMw: 0.0,
-                NextBrakeDiscTempC: Math.Round(Math.Max(targetTemp, nextTemp), 1),
+                NextBrakeDiscTempC: Math.Round(Math.Max(coldFloor, nextTemp), 1),
                 NextBrakePadWearPct: Math.Round(padWearPct, 2),
                 PeakRpmDuringStep: Math.Round(peakRpm, 2),
                 BrakeEnergyDissipatedMj: 0.0,
@@ -336,12 +337,15 @@ internal static class TurbineRotorDynamics
                 }
             }
 
-            // Cap brake thermal energy at actual dissipated KE on arrest substeps (no phantom energy spikes).
-            double rawBrakePowerW = tBrake1 * (0.5 * (omega + nextOmega));
+            // Cap brake thermal energy at actual dissipated KE plus ongoing aerodynamic work on arrest substeps.
+            double avgOmega = 0.5 * (omega + nextOmega);
+            double rawBrakePowerW = tBrake1 * avgOmega;
             double stepBrakeEnergyJ = rawBrakePowerW * dtSec;
-            if (nextOmega <= 0.0 && stepBrakeEnergyJ > preStepKeJ)
+            double aeroWorkJ = Math.Max(0.0, tAero1 * avgOmega * dtSec);
+            double maxDissipatedJ = preStepKeJ + aeroWorkJ;
+            if (nextOmega <= 0.0 && stepBrakeEnergyJ > maxDissipatedJ)
             {
-                stepBrakeEnergyJ = preStepKeJ;
+                stepBrakeEnergyJ = maxDissipatedJ;
             }
             if (stepBrakeEnergyJ > 0.0)
             {
@@ -353,7 +357,8 @@ internal static class TurbineRotorDynamics
 
             double dT = (stepBrakeEnergyJ / (rp.BrakeThermalCapacityKjPerC * 1000.0))
                         - (DiscCoolRatePerSec * (brakeTempC - input.AmbientTempC) * dtSec);
-            brakeTempC = Math.Max(input.AmbientTempC + 2.0, brakeTempC + dT);
+            double coldFloor = Math.Min(brakeTempC, input.AmbientTempC + 2.0);
+            brakeTempC = Math.Max(coldFloor, brakeTempC + dT);
 
             double nextRpm = RadPerSecToRpm(nextOmega);
             if (nextRpm > peakRpm)
@@ -456,7 +461,9 @@ internal static class TurbineRotorDynamics
         double localWindMps,
         double airDensityKgM3,
         bool isEmergencyBraking,
-        int stepMinutes = 1)
+        int stepMinutes = 1,
+        double ambientTempC = 18.0,
+        double pitchBearingWearPct = 10.0)
     {
         var tel = turbine.SafeTelemetry;
         double currentRpm = Math.Max(0.0, tel.RotorRpm);
@@ -472,61 +479,112 @@ internal static class TurbineRotorDynamics
         }
         var rp = ResolvePhysics(preset, turbine.RotorDiameterM, turbine.RatedPowerMw, turbine.Archetype);
 
-        // Quick zero-alloc simulation rollout (max 24 ticks) so SCADA ETAs match actual curve physics.
-        double rpm = currentRpm;
-        double pitch = tel.PitchAngleDeg;
-        double temp = tel.BrakeDiscTempC;
-        double wear = tel.BrakePadWearPct;
+        // Lightweight scalar coarse-step rollout (no record copies, 2 substeps/min vs 12 RK2) matching curve physics (BL-199).
+        const int coarseSubSteps = 2;
+        int safeStepMin = Math.Max(1, stepMinutes);
+        double dtSec = PhysicalSecondsPerTick / coarseSubSteps;
+        double diameterM = Math.Max(10.0, turbine.RotorDiameterM);
+        double radiusM = diameterM * 0.5;
+        double sweptAreaM2 = Math.PI * radiusM * radiusM;
+        double icePct = Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0);
+        double effInertiaKgM2 = rp.RotorInertiaKgM2 * (1.0 + (0.35 * icePct / 100.0));
+        double densityKgM3 = airDensityKgM3 > 0.5 ? Math.Clamp(airDensityKgM3, 0.70, 1.55) : 1.225;
+        double yawCos = Math.Max(0.0, Math.Cos(Math.Abs(tel.YawErrorDeg) * (Math.PI / 180.0)));
+        double effWindMps = Math.Max(0.0, localWindMps) * yawCos;
+        double pitchSlewFactor = ComputePitchSlewFactor(tel.PitchReservePct, pitchBearingWearPct, icePct);
+        double leeAeroLoss = tel.LeadingEdgeErosionPct <= 35.0
+            ? 1.0
+            : Math.Clamp(1.0 - ((tel.LeadingEdgeErosionPct - 35.0) * 0.0018), 0.88, 1.0);
+        double derateFactor = turbine.DerateCapPct / 100.0;
+        double maxPitchSlew = (isEmergencyBraking ? rp.EmergencyPitchSlewDegPerSec : rp.NormalPitchSlewDegPerSec) * pitchSlewFactor;
+        double ratedKeJ = Math.Max(1.0, 0.5 * rp.RotorInertiaKgM2 * rp.RatedAngularVelocityRadPerSec * rp.RatedAngularVelocityRadPerSec);
+
+        double omega = RpmToRadPerSec(currentRpm);
+        double pitchDeg = Math.Clamp(tel.PitchAngleDeg, 0.0, 88.0);
+        double brakeTempC = tel.BrakeDiscTempC;
+        double padWearPct = Math.Clamp(tel.BrakePadWearPct, 0.0, 100.0);
         bool breaker = turbine.BreakerClosed;
-        bool brake = tel.HoldingBrakeEngaged;
+        bool holdingBrake = tel.HoldingBrakeEngaged;
+        double caliperRamp = holdingBrake ? 1.0 : 0.0;
+        double emergencyElapsedSec = holdingBrake ? 2.5 : 0.0;
+        var mode = isEmergencyBraking ? RotorOperatingMode.EmergencyStop : RotorOperatingMode.NormalSpinDown;
         int pitchTicks = 0;
         int brakeTicks = 0;
-        var mode = isEmergencyBraking ? RotorOperatingMode.EmergencyStop : RotorOperatingMode.NormalSpinDown;
+        bool reachedStopped = false;
 
-        for (int t = 0; t < 24; t++)
+        for (int t = 0; t < 24 && !reachedStopped; t++)
         {
-            var step = StepRotorTick(new RotorStepInput(
-                Preset: preset,
-                Archetype: turbine.Archetype,
-                RotorDiameterM: turbine.RotorDiameterM,
-                RatedPowerMw: turbine.RatedPowerMw,
-                CurrentRpm: rpm,
-                CurrentPitchDeg: pitch,
-                CurrentBrakeDiscTempC: temp,
-                CurrentBrakePadWearPct: wear,
-                WindSpeedMps: localWindMps,
-                AirDensityKgM3: airDensityKgM3,
-                AmbientTempC: 18.0,
-                YawErrorDeg: tel.YawErrorDeg,
-                BladeIcePct: turbine.BladeIceAccumulationPct,
-                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
-                PitchReservePct: tel.PitchReservePct,
-                PitchBearingWearPct: 10.0,
-                DerateFactor: turbine.DerateCapPct / 100.0,
-                AlgoPitchBiasDeg: 0.0,
-                HwrtPitchExtraDeg: 0.0,
-                BreakerClosed: breaker,
-                HoldingBrakeEngaged: brake,
-                Mode: mode,
-                StepMinutes: Math.Max(1, stepMinutes)));
-            if (step.NextHoldingBrakeEngaged)
+            for (int s = 0; s < coarseSubSteps * safeStepMin; s++)
             {
-                brakeTicks++;
+                double rpmNow = RadPerSecToRpm(omega);
+                double maxDelta = maxPitchSlew * dtSec;
+                double nextPitchDeg = Math.Min(88.0, pitchDeg + maxDelta);
+
+                if (isEmergencyBraking)
+                {
+                    emergencyElapsedSec += dtSec;
+                    if (emergencyElapsedSec >= 0.8 && omega > 0.01)
+                    {
+                        holdingBrake = true;
+                        caliperRamp = Math.Min(1.0, caliperRamp + (dtSec / 1.5));
+                    }
+                }
+                else if (rpmNow <= rp.BrakeEngagementMaxRpm && pitchDeg >= 70.0)
+                {
+                    holdingBrake = true;
+                    caliperRamp = Math.Min(1.0, caliperRamp + (dtSec / 2.2));
+                }
+
+                EvaluateTorquesNm(
+                    preset, turbine.Archetype, turbine.RatedPowerMw, rp,
+                    radiusM, sweptAreaM2, diameterM, densityKgM3, effWindMps,
+                    omega, 0.5 * (pitchDeg + nextPitchDeg), mode, breaker, holdingBrake, caliperRamp,
+                    padWearPct, brakeTempC, icePct, leeAeroLoss, derateFactor,
+                    out double tAero, out double tGen, out double tBrake, out double tLoss);
+
+                double net = tAero - tGen - tBrake - tLoss;
+                double preStepKeJ = 0.5 * effInertiaKgM2 * omega * omega;
+                double nextOmega = (omega <= 1e-4 && net <= 0.0) ? 0.0 : Math.Max(0.0, omega + ((net / effInertiaKgM2) * dtSec));
+                if (nextOmega < 0.006 && net < 0.0) nextOmega = 0.0;
+
+                double avgOmega = 0.5 * (omega + nextOmega);
+                double stepBrakeEnergyJ = tBrake * avgOmega * dtSec;
+                double maxDissipatedJ = preStepKeJ + Math.Max(0.0, tAero * avgOmega * dtSec);
+                if (nextOmega <= 0.0 && stepBrakeEnergyJ > maxDissipatedJ) stepBrakeEnergyJ = maxDissipatedJ;
+                if (stepBrakeEnergyJ > 0.0)
+                {
+                    double wearHeatMult = brakeTempC > 220.0 ? 1.85 : (brakeTempC > 150.0 ? 1.3 : 1.0);
+                    padWearPct = Math.Min(100.0, padWearPct + ((stepBrakeEnergyJ / ratedKeJ) * 18.0 * wearHeatMult));
+                }
+                double dT = (stepBrakeEnergyJ / (rp.BrakeThermalCapacityKjPerC * 1000.0))
+                            - (DiscCoolRatePerSec * (brakeTempC - ambientTempC) * dtSec);
+                brakeTempC = Math.Max(Math.Min(brakeTempC, ambientTempC + 2.0), brakeTempC + dT);
+
+                double nextRpm = RadPerSecToRpm(nextOmega);
+                if (!isEmergencyBraking)
+                {
+                    if (breaker && (pitchDeg >= 52.0 || (tAero <= 0.0 && nextRpm <= rp.MinOperatingRpm * 0.72)))
+                    {
+                        breaker = false;
+                    }
+                    if (holdingBrake && nextRpm <= 0.05 && nextPitchDeg >= 86.0)
+                    {
+                        reachedStopped = true;
+                        break;
+                    }
+                }
+                else if (holdingBrake && nextRpm <= 0.05)
+                {
+                    reachedStopped = true;
+                    break;
+                }
+
+                omega = Math.Clamp(nextOmega, 0.0, RpmToRadPerSec(rp.MaxOverspeedRpm * 1.45));
+                pitchDeg = nextPitchDeg;
             }
-            else
-            {
-                pitchTicks++;
-            }
-            rpm = step.NextRpm;
-            pitch = step.NextPitchDeg;
-            temp = step.NextBrakeDiscTempC;
-            wear = step.NextBrakePadWearPct;
-            breaker = step.NextBreakerClosed;
-            brake = step.NextHoldingBrakeEngaged;
-            if (step.ReachedStopped)
-            {
-                break;
-            }
+
+            if (holdingBrake) brakeTicks++;
+            else pitchTicks++;
         }
 
         if (brakeTicks == 0)
@@ -541,48 +599,78 @@ internal static class TurbineRotorDynamics
         IReadOnlyDictionary<string, TurbineModelPreset>? models,
         double localWindMps,
         double airDensityKgM3,
-        int stepMinutes = 1)
+        int stepMinutes = 1,
+        double ambientTempC = 18.0,
+        double pitchBearingWearPct = 10.0)
     {
+        var tel = turbine.SafeTelemetry;
         TurbineModelPreset? preset = null;
         if (models is not null)
         {
             models.TryGetValue(turbine.ModelId, out preset);
         }
         var rp = ResolvePhysics(preset, turbine.RotorDiameterM, turbine.RatedPowerMw, turbine.Archetype);
-        double rpm = Math.Max(0.0, turbine.SafeTelemetry.RotorRpm);
-        double pitch = turbine.SafeTelemetry.PitchAngleDeg;
+
+        // Lightweight scalar coarse-step rollout (no record copies, 2 substeps/min) using actual ambient/bearing inputs (BL-199).
+        const int coarseSubSteps = 2;
+        int safeStepMin = Math.Max(1, stepMinutes);
+        double dtSec = PhysicalSecondsPerTick / coarseSubSteps;
+        double diameterM = Math.Max(10.0, turbine.RotorDiameterM);
+        double radiusM = diameterM * 0.5;
+        double sweptAreaM2 = Math.PI * radiusM * radiusM;
+        double icePct = Math.Clamp(turbine.BladeIceAccumulationPct, 0.0, 100.0);
+        double effInertiaKgM2 = rp.RotorInertiaKgM2 * (1.0 + (0.35 * icePct / 100.0));
+        double densityKgM3 = airDensityKgM3 > 0.5 ? Math.Clamp(airDensityKgM3, 0.70, 1.55) : 1.225;
+        double cutIn = preset?.CutInWindSpeedMps ?? 3.0;
+        double rawWindMps = Math.Max(localWindMps, cutIn + 1.0);
+        double yawCos = Math.Max(0.0, Math.Cos(Math.Abs(tel.YawErrorDeg) * (Math.PI / 180.0)));
+        double effWindMps = Math.Max(0.0, rawWindMps) * yawCos;
+        double pitchSlewFactor = ComputePitchSlewFactor(tel.PitchReservePct, pitchBearingWearPct, icePct);
+        double leeAeroLoss = tel.LeadingEdgeErosionPct <= 35.0
+            ? 1.0
+            : Math.Clamp(1.0 - ((tel.LeadingEdgeErosionPct - 35.0) * 0.0018), 0.88, 1.0);
+        double maxPitchSlew = rp.NormalPitchSlewDegPerSec * pitchSlewFactor;
+        double derateFactor = turbine.DerateCapPct / 100.0;
+        double syncOmega = RpmToRadPerSec(rp.MinOperatingRpm * 0.90);
+
+        double omega = RpmToRadPerSec(Math.Max(0.0, tel.RotorRpm));
+        double pitchDeg = Math.Clamp(tel.PitchAngleDeg, 0.0, 88.0);
+        double brakeTempC = Math.Max(ambientTempC, tel.BrakeDiscTempC);
         int totalTicks = 0;
 
         for (int t = 0; t < 16; t++)
         {
             totalTicks++;
-            var step = StepRotorTick(new RotorStepInput(
-                Preset: preset,
-                Archetype: turbine.Archetype,
-                RotorDiameterM: turbine.RotorDiameterM,
-                RatedPowerMw: turbine.RatedPowerMw,
-                CurrentRpm: rpm,
-                CurrentPitchDeg: pitch,
-                CurrentBrakeDiscTempC: turbine.SafeTelemetry.BrakeDiscTempC,
-                CurrentBrakePadWearPct: turbine.SafeTelemetry.BrakePadWearPct,
-                WindSpeedMps: Math.Max(localWindMps, (preset?.CutInWindSpeedMps ?? 3.0) + 1.0),
-                AirDensityKgM3: airDensityKgM3,
-                AmbientTempC: 18.0,
-                YawErrorDeg: turbine.SafeTelemetry.YawErrorDeg,
-                BladeIcePct: turbine.BladeIceAccumulationPct,
-                LeadingEdgeErosionPct: turbine.SafeTelemetry.LeadingEdgeErosionPct,
-                PitchReservePct: turbine.SafeTelemetry.PitchReservePct,
-                PitchBearingWearPct: 10.0,
-                DerateFactor: turbine.DerateCapPct / 100.0,
-                AlgoPitchBiasDeg: 0.0,
-                HwrtPitchExtraDeg: 0.0,
-                BreakerClosed: false,
-                HoldingBrakeEngaged: false,
-                Mode: RotorOperatingMode.SpinUp,
-                StepMinutes: Math.Max(1, stepMinutes)));
-            rpm = step.NextRpm;
-            pitch = step.NextPitchDeg;
-            if (step.ReachedSyncReady || rpm >= rp.MinOperatingRpm * 0.90)
+            bool reachedSync = false;
+            for (int s = 0; s < coarseSubSteps * safeStepMin; s++)
+            {
+                double currentRpm = RadPerSecToRpm(omega);
+                double targetPitch = ComputeSpinUpPitchTargetDeg(preset, rp, currentRpm, rawWindMps);
+                double pitchDelta = targetPitch - pitchDeg;
+                double maxDelta = maxPitchSlew * dtSec;
+                double nextPitchDeg = Math.Abs(pitchDelta) <= maxDelta
+                    ? targetPitch
+                    : pitchDeg + (Math.Sign(pitchDelta) * maxDelta);
+                nextPitchDeg = Math.Clamp(nextPitchDeg, 0.0, 88.0);
+
+                EvaluateTorquesNm(
+                    preset, turbine.Archetype, turbine.RatedPowerMw, rp,
+                    radiusM, sweptAreaM2, diameterM, densityKgM3, effWindMps,
+                    omega, 0.5 * (pitchDeg + nextPitchDeg), RotorOperatingMode.SpinUp,
+                    breakerClosed: false, holdingBrake: false, caliperRamp: 0.0,
+                    tel.BrakePadWearPct, brakeTempC, icePct, leeAeroLoss, derateFactor,
+                    out double tAero, out double tGen, out double tBrake, out double tLoss);
+
+                double net = tAero - tGen - tBrake - tLoss;
+                omega = Math.Clamp(omega + ((net / effInertiaKgM2) * dtSec), 0.0, RpmToRadPerSec(rp.MaxOverspeedRpm * 1.45));
+                pitchDeg = nextPitchDeg;
+                if (omega >= syncOmega)
+                {
+                    reachedSync = true;
+                    break;
+                }
+            }
+            if (reachedSync)
             {
                 break;
             }
@@ -623,7 +711,8 @@ internal static class TurbineRotorDynamics
             ? 0.0
             : Math.Round(boundedRpm * rp.GearboxRatio, 0);
 
-        double maxYawDelta = Math.Max(27.0, rp.MaxYawSlewDegPerSec * 60.0 * 1.25) * Math.Max(1, stepMinutes);
+        // Yaw tracking runs in simulated-minute seconds (matching TurbineUnitState.YawSlewRateDegPerMin), not SCADA-dilated physSec.
+        double maxYawDelta = Math.Max(TurbineUnitState.YawSlewRateDegPerMin, rp.MaxYawSlewDegPerSec * 60.0) * 1.15 * Math.Max(1, stepMinutes);
         double rawYawDiff = ((nextTel.YawAngleDeg - prevTel.YawAngleDeg + 540.0) % 360.0) - 180.0;
         double boundedYaw = prevTel.YawAngleDeg;
         if (Math.Abs(rawYawDiff) <= maxYawDelta)
@@ -645,7 +734,7 @@ internal static class TurbineRotorDynamics
         };
     }
 
-    private static void EvaluateTorquesNm(
+    internal static void EvaluateTorquesNm(
         TurbineModelPreset? preset,
         DrivetrainArchetype archetype,
         double ratedPowerMw,
@@ -774,6 +863,6 @@ internal static class TurbineRotorDynamics
         }
     }
 
-    private static double RpmToRadPerSec(double rpm) => rpm * (2.0 * Math.PI / 60.0);
-    private static double RadPerSecToRpm(double radPerSec) => radPerSec * (60.0 / (2.0 * Math.PI));
+    internal static double RpmToRadPerSec(double rpm) => rpm * (2.0 * Math.PI / 60.0);
+    internal static double RadPerSecToRpm(double radPerSec) => radPerSec * (60.0 / (2.0 * Math.PI));
 }

@@ -582,4 +582,110 @@ public sealed class TurbineLockoutAndSequenceInterruptionTests
             Assert.True(r.WorldState.TurbineFleet.Turbines[0].SafeEnvironmentalOverrides.LowNoiseEnabled);
         }
     }
+
+    [Fact]
+    public async Task GroundFaultAlarm_BlocksRestartAndBreakerClose_UntilPlcRebootClearsSoftTrip()
+    {
+        await using var orch = CreateSim(world => MutateFirstTurbine(world, t => t with
+        {
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            ParkedByOperator = true,
+            BreakerClosed = false,
+            ActivePowerMw = 0.0,
+            GroundFaultAlarm = true,
+            Telemetry = t.SafeTelemetry with { RotorRpm = 0.0, PitchAngleDeg = 88.0, HoldingBrakeEngaged = true }
+        }));
+
+        string tid = orch.CurrentState.TurbineFleet.Turbines[0].TurbineId;
+
+        // 1. COMMAND_TURBINE_RESTART must be REJECTED with ELEC-402 instead of entering STARTING_BRAKE_RELEASE.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "gf-restart", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
+        var rRestart = await orch.StepTickAsync();
+        var uRestart = rRestart.WorldState.TurbineFleet.Turbines[0];
+
+        Assert.False(uRestart.BreakerClosed);
+        Assert.Equal(TurbineTransitionPhase.NONE, uRestart.TransitionPhase);
+        Assert.True(uRestart.GroundFaultAlarm);
+        Assert.Contains(rRestart.EmittedEvents, e => e.AlarmCode == "ELEC-402" && e.TargetEntityId == tid);
+        Assert.Contains(rRestart.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_RESTART-REJECTED", StringComparison.OrdinalIgnoreCase));
+
+        // 2. Direct CLOSE_ELECTRICAL_BREAKER must also be REJECTED with ELEC-402.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "gf-brk-close", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.CLOSE_ELECTRICAL_BREAKER, new Dictionary<string, string>()));
+        var rBrk = await orch.StepTickAsync();
+        var uBrk = rBrk.WorldState.TurbineFleet.Turbines[0];
+
+        Assert.False(uBrk.BreakerClosed);
+        Assert.True(uBrk.GroundFaultAlarm);
+        Assert.Contains(rBrk.EmittedEvents, e => e.AlarmCode == "ELEC-402" && e.TargetEntityId == tid);
+        Assert.Contains(rBrk.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("CLOSE_ELECTRICAL_BREAKER-REJECTED", StringComparison.OrdinalIgnoreCase));
+
+        // 3. Closed-loop recovery: local PLC reboot clears the soft GroundFaultTrip and allows restart.
+        orch.EnqueueCommand(new CommandEnvelope(
+            "gf-plc-reboot", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.REBOOT_TURBINE_CONTROLLER, new Dictionary<string, string>()));
+
+        bool rebootCleared = false;
+        for (int i = 0; i < 20; i++)
+        {
+            var rStep = await orch.StepTickAsync();
+            var uStep = rStep.WorldState.TurbineFleet.Turbines[0];
+            if (!uStep.GroundFaultAlarm && uStep.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING)
+            {
+                rebootCleared = true;
+                break;
+            }
+        }
+        Assert.True(rebootCleared, "Local PLC reboot must clear soft GroundFaultTrip lockout.");
+
+        orch.EnqueueCommand(new CommandEnvelope(
+            "gf-restart-after-reboot", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, tid,
+            CommandType.COMMAND_TURBINE_RESTART, new Dictionary<string, string>()));
+        var rAfter = await orch.StepTickAsync();
+        var uAfter = rAfter.WorldState.TurbineFleet.Turbines[0];
+        Assert.DoesNotContain(rAfter.EmittedEvents, e => e.EventType == "ACTUATOR_RECEIPT"
+            && e.EventId.Contains("COMMAND_TURBINE_RESTART-REJECTED", StringComparison.OrdinalIgnoreCase));
+        Assert.True(
+            uAfter.BreakerClosed || TurbineLockoutPolicy.IsStarting(uAfter.TransitionPhase),
+            $"Expected unit to start or close breaker after PLC reboot cleared GroundFaultTrip, got Phase={uAfter.TransitionPhase}, Breaker={uAfter.BreakerClosed}.");
+    }
+
+    [Fact]
+    public async Task NwsWeatherBulletins_AndSys310MetPrefix_UseCleanPlayerFacingCopy()
+    {
+        var haboob = new ScheduledWeatherQueueEntry(
+            "hab-1", NwsWeatherHazardKind.HABOOB_DUST_STORM, null, true, 1000, 1180, 18.0, 26.0, 0.0, 2.0, 12.0, 20.0);
+        var smoke = new ScheduledWeatherQueueEntry(
+            "smk-1", NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, null, true, 1000, 1180, 15.0, 22.0, 0.0, 4.0, 10.0, 35.0);
+
+        string habMsg = NwsWeatherBulletinFormatter.FormatSevereBulletin("nevada-mojave-desert", haboob, NwsAlertTier.ADVISORY, 100, 1, 60, 28.0);
+        string smkMsg = NwsWeatherBulletinFormatter.FormatSevereBulletin("california-coastal-basin", smoke, NwsAlertTier.ADVISORY, 100, 1, 60, 24.0);
+
+        Assert.Contains("Smoke Recirculation", habMsg);
+        Assert.DoesNotContain("SMOKE_RECIRC", habMsg, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Smoke Recirculation", smkMsg);
+        Assert.DoesNotContain("SMOKE_RECIRC", smkMsg, StringComparison.OrdinalIgnoreCase);
+
+        // SYS-310 on greenfield MET-001 must prefix with "MET-001:", not "MET-001-RTU:".
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var bundle = MapPresetLoader.LoadMap(dataDir, "nevada-mojave-desert");
+        var world = MapPresetLoader.CreateInitialWorld(bundle);
+        var brownoutEv = TestEventFactory.Create(
+            "ev-sys310-met", 1, EngineId.CHAOS_ENGINE, "SUB-001", EventTypes.InternalEventEffect,
+            AlarmSeverity.WARNING, EventVisibility.INTERNAL_BUS_ONLY, null, "DC bus brownout",
+            new Dictionary<string, string> { ["eventId"] = "ot-controller-dc-bus-brownout" });
+        var wxEngine = new WeatherSiteEngine(enableDynamicRainFronts: false);
+        var res = await wxEngine.ExecuteTickAsync(
+            new EngineTickInput(1, 1, world, [], [brownoutEv], new WindPark.Core.Rng.DeterministicRng(42UL, "wx", 1)),
+            CancellationToken.None);
+        var sys310 = Assert.Single(res.EmittedEvents, e => e.AlarmCode == "SYS-310");
+        string rendered = WindPark.Adapters.Catalog.MessageCatalog.LoadFromDisk().FormatSummary(sys310);
+        Assert.StartsWith("MET-001:", rendered, StringComparison.Ordinal);
+        Assert.DoesNotContain("MET-001-RTU:", rendered, StringComparison.Ordinal);
+    }
 }

@@ -54,6 +54,25 @@ public sealed partial class TurbineSubsystemsEngine
             metadata: OtMetadata.ForController(TurbineControllerIds.For(turbineId).PlcYawn)));
     }
 
+    private static void EmitGroundFaultRestartOrBreakerBlockedAdvisory(
+        List<EventEnvelope> events,
+        string turbineId,
+        bool isBreakerClose,
+        long tick)
+    {
+        string verbKey = isBreakerClose ? "cmd_block.breaker_close" : "cmd_block.remote_restart";
+        string suffix = isBreakerClose ? "brk" : "blk";
+        string ctrlId = TurbineControllerIds.For(turbineId).PlcConv;
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGroundFaultCmdBlocked(
+            eventId: $"elec-402-{suffix}-{turbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: turbineId,
+            unitId: turbineId,
+            verbKey: verbKey,
+            controllerModuleId: ctrlId,
+            metadata: OtMetadata.ForController(ctrlId)));
+    }
+
     private static TurbineUnitState ApplyTurbineSecurityEventsAndDebug(
         TurbineUnitState current,
         EngineTickInput input,

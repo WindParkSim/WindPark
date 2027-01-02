@@ -356,24 +356,35 @@ public sealed partial class TurbineSubsystemsEngine
                         ? c with { SoftFaultActive = false, RebootTicksRemaining = 0, RebootInducedSafeStop = false }
                         : c)
                     .ToList();
-                return turbine with
+                var rebootCleared = turbine with
                 {
                     LockoutReasons = TurbineLockoutPolicy.ClearPlcRebootResettableTrips(turbine.LockoutReasons),
                     PlcHeartbeatOk = true,
                     ControllerStates = updatedControllers.Count > 0 ? updatedControllers : turbine.ControllerStates,
                     TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
-                    TransitionTicksRemaining = 1,
+                    // Keep TransitionTotalTicks = 0 so STARTING_GRID_SYNC knows this resume came from PLC reboot and emits TUR-105.
+                    TransitionTotalTicks = 0,
                     OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                     ActivePowerMw = 0.0,
                     WindExposureTier = exposureTier,
                     Telemetry = tel with
                     {
-                        RotorRpm = 3.2,
-                        PitchAngleDeg = 38.0,
                         HoldingBrakeEngaged = false,
                         YawAngleDeg = NormalizeRoundedCompassDeg(tel.YawAngleDeg),
                         YawErrorDeg = ComputeYawErrorDeg(tel.YawAngleDeg, weather.WindDirectionDeg)
                     }
+                };
+                var (rbRelEst, rbSyncEst) = TurbineRotorDynamics.EstimateSpinUpTicks(
+                    rebootCleared,
+                    models,
+                    wind.EffectiveWindSpeedMps,
+                    weather.AirDensityKgM3,
+                    stepMinutes: stepMinutes,
+                    ambientTempC: weather.AmbientTempC,
+                    pitchBearingWearPct: internalState.PitchBearingWearPct);
+                return rebootCleared with
+                {
+                    TransitionTicksRemaining = Math.Max(1, rbRelEst + rbSyncEst)
                 };
             }
 
@@ -529,7 +540,9 @@ public sealed partial class TurbineSubsystemsEngine
                 wind.EffectiveWindSpeedMps,
                 weather.AirDensityKgM3,
                 isEmerg,
-                stepMinutes: stepMinutes);
+                stepMinutes: stepMinutes,
+                ambientTempC: weather.AmbientTempC,
+                pitchBearingWearPct: internalState.PitchBearingWearPct);
 
             TurbineTransitionPhase nextPhase;
             int nextRem;
@@ -641,7 +654,7 @@ public sealed partial class TurbineSubsystemsEngine
                         HoldingBrakeEngaged = brkStep.NextHoldingBrakeEngaged
                     }
                 },
-                models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, turbine.SpinDownEmergencyBraking, stepMinutes: stepMinutes);
+                models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, turbine.SpinDownEmergencyBraking, stepMinutes: stepMinutes, ambientTempC: weather.AmbientTempC, pitchBearingWearPct: internalState.PitchBearingWearPct);
             events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbBreakerOpenedPark(
                 eventId: $"park-brk-{turbine.TurbineId}-t{tick}",
                 tick: tick,
@@ -776,7 +789,7 @@ public sealed partial class TurbineSubsystemsEngine
                             HoldingBrakeEngaged = stopStep.NextHoldingBrakeEngaged
                         }
                     },
-                    models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, turbine.SpinDownEmergencyBraking, stepMinutes: stepMinutes);
+                    models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, turbine.SpinDownEmergencyBraking, stepMinutes: stepMinutes, ambientTempC: weather.AmbientTempC, pitchBearingWearPct: internalState.PitchBearingWearPct);
                 int nextRem = Math.Max(1, remBrk);
                 var stopCaps = stopModel is not null
                     ? stopModel.EffectiveCapabilities.WithInstalledRetrofits(turbine.InstalledRetrofits)
@@ -1265,7 +1278,7 @@ public sealed partial class TurbineSubsystemsEngine
                         HoldingBrakeEngaged = false
                     }
                 },
-                models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, stepMinutes: stepMinutes);
+                models, wind.EffectiveWindSpeedMps, weather.AirDensityKgM3, stepMinutes: stepMinutes, ambientTempC: weather.AmbientTempC, pitchBearingWearPct: internalState.PitchBearingWearPct);
 
             bool readyForSync = suStep.ReachedSyncReady || suStep.NextPitchDeg <= 30.0 || turbine.TransitionTicksRemaining <= 1;
             return turbine with
@@ -1365,6 +1378,22 @@ public sealed partial class TurbineSubsystemsEngine
                             ["sensorSource"] = "Local Turbine PLC"
                         }));
                 }
+                // Align grid-sync ActivePowerMw handoff with the Operations power curve to eliminate 1-tick jump on NOMINAL (BL-199).
+                double rawSyncMw;
+                if (syModel is not null)
+                {
+                    rawSyncMw = syModel.InterpolatePowerMw(wind.EffectiveWindSpeedMps);
+                }
+                else
+                {
+                    double cutInFallback = 3.0;
+                    double normWind = Math.Clamp((wind.EffectiveWindSpeedMps - cutInFallback) / 8.5, 0.0, 1.0);
+                    rawSyncMw = wind.EffectiveWindSpeedMps < cutInFallback ? 0.0 : turbine.RatedPowerMw * normWind;
+                }
+                double syncDensityFactor = Math.Clamp(weather.AirDensityKgM3 / 1.225, 0.70, 1.20);
+                double syncYawCos = Math.Max(0.0, Math.Cos(Math.Abs(tel.YawErrorDeg) * (Math.PI / 180.0)));
+                double syncDerateFactor = Math.Clamp(turbine.DerateCapPct / 100.0, 0.0, 1.15);
+                double syncAlignedMw = Math.Round(Math.Max(0.0, rawSyncMw * syncDensityFactor * syncYawCos * syncYawCos * syncDerateFactor), 3);
                 return turbine with
                 {
                     BreakerClosed = true,
@@ -1372,7 +1401,7 @@ public sealed partial class TurbineSubsystemsEngine
                     TransitionTicksRemaining = 0,
                     TransitionTotalTicks = 0,
                     OperationalState = TurbineOperationalState.NOMINAL,
-                    ActivePowerMw = syStep.NextActiveMw,
+                    ActivePowerMw = syncAlignedMw,
                     WindExposureTier = exposureTier,
                     Telemetry = tel with
                     {
@@ -1392,7 +1421,7 @@ public sealed partial class TurbineSubsystemsEngine
                 BreakerClosed = false,
                 TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
                 TransitionTicksRemaining = Math.Max(1, turbine.TransitionTicksRemaining - 1),
-                TransitionTotalTicks = Math.Max(turbine.TransitionTotalTicks, 1),
+                TransitionTotalTicks = fromPlcReboot ? 0 : Math.Max(turbine.TransitionTotalTicks, 1),
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,

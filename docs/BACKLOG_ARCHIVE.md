@@ -6,6 +6,206 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-112]` Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Add a **hidden** long-term plant crew job satisfaction tracker—internally termed **"burnout"** (`0–100`, strictly `INTERNAL_ONLY` with zero visible gauge or percentage in SCADA)—so operators must sustainably balance workload, rest, and crew welfare rather than running teams indefinitely at peak utilization:
+
+  ### 1. Rolling Chronic-Overwork Model (Distinct From Short-Term Stamina)
+  - **Burnout Accumulation (Lowering Job Satisfaction):**
+    - Builds steadily during sustained high utilization (back-to-back dispatches without recovery).
+    - Accelerates when crews are worked below `40%` stamina, pushed into `< 10%` auto-mandatory exhaustion, or preempted mid-job for emergencies.
+    - **Offshore Isolation Drift (`SiteAccessMode.OFFSHORE_MARINE`):** On offshore maps (e.g., Virginia Atlantic Offshore), extended isolation from family/friends and limited recreational opportunities cause passive burnout drift and steeper accumulation, making worker satisfaction noticeably harder to maintain without deliberate rest rotations and crew-welfare upgrades.
+  - **Burnout Recovery (Restoring Job Satisfaction):**
+    - Recovers **slowly** during idle standby between dispatches.
+    - Recovers **strongly** during operator-ordered 24-hour **Crew Rest** (`ORDER_CREW_REST`).
+    - Completing workforce upgrades grants both a one-time morale/burnout relief pulse and permanent modifiers slowing burnout buildup and boosting rest recovery.
+
+  ### 2. Workforce Upgrades & New Crew Recreation / Family Comms Upgrade
+  - **Wire Existing `WORKFORCE_BAY` Upgrades:** Connect `BAY_BREAKROOM_BUNKS`, `CREW_PPE_REST_TRAILER`, `CREW_HYDRAULIC_TORQUE`, and `CREW_UTV_FLEET` to reduce burnout accumulation and/or enhance `CREW_REST` burnout recovery.
+  - **Add 1 Dedicated Crew-Welfare Upgrade (`BAY_CREW_REC_WELLNESS`):** Add *"Crew Recreation Lounge, Satellite Comms & Family Connectivity"* under `WORKFORCE_BAY` in `data/upgrades/upgrade-catalog.json`—providing strong burnout relief onshore and substantially mitigating the offshore isolation penalty on `OFFSHORE_MARINE` sites.
+
+  ### 3. Subtle Non-Numeric Time-Off Advisory & Resignation Dialog
+  - **Subtle Advance Clue (Zero Burnout Meter):** Never display numeric burnout or satisfaction bars. When a crew crosses into the danger zone (`>= 80%` hidden burnout, with hysteresis reset once recovered below `55%`), emit a one-time low-key operational advisory in the event log (`CREW-208`, e.g., `"OPS: Crew <CREW_NAME> has requested time off due to sustained workload."`) giving attentive operators a window to order Crew Rest before resignation rolls escalate.
+  - **Threshold Resignation & Pop-Up Dialog:**
+    - Once a plant crew exceeds the resignation threshold (`>= 85–90%` burnout), deterministic seeded PRNG checks (evaluated periodically per day/shift, scaling upward toward `100%`) can trigger **resignation**.
+    - On resignation:
+      - Present a clear pop-up dialog informing the operator (polished per technical copy style while preserving exact intent):
+        `"Crew <CREW_NAME> has resigned due to low work satisfaction. Ensure you balance work, rest, and crew needs."`
+      - Emit a `CREW_RESIGNED` operational event (`CREW-209`).
+      - Empty/remove the resigned crew's slot from the active plant roster so the operator must post a new open position (`BL-110`) to replace them.
+  - **Clean Handoff & No Last-Crew Immunity:**
+    - Any active or pinned work order assigned to the departing crew is cleanly unpinned and returned to `QUEUED` so zero work orders deadlock or orphan.
+    - Even a player's **last remaining plant crew** can resign—External Contractors remain available while the operator recruits a replacement (matching Nevada's 0-crew capability in `BL-110`).
+- **Technical Notes:** - **Prerequisite (`BL-135`):** Implement after `BL-135` Phase 2 so hidden per-crew `BurnoutPct` and `BurnoutWarningEmitted` adopt the compile-time `*InternalState` visibility firewall pattern on `CrewUnitState` / `WorkEmergencyState` instead of adding manual per-field stripping in `ScadaSnapshotProjector.cs`.
+  - **Hidden-State Firewall & Separation:**
+    - Store per-crew hidden `BurnoutPct` (`0.0..100.0`) and `BurnoutWarningEmitted` (`bool`) in canonical `WorkFleetEmergencyState` / `CrewUnitState` internal fields and **strip them in `ScadaSnapshotProjector.cs`** so zero raw burnout scores leak into `ScadaSnapshot` or player UI.
+    - Project only player-observable operational events (`CREW-208` time-off request advisory and `CREW-209` `CREW_RESIGNED` event with `crewId` and `crewName` triggering the resignation dialog).
+  - **Schemas, Upgrade Catalog & Persistence (Contract-First):**
+    - Update `schemas/domains/work-emergency.schema.json` and `schemas/runtime/save-game.schema.json` (plus `src/persistence/SaveGameMigrator.cs` defaults of `BurnoutPct = 0.0`, `BurnoutWarningEmitted = false` for legacy saves).
+    - Add `BAY_CREW_REC_WELLNESS` to `data/upgrades/upgrade-catalog.json` (validated via `uv run tools/schema-validator/validate.py`) and extend `WorkforceUpgradeModifiers` in `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.PlantUpgrades.cs` with `BurnoutBuildupScale`, `BurnoutRestRecoveryScale`, and `OffshoreIsolationScale` covering `BAY_BREAKROOM_BUNKS`, `CREW_PPE_REST_TRAILER`, `CREW_HYDRAULIC_TORQUE`, `CREW_UTV_FLEET`, and `BAY_CREW_REC_WELLNESS`.
+  - **Engine Mechanics (`src/engines/work-fleet-emergency/`):**
+    - Update `WorkFleetEmergencyEngine.cs` and `.FleetAndCrews.cs` alongside existing stamina (`FatiguePct`), `ORDER_CREW_REST`, auto-rest (`< 10%`), emergency preemption, and `weather.SiteAccessMode == SiteAccessMode.OFFSHORE_MARINE`.
+    - Use `input.Rng.DeriveSubstream($"crew-burnout-{crew.CrewId}-d{day}")` for all resignation rolls—never wall-clock or unseeded RNG.
+    - On resignation: remove crew from `roster`, clear `RequestedCrewId` / `AssignedCrewId` on any active/queued work order targeting them and requeue cleanly to `WorkOrderStatus.QUEUED` (releasing pad lock/state cleanly).
+  - **UI Integration:**
+    - Handle `CREW_RESIGNED` pop-up dialog cleanly in `src/ui/MainWindow.xaml.cs` / `ScadaMainViewModel.cs` (guarded so headless/automated CLI/screenshot/stress modes never block on modal dialogs).
+    - Reflect the vacated crew slot immediately in `CrewResourceStatusWindow.xaml(.cs)` and `DispatchOrderWindow`.
+  - **Cross-Feature Synergy:** Pairs directly with `BL-110` (Crew Experience & Recruitment Lead Times): losing a promoted `Wind Technician III` or `Sr. Wind Technician` to resignation is both expensive and slow to replace (`18–30` days to recruit externally). In particular, the **California (`california-coastal-basin`)** Day-1 crew crunch in `BL-110` starts `PLT-01` (`WIND_TECH_4` / `Sr. Wind Technician`) at `~85%` hidden burnout and `40%` stamina (with legacy `BAY_BREAKROOM_BUNKS` installed), so `MapPresetLoader.CreateInitialWorld` should accept optional per-starter-crew `initialBurnoutPct` overrides from map presets.
+  - **Verification:** Add headless deterministic tests verifying: (1) burnout grows under chronic high utilization / `< 40%` stamina work / `< 10%` exhaustion / emergency preemption, (2) burnout recovers slowly on standby and strongly during `ORDER_CREW_REST`, (3) `BAY_BREAKROOM_BUNKS`, `CREW_PPE_REST_TRAILER`, `CREW_HYDRAULIC_TORQUE`, `CREW_UTV_FLEET`, and `BAY_CREW_REC_WELLNESS` reduce buildup and speed recovery, (4) offshore maps accumulate burnout measurably faster and benefit strongly from `BAY_CREW_REC_WELLNESS`, (5) `CREW-208` time-off advisory fires once at `>= 80%` with zero burnout numeric leakage in `ScadaSnapshot`, and (6) threshold resignation pops `CREW-209`, vacates the slot (even for the last plant crew), and cleanly requeues any active/pinned work orders with zero deadlocks.
+
+### ✅ `[BL-114]` Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Completed:** 2026-12-28
+- **Details:** Add five authentic turbine bearing assemblies to WindPark's turbine simulation model using a **hybrid observability architecture** (extending `BL-073`'s hidden `bearingMicroPittingStage` pattern), a lean `Inspections` footprint, a 3-stage protective-trip-to-seizure failure ramp, and a crystal-clear split between up-tower multi-day Work Orders and heavy-crane Construction Projects:
+
+  ### 1. Hybrid Bearing Health Tracking (Hidden Wear + Observable Clues)
+  - **Zero Arcade HP Bars:** True internal bearing fatigue, spalling, micropitting, false brinelling, and electrical fluting remain **`INTERNAL_ONLY`** (stripped from `ScadaSnapshot`), matching real-world wind power plant O&M (ISO 20816 / VDI 3834).
+  - **Continuous Tier-4 Sensor Clues (Leading Indicators):**
+    - **Main Shaft Bearing(s):** Existing `{uid}-MBRG-RTD` (Main Bearing Temp RTD, `°C`) + low-frequency `{uid}-CMS-VIB` (`{uid}-IO-DRVT`).
+    - **Gearbox Bearings** *(geared archetypes only; excluded on `DIRECT_DRIVE_SYNCHRONOUS`)*: Existing `{uid}-OIL-DEBRIS` (`ppm`, `GEAR-205` via `BL-073`) + `{uid}-OIL-TEMP` + `{uid}-CMS-VIB` (`{uid}-IO-DRVT`).
+    - **Generator Bearings (DE & NDE):** New single-value Tier-4 sensor **`{uid}-GBRG-RTD`** (`Generator Bearing Temp RTD`, `°C`, under `{uid}-IO-GENR`) + high-frequency `{uid}-CMS-VIB` contribution (accelerates if shaft grounding brushes degrade and electrical fluting begins).
+    - **Pitch Bearings (Blade Root):** No direct wear sensor — surfaced via physical inspection findings (seal leakage, grease discoloration, blade-root bolt tension) and overdue Pitch Exercise intervals (false brinelling).
+    - **Yaw Bearing (Nacelle-to-Tower):** No direct wear sensor — surfaced via physical yaw-deck inspection findings (grease distribution, seal integrity, pinion tooth wear) and rising **Yaw Motor Temperature** / slewing drag (`BL-111` synergy under `{uid}-PLC-YAWN`).
+  - **Diagnostic Inspection Confirmation:** Physical inspections emit clear diagnostic findings identifying which specific bearing assembly is degrading so operators can act before lockout.
+
+  ### 2. Lean `Inspections` Tab & Remote SCADA Pitch Exercise (Anti-Micromanagement)
+  - **Folded Into Existing Routine Work:** Routine auto-greaser checks, visual seal/bolt checks, IR thermography, generator shaft grounding brush checks, and routine oil sampling are folded into existing **30-Day Routine Compliance** (`pw-routine-compliance`) and **Gearbox Oil Flush** (`pw-gearbox-oil-flush`) workflows rather than creating 5 separate per-bearing rows per turbine.
+  - **Only Two New Dedicated Built-In `Inspections` Rows (Both Fleet-Groupable):**
+    1. **Gearbox Full Oil Change** *(geared turbines only)*: Single unified 12-month (`360-day`) service cycle—automatically extended (e.g., to `18–24` months) on turbines equipped with continuous CMS oil debris filtration (`HasOilDebrisMonitor`), avoiding Mineral vs. Synthetic UI clutter.
+    2. **Pitch Bearing Full-Stroke Exercise Cycle**: Periodic exercise interval to redistribute grease across raceways and prevent false brinelling during steady-wind operation.
+       - **Remote SCADA `Pitch Exercise` Action:** Operators trigger a remote `ACTION_BTN` command (single turbine or fleet) that briefly curtails/feathers blades `0° -> 90° -> 0°` (~15–20 simulated min, small generation dip, zero crew dispatch) and automatically resets the Pitch Exercise timer in `Inspections`.
+       - Physical hub seal, grease-leak, bolt-tension, and auto-greaser checks remain folded into 30-day Routine Compliance.
+
+  ### 3. Three-Stage Failure Progression & Career Pacing
+  - **Stage 1 — Early-Warning Ramp:** Gradual rise in oil debris `ppm`, bearing RTD temperatures, CMS vibration, yaw motor temp, or inspection findings (preventable/arrestable via timely service or planned replacement).
+  - **Stage 2 — Protective Trip & Lockout:** Crossing critical wear/thermal/vibration thresholds triggers an automatic protective trip, taking the turbine safely offline into lockout until the failing bearing is replaced.
+  - **Stage 3 — Catastrophic Seizure & Secondary Damage:** Occurs **only** if the operator repeatedly overrides/restarts a tripped unit instead of repairing the bearing—escalating into severe secondary damage (e.g., generator shaft/stator scoring, gearbox destruction, and steep repair cost spikes).
+  - **Authentic-But-Compressed Career Pacing (`~3–4×` Real-World Rate):** Calibrated so heavy-crane bearing replacements remain genuinely rare (~1 event every `1.5–3` in-game years across a healthy, well-maintained mid-sized fleet), Gearbox Bearings require the most frequent active management, Generator Bearings swap occasionally when electrical isolation/alignment slips, Yaw Bearing failure is ultra-rare unless severely neglected or cascaded from botched yaw service (`BL-111`), and pre-aged legacy fleets (e.g., California's 65k–115k hr units) encounter bearing issues noticeably earlier.
+
+  ### 4. Replacement Workflows (Fixed Split by Bearing Type)
+  - **Construction Projects (Heavy Crane Onshore / Jack-Up Vessel Offshore):**
+    1. **Main Shaft Bearing(s)** — *Extreme difficulty (`$150,000–$300,000+` onshore scale, strict wind-speed limits, full LOTO, rotor/hub removal & drivetrain uncoupling).* Located behind rotor hub carrying full rotor weight, axial thrust, and bending moments (~30% fleet risk over 20-year design life).
+    2. **Pitch Bearings (Blade Root)** — *Very High difficulty (tall crane, strict low-wind window, unbolting and lowering 50–80+ m blade to ground, swapping slewing ring, re-torquing hub bolts).* Oscillatory small-angle loads (~12% 20-year fleet failure rate on heavily loaded sites; prone to false brinelling).
+    3. **Yaw Bearing (Nacelle-to-Tower)** — *Extreme difficulty (largest crane class, decoupling and lifting blades, hub, and entire nacelle off tower).* Designed for full 20-year life; ultra-rare failure under normal O&M.
+  - **Multi-Day Shift-Based Up-Tower Master/Child Work Orders:**
+    4. **Gearbox Bearings (Geared Turbines Only)** — *3–5 sequential daily shift child tickets (most frequent bearing management; 7–15 yr real-world refurbishment window driven by spalling/micropitting across planetary, intermediate, and high-speed stages).*
+    5. **Generator Bearings (Drive-End & Non-Drive-End)** — *2–3 sequential daily shift child tickets using nacelle internal service crane, bearing pullers, and induction heaters (vulnerable to stray electrical bearing currents / fluting and shaft misalignment).*
+    - **Shift Rotation & Resource Choice:** Daily shift child tickets allow crews to rest or rotate between days without draining a single crew to `0%` stamina. Operators choose between **Plant Workforce** (lower cash cost, skill-sensitive under `BL-110` where `WIND_TECH_1`/`2` carry elevated mistake risk on complex nacelle work) OR **External Specialist Contractor** (higher cost, reliable specialist execution).
+- **Technical Notes:** - **Prerequisite (`BL-135`):** Implement after `BL-135` so `{uid}-GBRG-RTD` and direct-drive gearbox exclusions use Phase 1 `SensorDescriptor` + `IsInstalled` predicates, all five hidden bearing wear states and the Stage-3 override counter live in Phase 2 `TurbineInternalState` (compile-time firewall), and `PITCH_BEARING_EXERCISE` + Stage-2 overridable protective trip lockouts plug cleanly into Phase 3's exclusive lifecycle state and `[Flags] TurbineLockoutReason`.
+  - **4-Tier OT/SCADA Hierarchy & Chaos Firewall:**
+    - Add `{uid}-GBRG-RTD` (`Generator Bearing Temp RTD`, `°C`, `ComponentKey: "generator"`, `ControllerModuleId: $"{turbineId}-IO-GENR"`) to `src/contracts/Domains/SensorCatalog.Turbine.cs` with a 1:1 OEM alert in `SensorOemAlertCatalog.cs` and projection in `ScadaSensorStatusBuilder.Turbine.cs`.
+    - Store all five bearing assemblies' true fatigue/spalling/fluting/false-brinelling wear states as `INTERNAL_ONLY` fields on `TurbineUnitState` (extending `BearingMicroPittingStage` in `schemas/domains/turbine.schema.json`), strictly stripped by `ScadaSnapshotProjector.cs`.
+    - Ensure all OT/SCADA audit tests pass (zero duplicate OEM alerts, `COMMS_LOSS` cascades from `${turbineId}-IO-GENR` and `${turbineId}-IO-DRVT`, onshore/offshore parity).
+  - **Schemas & Persistence (Contract-First):**
+    - Extend `schemas/domains/turbine.schema.json`, `schemas/domains/work-emergency.schema.json`, `schemas/runtime/scada-snapshot.schema.json`, and `schemas/runtime/save-game.schema.json` with bearing internal wear states, protective-trip override counter (for Stage 3 seizure escalation), `lastGearboxOilChangeDay`, `lastPitchExerciseDay`, and major bearing Construction Project kinds (`REPLACE_MAIN_BEARING`, `REPLACE_PITCH_BEARING`, `REPLACE_YAW_BEARING`).
+    - Supply backward-compatible defaults in `src/persistence/SaveGameMigrator.cs` (and initialize realistic age-scaled starting bearing wear for California's `AGED_LEGACY_FARM` units in `MapPresetLoader.cs`).
+  - **Engine Mechanics:**
+    - `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs` & `.ThermalAndDiagnostics.cs`: Advance deterministic bearing wear via `DeterministicRng` modulated by load, turbulence, dust/heat, missed oil changes / pitch exercises / 30-day compliance, and improper-maintenance hooks (`BL-110` / `BL-111`). Implement remote `PITCH_BEARING_EXERCISE` SCADA command (`ACTION_BTN` lifecycle, ~15–20 min controlled feather stroke, updating `lastPitchExerciseDay`), Stage 2 protective trip/lockout, and Stage 3 catastrophic seizure on repeated operator restart overrides. Gate Gearbox Bearings strictly off for `DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS`.
+    - `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.WorkOrders.cs` & `.WorkOrderLinks.cs`: Add Master/Child shift-based multi-day work order templates (`pw-gearbox-bearing-overhaul` / `ec-gearbox-bearing-overhaul`, `pw-generator-bearing-swap` / `ec-generator-bearing-swap`, `pw-gearbox-full-oil-change` + fleet sweep) in `data/dispatch/dispatch-catalog.json` / `DispatchCatalog.cs`. Fold bearing lube, seal/bolt, and shaft grounding brush inspection findings into `pw-routine-compliance` and `pw-gearbox-oil-flush`.
+    - `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.ConstructionAndLogistics.cs`: Extend `ConstructionProjectKind` to support turbine major bearing crane replacements (reusing crane/jack-up vessel mobilization, wind/wave weather windows, and LOTO isolation).
+  - **UI Touchpoints:**
+    - `src/ui/Helpers/InspectionTrackerCatalog.cs`: Add built-in fleet-groupable rows for **Gearbox Full Oil Change** (geared only; interval auto-extended when `HasOilDebrisMonitor` is true) and **Pitch Bearing Full-Stroke Exercise Cycle**.
+    - `src/ui/TurbineDetailWindow.xaml(.cs)` & `TurbineDetailViewModel`: Add remote `Pitch Exercise` `ACTION_BTN` (plus fleet-level action where appropriate) and surface `{uid}-GBRG-RTD` alongside existing CMS/RTD channels on `Components & CMS`.
+    - `src/ui/FarmExpansionWindow.xaml(.cs)` / `NewProjectWalkthroughWindow.xaml(.cs)`: Expose Main Shaft, Pitch, and Yaw bearing replacement projects cleanly in the Construction hub (`BL-100`).
+  - **Verification:** Add headless deterministic tests verifying: (1) all five bearing wear states stay stripped from `ScadaSnapshot`, (2) `{uid}-GBRG-RTD` passes 4-tier OT/SCADA audits and rises with generator bearing wear, (3) Gearbox Bearings & Oil Change tracker are absent on direct-drive models and interval auto-extends with continuous CMS filtration, (4) remote `Pitch Exercise` strokes blades and resets false-brinelling wear/inspection timer, (5) Stage 1 -> Stage 2 protective trip -> Stage 3 seizure only after repeated restart overrides, (6) multi-day Master/Child Work Orders allow shift rotation and Plant vs. Contractor choice, and (7) Main/Pitch/Yaw Construction Projects respect crane/jack-up wind gates and restore bearing health cleanly.
+  - **DTU Metal Fatigue Synergy (Lecture 16):** Consider tying cyclic S-N metal fatigue on tower, foundation, and blade-root bolts (accelerated by high turbulence, corrosion/moisture, or improper torque during major bearing/hub servicing under `BL-110`) into routine compliance and bearing inspection findings so cracks can be caught prior to brittle fracture.
+
+### ✅ `[BL-137]` Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** High
+- **Completed:** 2026-12-28
+- **Details:** Upgrade WindPark's turbine thermal management (building on `BL-064`'s nacelle cooling classes and ambient derating) into a realistic, inspectable **multi-loop cooling architecture** grounded in the real-world engineering of WindPark's **14 modeled turbines**, complete with model-authentic external **CoolerTop®** hardware, SCADA subcomponent overrides, 4-tier OT/SCADA sensors, and targeted maintenance jobs:
+
+  ### 1. Model-Authentic External CoolerTops (Verified Real-World Models Only)
+  Strictly follow real-world OEM documentation — include external roof-mounted radiators **only** on modeled turbines whose real-life counterparts clearly use them, and exclude all unclear or internally cooled models:
+  - **Verified Factory CoolerTop® / External Roof-Radiator Models (7 of 14):**
+    - *Vestas CoolerTop® (passive free-flow wind-driven rear-nacelle radiator, zero fan draw):* `Vestas V110-2.2 MW` (`starter-low-wind-2p2mw`), `Vestas V136-3.6 Cold-Climate` (`cold-climate-dfig-3p6mw`), `Vestas V126-4.2 Class IA` (`high-wind-class1-4p2mw`), `Vestas V172-7.5 MW Mega` (`mega-onshore-7p5mw`, EnVentus).
+    - *External Top-Mounted Closed-Loop Liquid-to-Air Radiator:* `GE Cypress 6.1-158` (`direct-drive-6mw`), `Siemens Gamesa SG 6.0-154 Offshore` (`offshore-starter-6mw`, `LiquidLink®` sealed roof radiator), `Siemens Gamesa SG 18-260 Offshore Mega` (`offshore-mega-18mw`, SG DD offshore closed-loop external radiator lineage).
+  - **Explicitly Excluded — No External CoolerTop (7 of 14):**
+    - `Vestas V52-850 kW` (legacy pre-CoolerTop), `GE 1.5sle` (legacy internal/rear fans), `GE 3.0-127` (integrated/unclear), `Siemens Gamesa SG 4.0-142 Desert` (integrated nacelle cooler/unclear), `GE 9.0-185 Plains Mega` (extrapolated/no OEM spec), `MHI Vestas V164-10.0 MW Offshore` (enclosed marine HVAC/heat-exchanger layout), `GE Haliade-X 15.0 MW Offshore` (internal Heatex closed-loop air-to-air crossflow plate heat exchangers).
+  - **High-Temp Extended CoolerTop Upgrade (Evolving `HIGH_TEMP_COOLING` / `RTR-HTC`):**
+    - On the 7 verified CoolerTop models, evolve the existing `HIGH_TEMP_COOLING` (`RTR-HTC`) Construction retrofit into the **High-Temp Extended CoolerTop Upgrade** (larger free-flow/external radiator surface area raising ambient thermal margin and providing a distinct visual silhouette hook for `BL-138`).
+    - Eligible non-CoolerTop models retain internal/closed-loop high-temp cooling upgrades under `RTR-HTC` without adding an external roof radiator.
+  - **CoolerTop Physics & Fouling:** Passive wind-driven CoolerTop rejection scales realistically with local hub wind speed (zero fan parasitic power on Vestas free-flow units), while fin fouling from dust storms, wildfire smoke, pollen, marine salt spray, or rime icing progressively degrades rejection efficiency until cleaned.
+
+  ### 2. Capability-Gated Multi-Loop Cooling Subcomponents
+  Differentiate each turbine's active cooling loops by drivetrain archetype and OEM platform (zero ghost loops or sensors on models that lack them):
+  1. **Gearbox Oil Cooling Loop** *(geared models only; excluded on `DIRECT_DRIVE_SYNCHRONOUS`)*: Primary & Standby oil circulation pump, oil-to-air heat exchanger fan (or CoolerTop heat rejection), thermostatic bypass valve, and oil cooler fouling.
+  2. **Generator Cooling Loop:** Model-appropriate architecture — forced-air blowers (legacy DFIG), sealed air-to-air crossflow plate heat exchangers (Haliade-X offshore), or closed-loop glycol/CoolerTop manifold (Cypress, EnVentus, SG DD offshore).
+  3. **Power Converter / IGBT Liquid-Cooling Loop** *(full-converter & modern DFIG)*: Primary & Standby glycol circulation pumps, radiator/CoolerTop heat rejection, expansion pressure, and coolant seepage/degradation.
+  4. **Nacelle Ambient HVAC & Intake Damper** *(extending `BL-064`)*: Intake louver damper (`FRESH AIR` / `SMOKE RECIRC`), active chiller (`AUTO` / `ECO-OFF`), and intake filter ΔP.
+
+  ### 3. Standardized SCADA Subcomponent Inspection & Controls (`AUTO` / `MANUAL BOOST` / `STANDBY PUMP`)
+  - **Industrial SCADA Control Depth (Anti-Micromanagement):** Each installed cooling loop operates automatically by default (`AUTO`) and exposes realistic, standardized `ACTION_BTN` supervisory overrides:
+    - **`AUTO`:** Normal thermostatic/load-coupled pump and fan staging.
+    - **`MANUAL BOOST`:** Forces high-speed fan/pump duty to build thermal headroom ahead of or during heat waves / high-load runs (increases parasitic kW draw and subcomponent wear).
+    - **`STANDBY PUMP` Switchover** *(on dual-pump oil/glycol loops)*: Remotely transfers flow to the redundant standby pump when the primary pump degrades or trips so operators can keep the turbine generating while a repair crew is dispatched.
+    - Preserves existing Nacelle Intake Damper (`FRESH AIR` / `SMOKE RECIRC`) and Active HVAC Chiller (`AUTO` / `ECO-OFF`) controls cleanly.
+  - **Inspectable Subcomponent Status:** Operators can inspect per-loop pump state, fan/blower state, radiator/CoolerTop efficiency cues, and active thermal loads cleanly in `TurbineDetailWindow` (feeding directly into `BL-138`'s dedicated Cooling & Thermal sub-page).
+
+  ### 4. 4-Tier OT/SCADA Sensors & Targeted CMMS Maintenance Jobs
+  - **Declarative Single-Value Tier-4 Sensors (Capability-Gated):** Add targeted single-value sensors under existing Tier-3 controllers (`{uid}-IO-DRVT`, `{uid}-IO-GENR`, `{uid}-PLC-CONV`, `{uid}-IO-NENV`) with 1:1 OEM alerts and zero duplicates:
+    - Gearbox oil cooler flow/pump status & fan contactor/status *(geared models only)*
+    - Generator cooling fan/blower status *(existing `{uid}-GEN-COOL` flow enhanced)*
+    - Converter glycol loop pressure (`bar`) & pump run status *(existing `{uid}-CONV-COOL` temp enhanced)*
+    - External CoolerTop heat-rejection delta-T (`°C`) *(strictly on the 7 verified CoolerTop models)*
+  - **Hidden Wear Firewall:** True pump bearing wear, fan motor/contactor wear, coolant seepage rate, and CoolerTop/radiator fin fouling % remain strictly **`INTERNAL_ONLY`** inside `TurbineInternalState` (`BL-135` Phase 2).
+  - **Targeted Maintenance Work Orders:** Add realistic CMMS repair and preventive templates in `data/dispatch/dispatch-catalog.json` (integrating with existing `cooling-fan-contactor-chatter` wrench and heat/dust/smoke events):
+    - Cooling circulation pump repair / overhaul (gearbox oil or converter glycol pump)
+    - Cooling fan motor & contactor replacement
+    - Glycol coolant loop pressure test, flush & top-off
+    - External CoolerTop / radiator fin wash & thermal inspection
+- **Technical Notes:** - **Prerequisite (`BL-135`):** Implement after `BL-135` so every capability-gated cooling sensor uses Phase 1 `SensorDescriptor` + `IsInstalled` predicates (zero 4-file boilerplate, zero ghost sensors on direct-drive or non-CoolerTop models), all hidden pump/fan/CoolerTop fouling wear states live inside Phase 2 `TurbineInternalState`, and thermal trip/derate lockouts align with Phase 3's canonical lockout bitmask.
+  - **Schemas, Data Presets & Persistence (Contract-First):**
+    - Update `schemas/presets/turbine-model.schema.json` and all 14 `data/turbines/*.json` presets with explicit `coolingArchitecture` capability metadata (`hasFactoryCoolerTop`, `supportsExtendedCoolerTopUpgrade`, `gearboxCoolingKind`, `generatorCoolingKind`, `converterCoolingKind`, `hasDualRedundantPumps`).
+    - Update `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json` (new `SET_COOLING_LOOP_MODE` / `SWITCH_COOLING_STANDBY_PUMP` commands with `ACTION_BTN` receipts), `schemas/runtime/scada-snapshot.schema.json`, and `schemas/runtime/save-game.schema.json`.
+    - Update `data/upgrades/upgrade-catalog.json` (`HIGH_TEMP_COOLING` / `RTR-HTC` copy and model-aware CoolerTop upgrade metadata) and `data/dispatch/dispatch-catalog.json` (new cooling subcomponent repair/wash templates).
+    - Add backward-compatible defaults in `src/persistence/SaveGameMigrator.cs`, update paired schema skills, and validate via `uv run tools/schema-validator/validate.py`.
+  - **Engine Mechanics (`src/engines/turbine-subsystems/` & `src/engines/work-fleet-emergency/`):**
+    - Refactor thermal/cooling simulation in `TurbineSubsystemsEngine.Operations.cs`, `.ThermalAndDiagnostics.cs`, and `.Commands.cs` to compute loop-specific heat rejection, passive wind-coupled CoolerTop dissipation, dust/smoke/salt/ice fin fouling, pump/fan wear under `MANUAL BOOST`, and standby-pump failover.
+    - Ensure `cooling-fan-contactor-chatter` wrench and extreme-heat/dust/smoke events couple organically into the real loop subcomponents rather than generic temperature offsets.
+    - Wire new cooling Work Order completions in `WorkFleetEmergencyEngine.WorkOrders.cs` and `TurbineSubsystemsEngine.Commands.cs` to clear the targeted pump/fan/coolant/CoolerTop fault and restore hidden health.
+  - **UI Touchpoints (Interim & `BL-138` Handoff):**
+    - Expose per-loop status and `AUTO` / `MANUAL BOOST` / `STANDBY PUMP` `ACTION_BTN` controls in the existing `Thermal & Env` tab of `TurbineDetailWindow` (and fleet-level boost where appropriate), structured cleanly on `TurbineDetailViewModel` so `BL-138` can promote them into the redesigned Cooling & Thermal sub-page without ViewModel churn.
+  - **Verification:** Add headless deterministic tests under `tests/integration/` verifying: (1) only the 7 verified models have factory CoolerTop sensors/hardware and zero ghost CoolerTop or gearbox-cooler sensors appear on excluded/direct-drive models, (2) all new sensors pass 4-tier OT/SCADA audits (`COMMS_LOSS` cascades, 1:1 OEM alerts, zero duplicates), (3) hidden pump/fan/fouling wear stays stripped from `ScadaSnapshot`, (4) `MANUAL BOOST` increases thermal margin + parasitic load, (5) `STANDBY PUMP` failover sustains generation while primary pump awaits repair, (6) CoolerTop fin fouling responds to dust/smoke/salt and clears after fin-wash dispatch, and (7) legacy save migration passes.
+
+### ✅ `[BL-163]` Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Model mechanical cup anemometer icing vulnerability on starter/legacy turbines (inspired by DTU Wind Energy Lectures 6-7): during rime/glaze icing events, unheated cup anemometers can freeze and report degraded sensor quality (`STALE` / `BAD` flags), causing sluggish yaw/pitch tracking, lower power capture, or nuisance trips.
+
+  - Add an installable OEM turbine retrofit (**Heated 3-Axis Ultrasonic Anemometer**, `HEATED_SONIC_ANEMOMETER`) that eliminates icing anemometer lockups and sharpens local **Turbulence Intensity (`TI %`)** telemetry accuracy.
+  - Surface clean 10-minute mean wind speed, local Turbulence Intensity (`%`), and SCADA sensor quality flags (`GOOD` / `STALE` / `BAD`) without exposing raw spectral or Fourier math.
+- **Technical Notes:** Derived from `dist/concepts/windpark-dtu-video-analysis.docx` (Lectures 6-7).
+
+  - **Contract & Catalog Files:** `schemas/domains/turbine.schema.json` (add `HEATED_SONIC_ANEMOMETER` to `installedRetrofits` enum and sensor quality/icing freeze state), `data/upgrades/upgrade-catalog.json`, `src/contracts/Presets/UpgradeCatalog.cs`, `src/contracts/Domains/SensorCatalog.Turbine.cs`, `SensorDescriptors.Turbine.cs`, and `SensorOemAlertCatalog.cs` (respecting 4-tier OT/SCADA hierarchy, single-value sensors, 1:1 OEM alerts, and `COMMS_LOSS` cascades). Update paired domain schema skills and run `uv run tools/schema-validator/validate.py`.
+  - **Engine & UI Touchpoints:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs` and `.ThermalAndDiagnostics.cs` (icing cup-anemometer freeze logic + degraded control response + heated sonic immunity + `TI %` precision), `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.Turbine.cs` (`STALE`/`BAD` quality projection), and `TurbineDetailViewModel`.
+  - **Verification:** Deterministic icing-event test comparing unheated cup vs. heated ultrasonic anemometer quality flags and control impact, plus 4-tier OT/SCADA audit tests.
+
+### ✅ `[BL-162]` Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Add an installable OEM turbine retrofit (**Nacelle / Spinner-Mounted LiDAR**, `SPINNER_LIDAR_PACK`) inspired by DTU Wind Energy Lecture 8 ('wind speed camera' scanning inflow ahead of the rotor plane).
+
+  - Give equipped turbines a short inflow-preview window ahead of the rotor so the Turbine Pitch/Yaw PLC can pre-pitch against severe wind gusts and upstream wake turbulence, visibly reducing cyclic blade-root strain, gearbox/bearing wear (`BL-114`), and gust-induced nuisance or high-wind trips.
+  - Expose a compliant single-value Tier-4 inflow/gust-preview telemetry sensor under the turbine's supervised Tier-3 controller (`ot-scada-hierarchy`) and include `SPINNER_LIDAR_PACK` in `BL-161` Control Group capability signatures where relevant.
+  - Keep Doppler optics math completely hidden under the hood; surface clear operational benefits in SCADA telemetry, fault logs, and maintenance wear rates.
+- **Technical Notes:** Derived from `dist/concepts/windpark-dtu-video-analysis.docx` (Lecture 8).
+
+  - **Contract & Catalog Files:** `schemas/domains/turbine.schema.json` (add `SPINNER_LIDAR_PACK` to `installedRetrofits` enum), `data/upgrades/upgrade-catalog.json`, `src/contracts/Presets/UpgradeCatalog.cs`, `src/contracts/Domains/SensorCatalog.Turbine.cs`, `SensorDescriptors.Turbine.cs`, and `SensorOemAlertCatalog.cs` (single-value Tier-4 inflow sensor + 1:1 OEM alert + `COMMS_LOSS` cascade). Update paired domain schema skills and run `uv run tools/schema-validator/validate.py`.
+  - **Engine & UI Touchpoints:** `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs` (gust/turbulence pre-pitch damping multiplier on blade-root strain, wear, and gust trips), `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.WorkOrders.cs` (retrofit work-order installation), `src/ui/ViewModels/TurbineDetailViewModel.Controls.cs` (retrofit badge/card), and `src/ui/Helpers/TurbineModelVisualCatalog.cs` (optional visual cue).
+  - **Verification:** Headless deterministic comparison test (equipped vs. unequipped turbine in gust/wake conditions), 4-tier OT/SCADA audit tests, and schema/save migration round-trip tests.
+
 ### ✅ `[BL-168]` Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics
 - **Status:** Complete
 - **Priority:** 🔵 Medium

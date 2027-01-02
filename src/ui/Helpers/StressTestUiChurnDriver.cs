@@ -281,6 +281,16 @@ public sealed class StressTestUiChurnDriver : IDisposable
         _mainWindow.ResetStressSensorFilters();
         _mainWindow.SelectPlantMimicTab();
         _mainWindow.SelectOperationalTabByIndex(2); // Watchlist
+        // Schedule after ContextIdle so WPF's WeakEventTable / ViewManager purges closed child windows before dotnet-gcdump (BL-201).
+        if (!_mainWindow.Dispatcher.HasShutdownStarted && !_mainWindow.Dispatcher.HasShutdownFinished)
+        {
+            _mainWindow.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+            });
+        }
         int openAfter = WindParkPerfEventSource.Log.OpenConsoleWindowCount;
         _recordPhaseMarker?.Invoke(
             7,

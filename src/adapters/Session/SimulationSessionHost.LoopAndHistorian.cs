@@ -371,9 +371,6 @@ public sealed partial class SimulationSessionHost
             CommandType.SET_BESS_EMS_RULES => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
                 safeEngine, eventId, tick, target, target, "op_cmd.bess_ems_rules",
                 noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
-            CommandType.START_SEQUENTIAL_RAMP_IN => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
-                safeEngine, eventId, tick, target, target, "op_cmd.seq_ramp_in",
-                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
             CommandType.SET_ECONOMIC_CURTAILMENT_RULE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
                 safeEngine, eventId, tick, target, target, "op_cmd.econ_curtail_rule",
                 noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),

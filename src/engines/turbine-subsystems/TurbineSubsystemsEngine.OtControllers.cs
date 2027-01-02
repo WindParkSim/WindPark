@@ -6,34 +6,71 @@ namespace WindPark.Engines.TurbineSubsystems;
 
 public sealed partial class TurbineSubsystemsEngine
 {
-    private static List<OtControllerRuntimeState> InitializeAndAdvanceTurbineControllers(
+    private static List<OtControllerRuntimeState> EnsureMutableControllerStates(
+        ref IReadOnlyList<OtControllerRuntimeState> states)
+    {
+        if (states is List<OtControllerRuntimeState> mutable)
+        {
+            return mutable;
+        }
+        var copy = states.ToList();
+        states = copy;
+        return copy;
+    }
+
+    private static IReadOnlyList<OtControllerRuntimeState> InitializeAndAdvanceTurbineControllers(
         TurbineUnitState current,
         long tick,
         List<EventEnvelope> events,
         out IReadOnlyList<ControllerModuleDefinition> ctrlDefs)
     {
         ctrlDefs = ControllerModuleCatalog.CreateTurbineModules(current.TurbineId, current.Archetype);
-        var ctrlStates = OtControllerPolicy.EnsureStates(current.ControllerStates, ctrlDefs).ToList();
+        var ensured = OtControllerPolicy.EnsureStates(current.ControllerStates, ctrlDefs);
+        bool anyRebooting = false;
+        for (int i = 0; i < ensured.Count; i++)
+        {
+            if (ensured[i].RebootTicksRemaining > 0)
+            {
+                anyRebooting = true;
+                break;
+            }
+        }
+        if (!anyRebooting)
+        {
+            return ensured;
+        }
+        var mutable = ensured.ToList();
         OtControllerPolicy.AdvanceRebootCountdowns(
-            ctrlStates,
+            mutable,
             ctrlDefs,
             tick,
             EngineId.TURBINE_SUBSYSTEMS,
             eventIdPrefix: "tur",
             events);
-        return ctrlStates;
+        return mutable;
     }
 
     private static bool TryHandleTurbineControllerServiceCompletion(
         ref TurbineUnitState current,
         EventEnvelope ev,
         long tick,
-        List<OtControllerRuntimeState> ctrlStates)
+        ref IReadOnlyList<OtControllerRuntimeState> ctrlStates)
     {
+        if (!string.Equals(ev.EventType, EventTypes.WorkOrderCompleted, StringComparison.Ordinal)
+            || ev.Metadata is null
+            || !ev.Metadata.TryGetValue(EventMetadataKeys.TemplateId, out string? tpl)
+            || (!string.Equals(tpl, "pw-ot-controller-inspect", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(tpl, "pw-ot-controller-test", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(tpl, "pw-ot-controller-service", StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        var mutable = EnsureMutableControllerStates(ref ctrlStates);
         if (!OtControllerPolicy.TryApplyControllerWorkOrderCompletion(
                 ev,
                 tick,
-                ctrlStates,
+                mutable,
                 Array.Empty<ControllerModuleDefinition>(),
                 allowIedRelayService: false,
                 out string? servicedCtrlId))
@@ -55,7 +92,7 @@ public sealed partial class TurbineSubsystemsEngine
         CommandEnvelope cmd,
         long tick,
         IReadOnlyList<ControllerModuleDefinition> ctrlDefs,
-        List<OtControllerRuntimeState> ctrlStates,
+        ref IReadOnlyList<OtControllerRuntimeState> ctrlStates,
         List<EventEnvelope> events)
     {
         if (!OtControllerPolicy.IsControllerCommand(cmd.CommandType)) return false;
@@ -64,8 +101,9 @@ public sealed partial class TurbineSubsystemsEngine
         int ci = OtControllerPolicy.FindIndex(ctrlStates, ctrlId);
         if (ci < 0) return false;
 
+        var mutable = EnsureMutableControllerStates(ref ctrlStates);
         var def = ctrlDefs[ci];
-        var st = ctrlStates[ci];
+        var st = mutable[ci];
 
         switch (cmd.CommandType)
         {
@@ -125,7 +163,7 @@ public sealed partial class TurbineSubsystemsEngine
                         controllerModuleId: def.ControllerModuleId,
                         detailText: $"Live reboot of control-critical controller forced {current.TurbineId} into safe stop/standby."));
                 }
-                ctrlStates[ci] = (st with
+                mutable[ci] = (st with
                 {
                     RebootTicksRemaining = OtControllerPolicy.DefaultRebootDurationTicks,
                     RebootInducedSafeStop = inducedSafeStop
@@ -156,7 +194,7 @@ public sealed partial class TurbineSubsystemsEngine
                     def,
                     current.TurbineId,
                     current.Sensors,
-                    ctrlStates,
+                    mutable,
                     ci,
                     events);
                 return true;
@@ -168,7 +206,7 @@ public sealed partial class TurbineSubsystemsEngine
                     EngineId.TURBINE_SUBSYSTEMS,
                     def,
                     current.TurbineId,
-                    ctrlStates,
+                    mutable,
                     ci,
                     events);
                 return true;
@@ -196,7 +234,7 @@ public sealed partial class TurbineSubsystemsEngine
                 switch (dbgAction)
                 {
                     case "SOFT_FAULT":
-                        ctrlStates[ci] = (st with { SoftFaultActive = true })
+                        mutable[ci] = (st with { SoftFaultActive = true })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-SOFT", "FAULT", $"[DEBUG] Soft fault injected on {def.ControllerModuleId}."));
                         if (isConvPlc) current = current with { PlcHeartbeatOk = false };
                         events.Add(OtControllerPolicy.CreateCommsLossAlarm(
@@ -208,7 +246,7 @@ public sealed partial class TurbineSubsystemsEngine
                             "Controller communications fault active (child telemetry blind)."));
                         return true;
                     case "HARDWARE_FAULT":
-                        ctrlStates[ci] = (st with { HardwareFaultActive = true })
+                        mutable[ci] = (st with { HardwareFaultActive = true })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-HW", "FAULT", $"[DEBUG] Hardware fault injected on {def.ControllerModuleId}."));
                         if (isConvPlc) current = current with { PlcHeartbeatOk = false };
                         events.Add(OtControllerPolicy.CreateHardwareFaultAlarm(
@@ -220,7 +258,7 @@ public sealed partial class TurbineSubsystemsEngine
                             "Hardware card failure detected."));
                         return true;
                     case "BUFFER_STALL":
-                        ctrlStates[ci] = (st with { BufferStalled = true, BufferedFrameCount = 16, PollSuccessPct = 38.0 })
+                        mutable[ci] = (st with { BufferStalled = true, BufferedFrameCount = 16, PollSuccessPct = 38.0 })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-STALL", "RTU_POLL", $"[DEBUG] Telemetry buffer stall injected on {def.ControllerModuleId}."));
                         events.Add(OtControllerPolicy.CreateBufferStallAlarm(
                             EngineId.TURBINE_SUBSYSTEMS,
@@ -231,7 +269,7 @@ public sealed partial class TurbineSubsystemsEngine
                             "Telemetry polling buffer stalled."));
                         return true;
                     case "HEAL":
-                        ctrlStates[ci] = (st with
+                        mutable[ci] = (st with
                         {
                             SoftFaultActive = false,
                             HardwareFaultActive = false,
@@ -257,13 +295,14 @@ public sealed partial class TurbineSubsystemsEngine
         ref TurbineUnitState current,
         EventEnvelope ev,
         long tick,
-        List<OtControllerRuntimeState> ctrlStates,
+        ref IReadOnlyList<OtControllerRuntimeState> ctrlStatesRef,
         List<EventEnvelope> events)
     {
         if (TurbineLockoutPolicy.HasLoto(current.LockoutReasons))
         {
             return;
         }
+        var ctrlStates = EnsureMutableControllerStates(ref ctrlStatesRef);
 
         ev.Metadata!.TryGetValue("wrenchId", out string? wrenchId);
         ev.Metadata.TryGetValue("alarmCode", out string? wCode);
@@ -352,16 +391,16 @@ public sealed partial class TurbineSubsystemsEngine
 
         var ctrlIds = TurbineControllerIds.For(current.TurbineId);
         var ctrlDefs = ControllerModuleCatalog.CreateTurbineModules(current.TurbineId, current.Archetype);
-        var ctrlStates = OtControllerPolicy.EnsureStates(current.ControllerStates, ctrlDefs).ToList();
-        bool changed = false;
+        var ensured = OtControllerPolicy.EnsureStates(current.ControllerStates, ctrlDefs);
+        List<OtControllerRuntimeState>? updated = null;
 
         string summary = current.NacelleFireActive
             ? "Nacelle fire severed field telemetry link (COMMS_LOSS)."
             : "Catastrophic mechanical failure severed nacelle controller link (COMMS_LOSS).";
 
-        for (int i = 0; i < ctrlStates.Count; i++)
+        for (int i = 0; i < ensured.Count; i++)
         {
-            var st = ctrlStates[i];
+            var st = ensured[i];
             // Tower-base PLC-CONV MUST remain online so SCADA confirms MV breaker OPEN and 0.0 MW.
             if (string.Equals(st.ControllerModuleId, ctrlIds.PlcConv, StringComparison.OrdinalIgnoreCase))
             {
@@ -376,7 +415,8 @@ public sealed partial class TurbineSubsystemsEngine
 
             if (!st.HardwareFaultActive)
             {
-                ctrlStates[i] = (st with
+                updated ??= ensured.ToList();
+                updated[i] = (st with
                 {
                     HardwareFaultActive = true,
                     CatastropheFaultActive = true
@@ -386,7 +426,6 @@ public sealed partial class TurbineSubsystemsEngine
                         CatastrophicCommsEventCode,
                         "CATASTROPHE",
                         summary));
-                changed = true;
             }
 
             string modId = st.ControllerModuleId;
@@ -413,7 +452,7 @@ public sealed partial class TurbineSubsystemsEngine
             }
         }
 
-        return changed ? current with { ControllerStates = ctrlStates } : current;
+        return updated is not null ? current with { ControllerStates = updated } : current;
     }
 
     /// <summary>

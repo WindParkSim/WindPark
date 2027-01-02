@@ -1,5 +1,6 @@
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
+using WindPark.Engines.TurbineSubsystems;
 
 namespace WindPark.TurbinePhysicsLab;
 
@@ -325,10 +326,10 @@ public static class ReferenceAeroThermalSolver
             double powerBrakeW = tBrakeNm * Math.Max(0.0, 0.5 * (omega + nextOmega));
             double stepBrakeEnergyJ = powerBrakeW * dtSec;
             brakeEnergyJ += stepBrakeEnergyJ;
-            double discCoolRatePerSec = 0.0045;
             double dT = (stepBrakeEnergyJ / (rp.BrakeThermalCapacityKjPerC * 1000.0))
-                        - (discCoolRatePerSec * (brakeTempC - scenario.AmbientTempC) * dtSec);
-            brakeTempC = Math.Max(scenario.AmbientTempC + 2.0, brakeTempC + dT);
+                        - (TurbineRotorDynamics.DiscCoolRatePerSec * (brakeTempC - scenario.AmbientTempC) * dtSec);
+            double coldFloor = Math.Min(brakeTempC, scenario.AmbientTempC + 2.0);
+            brakeTempC = Math.Max(coldFloor, brakeTempC + dT);
 
             if (stepBrakeEnergyJ > 0.0)
             {
@@ -411,7 +412,7 @@ public static class ReferenceAeroThermalSolver
     {
         for (int i = 0; i < scenario.Commands.Count; i++)
         {
-            if (scenario.Commands[i].Kind == kind && scenario.Commands[i].TimeSec <= t)
+            if (scenario.Commands[i].Kind == kind && scenario.Commands[i].TimeSec > t)
             {
                 return true;
             }
@@ -419,65 +420,24 @@ public static class ReferenceAeroThermalSolver
         return false;
     }
 
-    private static double ComputePitchSlewFactor(double pitchReservePct, double pitchBearingWearPct, double bladeIcePct)
-    {
-        double reserveFactor = pitchReservePct >= 75.0
-            ? 1.0
-            : Math.Clamp(0.35 + (0.65 * (pitchReservePct / 75.0)), 0.30, 1.0);
-        double bearingFactor = pitchBearingWearPct <= 40.0
-            ? 1.0
-            : Math.Clamp(1.0 - (((pitchBearingWearPct - 40.0) / 60.0) * 0.32), 0.68, 1.0);
-        double iceFactor = Math.Clamp(1.0 - ((bladeIcePct / 100.0) * 0.28), 0.72, 1.0);
-        return reserveFactor * bearingFactor * iceFactor;
-    }
+    private static double ComputePitchSlewFactor(double pitchReservePct, double pitchBearingWearPct, double bladeIcePct) =>
+        TurbineRotorDynamics.ComputePitchSlewFactor(pitchReservePct, pitchBearingWearPct, bladeIcePct);
 
-    private static double ComputeTargetGeneratingRpm(TurbineModelPreset preset, TurbineRotorPhysics rp, double windMps)
-    {
-        if (windMps < preset.CutInWindSpeedMps)
-        {
-            return 0.0;
-        }
-        double norm = Math.Clamp((windMps - preset.CutInWindSpeedMps) / Math.Max(0.5, preset.RatedWindSpeedMps - preset.CutInWindSpeedMps), 0.0, 1.0);
-        return rp.MinOperatingRpm + (Math.Sqrt(norm) * (rp.RatedRotorRpm - rp.MinOperatingRpm));
-    }
+    private static double ComputeTargetGeneratingRpm(TurbineModelPreset preset, TurbineRotorPhysics rp, double windMps) =>
+        TurbineRotorDynamics.ComputeTargetGeneratingRpm(preset, rp, windMps);
 
-    private static double ComputeSteadyPitchDeg(TurbineModelPreset preset, double windMps)
-    {
-        if (windMps <= preset.RatedWindSpeedMps)
-        {
-            return 1.5;
-        }
-        double excess = windMps - preset.RatedWindSpeedMps;
-        // Authentic Region 3 pitch regulation: climbs roughly nonlinearly from ~1.5° at rated to ~24-28° at cut-out
-        return Math.Clamp(1.5 + (2.35 * Math.Pow(excess, 0.88)), 1.5, 30.0);
-    }
+    private static double ComputeSteadyPitchDeg(TurbineModelPreset preset, double windMps) =>
+        TurbineRotorDynamics.ComputeSteadyPitchDeg(preset, windMps);
 
-    private static double ComputeSpinUpPitchTargetDeg(TurbineModelPreset preset, TurbineRotorPhysics rp, double currentRpm, double windMps)
-    {
-        if (windMps < preset.CutInWindSpeedMps * 0.85)
-        {
-            return 80.0;
-        }
-        // Optimal start-up pitch opens from 88° toward 18° to grab initial aerodynamic lift, then fine-pitch 2° once spinning
-        double rpmFrac = Math.Clamp(currentRpm / Math.Max(1.0, rp.MinOperatingRpm), 0.0, 1.0);
-        return Math.Clamp(16.0 - (14.5 * rpmFrac), 1.5, 22.0);
-    }
+    private static double ComputeSpinUpPitchTargetDeg(TurbineModelPreset preset, TurbineRotorPhysics rp, double currentRpm, double windMps) =>
+        TurbineRotorDynamics.ComputeSpinUpPitchTargetDeg(preset, rp, currentRpm, windMps);
 
     private static double ComputeFreewheelEquilibriumRpm(
         TurbineModelPreset preset,
         TurbineRotorPhysics rp,
         double effWindMps,
-        double airDensityKgM3)
-    {
-        if (effWindMps < 1.8)
-        {
-            return 0.0;
-        }
-        double windRatio = Math.Clamp((effWindMps - 1.5) / 14.0, 0.0, 1.4);
-        double sizeScale = Math.Clamp(120.0 / Math.Max(45.0, preset.RotorDiameterM), 0.55, 1.35);
-        double densityScale = Math.Sqrt(Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25));
-        return Math.Clamp(Math.Round((0.25 + (0.85 * windRatio)) * sizeScale * densityScale, 2), 0.2, Math.Min(1.5, rp.BrakeEngagementMaxRpm * 0.65));
-    }
+        double airDensityKgM3) =>
+        TurbineRotorDynamics.ComputeFreewheelEquilibriumRpm(rp, preset.RotorDiameterM, effWindMps, airDensityKgM3);
 
     private static double ComputeAlpha(
         TurbineModelPreset preset,
@@ -526,114 +486,22 @@ public static class ReferenceAeroThermalSolver
         double brakeTempC,
         double bladeIcePct)
     {
-        double ratedOmega = rp.RatedAngularVelocityRadPerSec;
-        double ratedTorqueNm = (preset.RatedPowerMw * 1_000_000.0) / Math.Max(0.1, ratedOmega);
-        double iceAeroLoss = Math.Clamp(1.0 - (bladeIcePct * 0.0045), 0.65, 1.0);
-        double vSafe = Math.Max(0.5, effWindMps);
-        double tipSpeedRatio = (omega * radiusM) / vSafe;
-
-        // 1. Aerodynamic torque (strict feather-before-deceleration + smooth negative drag past beta0)
-        double beta0Deg = Math.Clamp(25.0 + (1.25 * Math.Min(tipSpeedRatio, 10.0)), 26.0, 39.0);
-        double windPowerScale = 0.5 * airDensityKgM3 * sweptAreaM2 * vSafe * vSafe * vSafe * iceAeroLoss;
-        double tAeroNm;
-
-        double freewheelEqOmega = (pitchDeg >= 82.0 && !holdingBrake && mode == SolverMode.FreewheelIdle)
-            ? RpmToRadPerSec(ComputeFreewheelEquilibriumRpm(preset, rp, effWindMps, airDensityKgM3))
-            : -1.0;
-
-        if (pitchDeg < beta0Deg)
+        var engineMode = mode switch
         {
-            // Driving lift region: modified Heier Cp(lambda, beta) smoothly anchored to rated torque
-            double invLi = (1.0 / (Math.Max(0.8, tipSpeedRatio) + (0.08 * pitchDeg))) - (0.035 / (Math.Pow(pitchDeg, 3.0) + 1.0));
-            double cpRaw = 0.5176 * ((116.0 * invLi) - (0.4 * pitchDeg) - 5.0) * Math.Exp(-21.0 * invLi);
-            double cpClamped = Math.Clamp(cpRaw, 0.0, 0.48);
-            double torqueFromCp = omega > 0.05
-                ? (cpClamped * windPowerScale) / omega
-                : 0.22 * (0.5 * airDensityKgM3 * sweptAreaM2 * radiusM * vSafe * vSafe) * Math.Clamp(1.0 - (pitchDeg / beta0Deg), 0.15, 1.0);
-
-            // Smooth positive driving floor below beta0 so constant-wind rotors genuinely resist slowing until pitched past beta0
-            double minLiftFrac = Math.Pow(Math.Clamp(1.0 - (pitchDeg / beta0Deg), 0.0, 1.0), 0.85);
-            double liftFactor = Math.Clamp(effWindMps / Math.Max(1.0, preset.RatedWindSpeedMps), 0.0, 1.85);
-            double steadyAnchorNm = ratedTorqueNm * Math.Min(2.25, liftFactor * liftFactor) * minLiftFrac * iceAeroLoss;
-            double blend = pitchDeg < 18.0 ? 0.55 : 0.72;
-            tAeroNm = (blend * steadyAnchorNm) + ((1.0 - blend) * Math.Min(torqueFromCp, ratedTorqueNm * 2.35));
-        }
-        else if (freewheelEqOmega >= 0.0 && omega <= Math.Max(freewheelEqOmega * 1.35, RpmToRadPerSec(1.8)))
-        {
-            // Windmilling equilibrium when feathered with brake open (0.3-1.2 RPM scaled by wind)
-            double eqDragNm = ratedTorqueNm * 0.015;
-            tAeroNm = freewheelEqOmega > 0.005
-                ? eqDragNm * Math.Clamp(1.0 + ((freewheelEqOmega - omega) / freewheelEqOmega) * 2.2, -2.5, 3.0)
-                : 0.0;
-        }
-        else
-        {
-            // Negative aerodynamic braking torque: rises steeply past beta0 toward feather (88°)
-            double brakeProg = Math.Clamp((pitchDeg - beta0Deg) / Math.Max(1.0, 88.0 - beta0Deg), 0.0, 1.0);
-            double omegaRatio = omega / Math.Max(0.1, ratedOmega);
-            double windLoadRatio = Math.Clamp(effWindMps / Math.Max(1.0, preset.RatedWindSpeedMps), 0.25, 1.90);
-            double densityScale = Math.Clamp(airDensityKgM3 / 1.225, 0.72, 1.25);
-            double windResistance = 1.0 / (0.72 + (0.28 * windLoadRatio));
-
-            double aeroBrakeMag = ratedTorqueNm * densityScale * windResistance
-                                  * (0.30 + (0.70 * Math.Pow(brakeProg, 1.25)))
-                                  * (0.22 + (0.78 * omegaRatio));
-            tAeroNm = -aeroBrakeMag;
-        }
-
-        // 2. Generator counter-torque (smooth MPPT + rated power cap when breaker closed)
-        double tGenNm = 0.0;
-        if (breakerClosed && omega > 0.01)
-        {
-            double curveMw = preset.InterpolatePowerMw(effWindMps / Math.Max(0.25, 1.0));
-            double ratedCapNm = (Math.Max(0.0, curveMw) * 1_000_000.0) / Math.Max(0.05, omega);
-            if (mode == SolverMode.NormalSpinDown)
-            {
-                // Smoothly unload generator torque as blades pitch toward feather
-                double unloadFrac = Math.Clamp(1.0 - (pitchDeg / 56.0), 0.0, 1.0);
-                tGenNm = Math.Max(0.0, Math.Min(ratedTorqueNm, tAeroNm) * unloadFrac);
-            }
-            else if (mode == SolverMode.Generating)
-            {
-                double targetOmega = RpmToRadPerSec(ComputeTargetGeneratingRpm(preset, rp, effWindMps));
-                double speedErr = omega - targetOmega;
-                double kOpt = ratedTorqueNm / Math.Max(0.01, ratedOmega * ratedOmega);
-                double mpptNm = kOpt * omega * omega;
-                double trimNm = speedErr * ratedTorqueNm * 1.4;
-                tGenNm = Math.Clamp(Math.Min(ratedCapNm * 1.05, mpptNm + trimNm), 0.0, ratedTorqueNm * 1.12);
-            }
-        }
-
-        // 3. Drivetrain Coulomb + viscous friction loss
-        double lossBaseNm = ratedTorqueNm * (preset.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? 0.011 : 0.017);
-        double tLossNm = omega > 0.001
-            ? lossBaseNm * (0.35 + (0.65 * (omega / Math.Max(0.1, ratedOmega))))
-            : 0.0;
-
-        if (mode == SolverMode.Generating && breakerClosed && omega > 0.01)
-        {
-            double targetOmega = RpmToRadPerSec(ComputeTargetGeneratingRpm(preset, rp, effWindMps));
-            if (omega >= targetOmega && tAeroNm > tGenNm + tLossNm)
-            {
-                double steadyPitchDeg = ComputeSteadyPitchDeg(preset, effWindMps);
-                double pitchLagDeg = Math.Max(0.0, steadyPitchDeg - pitchDeg);
-                double lagFrac = Math.Clamp((pitchLagDeg - 2.5) / 15.0, 0.0, 1.0);
-                tAeroNm = (tGenNm + tLossNm) + ((tAeroNm - (tGenNm + tLossNm)) * lagFrac);
-            }
-        }
-
-        // 4. Mechanical holding/emergency brake torque with wear & thermal fade (>220 C)
-        double tBrakeNm = 0.0;
-        if (holdingBrake && caliperRamp > 0.001 && omega > 0.0005)
-        {
-            double wearFactor = Math.Clamp((padWearPct - 20.0) / 80.0, 0.0, 1.0);
-            double wearFade = 1.0 - (0.45 * wearFactor);
-            double thermalFade = brakeTempC <= 220.0
-                ? 1.0
-                : Math.Clamp(1.0 - (((brakeTempC - 220.0) / 220.0) * 0.42), 0.52, 1.0);
-            tBrakeNm = rp.MechanicalBrakeTorqueKnm * 1000.0 * caliperRamp * wearFade * thermalFade;
-        }
-
+            SolverMode.FreewheelIdle => RotorOperatingMode.FreewheelIdle,
+            SolverMode.NormalSpinDown => RotorOperatingMode.NormalSpinDown,
+            SolverMode.EmergencyStop => RotorOperatingMode.EmergencyStop,
+            SolverMode.LoadRejection => RotorOperatingMode.LoadRejection,
+            SolverMode.SpinUp => RotorOperatingMode.SpinUp,
+            SolverMode.ParkedBraked => RotorOperatingMode.ParkedBraked,
+            _ => RotorOperatingMode.Generating
+        };
+        TurbineRotorDynamics.EvaluateTorquesNm(
+            preset, preset.Archetype, preset.RatedPowerMw, rp,
+            radiusM, sweptAreaM2, preset.RotorDiameterM, airDensityKgM3, effWindMps,
+            omega, pitchDeg, engineMode, breakerClosed, holdingBrake, caliperRamp,
+            padWearPct, brakeTempC, bladeIcePct, leeAeroLoss: 1.0, derateFactor: 1.0,
+            out double tAeroNm, out double tGenNm, out double tBrakeNm, out double tLossNm);
         return (tAeroNm, tGenNm, tBrakeNm, tLossNm);
     }
 
