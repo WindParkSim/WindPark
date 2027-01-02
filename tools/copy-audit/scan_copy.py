@@ -60,6 +60,15 @@ PLAYER_FACING_JSON_KEYS = frozenset({
     "clueText",
     "flavorText",
     "warningText",
+    "template",
+    "titleTemplate",
+    "detailTemplate",
+    "zero",
+    "one",
+    "two",
+    "few",
+    "many",
+    "other",
 })
 
 # C# / XAML line contexts that are strictly internal identifiers or non-player-facing diagnostics.
@@ -314,6 +323,11 @@ def _walk_json(
     skip_description: bool = False,
 ) -> None:
     if isinstance(node, dict):
+        if key == "localeTerms":
+            for term_val in node.values():
+                if isinstance(term_val, str):
+                    _check_text(findings, rel_path, 0, term_val)
+            return
         for k, v in node.items():
             _walk_json(v, k, rel_path, findings, skip_description=skip_description)
     elif isinstance(node, list):
@@ -330,8 +344,8 @@ def _scan_json(path: Path, rel_path: str, findings: list[dict[str, object]]) -> 
         data = json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError):
         return
-    # Event/wrench design-doc descriptions are developer-only notes (never rendered in player UI).
-    skip_desc = rel_path.startswith(("data/events/", "data/wrenches/"))
+    # Event/wrench/message-param design descriptions are developer-only notes (never rendered in player UI).
+    skip_desc = rel_path.startswith(("data/events/", "data/wrenches/", "data/messages/"))
     _walk_json(data, "", rel_path, findings, skip_description=skip_desc)
 
 

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "work-emergency",
+  "csharpClassSuffix": "WorkEmergency",
+  "ownerEngines": ["WORK_FLEET_EMERGENCY"],
+  "allowedPrefixes": ["WORK"],
+  "localeTerms": {},
+  "entries": []
+}

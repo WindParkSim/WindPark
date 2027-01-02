@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "turbine",
+  "csharpClassSuffix": "Turbine",
+  "ownerEngines": ["TURBINE_SUBSYSTEMS"],
+  "allowedPrefixes": ["TURB"],
+  "localeTerms": {},
+  "entries": []
+}

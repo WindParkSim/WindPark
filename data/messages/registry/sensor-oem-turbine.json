@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "sensor-oem-turbine",
+  "csharpClassSuffix": "SensorOemTurbine",
+  "ownerEngines": ["TURBINE_SUBSYSTEMS"],
+  "allowedPrefixes": ["OEM"],
+  "localeTerms": {},
+  "entries": []
+}

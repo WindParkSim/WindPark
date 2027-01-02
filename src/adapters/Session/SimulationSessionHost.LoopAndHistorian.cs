@@ -133,6 +133,7 @@ public sealed partial class SimulationSessionHost
         object dumpPayload;
         lock (_bufferLock)
         {
+            EnsureEventProjectionsFreshLocked();
             dumpPayload = new
             {
                 exportedAtUtc = DateTimeOffset.UtcNow.ToString("O"),
@@ -142,9 +143,9 @@ public sealed partial class SimulationSessionHost
                 tick = world.Tick,
                 hiddenDiagnostics = GetDebugHiddenDiagnostics(),
                 worldState = world,
-                activeAlarms = _activeAlarms.ToList(),
-                acknowledgedAlarms = _acknowledgedAlarms.Take(50).ToList(),
-                operationalLog = _operationalLog.Take(100).ToList(),
+                activeAlerts = _activeAlerts.ToList(),
+                activeMessages = _activeMessages.ToList(),
+                masterHistory = _cachedMasterHistory.Take(150).ToList(),
                 userAlarmRules = _userAlarms.GetRules()
             };
         }
@@ -262,20 +263,46 @@ public sealed partial class SimulationSessionHost
         string targetEntityId,
         string summary)
     {
-        _operationalLog.Insert(0, new OperationalLogEntry(
-            EntryId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
-            Tick: tick,
-            DayNumber: Math.Max(1, dayNumber),
-            MinuteOfDay: Math.Clamp(minuteOfDay, 0, 1439),
-            Category: category,
-            Actor: actor,
-            TargetEntityId: targetEntityId,
-            Summary: summary));
+        _ = dayNumber;
+        _ = minuteOfDay;
+        string target = string.IsNullOrWhiteSpace(targetEntityId) ? "PLANT-WIDE" : targetEntityId;
+        var actorKind = actor.Contains("DEBUG", StringComparison.OrdinalIgnoreCase)
+            ? NoticeActorKind.DEBUG_TOOLS
+            : (actor.Contains("Operator", StringComparison.OrdinalIgnoreCase)
+                ? NoticeActorKind.OPERATOR
+                : NoticeActorKind.SCADA_SYSTEM);
 
-        if (_operationalLog.Count > MaxOperationalLogEntries)
+        var (tag, prio) = category switch
         {
-            _operationalLog.RemoveRange(MaxOperationalLogEntries, _operationalLog.Count - MaxOperationalLogEntries);
-        }
+            OperationalLogCategory.OPERATOR_NOTE => (NoticeTag.OPERATOR_NOTE, NoticePriority.MILESTONE_NOTE),
+            OperationalLogCategory.SYSTEM_MILESTONE => (NoticeTag.SYSTEM, NoticePriority.MILESTONE_NOTE),
+            OperationalLogCategory.EMERGENCY => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG),
+            OperationalLogCategory.WORK_ORDER => (NoticeTag.WORK_ORDER, NoticePriority.OP_LOG),
+            OperationalLogCategory.ADJUSTMENT => (NoticeTag.ADJUSTMENT, NoticePriority.OP_LOG),
+            OperationalLogCategory.PLANT_POSTURE => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG),
+            _ => (NoticeTag.COMMAND, NoticePriority.OP_LOG)
+        };
+
+        var ev = category == OperationalLogCategory.OPERATOR_NOTE
+            ? ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
+                sourceEngine: EngineId.PLANT_BESS_GRID,
+                eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
+                tick: tick,
+                targetEntityId: target,
+                noteText: summary,
+                actorKind: actorKind)
+            : ScadaEventEmitter.SessionUi.EmitNtcSysLegacyMigrated(
+                sourceEngine: EngineId.PLANT_BESS_GRID,
+                eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
+                tick: tick,
+                targetEntityId: target,
+                rawText: summary,
+                noticeTag: tag,
+                noticePriority: prio,
+                actorKind: actorKind,
+                eventTypeOverride: "OPERATOR_COMMAND_DISPATCHED");
+
+        IngestPlayerEventLocked(ev, out _);
     }
 
     private static (OperationalLogCategory Category, string Summary) DescribeDispatchedCommand(CommandEnvelope cmd)

@@ -21,7 +21,11 @@ public sealed record PlantKpis(
     double PlantAvailabilityPct,
     double CapacityFactorPct,
     int ActiveAlarmCount,
-    int CriticalAlarmCount);
+    int CriticalAlarmCount,
+    int ActiveMessageCount = 0,
+    int UnreadAlertCount = 0,
+    int UnreadMessageCount = 0,
+    int UnreadUrgentMessageCount = 0);
 
 public sealed record HistorianSample(
     long Tick,
@@ -66,6 +70,8 @@ public sealed record OperationalLogEntry(
 /// <summary>
 /// Projected read-only snapshot emitted to WindPark.UI.
 /// Enforces the Chaos Visibility Firewall by structurally omitting ChaosInternalState.
+/// Includes monotonic <see cref="HistoryVersion"/> and copy-on-write 3-channel projections (<see cref="ActiveAlerts"/>,
+/// <see cref="ActiveMessages"/>, and <see cref="MasterHistory"/>) so quiet simulation ticks allocate zero list clones.
 /// </summary>
 public sealed record ScadaSnapshot(
     string SchemaVersion,
@@ -80,4 +86,13 @@ public sealed record ScadaSnapshot(
     IReadOnlyList<HistorianSample>? RecentHistorian = null,
     IReadOnlyList<AcknowledgedAlarmRecord>? AcknowledgedAlarms = null,
     IReadOnlyList<OperationalLogEntry>? OperationalLog = null,
-    IReadOnlyList<ActiveActuatorRecord>? ActiveActuators = null);
+    IReadOnlyList<ActiveActuatorRecord>? ActiveActuators = null,
+    long HistoryVersion = 0,
+    IReadOnlyList<EventEnvelope>? ActiveAlerts = null,
+    IReadOnlyList<EventEnvelope>? ActiveMessages = null,
+    IReadOnlyList<EventEnvelope>? MasterHistory = null)
+{
+    public IReadOnlyList<EventEnvelope> SafeActiveAlerts => ActiveAlerts ?? ActiveAlarms;
+    public IReadOnlyList<EventEnvelope> SafeActiveMessages => ActiveMessages ?? Array.Empty<EventEnvelope>();
+    public IReadOnlyList<EventEnvelope> SafeMasterHistory => MasterHistory ?? Array.Empty<EventEnvelope>();
+}

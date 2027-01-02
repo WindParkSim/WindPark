@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "plant-bess-grid",
+  "csharpClassSuffix": "PlantBessGrid",
+  "ownerEngines": ["PLANT_BESS_GRID"],
+  "allowedPrefixes": ["PLANT"],
+  "localeTerms": {},
+  "entries": []
+}

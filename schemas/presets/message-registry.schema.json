@@ -117,6 +117,10 @@
         "allowConditionalSeverity": {
           "type": "boolean",
           "description": "Strictly false by default; true only for the narrow documented conditional-severity allowlist (e.g., BRAKE-201, MAINT-104)."
+        },
+        "allowDynamicAlarmCode": {
+          "type": "boolean",
+          "description": "Strictly false by default; true only for operator-authored USR-* rules (USR-000) and SaveGameMigrator historical wrappers (EVT-000)."
         }
       }
     },
@@ -145,7 +149,11 @@
       "properties": {
         "noticeTag": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticeTag" },
         "noticePriority": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticePriority" },
-        "defaultActorKind": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticeActorKind" }
+        "defaultActorKind": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticeActorKind" },
+        "allowDynamicClassification": {
+          "type": "boolean",
+          "description": "Strictly false by default; true only for SaveGameMigrator historical notice migration."
+        }
       }
     },
     "MessageRegistryEntry": {

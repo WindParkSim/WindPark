@@ -78,6 +78,16 @@ public static class ScadaEventRouter
 
     public static ScadaEventRoute Classify(EventEnvelope ev)
     {
+        if (!string.IsNullOrWhiteSpace(ev.MessageId))
+        {
+            return ev.Channel switch
+            {
+                EventChannel.MESSAGE => ScadaEventRoute.Message,
+                EventChannel.NOTICE => ScadaEventRoute.OpsLogOnly,
+                _ => ScadaEventRoute.Alert
+            };
+        }
+
         string code = (ev.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
         string eventType = (ev.EventType ?? string.Empty).Trim();
 
@@ -186,6 +196,11 @@ public static class ScadaEventRouter
 
     public static string ResolveMessageSender(EventEnvelope ev)
     {
+        if (!string.IsNullOrWhiteSpace(ev.Message?.SenderId))
+        {
+            return WindPark.Adapters.Catalog.MessageCatalog.Default.ResolveSenderDisplay(ev.Message!.SenderId);
+        }
+
         if (ev.Metadata is not null)
         {
             string[] senderKeys = ["unitCode", "crewCallsign", "assignedUnit", "sender", "responderUnit"];

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "weather-site",
+  "csharpClassSuffix": "WeatherSite",
+  "ownerEngines": ["WEATHER_SITE"],
+  "allowedPrefixes": ["WX"],
+  "localeTerms": {},
+  "entries": []
+}

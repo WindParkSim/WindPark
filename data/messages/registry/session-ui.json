@@ -1,0 +1,177 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "session-ui",
+  "csharpClassSuffix": "SessionUi",
+  "ownerEngines": [],
+  "allowedPrefixes": ["UI", "SYS"],
+  "localeTerms": {
+    "sender.scada_ops": "SCADA OPS",
+    "sender.field_ops": "FIELD OPS",
+    "breaker_state.open": "OPEN",
+    "breaker_state.closed": "CLOSED"
+  },
+  "entries": [
+    {
+      "messageId": "ALT_SYS_LEGACY_MIGRATED",
+      "channel": "ALERT",
+      "defaultEventType": "LEGACY_MIGRATED_ALERT",
+      "alertDefaults": {
+        "alarmCode": "EVT-000",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL",
+        "allowConditionalSeverity": true,
+        "allowDynamicAlarmCode": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical alert summary from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "TUR-001: Gearbox oil sump high-temperature advisory."
+      }
+    },
+    {
+      "messageId": "MSG_SYS_LEGACY_MIGRATED",
+      "channel": "MESSAGE",
+      "defaultEventType": "LEGACY_MIGRATED_MESSAGE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "allowUrgencyOverride": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical field/external message summary from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "PLT-01 completed visual inspection at TUR-002. Within specification."
+      }
+    },
+    {
+      "messageId": "NTC_SYS_LEGACY_MIGRATED",
+      "channel": "NOTICE",
+      "defaultEventType": "LEGACY_MIGRATED_NOTICE",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM",
+        "allowDynamicClassification": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical operational log entry from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "Work order WO-0012 completed on TUR-002."
+      }
+    },
+    {
+      "messageId": "NTC_UI_LEGACY_OPLOG_COMMAND",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "COMMAND",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Simulation-state-mutating command log entry." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "TUR-001: Spin-Up / Start Activated."
+      }
+    },
+    {
+      "messageId": "NTC_UI_OPERATOR_NOTE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_LOG_NOTE_ADDED",
+      "noticeDefaults": {
+        "noticeTag": "OPERATOR_NOTE",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "noteText", "kind": "STRING", "description": "Manual operator shift log note stored in protected MILESTONE_NOTE queue." }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+      ],
+      "template": "{noteText}",
+      "sampleArgs": {
+        "noteText": "Monitoring TUR-003 gearbox sump temperature trend during afternoon ramp."
+      }
+    },
+    {
+      "messageId": "NTC_SYS_SESSION_INITIALIZED",
+      "channel": "NOTICE",
+      "defaultEventType": "SCADA_SESSION_INITIALIZED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "plantName", "kind": "STRING" }
+      ],
+      "template": "SCADA session initialized for '{plantName}'.",
+      "sampleArgs": {
+        "plantName": "Texas High Plains"
+      }
+    },
+    {
+      "messageId": "NTC_SYS_SESSION_RESUMED",
+      "channel": "NOTICE",
+      "defaultEventType": "SCADA_SESSION_RESUMED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "slotId", "kind": "STRING" },
+        { "name": "dayNumber", "kind": "INT" }
+      ],
+      "template": "Resumed saved session ({slotId}) at Day {dayNumber}.",
+      "sampleArgs": {
+        "slotId": "slot-1",
+        "dayNumber": 14
+      }
+    },
+    {
+      "messageId": "NTC_UI_PLANT_NAME_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "PLANT_DISPLAY_NAME_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "plantName", "kind": "STRING" }
+      ],
+      "template": "Plant display name updated to '{plantName}'.",
+      "sampleArgs": {
+        "plantName": "Panhandle Wind Power Plant"
+      }
+    },
+    {
+      "messageId": "ALT_SYS_WELCOME_WALKTHROUGH",
+      "channel": "ALERT",
+      "defaultEventType": "SCADA_WELCOME_ORIENTATION",
+      "alertDefaults": {
+        "alarmCode": "SCADA-100",
+        "defaultSeverity": "INFO",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "plantName", "kind": "STRING" }
+      ],
+      "template": "Control console online for {plantName}. Review active telemetry, feeder breakers, and crew readiness.",
+      "sampleArgs": {
+        "plantName": "Texas High Plains"
+      }
+    }
+  ]
+}

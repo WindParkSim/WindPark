@@ -347,7 +347,7 @@ foreach ($file in $SourceDataFiles) {
 }
 Write-Host "    Copied $CopiedDataCount runtime data file(s)." -ForegroundColor DarkGray
 
-$RequiredDataDirs = @("maps", "events", "wrenches", "turbines", "bess", "dispatch", "upgrades", "contracts")
+$RequiredDataDirs = @("maps", "events", "wrenches", "turbines", "bess", "dispatch", "upgrades", "contracts", "messages")
 foreach ($sub in $RequiredDataDirs) {
     $expected = Join-Path $DestDataDir $sub
     if (-not (Test-Path $expected)) {

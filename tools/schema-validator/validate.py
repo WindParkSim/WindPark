@@ -943,12 +943,32 @@ def validate_efficiency_budgets(errs: ValidationErrorList) -> None:
                 )
 
 
+def validate_messages_codegen(errs: ValidationErrorList) -> None:
+    msg_cli_path = REPO_ROOT / "tools" / "messages" / "messages.py"
+    if not msg_cli_path.exists():
+        return
+    spec = importlib.util.spec_from_file_location("windpark_messages_cli", msg_cli_path)
+    if spec is None or spec.loader is None:
+        errs.add(f"Unable to load message CLI validator at {msg_cli_path.relative_to(REPO_ROOT)}")
+        return
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    for err in mod.validate_all(REPO_ROOT):
+        errs.add(f"Messages: {err}")
+    ok, drift = mod.generate_outputs(check_only=True)
+    if not ok:
+        for d in drift:
+            errs.add(f"Messages codegen: {d}")
+
+
 def main() -> int:
     errs = ValidationErrorList()
     schema_cache = validate_schemas(errs)
     validate_chaos_firewall(schema_cache, errs)
     skill_count = validate_skills(errs)
     preset_count = validate_presets(schema_cache, errs) if schema_cache else 0
+    validate_messages_codegen(errs)
     validate_backlog_pruning(errs)
     map_links_checked = validate_codebase_map(errs)
     validate_efficiency_budgets(errs)

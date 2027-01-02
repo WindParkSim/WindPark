@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "sensor-oem-plant-site",
+  "csharpClassSuffix": "SensorOemPlantSite",
+  "ownerEngines": ["PLANT_BESS_GRID", "WEATHER_SITE"],
+  "allowedPrefixes": ["OEM", "USR"],
+  "localeTerms": {
+    "cmp.gt": ">",
+    "cmp.gte": ">=",
+    "cmp.lt": "<",
+    "cmp.lte": "<="
+  },
+  "entries": [
+    {
+      "messageId": "ALT_USR_THRESHOLD_TRIGGERED",
+      "channel": "ALERT",
+      "defaultEventType": "USER_CUSTOM_SENSOR_ALARM",
+      "alertDefaults": {
+        "alarmCode": "USR-000",
+        "defaultSeverity": "WARNING",
+        "originKind": "USER_SENSOR_RULE",
+        "allowConditionalSeverity": true,
+        "allowDynamicAlarmCode": true
+      },
+      "requiredParams": [
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "readingDisplay", "kind": "STRING" },
+        { "name": "comparisonKey", "kind": "LOCALE_KEY" },
+        { "name": "thresholdDisplay", "kind": "STRING" },
+        { "name": "ruleLabelSuffix", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "$target", "role": "SOURCE" }
+      ],
+      "template": "{sensorId} ({sensorName}): Reading {readingDisplay} crossed custom limit ({@comparisonKey} {thresholdDisplay}){ruleLabelSuffix}.",
+      "sampleArgs": {
+        "sensorId": "TUR-001-OIL-TEMP",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "readingDisplay": "88.5 °C",
+        "comparisonKey": "cmp.gte",
+        "thresholdDisplay": "85.0 °C",
+        "ruleLabelSuffix": ""
+      }
+    }
+  ]
+}
