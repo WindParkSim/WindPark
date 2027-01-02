@@ -104,7 +104,7 @@
       <div class="nav-actions">
         <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
         <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -132,7 +132,7 @@
           <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
-          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.9.0-playtest)</a>
         </div>
       </div>
     </div>
@@ -185,8 +185,8 @@
   <li><strong>Amber-Keyline <code>SYS ARM</code> Reset:</strong> Once the hold timer hits zero and required safety checks pass, the button transitions into an amber-keyline ready state allowing you to re-arm normal plant control.</li>
 </ol>
 
-<h2 id="post-esd-recovery">Post-ESD Recovery &amp; Sequential Ramp-In</h2>
-<p>Clicking <code>SYS ARM</code> re-arms supervisory control; it does <em>not</em> slam every turbine back online simultaneously. Bring your plant back cleanly like a veteran operator:</p>
+<h2 id="post-esd-recovery">Post-ESD Recovery &amp; Automatic PPC Ramp-In</h2>
+<p>Clicking <code>SYS ARM</code> re-arms supervisory control; it does <em>not</em> slam every turbine back online simultaneously. The Power Plant Controller (PPC) enforces automatic POI ramp-rate limiting as capacity returns. Bring your plant back cleanly like a veteran operator:</p>
 <ol>
   <li><strong>Clear Every Active Hazard &amp; Verify LOTO:</strong> Confirm no active fires, downed lines, ongoing rescue climbs, or forgotten LOTO locks remain on target equipment.</li>
   <li><strong>Confirm 480 V Aux &amp; Reserves:</strong> Check <code>UPS-001</code> charge, <code>GEN-001</code> fuel level, and <code>ATS-001</code> transfer mode inside Switchyard &amp; Aux Power.</li>
@@ -198,7 +198,7 @@
 
 <figure class="guide-figure"><button type="button" class="guide-shot-btn" data-lightbox-src="../assets/images/crisis-california-alarms.webp" data-lightbox-title="Plant-Wide Crisis Escalation" data-lightbox-caption="Multi-unit thermal, wildfire, or electrical cascades illustrate when transitioning from unit triage to EMERG-400 protects the plant." aria-label="Enlarge image: Plant-Wide Crisis Escalation"><img src="../assets/images/crisis-california-alarms.webp" alt="Severe multi-alarm California crisis scenario requiring calm triage and emergency shutdown readiness." loading="lazy"><span class="guide-shot-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span></button><figcaption><strong>Escalation Trigger:</strong> Reserve <code>EMERG-400</code> for uncontained plant-wide safety, wildfire, or substation hazards that localized Unit E-STOPs cannot contain.</figcaption></figure>
 
-<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Active unit lockouts after E-STOP:</strong> An E-STOPped turbine stays out of service until its underlying hazard clears and lockout resets cleanly. Do not assume clearing alarms automatically restarts it.</li><li><strong>30-minute hold timer &amp; safety clearance:</strong> While waiting through an <code>EMERG-400</code> hold, use the pause wisely to review <code>Alarms History</code>, verify 911/USCG status, and plan which feeders stay isolated during recovery.</li><li><strong>Preserved auxiliary reserves:</strong> Verify <code>GEN-001</code> fuel and <code>UPS-001</code> battery health throughout long shutdown holds so breaker control power stays ready for restart.</li><li><strong>Post-reset ramp-rate discipline:</strong> Bring healthy capacity back smoothly in waves rather than all at once, confirming MW flow and temperatures settle normally before stepping console speed back up.</li></ul></section>
+<section class="guide-watchpoints" aria-labelledby="watchpoints"><div class="guide-watchpoints-head"><span class="guide-watchpoints-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></span><div><span class="guide-watchpoints-eyebrow">Operator Watchpoints</span><h2 id="watchpoints">What to Keep an Eye On</h2></div></div><ul><li><strong>Active unit lockouts after E-STOP:</strong> An E-STOPped turbine stays out of service until its underlying hazard clears and lockout resets cleanly. Do not assume clearing alarms automatically restarts it.</li><li><strong>30-minute hold timer &amp; safety clearance:</strong> While waiting through an <code>EMERG-400</code> hold, use the pause wisely to review <code>HISTORY</code>, verify 911/USCG status, and plan which feeders stay isolated during recovery.</li><li><strong>Preserved auxiliary reserves:</strong> Verify <code>GEN-001</code> fuel and <code>UPS-001</code> battery health throughout long shutdown holds so breaker control power stays ready for restart.</li><li><strong>Post-reset ramp-rate discipline:</strong> Bring healthy capacity back smoothly in waves rather than all at once, confirming MW flow and temperatures settle normally before stepping console speed back up.</li></ul></section>
 
         </article>
         <div class="guide-pager" data-docs-pager></div>
@@ -217,7 +217,7 @@
             <span class="brand-tag">SCADA SIM</span>
           </a>
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
-          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
         <div class="footer-col"><h3>Explore</h3><ul><li><a href="../">Home Overview</a></li><li><a href="../systems.html">Systems Detail</a></li><li><a href="../operations.html">Resource Management</a></li><li><a href="../troubleshooting.html">Troubleshooting</a></li><li><a href="../more.html">Control Room &amp; More</a></li></ul></div>
         <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="index.html">WindPark Guide</a></li><li><a href="../learn.html">Core Concepts</a></li><li><a href="../glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="../faq.html">FAQ</a></li><li><a href="../regions.html">8 US Operating Regions</a></li><li><a href="../features.html">All Features</a></li><li><a href="../download.html">Install &amp; Quick Start</a></li><li><a href="../changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
