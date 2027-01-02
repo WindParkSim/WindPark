@@ -235,6 +235,7 @@ public sealed partial class TurbineSubsystemsEngine
                         {
                             SoftFaultActive = false,
                             HardwareFaultActive = false,
+                            CatastropheFaultActive = false,
                             BufferStalled = false,
                             BufferedFrameCount = 0,
                             PollSuccessPct = 100.0,
@@ -375,7 +376,11 @@ public sealed partial class TurbineSubsystemsEngine
 
             if (!st.HardwareFaultActive)
             {
-                ctrlStates[i] = (st with { HardwareFaultActive = true })
+                ctrlStates[i] = (st with
+                {
+                    HardwareFaultActive = true,
+                    CatastropheFaultActive = true
+                })
                     .WithAppendedEvent(new OtControllerEventRecord(
                         tick,
                         CatastrophicCommsEventCode,
@@ -384,7 +389,15 @@ public sealed partial class TurbineSubsystemsEngine
                 changed = true;
             }
 
-            string modId = ctrlDefs[i].SupervisionModuleId;
+            string modId = st.ControllerModuleId;
+            for (int di = 0; di < ctrlDefs.Count; di++)
+            {
+                if (string.Equals(ctrlDefs[di].ControllerModuleId, st.ControllerModuleId, StringComparison.OrdinalIgnoreCase))
+                {
+                    modId = ctrlDefs[di].SupervisionModuleId;
+                    break;
+                }
+            }
             for (int si = 0; si < childSupervision.Count; si++)
             {
                 if (string.Equals(childSupervision[si].ModuleId, modId, StringComparison.OrdinalIgnoreCase)
@@ -429,18 +442,27 @@ public sealed partial class TurbineSubsystemsEngine
             var st = existing[i];
             if (!st.HardwareFaultActive)
             {
+                if (st.CatastropheFaultActive)
+                {
+                    updated ??= existing.ToList();
+                    updated[i] = st with { CatastropheFaultActive = false };
+                }
                 continue;
             }
 
-            bool isCatastropheFault = st.SafeEventLog.Any(static e =>
-                string.Equals(e.Code, CatastrophicCommsEventCode, StringComparison.OrdinalIgnoreCase));
+            bool isCatastropheFault = st.CatastropheFaultActive
+                || IsLatestFaultOrRecoveryCatComms(st.SafeEventLog);
             if (!isCatastropheFault)
             {
                 continue;
             }
 
             updated ??= existing.ToList();
-            updated[i] = (st with { HardwareFaultActive = false })
+            updated[i] = (st with
+            {
+                HardwareFaultActive = false,
+                CatastropheFaultActive = false
+            })
                 .WithAppendedEvent(new OtControllerEventRecord(
                     tick,
                     "CAT-RESTORE",
@@ -449,5 +471,24 @@ public sealed partial class TurbineSubsystemsEngine
         }
 
         return updated is not null ? current with { ControllerStates = updated } : current;
+    }
+
+    private static bool IsLatestFaultOrRecoveryCatComms(IReadOnlyList<OtControllerEventRecord> log)
+    {
+        for (int i = log.Count - 1; i >= 0; i--)
+        {
+            var entry = log[i];
+            bool isRelevant = entry.Category is "CATASTROPHE" or "FAULT" or "RECOVERY" or "MAINTENANCE"
+                || string.Equals(entry.Code, CatastrophicCommsEventCode, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Code, "CAT-RESTORE", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Code, "DBG-HW", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Code, "DBG-HEAL", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entry.Code, "SVC-REPAIR", StringComparison.OrdinalIgnoreCase);
+            if (isRelevant)
+            {
+                return string.Equals(entry.Code, CatastrophicCommsEventCode, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return false;
     }
 }

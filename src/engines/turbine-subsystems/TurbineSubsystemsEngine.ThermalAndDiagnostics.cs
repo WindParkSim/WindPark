@@ -551,14 +551,15 @@ public sealed partial class TurbineSubsystemsEngine
         bool isEmergencyBraking,
         IReadOnlyDictionary<string, TurbineModelPreset>? models = null,
         double localWindMps = 10.0,
-        double airDensityKgM3 = 1.225)
+        double airDensityKgM3 = 1.225,
+        int stepMinutes = 1)
     {
         var tel = turbine.SafeTelemetry;
         if (tel.RotorRpm <= 0.15)
         {
             return 1;
         }
-        var (_, brakeTicks) = TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking);
+        var (_, brakeTicks) = TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking, stepMinutes);
         return Math.Max(1, brakeTicks);
     }
 
@@ -568,7 +569,8 @@ public sealed partial class TurbineSubsystemsEngine
         int nominalSpinDownTicks,
         bool isEmergencyBraking,
         double airDensityKgM3 = 1.225,
-        IReadOnlyDictionary<string, TurbineModelPreset>? models = null)
+        IReadOnlyDictionary<string, TurbineModelPreset>? models = null,
+        int stepMinutes = 1)
     {
         var tel = turbine.SafeTelemetry;
         if (tel.RotorRpm <= 0.15 && tel.PitchAngleDeg >= 85.0)
@@ -576,7 +578,7 @@ public sealed partial class TurbineSubsystemsEngine
             // Already parked & feathered: immediate 1-tick brake latch, zero un-feathering.
             return (0, 1);
         }
-        return TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking);
+        return TurbineRotorDynamics.EstimateSpinDownTicks(turbine, models, localWindMps, airDensityKgM3, isEmergencyBraking, stepMinutes);
     }
 
     private static TurbineComponentTelemetry UpdateCoastingOrStoppedTelemetry(

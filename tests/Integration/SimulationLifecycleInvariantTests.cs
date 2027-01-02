@@ -1201,7 +1201,60 @@ public sealed class SimulationLifecycleInvariantTests
         var u3 = w3.TurbineFleet.Turbines[0];
         Assert.False(u3.CatastrophicFailure);
         Assert.False(u3.NacelleFireActive);
-        Assert.All(u3.SafeControllerStates, c => Assert.False(c.HardwareFaultActive));
+        Assert.All(u3.SafeControllerStates, c =>
+        {
+            Assert.False(c.HardwareFaultActive);
+            Assert.False(c.CatastropheFaultActive);
+        });
+
+        // 4. Unrelated later HARDWARE_FAULT on a previously catastrophe-recovered controller MUST NOT auto-clear!
+        var dbgHwFault = new CommandEnvelope(
+            "dbg-hw-after-cat",
+            4,
+            CommandIssuer.DEBUG_TOOLS,
+            EngineId.TURBINE_SUBSYSTEMS,
+            tid,
+            CommandType.DEBUG_SET_CONTROLLER_STATE,
+            new Dictionary<string, string>
+            {
+                [CommandPayloadKeys.ControllerModuleId] = ctrlIds.IoDrvt,
+                [CommandPayloadKeys.Action] = "HARDWARE_FAULT"
+            });
+        var r4 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(4, 1, w3, [dbgHwFault], Array.Empty<EventEnvelope>(), new WindPark.Core.Rng.DeterministicRng(53182UL, "tur", 4)),
+            CancellationToken.None);
+        var w4 = r4.StatePatch!(w3);
+        var r5 = await turEngine.ExecuteTickAsync(
+            new EngineTickInput(5, 1, w4, Array.Empty<CommandEnvelope>(), Array.Empty<EventEnvelope>(), new WindPark.Core.Rng.DeterministicRng(53182UL, "tur", 5)),
+            CancellationToken.None);
+        var w5 = r5.StatePatch!(w4);
+        var drvtAfter = w5.TurbineFleet.Turbines[0].SafeControllerStates.Single(c => c.ControllerModuleId == ctrlIds.IoDrvt);
+        Assert.True(drvtAfter.HardwareFaultActive);
+        Assert.False(drvtAfter.CatastropheFaultActive);
+
+        // 5. Evicted CAT-COMMS ring buffer still restores cleanly when CatastropheFaultActive is true,
+        //    and legacy saves with CatastropheFaultActive == false still restore if latest fault/recovery entry is CAT-COMMS.
+        var evictedLog = Enumerable.Range(1, 20)
+            .Select(n => new OtControllerEventRecord(n, "POLL-OK", "RTU_POLL", $"Frame batch {n}"))
+            .ToList();
+        var evictedState = new OtControllerRuntimeState(
+            ctrlIds.IoGenr,
+            HardwareFaultActive: true,
+            EventLog: evictedLog,
+            CatastropheFaultActive: true);
+        var legacyState = new OtControllerRuntimeState(
+            ctrlIds.IoBrak,
+            HardwareFaultActive: true,
+            EventLog: [new OtControllerEventRecord(10, TurbineSubsystemsEngine.CatastrophicCommsEventCode, "CATASTROPHE", "Legacy catastrophe fault.")],
+            CatastropheFaultActive: false);
+        var edgeUnit = u3 with { ControllerStates = [evictedState, legacyState] };
+        var restoredEdge = TurbineSubsystemsEngine.RestoreCatastropheFaultedNacelleControllers(edgeUnit, 99);
+        Assert.All(restoredEdge.SafeControllerStates, c =>
+        {
+            Assert.False(c.HardwareFaultActive);
+            Assert.False(c.CatastropheFaultActive);
+            Assert.Equal("CAT-RESTORE", c.SafeEventLog[^1].Code);
+        });
     }
 
     private sealed class SingleShotTestEmitterEngine(EngineId owner, long triggerTick, EventEnvelope eventToEmit) : ISimulationEngine

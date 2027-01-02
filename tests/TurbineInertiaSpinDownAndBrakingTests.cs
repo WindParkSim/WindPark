@@ -357,4 +357,132 @@ public sealed class TurbineInertiaSpinDownAndBrakingTests
         Assert.True(tStorm3.SafeTelemetry.RotorRpm < runningRpm && tStorm3.SafeTelemetry.RotorRpm > 0.5,
             $"Expected mega rotor to coast smoothly below {runningRpm:F2} RPM after feathering (got {tStorm3.SafeTelemetry.RotorRpm:F2} RPM).");
     }
+
+    [Fact]
+    public async Task UnitEmergencyStop_MatchesAlertDiscTemp_AndDoesNotTeleportPitchOnArrest()
+    {
+        var models = LoadAllTurbinePresets();
+
+        // 1. Alert brakeDiscTempC matches authoritative tick-1 telemetry (single consistent step, ramp preserved).
+        var mega = models["offshore-mega-18mw"];
+        var wMega = CreateSingleTurbineWorld(mega, windSpeedMps: 12.0, brakePadWearPct: 10.0);
+        await using var orchMega = new SimulationOrchestrator(77040UL, 1, wMega, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+        await orchMega.StepTickAsync();
+        orchMega.EnqueueCommand(new CommandEnvelope("es-temp", orchMega.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        var r1 = await orchMega.StepTickAsync();
+        var brakeEv = Assert.Single(r1.EmittedEvents, e => e.AlarmCode == "BRAKE-201");
+        string rawTemp = brakeEv.Metadata!["brakeDiscTempC"].Replace(" °C", string.Empty, StringComparison.Ordinal).Trim();
+        double alertDiscTempC = double.Parse(rawTemp, System.Globalization.CultureInfo.InvariantCulture);
+        double actualDiscTempC = r1.WorldState.TurbineFleet.Turbines[0].SafeTelemetry.BrakeDiscTempC;
+        Assert.Equal(alertDiscTempC, actualDiscTempC);
+
+        // 2. Degraded pitch reserve arresting rotor before 88° must NOT teleport pitch to 88° on the arrest tick.
+        var compact = models["compact-starter-0p85mw"];
+        var rp = compact.EffectiveRotorPhysics;
+        var wCompact = CreateSingleTurbineWorld(compact, windSpeedMps: 11.0, brakePadWearPct: 5.0);
+        wCompact = wCompact with
+        {
+            TurbineFleet = wCompact.TurbineFleet with
+            {
+                Turbines =
+                [
+                    wCompact.TurbineFleet.Turbines[0] with
+                    {
+                        Telemetry = wCompact.TurbineFleet.Turbines[0].SafeTelemetry with
+                        {
+                            PitchReservePct = 20.0,
+                            PitchAngleDeg = 2.0,
+                            RotorRpm = rp.RatedRotorRpm
+                        }
+                    }
+                ]
+            }
+        };
+        await using var orchCompact = new SimulationOrchestrator(77041UL, 1, wCompact, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+        orchCompact.EnqueueCommand(new CommandEnvelope("es-pitch", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
+        double maxPitchPerTick = rp.EmergencyPitchSlewDegPerSec * (60.0 / TurbineRotorDynamics.ScadaTimeDilation) * 1.15;
+        double prevPitch = 2.0;
+        bool sawArrestBelow88 = false;
+        for (int i = 0; i < 6; i++)
+        {
+            var r = await orchCompact.StepTickAsync();
+            var t = r.WorldState.TurbineFleet.Turbines[0].SafeTelemetry;
+            Assert.True(t.PitchAngleDeg - prevPitch <= maxPitchPerTick + 0.15,
+                $"Pitch jumped impossibly from {prevPitch:F1}° to {t.PitchAngleDeg:F1}° (max {maxPitchPerTick:F1}°/tick).");
+            if (t.RotorRpm == 0.0 && t.PitchAngleDeg < 87.5)
+            {
+                sawArrestBelow88 = true;
+            }
+            prevPitch = t.PitchAngleDeg;
+        }
+        Assert.True(sawArrestBelow88, "Expected degraded-pitch compact turbine to arrest rotor before reaching 88° feather.");
+        Assert.Equal(88.0, orchCompact.CurrentState.TurbineFleet.Turbines[0].SafeTelemetry.PitchAngleDeg);
+    }
+
+    [Fact]
+    public async Task SpinDown_PropagatesSimulatedMinutesPerTick_ToRotorIntegrator()
+    {
+        var models = LoadAllTurbinePresets();
+        var mega = models["offshore-mega-18mw"];
+
+        async Task<int> RunTicksAsync(int stepMinutes)
+        {
+            var initial = CreateSingleTurbineWorld(mega, windSpeedMps: 11.0);
+            await using var orch = new SimulationOrchestrator(77042UL, stepMinutes, initial, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+            orch.EnqueueCommand(new CommandEnvelope("park-sm", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK, new Dictionary<string, string>()));
+            for (int i = 1; i <= 30; i++)
+            {
+                var r = await orch.StepTickAsync();
+                var u = r.WorldState.TurbineFleet.Turbines[0];
+                if (u.ParkedByOperator && u.TransitionPhase == TurbineTransitionPhase.NONE)
+                {
+                    return i;
+                }
+            }
+            throw new InvalidOperationException($"Did not park within 30 ticks at stepMinutes={stepMinutes}.");
+        }
+
+        int ticks1 = await RunTicksAsync(1);
+        int ticks5 = await RunTicksAsync(5);
+        Assert.True(ticks5 < ticks1, $"Expected 5 min/tick spin-down ({ticks5} ticks) to finish in fewer ticks than 1 min/tick ({ticks1} ticks).");
+        Assert.True(ticks5 <= Math.Max(2, (int)Math.Ceiling(ticks1 / 3.0)), $"Expected 5 min/tick ({ticks5}) to scale roughly with stepMinutes vs 1 min/tick ({ticks1}).");
+    }
+
+    [Fact]
+    public async Task SpinningDownBreaker_RetainsHoldingBrake_EmitsParkCompleted_AndAppliesStoppedTelemetry()
+    {
+        var models = LoadAllTurbinePresets();
+        var geared = models["geared-dfig-3mw"];
+        var baseWorld = CreateSingleTurbineWorld(geared, windSpeedMps: 8.0);
+        var u0 = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            BreakerClosed = false,
+            ParkedByOperator = false,
+            OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
+            TransitionPhase = TurbineTransitionPhase.SPINNING_DOWN_BREAKER,
+            TransitionTicksRemaining = 1,
+            TransitionTotalTicks = 1,
+            SpinDownEmergencyBraking = false,
+            ActivePowerMw = 0.0,
+            Telemetry = baseWorld.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = 0.20,
+                GeneratorRpm = 13.0,
+                PitchAngleDeg = 87.0,
+                HoldingBrakeEngaged = true,
+                GearboxOilPressureBar = 3.25
+            }
+        };
+        var world = baseWorld with { TurbineFleet = baseWorld.TurbineFleet with { Turbines = [u0] } };
+        await using var orch = new SimulationOrchestrator(77043UL, 1, world, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+        var r = await orch.StepTickAsync();
+        var u1 = r.WorldState.TurbineFleet.Turbines[0];
+
+        Assert.Equal(TurbineTransitionPhase.NONE, u1.TransitionPhase);
+        Assert.True(u1.ParkedByOperator);
+        Assert.True(u1.SafeTelemetry.HoldingBrakeEngaged);
+        Assert.Equal(0.0, u1.SafeTelemetry.RotorRpm);
+        Assert.Equal(0.0, u1.SafeTelemetry.GearboxOilPressureBar);
+        Assert.Contains(r.EmittedEvents, e => e.EventType == "TURBINE_PARK_COMPLETED" && e.TargetEntityId == "TUR-001");
+    }
 }
