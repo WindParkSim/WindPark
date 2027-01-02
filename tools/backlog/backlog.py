@@ -83,7 +83,7 @@ class BacklogConfig:
     archive_rel: str = "docs/BACKLOG_ARCHIVE.md"
     max_complete: int = DEFAULT_MAX_COMPLETE
     cli_hint: str = "uv run tools/backlog/backlog.py"
-    require_cartmen_says: bool = False
+    require_cartman_says: bool = False
 
     @property
     def index_path(self) -> Path:
@@ -120,7 +120,7 @@ class BacklogItem:
     hold: bool = False
     hold_reason: str = ""
     priority_callout: str = ""
-    cartmen_says: str = ""
+    cartman_says: str = ""
     depends_on: list[str] = dataclasses.field(default_factory=list)
     completed_order: int | None = None
     completed_date: str = ""
@@ -189,7 +189,7 @@ def load_config(repo_root: Path) -> BacklogConfig:
         cfg.archive_rel = str(raw.get("archivePath", cfg.archive_rel))
         cfg.max_complete = int(raw.get("maxComplete", cfg.max_complete))
         cfg.cli_hint = str(raw.get("cliHint", cfg.cli_hint))
-        cfg.require_cartmen_says = bool(raw.get("requireCartmenSays", cfg.require_cartmen_says))
+        cfg.require_cartman_says = bool(raw.get("requireCartmanSays", cfg.require_cartman_says))
 
     return cfg
 
@@ -287,23 +287,23 @@ def _inline_md_to_html(text: str) -> str:
     return escaped
 
 
-def format_cartmen_callout(text: str, img_prefix: str = "../images") -> str:
-    """Render the Option 2 WindPark-purple SVG badge + turbine avatar callout block."""
+def format_cartman_callout(text: str, img_prefix: str = "../images") -> str:
+    """Render the Option 2 WindPark-purple SVG badge + turbine avatar callout block (zero leading indent for CommonMark safety)."""
     rendered_text = _inline_md_to_html(text)
     prefix = img_prefix.rstrip("/")
     return "\n".join(
         [
             "<blockquote>",
-            "<table>",
-            "  <tr>",
-            f'    <td width="88" valign="middle"><img src="{prefix}/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>',
+            '<table width="100%">',
+            "<tr>",
+            f'<td width="88" align="center" valign="middle"><img src="{prefix}/cartman-turbine-icon.png" alt="Cartman Turbine" width="76" /></td>',
             (
-                '    <td valign="middle">'
-                f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/cartmen-says-badge-dark.svg" />'
-                f'<img src="{prefix}/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture>'
+                '<td valign="middle">'
+                f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/cartman-says-badge-dark.svg" />'
+                f'<img src="{prefix}/cartman-says-badge-light.svg" alt="CARTMAN SAYS..." height="28" /></picture>'
                 f"<br />{rendered_text}</td>"
             ),
-            "  </tr>",
+            "</tr>",
             "</table>",
             "</blockquote>",
         ]
@@ -325,8 +325,8 @@ def serialize_spec(item: BacklogItem) -> str:
         lines.append(f"holdReason: {_format_yaml_string(item.hold_reason)}")
     if item.priority_callout:
         lines.append(f"priorityCallout: {_format_yaml_string(item.priority_callout)}")
-    if item.cartmen_says:
-        lines.append(f"cartmenSays: {_format_yaml_string(item.cartmen_says)}")
+    if item.cartman_says:
+        lines.append(f"cartmanSays: {_format_yaml_string(item.cartman_says)}")
     deps_json = json.dumps(item.depends_on, ensure_ascii=False)
     lines.append(f"dependsOn: {deps_json}")
     if item.completed_order is not None:
@@ -341,8 +341,8 @@ def serialize_spec(item: BacklogItem) -> str:
     elif item.priority_callout:
         body_parts.append(f"> **[{item.priority.upper()} PRIORITY]** {item.priority_callout}")
 
-    if item.cartmen_says:
-        body_parts.append(format_cartmen_callout(item.cartmen_says, "../images"))
+    if item.cartman_says:
+        body_parts.append(format_cartman_callout(item.cartman_says, "../images"))
 
     details = item.details.strip() or "TBD."
     notes = item.technical_notes.strip() or "*(Populated during analysis or implementation.)*"
@@ -410,7 +410,7 @@ def parse_spec_file(path: Path) -> BacklogItem:
         hold=bool(fm.get("hold", False)),
         hold_reason=str(fm.get("holdReason") or "").strip(),
         priority_callout=str(fm.get("priorityCallout") or "").strip(),
-        cartmen_says=str(fm.get("cartmenSays") or "").strip(),
+        cartman_says=str(fm.get("cartmanSays") or "").strip(),
         depends_on=[str(x).strip() for x in deps_raw if str(x).strip()],
         completed_order=comp_order,
         completed_date=str(fm.get("completedDate") or "").strip(),
@@ -495,9 +495,9 @@ def format_item_as_archive_card(item: BacklogItem) -> str:
     lines = [
         f"### ✅ `[{item.id}]` {item.title}",
     ]
-    if item.cartmen_says:
+    if item.cartman_says:
         lines.append("")
-        lines.append(format_cartmen_callout(item.cartmen_says, "images"))
+        lines.append(format_cartman_callout(item.cartman_says, "images"))
         lines.append("")
     lines.extend(
         [
@@ -809,16 +809,16 @@ def validate_backlog(repo_root: Path, max_complete_override: int | None = None) 
             errors.append(f"{rel}: missing non-empty ## Details section")
         if item.hold and not item.hold_reason:
             errors.append(f"{rel}: hold=true requires non-empty holdReason")
-        if cfg.require_cartmen_says and not item.cartmen_says:
-            errors.append(f"{rel}: missing required non-empty cartmenSays frontmatter field")
+        if cfg.require_cartman_says and not item.cartman_says:
+            errors.append(f"{rel}: missing required non-empty cartmanSays frontmatter field")
 
         raw_text = spec_path.read_text(encoding="utf-8")
-        if item.cartmen_says:
-            expected_callout = format_cartmen_callout(item.cartmen_says, "../images")
+        if item.cartman_says:
+            expected_callout = format_cartman_callout(item.cartman_says, "../images")
             if expected_callout not in raw_text.replace("\r\n", "\n"):
                 errors.append(
-                    f"{rel}: rendered Cartmen Says callout is missing or out of sync with cartmenSays frontmatter "
-                    f"(re-save via: {cfg.cli_hint} update {item.id} --cartmen-says \"...\")"
+                    f"{rel}: rendered Cartman Says callout is missing or out of sync with cartmanSays frontmatter "
+                    f"(re-save via: {cfg.cli_hint} update {item.id} --cartman-says \"...\")"
                 )
         if WINDOWS_USER_PATH_RE.search(raw_text):
             errors.append(f"{rel}: contains local Windows user path (privacy violation)")
@@ -1160,7 +1160,7 @@ def cmd_search(cfg: BacklogConfig, args: argparse.Namespace) -> int:
         in_prog, planned, backburner, complete = sort_items(load_active_specs(cfg))
         for item in in_prog + planned + backburner + complete:
             haystack = "\n".join(
-                [item.id, item.title, item.summary, item.cartmen_says, item.details, item.technical_notes, item.wave]
+                [item.id, item.title, item.summary, item.cartman_says, item.details, item.technical_notes, item.wave]
             ).lower()
             if query in haystack:
                 hits += 1
@@ -1201,8 +1201,8 @@ def cmd_add(cfg: BacklogConfig, args: argparse.Namespace) -> int:
     if args.hold and not (args.hold_reason or "").strip():
         print("ERROR: --hold requires --hold-reason.", file=sys.stderr)
         return 1
-    if cfg.require_cartmen_says and not (args.cartmen_says or "").strip():
-        print("ERROR: --cartmen-says is required for this repository (see .backlog.json requireCartmenSays).", file=sys.stderr)
+    if cfg.require_cartman_says and not (args.cartman_says or "").strip():
+        print("ERROR: --cartman-says is required for this repository (see .backlog.json requireCartmanSays).", file=sys.stderr)
         return 1
 
     details = (args.details or "TBD.").strip()
@@ -1222,7 +1222,7 @@ def cmd_add(cfg: BacklogConfig, args: argparse.Namespace) -> int:
         hold=bool(args.hold),
         hold_reason=(args.hold_reason or "").strip(),
         priority_callout=(args.priority_callout or "").strip(),
-        cartmen_says=(args.cartmen_says or "").strip(),
+        cartman_says=(args.cartman_says or "").strip(),
         depends_on=deps,
         completed_order=next_completed_order(items) if args.status == "Complete" else None,
         completed_date=datetime.date.today().isoformat() if args.status == "Complete" else "",
@@ -1260,8 +1260,8 @@ def cmd_update(cfg: BacklogConfig, args: argparse.Namespace) -> int:
         item.wave = args.wave.strip()
     if args.priority_callout is not None:
         item.priority_callout = args.priority_callout.strip()
-    if args.cartmen_says is not None:
-        item.cartmen_says = args.cartmen_says.strip()
+    if args.cartman_says is not None:
+        item.cartman_says = args.cartman_says.strip()
     if args.depends_on is not None:
         item.depends_on = [d.strip().upper() for d in args.depends_on if d.strip()]
     if args.hold is not None:
@@ -1483,7 +1483,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_add.add_argument("--hold", action="store_true")
     p_add.add_argument("--hold-reason", help="Required when --hold is set.")
     p_add.add_argument("--priority-callout", help="Optional callout banner for MVP/Critical items.")
-    p_add.add_argument("--cartmen-says", help="Optional Cartmen Says... ABT summary callout.")
+    p_add.add_argument("--cartman-says", help="Optional Cartman Says... ABT summary callout.")
     p_add.set_defaults(func=cmd_add)
 
     p_upd = sub.add_parser("update", help="Update metadata or body sections of an active spec.")
@@ -1494,7 +1494,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_upd.add_argument("--summary")
     p_upd.add_argument("--wave")
     p_upd.add_argument("--priority-callout")
-    p_upd.add_argument("--cartmen-says")
+    p_upd.add_argument("--cartman-says")
     p_upd.add_argument("--depends-on", nargs="*")
     p_upd.add_argument("--hold", choices=("true", "false"))
     p_upd.add_argument("--hold-reason")
