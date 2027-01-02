@@ -179,6 +179,8 @@ def validate_instance(
     if isinstance(instance, list):
         if "minItems" in schema and len(instance) < schema["minItems"]:
             errs.add(f"{path}: array length {len(instance)} < minItems {schema['minItems']}")
+        if "maxItems" in schema and len(instance) > schema["maxItems"]:
+            errs.add(f"{path}: array length {len(instance)} > maxItems {schema['maxItems']}")
         if schema.get("uniqueItems"):
             seen = [json.dumps(x, sort_keys=True) for x in instance]
             if len(seen) != len(set(seen)):
@@ -193,8 +195,11 @@ def validate_instance(
             if req not in instance:
                 errs.add(f"{path}: missing required property '{req}'")
 
+        prop_names_schema = schema.get("propertyNames")
         addl = schema.get("additionalProperties", True)
         for key, val in instance.items():
+            if isinstance(prop_names_schema, dict):
+                validate_instance(key, prop_names_schema, schema_file, schema_cache, f"{path}[key:{key}]", errs)
             if key in props:
                 validate_instance(val, props[key], schema_file, schema_cache, f"{path}.{key}", errs)
             elif addl is False:
@@ -262,15 +267,24 @@ def validate_chaos_firewall(schema_cache: dict[Path, Any], errs: ValidationError
         for token in FORBIDDEN_SCADA_TOKENS:
             if token in raw_text:
                 errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in scada-snapshot.schema.json")
-        sys_health_owners = (
+        owner_prop = (
             scada_doc.get("properties", {})
             .get("systemHealth", {})
             .get("items", {})
             .get("properties", {})
             .get("ownerEngine", {})
-            .get("enum", [])
         )
-        if "CHAOS_ENGINE" in sys_health_owners:
+        if "$ref" in owner_prop:
+            try:
+                owner_resolved, _ = resolve_ref(owner_prop["$ref"], scada_path, schema_cache)
+                sys_health_owners = owner_resolved.get("enum", [])
+            except Exception:
+                sys_health_owners = []
+        else:
+            sys_health_owners = owner_prop.get("enum", [])
+        if not sys_health_owners:
+            errs.add("Chaos Firewall: scada-snapshot systemHealth.ownerEngine must resolve to a non-empty engine enum")
+        elif "CHAOS_ENGINE" in sys_health_owners:
             errs.add("Chaos Firewall violation: CHAOS_ENGINE must not appear in scada-snapshot systemHealth.ownerEngine enum")
     else:
         errs.add("Chaos Firewall: scada-snapshot.schema.json missing")
@@ -338,6 +352,8 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
     dispatch_schema_path = (SCHEMAS_DIR / "presets" / "dispatch-catalog.schema.json").resolve()
     upgrade_schema_path = (SCHEMAS_DIR / "presets" / "upgrade-catalog.schema.json").resolve()
     contract_schema_path = (SCHEMAS_DIR / "presets" / "contract-catalog.schema.json").resolve()
+    msg_registry_schema_path = (SCHEMAS_DIR / "presets" / "message-registry.schema.json").resolve()
+    msg_locale_schema_path = (SCHEMAS_DIR / "presets" / "message-locale.schema.json").resolve()
 
     # 1. Turbines
     turbine_docs: dict[str, dict[str, Any]] = {}
@@ -577,6 +593,49 @@ def validate_presets(schema_cache: dict[Path, Any], errs: ValidationErrorList) -
                             if cid in seen_cid:
                                 errs.add(f"{rel}: duplicate contract catalog id '{cid}'")
                             seen_cid.add(cid)
+
+    # 7d. Domain-sharded Message Registry & Non-Default Locale Overlays (BL-184)
+    registry_dir = DATA_DIR / "messages" / "registry"
+    if registry_dir.exists() and msg_registry_schema_path in schema_cache:
+        seen_msg_ids: set[str] = set()
+        for rf in sorted(registry_dir.glob("*.json")):
+            raw_text = rf.read_text(encoding="utf-8")
+            doc = load_json(rf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(rf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[msg_registry_schema_path], msg_registry_schema_path, schema_cache, rel, errs)
+            for token in FORBIDDEN_SCADA_TOKENS:
+                if token in raw_text:
+                    errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in {rel}")
+            if isinstance(doc, dict):
+                shard = doc.get("domainShard")
+                if isinstance(shard, str) and shard != rf.stem:
+                    errs.add(f"{rel}: domainShard '{shard}' must match filename stem '{rf.stem}'")
+                for entry in doc.get("entries", []):
+                    if isinstance(entry, dict):
+                        mid = entry.get("messageId")
+                        if isinstance(mid, str):
+                            if mid in seen_msg_ids:
+                                errs.add(f"{rel}: duplicate messageId '{mid}' across message registry shards")
+                            seen_msg_ids.add(mid)
+
+    locales_dir = DATA_DIR / "messages" / "locales"
+    if locales_dir.exists() and msg_locale_schema_path in schema_cache:
+        if (locales_dir / "en-US").exists():
+            errs.add("data/messages/locales/en-US must not exist in Git; en-US lives solely in data/messages/registry/*.json")
+        for lf in sorted(locales_dir.rglob("*.json")):
+            raw_text = lf.read_text(encoding="utf-8")
+            doc = load_json(lf, errs)
+            if doc is None:
+                continue
+            count += 1
+            rel = str(lf.relative_to(REPO_ROOT))
+            validate_instance(doc, schema_cache[msg_locale_schema_path], msg_locale_schema_path, schema_cache, rel, errs)
+            for token in FORBIDDEN_SCADA_TOKENS:
+                if token in raw_text:
+                    errs.add(f"Chaos Firewall violation: forbidden token '{token}' found in {rel}")
 
     # 8. Strict release boundary: demo scenarios/manifests and dev playtest scripts must NEVER live under data/
     if DATA_DIR.exists():

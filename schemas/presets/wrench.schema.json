@@ -102,6 +102,29 @@
       "type": "array",
       "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" }
     },
+    "playerOutputs": {
+      "type": "array",
+      "description": "Declarative player-facing message directives routed strictly via INTERNAL_BUS_ONLY to owning non-Chaos engines and emitted via ScadaEventEmitter.EmitFromDirective (BL-184).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["targetEngine", "domainShard", "messageId"],
+        "properties": {
+          "directiveId": { "type": "string", "pattern": "^[a-z0-9_-]{2,48}$" },
+          "targetEngine": { "$ref": "../common/units-and-ids.schema.json#/$defs/PlayerEngineId" },
+          "domainShard": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageDomainShard" },
+          "messageId": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageId" },
+          "triggerPhase": {
+            "type": "string",
+            "enum": ["ON_TRIGGER", "ON_ESCALATE", "ON_RESOLVE"]
+          },
+          "staticArgs": {
+            "type": "array",
+            "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageArg" }
+          }
+        }
+      }
+    },
     "engineReadiness": {
       "type": "string",
       "enum": ["SHIPPED_READY", "PARTIAL_SHIPPED", "PLANNED_GATE"]

@@ -22,13 +22,15 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (0)
+## 🔄 In-progress (1)
 
-*(None currently active.)*
+| ID | Priority | Effort | Title | Deps |
+| :--- | :--- | :--- | :--- | :--- |
+| [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** | — |
 
 ---
 
-## 📋 Planned (21)
+## 📋 Planned (20)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
@@ -45,7 +47,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-187`](docs/backlog/BL-187.md) | 🟠 High | High | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | Deps: `BL-184` |
 | [`BL-186`](docs/backlog/BL-186.md) | 🔵 Medium | Medium | **Realistic Power-Grid Negative LMP Frequency Research & Per-Map Wholesale Market Calibration** | Deps: `BL-187` |
 | [`BL-185`](docs/backlog/BL-185.md) | 🔵 Medium | Medium | **Dedicated Shadow Flicker Curtailment Alert & Non-Operator Power-Change Advisory Invariant** | Deps: `BL-181` ✅, `BL-184` |
-| [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** | — |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
 | [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Bar, Banner & Exception-Strip Prioritization Across All Consoles** | Deps: `BL-184` |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Retire Manual "Sequential Ramp-In" Button & Replace With Automatic PPC POI Ramp-Rate Limiting** | — |

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://windpark.local/schemas/runtime/save-game.schema.json",
   "title": "WindPark Versioned Save Slot Schema",
-  "description": "Canonical local persistence format for save/load slots, migration tracking, deterministic RNG seed, and full 5-engine state.",
+  "description": "Canonical local persistence format for save/load slots, migration tracking, deterministic RNG seed, full 5-engine state, and 7-lane priority-isolated event retention queues (BL-184).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +15,68 @@
     "state",
     "historianSummary"
   ],
+  "$defs": {
+    "EventQueueBuffers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "7-lane priority-isolated event retention buffers ensuring high-frequency OP_LOG notices can never evict OPERATIONAL transitions, MILESTONE_NOTE shift notes, Alerts, or Messages.",
+      "required": [
+        "nextEventSequenceId",
+        "activeAlerts",
+        "historicalAlerts",
+        "activeMessages",
+        "archivedMessages",
+        "noticeOpLogQueue",
+        "noticeOperationalQueue",
+        "noticeMilestoneQueue"
+      ],
+      "properties": {
+        "nextEventSequenceId": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Next globally monotonic sequenceId stamped by SimulationSessionHost."
+        },
+        "activeAlerts": {
+          "type": "array",
+          "maxItems": 250,
+          "items": { "$ref": "../common/event-envelope.schema.json" }
+        },
+        "historicalAlerts": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "../common/event-envelope.schema.json" }
+        },
+        "activeMessages": {
+          "type": "array",
+          "maxItems": 250,
+          "items": { "$ref": "../common/event-envelope.schema.json" }
+        },
+        "archivedMessages": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "../common/event-envelope.schema.json" }
+        },
+        "noticeOpLogQueue": {
+          "type": "array",
+          "maxItems": 300,
+          "items": { "$ref": "../common/event-envelope.schema.json" },
+          "description": "High-churn OP_LOG Notice ring buffer recording every operator command, setpoint adjustment, shelve/archive/restore receipt, and automation step."
+        },
+        "noticeOperationalQueue": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "../common/event-envelope.schema.json" },
+          "description": "Protected OPERATIONAL Notice ring buffer recording work-order lifecycle, LOTO state receipts, and plant/grid state transitions."
+        },
+        "noticeMilestoneQueue": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "$ref": "../common/event-envelope.schema.json" },
+          "description": "Protected MILESTONE_NOTE Notice ring buffer recording manual operator shift notes, construction/commissioning completions, and session milestones."
+        }
+      }
+    }
+  },
   "properties": {
     "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
     "saveId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
@@ -54,7 +116,10 @@
     "simulatedMinutesPerTick": { "type": "integer", "minimum": 1, "maximum": 60 },
     "sessionBuffers": {
       "type": "object",
-      "description": "Bounded UI/session buffers persisted alongside 5-engine world state (alarms, acknowledged history, operational log, custom USR-* alarm rules, permanently silenced OEM sensor alerts, watchlist, custom operator inspection trackers, per-crew completed job history capped at 50/crew, rolling 7-day crew utilization buckets, cumulative per-crew spend, cumulative 911/OSHA authority fines total, compact 64-point sensor histories with nullable JSON null entries for unknown/comms-loss samples, per-sensor sampling interval overrides, and per-sensor alert counts)."
+      "description": "Bounded UI/session buffers persisted alongside 5-engine world state, including eventQueues (7-lane Alert/Message/Notice retention with monotonic nextEventSequenceId), rolling historians, custom USR-* alarm rules, permanently silenced OEM sensor alerts, watchlist, custom inspection trackers, crew analytics, daily financials, and compact 64-point sensor histories.",
+      "properties": {
+        "eventQueues": { "$ref": "#/$defs/EventQueueBuffers" }
+      }
     }
   }
 }

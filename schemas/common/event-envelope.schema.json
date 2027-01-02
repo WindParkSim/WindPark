@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://windpark.local/schemas/common/event-envelope.schema.json",
-  "title": "WindPark Simulation Event & Alarm Envelope",
-  "description": "Typed domain event emitted onto the central Event Bus. Player-facing visibility is controlled explicitly via visibility.",
+  "title": "WindPark Extensible 3-Channel Event Envelope (Alert, Message, Notice & Internal Bus)",
+  "description": "Unified event record combining a common spine (sequenceId, tick, eventType, channel, messageId, typed args, conditionKey/groupKey, links, attributes) with channel-specific typed facets (alert, message, notice). Simulation engines emit structured (messageId, args) with zero prose formatting; text is rendered on demand at the UI edge.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,16 +10,168 @@
     "tick",
     "sourceEngine",
     "eventType",
-    "severity",
     "visibility",
-    "summary"
+    "channel"
   ],
+  "$defs": {
+    "AlertFacet": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Channel-specific properties for actionable SCADA Alerts (P1-P3 + LOTO interlocks, Tier-4 OEM/USR sensor limits, controller supervision, and involuntary power curtailments).",
+      "required": ["alarmCode", "severity", "originKind"],
+      "properties": {
+        "alarmCode": {
+          "$ref": "./units-and-ids.schema.json#/$defs/AlertAlarmCode"
+        },
+        "severity": {
+          "$ref": "./units-and-ids.schema.json#/$defs/AlarmSeverity"
+        },
+        "isLoto": {
+          "type": "boolean",
+          "description": "True when this alert represents an active LOTO padlock interlock block or safety violation."
+        },
+        "originKind": {
+          "$ref": "./units-and-ids.schema.json#/$defs/AlertOriginKind"
+        },
+        "autoClearOnNormal": {
+          "type": "boolean",
+          "description": "True when returning to normal operating state automatically moves this condition from ActiveAlerts to HistoricalAlerts."
+        },
+        "sensorId": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/EntityId" },
+            { "type": "null" }
+          ],
+          "description": "1:1 backing Tier-4 physical sensor ID for OEM_SENSOR_LIMIT and USER_SENSOR_RULE alerts; null for non-sensor operational alerts."
+        },
+        "controllerModuleId": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/EntityId" },
+            { "type": "null" }
+          ],
+          "description": "Supervised Tier-3 OT controller module ID associated with this alert."
+        },
+        "readingValue": {
+          "oneOf": [
+            { "type": "number" },
+            { "type": "null" }
+          ],
+          "description": "Numeric telemetry reading captured when the alert fired or last refreshed (for MAI and structured inspection)."
+        },
+        "readingUnitKey": {
+          "oneOf": [
+            { "type": "string", "maxLength": 32 },
+            { "type": "null" }
+          ],
+          "description": "Canonical engineering unit token for readingValue (e.g., degC, mm_s, bar, mw, pct)."
+        },
+        "shelvedAtTick": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+            { "type": "null" }
+          ],
+          "description": "Simulation tick when an operator shelved/acknowledged this alert into HistoricalAlerts."
+        }
+      }
+    },
+    "MessageFacet": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Channel-specific properties for human or external organization communications (field crews, contractors, 911 responders, ISO dispatch, NWS weather bulletins, HQ/Contracts).",
+      "required": ["urgency", "senderKind", "senderId"],
+      "properties": {
+        "urgency": {
+          "$ref": "./units-and-ids.schema.json#/$defs/MessageUrgency"
+        },
+        "senderKind": {
+          "$ref": "./units-and-ids.schema.json#/$defs/MessageSenderKind"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Canonical crew/contractor unit code (e.g., PLT-01, EXT-04) or localized sender term reference (e.g., @sender.iso_dispatch, @sender.nws)."
+        },
+        "referenceCode": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/AlertAlarmCode" },
+            { "type": "null" }
+          ],
+          "description": "Optional scannable radio/protocol reference code (e.g., LOTO-200, INSP-106, CONT-101) without classifying the message as a sensor alarm."
+        },
+        "requiresAction": {
+          "type": "boolean",
+          "description": "True when the human/external sender is actively waiting on an operator action (e.g., crew on pad requesting LOTO, 911 dispatch decision)."
+        },
+        "threadKey": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 96 },
+            { "type": "null" }
+          ],
+          "description": "Optional conversation correlation key (e.g., wo:WO-0042) linking related field messages across a workflow."
+        },
+        "expiresAtTick": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+            { "type": "null" }
+          ],
+          "description": "Optional expiration tick for time-windowed advisories or action windows."
+        },
+        "archivedAtTick": {
+          "oneOf": [
+            { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+            { "type": "null" }
+          ],
+          "description": "Simulation tick when the operator archived this message into ArchivedMessages."
+        }
+      }
+    },
+    "NoticeFacet": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Channel-specific properties for immutable factual system/operator audit log entries partitioned across OP_LOG, OPERATIONAL, and MILESTONE_NOTE retention lanes.",
+      "required": ["noticeTag", "noticePriority", "actorKind"],
+      "properties": {
+        "noticeTag": {
+          "$ref": "./units-and-ids.schema.json#/$defs/NoticeTag"
+        },
+        "noticePriority": {
+          "$ref": "./units-and-ids.schema.json#/$defs/NoticePriority"
+        },
+        "actorKind": {
+          "$ref": "./units-and-ids.schema.json#/$defs/NoticeActorKind"
+        },
+        "actorId": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 64 },
+            { "type": "null" }
+          ],
+          "description": "Optional specific actor or automation program identifier (e.g., fleet-program-night-noise)."
+        }
+      }
+    }
+  },
   "properties": {
     "eventId": {
       "$ref": "./units-and-ids.schema.json#/$defs/EntityId"
     },
+    "sequenceId": {
+      "$ref": "./units-and-ids.schema.json#/$defs/SequenceIndex"
+    },
     "tick": {
       "$ref": "./units-and-ids.schema.json#/$defs/TickIndex"
+    },
+    "lastUpdatedTick": {
+      "oneOf": [
+        { "$ref": "./units-and-ids.schema.json#/$defs/TickIndex" },
+        { "type": "null" }
+      ],
+      "description": "Tick of most recent in-place conditionKey/groupKey update; null or equal to tick on initial emission."
+    },
+    "occurrenceCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of coalesced units or repeated condition triggers represented by this event record (defaults to 1)."
     },
     "sourceEngine": {
       "$ref": "./units-and-ids.schema.json#/$defs/EngineId"
@@ -33,31 +185,93 @@
     "eventType": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]{2,63}$",
-      "description": "SCREAMING_SNAKE_CASE event discriminator (e.g., TURBINE_FAULT_TRIP, RAIN_HAZARD_ACTIVE, WORK_ORDER_COMPLETED)."
-    },
-    "severity": {
-      "$ref": "./units-and-ids.schema.json#/$defs/AlarmSeverity"
+      "description": "Internal simulation bus and financial-settlement discriminator (EventTypes.*). Engines and FinancialLedgerStore key strictly off eventType, never messageId."
     },
     "visibility": {
       "type": "string",
       "enum": ["PLAYER_SCADA", "INTERNAL_BUS_ONLY", "DEV_DIAGNOSTIC_ONLY"],
       "description": "Controls whether snapshot-projector may surface this event to SCADA UI. CHAOS_ENGINE events MUST NEVER use PLAYER_SCADA directly."
     },
-    "alarmCode": {
+    "channel": {
+      "$ref": "./units-and-ids.schema.json#/$defs/EventChannel"
+    },
+    "messageId": {
       "oneOf": [
-        { "type": "string", "pattern": "^[A-Z]{2,6}-[0-9]{3,4}$" },
+        { "$ref": "./units-and-ids.schema.json#/$defs/MessageId" },
         { "type": "null" }
       ],
-      "description": "Optional industrial SCADA alarm code (e.g., ELEC-402, GBX-201)."
+      "description": "Canonical MessageCatalog entry key for PLAYER_SCADA events; null for INTERNAL_BUS_ONLY / DEV_DIAGNOSTIC_ONLY events."
     },
-    "summary": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 240
+    "args": {
+      "type": "array",
+      "items": { "$ref": "./units-and-ids.schema.json#/$defs/MessageArg" },
+      "description": "Zero-boxing typed template arguments interpolated on demand by MessageTemplateRenderer at the UI edge."
+    },
+    "conditionKey": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 128 },
+        { "type": "null" }
+      ],
+      "description": "Optional active-condition deduplication identity. Re-firing an active Alert with a matching conditionKey refreshes args and lastUpdatedTick in place without bumping sequenceId."
+    },
+    "groupKey": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 128 },
+        { "type": "null" }
+      ],
+      "description": "Optional fleet-burst coalescing key for simultaneous multi-unit conditions (e.g., fleet-wide shadow flicker or high-wind cut-out)."
+    },
+    "inboxState": {
+      "$ref": "./units-and-ids.schema.json#/$defs/EventInboxState"
+    },
+    "isRead": {
+      "type": "boolean",
+      "description": "Operator read/inspected state for ALERTS and MESSAGES inbox rows."
+    },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "./units-and-ids.schema.json#/$defs/EventEntityLink" },
+      "description": "Typed navigation links to Assets, Tier-3 Controllers, Tier-4 Sensors, Work Orders, Contracts, Crews, or Consoles."
+    },
+    "attributes": {
+      "type": "array",
+      "items": { "$ref": "./units-and-ids.schema.json#/$defs/EventAttribute" },
+      "description": "Extensible zero-boxing typed key-value properties for domain tags, filterable traits, or future channel metadata."
+    },
+    "alert": {
+      "oneOf": [
+        { "$ref": "#/$defs/AlertFacet" },
+        { "type": "null" }
+      ]
+    },
+    "message": {
+      "oneOf": [
+        { "$ref": "#/$defs/MessageFacet" },
+        { "type": "null" }
+      ]
+    },
+    "notice": {
+      "oneOf": [
+        { "$ref": "#/$defs/NoticeFacet" },
+        { "type": "null" }
+      ]
     },
     "metadata": {
-      "type": "object",
-      "description": "Structured domain payload for downstream engines or SCADA audit logs."
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        { "type": "null" }
+      ],
+      "description": "Structured internal bus / financial-settlement payload dictionary (e.g., costUsd, refundUsd, recoveryUsd, templateId)."
+    },
+    "legacyRawSummary": {
+      "oneOf": [
+        { "type": "string", "maxLength": 500 },
+        { "type": "null" }
+      ],
+      "description": "Temporary Wave 1 strangler-bridge fallback for unmigrated call sites; deleted in Wave 2D once all domains emit canonical messageId + args."
     }
   }
 }
