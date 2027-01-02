@@ -102,6 +102,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
     private readonly ISimulationSessionHost _session;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly ScadaAudioService? _audioService;
+    private MessageCatalog _messageCatalog = MessageCatalog.Default;
     private int _commandCounter;
 
     private sealed record PendingTurbineAction(
@@ -382,7 +383,9 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         }
         _mapTitle = session.EffectivePlantName;
         _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
+        _messageCatalog = MessageCatalog.ForLocale(session.ActiveLocale);
         session.PlantNameChanged += OnPlantNameChanged;
+        session.ActiveLocaleChanged += OnActiveLocaleChanged;
         session.UserAlarmRulesChanged += OnSensorAlertConfigChanged;
         session.SilencedSensorAlertsChanged += OnSensorAlertConfigChanged;
         _debugModeEnabled = debugModeEnabled;
@@ -714,6 +717,25 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
 
     public bool IsDebugUiEnabled => _debugModeEnabled;
     public Visibility DebugUiVisibility => _debugControlsVisibility;
+    public bool IsPseudoLocaleEnabled =>
+        string.Equals(_session.ActiveLocale, MessageTemplateRenderer.PseudoLocale, StringComparison.OrdinalIgnoreCase);
+
+    public void TogglePseudoLocale()
+    {
+        string next = IsPseudoLocaleEnabled
+            ? MessageTemplateRenderer.DefaultLocale
+            : MessageTemplateRenderer.PseudoLocale;
+        _session.SetActiveLocale(next);
+    }
+
+    private void OnActiveLocaleChanged(string locale) =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            _messageCatalog = MessageCatalog.ForLocale(locale);
+            _forceHistoryRebuild = true;
+            OnPropertyChanged(nameof(IsPseudoLocaleEnabled));
+            RefreshThemeProperties();
+        }, () => _disposed);
     public Action<AlarmEntityLinkRequest>? OpenAlarmEntityRequested { get; set; }
     public Func<string, double, bool>? ConfirmUnitEmergencyStop { get; set; }
     public Func<int, double, bool>? ConfirmPlantEmergencyStop { get; set; }
@@ -728,7 +750,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         SpeedStatusDisplay = "1X LIVE (ALERT)";
         UpdateSpeedHighlight();
         string code = string.IsNullOrWhiteSpace(triggerAlarm.AlarmCode) ? "ALERT" : triggerAlarm.AlarmCode;
-        LastCommandStatus = $"Auto-set speed to 1X due to {triggerAlarm.Severity} alert [{code}]: {triggerAlarm.Summary}";
+        string rendered = _messageCatalog.FormatSummary(triggerAlarm);
+        LastCommandStatus = triggerAlarm.Channel == EventChannel.MESSAGE
+            ? $"Auto-set speed to 1X due to URGENT message [{code}]: {rendered}"
+            : $"Auto-set speed to 1X due to {triggerAlarm.Severity} alert [{code}]: {rendered}";
     }
 
     public void TogglePauseResume()
@@ -1190,6 +1215,8 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 ActiveAlarms.Clear();
                 ActiveMessages.Clear();
+                AcknowledgedAlarms.Clear();
+                _forceHistoryRebuild = true;
                 if (!_isMatrixTabVisible)
                 {
                     _matrixRefreshDeferred = true;

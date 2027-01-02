@@ -85,15 +85,24 @@ public sealed class Bl149UiSyncAndGatingTests
                 Summary: "Acknowledged while hidden"),
             AcknowledgedAtTick: 10);
 
+        var shelvedHistoryEvent = ackRecord.Alarm with
+        {
+            SequenceId = 999,
+            InboxState = EventInboxState.SHELVED,
+            Alert = ackRecord.Alarm.Alert is not null ? ackRecord.Alarm.Alert with { ShelvedAtTick = 10 } : null
+        };
+
         var updatedSnap = session.CurrentSnapshot with
         {
             Tick = 10,
+            HistoryVersion = session.CurrentSnapshot.HistoryVersion + 1,
             OperationalLog = [noteEvent, .. (session.CurrentSnapshot.OperationalLog ?? [])],
             WorkEmergency = session.CurrentSnapshot.WorkEmergency with
             {
                 WorkOrders = [addedWo, .. (session.CurrentSnapshot.WorkEmergency.WorkOrders ?? [])]
             },
-            AcknowledgedAlarms = [ackRecord, .. (session.CurrentSnapshot.AcknowledgedAlarms ?? [])]
+            AcknowledgedAlarms = [ackRecord, .. (session.CurrentSnapshot.AcknowledgedAlarms ?? [])],
+            MasterHistory = [shelvedHistoryEvent, .. session.CurrentSnapshot.SafeMasterHistory]
         };
 
         vm.ApplySnapshot(updatedSnap);

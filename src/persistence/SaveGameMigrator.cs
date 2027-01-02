@@ -1548,8 +1548,38 @@ public static class SaveGameMigrator
                 : msgEv;
         }
 
-        bool isLoto = code.StartsWith("LOTO-", StringComparison.OrdinalIgnoreCase)
-            && code is not ("LOTO-101" or "LOTO-104");
+        int dashIdx = code.IndexOf('-');
+        string prefix = dashIdx > 0 ? code[..dashIdx] : code;
+        bool isLotoBlock = (code.StartsWith("LOTO-", StringComparison.OrdinalIgnoreCase)
+                && code is not ("LOTO-101" or "LOTO-104"))
+            || (raw.Metadata is not null
+                && raw.Metadata.TryGetValue("isLoto", out string? lf)
+                && string.Equals(lf, "true", StringComparison.OrdinalIgnoreCase)
+                && code is not ("LOTO-101" or "LOTO-104"));
+
+        if (!isHistorical
+            && !isLotoBlock
+            && raw.Severity == AlarmSeverity.INFO
+            && !string.Equals(code, "SCADA-100", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(prefix, "EMERG", StringComparison.OrdinalIgnoreCase))
+        {
+            bool isCommissioning = prefix is "EXP" or "UPGRD" or "RETROFIT"
+                || evType is "TURBINE_COMMISSIONED" or "TURBINE_REPOWERED" or "BESS_RACK_COMMISSIONED" or "SUBSTATION_UPGRADED" or "PLANT_UPGRADE_COMMISSIONED";
+            return ScadaEventEmitter.SessionUi.EmitNtcSysLegacyMigrated(
+                sourceEngine: srcEng,
+                eventId: evId,
+                tick: Math.Max(0L, raw.Tick),
+                targetEntityId: raw.TargetEntityId,
+                rawText: rawText,
+                noticeTag: isCommissioning ? NoticeTag.CONSTRUCTION : (prefix == "WO" || evType.StartsWith("WORK_ORDER", StringComparison.Ordinal) ? NoticeTag.WORK_ORDER : NoticeTag.PLANT_STATE),
+                noticePriority: isCommissioning ? NoticePriority.MILESTONE_NOTE : NoticePriority.OPERATIONAL,
+                actorKind: srcEng == EngineId.WORK_FLEET_EMERGENCY ? NoticeActorKind.DISPATCH_SYSTEM : NoticeActorKind.SCADA_SYSTEM,
+                eventTypeOverride: evType,
+                metadata: raw.Metadata);
+        }
+
+        string? sensorId = raw.Metadata is not null && raw.Metadata.TryGetValue(EventMetadataKeys.SensorId, out string? sid) ? sid : null;
+        string? ctrlId = raw.Metadata is not null && raw.Metadata.TryGetValue(EventMetadataKeys.ControllerModuleId, out string? cid) ? cid : null;
         var alertEv = ScadaEventEmitter.SessionUi.EmitAltSysLegacyMigrated(
             sourceEngine: srcEng,
             eventId: evId,
@@ -1558,7 +1588,9 @@ public static class SaveGameMigrator
             rawText: rawText,
             severity: raw.Severity,
             alarmCodeOverride: string.IsNullOrEmpty(code) ? "EVT-000" : code,
-            isLotoOverride: isLoto,
+            isLotoOverride: isLotoBlock,
+            sensorId: sensorId,
+            controllerModuleId: ctrlId,
             eventTypeOverride: evType,
             metadata: raw.Metadata);
 

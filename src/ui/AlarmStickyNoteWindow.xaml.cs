@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Runtime;
 using WindPark.UI.Audio;
@@ -17,6 +18,7 @@ public partial class AlarmStickyNoteWindow : Window
 {
     private readonly EventEnvelope _rawEvent;
     private readonly Action<AlarmEntityLinkRequest>? _onEntityLinkClicked;
+    private readonly Func<MessageCatalog>? _resolveCatalog;
     private ScadaSnapshot _latestSnapshot;
     private ScadaAlarmCardModel? _latestCard;
 
@@ -87,12 +89,14 @@ public partial class AlarmStickyNoteWindow : Window
     public AlarmStickyNoteWindow(
         EventEnvelope rawEvent,
         ScadaSnapshot initialSnapshot,
-        Action<AlarmEntityLinkRequest>? onEntityLinkClicked = null)
+        Action<AlarmEntityLinkRequest>? onEntityLinkClicked = null,
+        Func<MessageCatalog>? resolveCatalog = null)
     {
         InitializeComponent();
         _rawEvent = rawEvent ?? throw new ArgumentNullException(nameof(rawEvent));
         _latestSnapshot = initialSnapshot ?? throw new ArgumentNullException(nameof(initialSnapshot));
         _onEntityLinkClicked = onEntityLinkClicked;
+        _resolveCatalog = resolveCatalog;
 
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) => ScadaThemeManager.ThemeChanged -= OnThemeChanged;
@@ -116,11 +120,15 @@ public partial class AlarmStickyNoteWindow : Window
     public void RefreshFromSnapshot(ScadaSnapshot snapshot)
     {
         _latestSnapshot = snapshot;
-        bool isActive = snapshot.ActiveAlarms.Any(a =>
-            string.Equals(a.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase));
+        bool isActive = snapshot.SafeActiveAlerts.Any(a =>
+                string.Equals(a.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase))
+            || snapshot.SafeActiveMessages.Any(m =>
+                string.Equals(m.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase))
+            || snapshot.ActiveAlarms.Any(a =>
+                string.Equals(a.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase));
         IsAlarmStillActive = isActive;
 
-        var card = ScadaAlarmPresentation.FromEventEnvelope(_rawEvent, snapshot);
+        var card = ScadaAlarmPresentation.FromEventEnvelope(_rawEvent, snapshot, messageCatalog: _resolveCatalog?.Invoke());
         _latestCard = card;
 
         Title = $"Alert Note - {card.AlarmCode}";

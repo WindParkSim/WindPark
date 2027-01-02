@@ -1111,8 +1111,12 @@ public sealed partial class TurbineDetailViewModel
         var seenEventIds = new HashSet<string>(StringComparer.Ordinal);
         int seq = 0;
 
-        foreach (var ev in snapshot.ActiveAlarms)
+        var activeAlertsSource = snapshot.ActiveAlerts is { Count: > 0 }
+            ? snapshot.ActiveAlerts
+            : snapshot.ActiveAlarms;
+        foreach (var ev in activeAlertsSource)
         {
+            if (ev.Channel != EventChannel.ALERT) continue;
             if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
             activeCount++;
             if (ev.Severity > highestSev) highestSev = ev.Severity;
@@ -1124,15 +1128,33 @@ public sealed partial class TurbineDetailViewModel
             }
         }
 
-        if (!_hideAlarmHistory && snapshot.AcknowledgedAlarms is not null)
+        if (!_hideAlarmHistory)
         {
-            foreach (var ack in snapshot.AcknowledgedAlarms)
+            bool hasSyntheticAck = snapshot.AcknowledgedAlarms is { Count: > 0 }
+                && (snapshot.MasterHistory is null
+                    || !snapshot.MasterHistory.Any(e => string.Equals(e.EventId, snapshot.AcknowledgedAlarms[0].Alarm.EventId, StringComparison.Ordinal)));
+            if (!hasSyntheticAck && snapshot.MasterHistory is { Count: > 0 })
             {
-                var ev = ack.Alarm;
-                if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-                if (seenEventIds.Add(ev.EventId))
+                foreach (var ev in snapshot.MasterHistory)
                 {
-                    timelineEntries.Add((ev, seq++));
+                    if (ev.Channel != EventChannel.ALERT || ev.InboxState != EventInboxState.SHELVED) continue;
+                    if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (seenEventIds.Add(ev.EventId))
+                    {
+                        timelineEntries.Add((ev, seq++));
+                    }
+                }
+            }
+            else if (snapshot.AcknowledgedAlarms is not null)
+            {
+                foreach (var ack in snapshot.AcknowledgedAlarms)
+                {
+                    var ev = ack.Alarm;
+                    if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (seenEventIds.Add(ev.EventId))
+                    {
+                        timelineEntries.Add((ev, seq++));
+                    }
                 }
             }
         }
@@ -1143,7 +1165,7 @@ public sealed partial class TurbineDetailViewModel
             .ThenBy(static x => x.Sequence))
         {
             var ev = entry.Envelope;
-            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
+            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot, messageCatalog: _messageCatalog);
             nextAlarms.Add(new TurbineActiveAlarmRowItem(
                 EventId: ev.EventId,
                 AlarmCode: card.AlarmCode,

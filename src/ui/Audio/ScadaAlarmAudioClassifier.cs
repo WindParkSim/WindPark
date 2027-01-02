@@ -18,6 +18,21 @@ public static class ScadaAlarmAudioClassifier
         string code = (ev.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
         string eventType = (ev.EventType ?? string.Empty).Trim().ToUpperInvariant();
 
+        // BL-184 first-class Message channel audio routing:
+        // URGENT -> distinct P6 radio/dispatch cue; LOTO-200 hold -> P5 warning tone; PRIORITY/ROUTINE -> P4 inbox chime.
+        if (!string.IsNullOrWhiteSpace(ev.MessageId) && ev.Channel == EventChannel.MESSAGE)
+        {
+            if (ev.Message?.Urgency == MessageUrgency.URGENT)
+            {
+                return FromDef(ScadaAudioSoundId.URGENT_RADIO_DISPATCH, repeats: false);
+            }
+            if (code == "LOTO-200")
+            {
+                return FromDef(ScadaAudioSoundId.WARNING_ALARM, repeats: false);
+            }
+            return FromDef(ScadaAudioSoundId.INBOX_MESSAGE, repeats: false);
+        }
+
         // 0. [P11] Plant Emergency General Evacuation Alarm (ANSI S3.41 Klaxon — Top Priority)
         if (code == "EMERG-400"
             || eventType == "PLANT_EMERGENCY_SHUTDOWN_INITIATED")

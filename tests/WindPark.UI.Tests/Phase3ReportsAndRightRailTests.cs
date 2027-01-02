@@ -133,7 +133,7 @@ public sealed class Phase3ReportsAndRightRailTests
 
             mainVm.ApplySnapshot(session.CurrentSnapshot);
             reportsVm.ApplySnapshot(session.CurrentSnapshot);
-            Assert.Contains(reportsVm.OperationalLog, r => r.Summary.Contains("Shift handover verified.", StringComparison.Ordinal));
+            Assert.Contains(reportsVm.MasterHistory, r => r.Summary.Contains("Shift handover verified.", StringComparison.Ordinal));
             Assert.Contains(mainVm.LeftRailOperationalLogView.Cast<OperationalLogRowItem>(), r => r.Summary.Contains("Shift handover verified.", StringComparison.Ordinal));
 
             // Verify filter rule directly: SYSTEM_MILESTONE from Field Crew excluded from left rail only

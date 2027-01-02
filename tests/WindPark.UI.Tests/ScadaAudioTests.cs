@@ -61,7 +61,7 @@ public sealed class ScadaAudioTests
     [Fact]
     public void Synthesizer_ProducesValidDistinctDeterministicPcmWavBuffers_ForAll11Sounds()
     {
-        Assert.Equal(14, ScadaAudioCatalog.All.Count);
+        Assert.Equal(15, ScadaAudioCatalog.All.Count);
 
         var hashes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var def in ScadaAudioCatalog.All)
@@ -149,9 +149,9 @@ public sealed class ScadaAudioTests
             var afterRevert = resolver.Resolve(ScadaAudioSoundId.FIRE_EMERGENCY);
             Assert.Equal(ScadaAudioSourceKind.PACK_WAV, afterRevert.SourceKind);
 
-            // Export built-in WAVs writes all 14 valid files
+            // Export built-in WAVs writes all 15 valid files
             int exported = resolver.ExportBuiltInWavs(exportDir);
-            Assert.Equal(14, exported);
+            Assert.Equal(15, exported);
             foreach (var def in ScadaAudioCatalog.All)
             {
                 string exportedFile = Path.Combine(exportDir, def.WavFileName);
@@ -402,7 +402,7 @@ public sealed class ScadaAudioTests
                 var settingsVm = new SettingsViewModel(svc);
                 Assert.Equal(3, settingsVm.Sections.Count);
                 Assert.Equal("audio", settingsVm.Sections[0].SectionId);
-                Assert.Equal(11, settingsVm.AudioSection.AlarmSounds.Count);
+                Assert.Equal(12, settingsVm.AudioSection.AlarmSounds.Count);
                 Assert.Equal(3, settingsVm.AudioSection.TactileSounds.Count);
 
                 settingsVm.AudioSection.MasterVolumePct = 50;
@@ -953,5 +953,13 @@ public sealed class ScadaAudioTests
             Assert.Equal(expectedSound, cls.SoundId);
             Assert.False(cls.RepeatsWhenActive);
         }
+
+        var urgentMsg = ScadaEventEmitter.WeatherSite.EmitMsgWxSecCrewArmedSighting(
+            eventId: "pol-urgent-1",
+            tick: 120,
+            targetEntityId: "FNC-001");
+        var urgentCls = ScadaAlarmAudioClassifier.Classify(urgentMsg);
+        Assert.Equal(ScadaAudioSoundId.URGENT_RADIO_DISPATCH, urgentCls.SoundId);
+        Assert.False(urgentCls.RepeatsWhenActive);
     }
 }

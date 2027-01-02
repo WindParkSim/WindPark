@@ -232,8 +232,9 @@ public sealed class UiWalkthroughTests
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, welcomeAlarm.AlarmCode);
         Assert.Equal(AlarmSeverity.INFO, welcomeAlarm.Severity);
         Assert.Equal(EventVisibility.PLAYER_SCADA, welcomeAlarm.Visibility);
-        Assert.Equal("Welcome to WindPark SCADA. All systems online.", welcomeAlarm.Summary);
-        Assert.DoesNotContain("—", welcomeAlarm.Summary);
+        string renderedWelcomeSummary = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(welcomeAlarm);
+        Assert.Equal("Welcome to WindPark SCADA. All systems online.", renderedWelcomeSummary);
+        Assert.DoesNotContain("—", renderedWelcomeSummary);
         Assert.False(SensorOemAlertCatalog.CanSilence("PLANT-WIDE", welcomeAlarm.AlarmCode));
 
         var audioClass = ScadaAlarmAudioClassifier.Classify(welcomeAlarm);
@@ -287,8 +288,9 @@ public sealed class UiWalkthroughTests
         vm.ApplySnapshot(liveSession.CurrentSnapshot);
         Assert.Empty(vm.ActiveAlarms);
         Assert.Empty(vm.ActiveMessages);
-        Assert.Single(vm.AcknowledgedAlarms);
-        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, vm.AcknowledgedAlarms[0].AlarmCode);
+        Assert.Equal(1, vm.HistoryItemCount);
+        var shelvedWelcome = Assert.Single(vm.AcknowledgedAlarms, static r => r.CanRestore);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, shelvedWelcome.AlarmCode);
         Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
     }
 

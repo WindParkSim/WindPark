@@ -41,6 +41,9 @@ public partial class ScadaTriageAccordionRow : UserControl
     public static readonly DependencyProperty IsMessageLayoutProperty = DependencyProperty.Register(
         nameof(IsMessageLayout), typeof(bool), typeof(ScadaTriageAccordionRow),
         new PropertyMetadata(false, OnVisualChanged));
+    public static readonly DependencyProperty UrgencyBadgeTextProperty = DependencyProperty.Register(
+        nameof(UrgencyBadgeText), typeof(string), typeof(ScadaTriageAccordionRow),
+        new PropertyMetadata(string.Empty, OnVisualChanged));
     public static readonly DependencyProperty HasMaiProperty = DependencyProperty.Register(
         nameof(HasMai), typeof(bool), typeof(ScadaTriageAccordionRow),
         new PropertyMetadata(false, OnVisualChanged));
@@ -73,6 +76,7 @@ public partial class ScadaTriageAccordionRow : UserControl
     public bool IsRead { get => (bool)GetValue(IsReadProperty); set => SetValue(IsReadProperty, value); }
     public bool IsExpanded { get => (bool)GetValue(IsExpandedProperty); set => SetValue(IsExpandedProperty, value); }
     public bool IsMessageLayout { get => (bool)GetValue(IsMessageLayoutProperty); set => SetValue(IsMessageLayoutProperty, value); }
+    public string UrgencyBadgeText { get => (string)GetValue(UrgencyBadgeTextProperty); set => SetValue(UrgencyBadgeTextProperty, value); }
     public bool HasMai { get => (bool)GetValue(HasMaiProperty); set => SetValue(HasMaiProperty, value); }
     public object? MaiContent { get => GetValue(MaiContentProperty); set => SetValue(MaiContentProperty, value); }
     public object? ChipsContent { get => GetValue(ChipsContentProperty); set => SetValue(ChipsContentProperty, value); }
@@ -151,6 +155,8 @@ public partial class ScadaTriageAccordionRow : UserControl
         var timeTb = tpl.FindName("PART_TimeText", PART_HeaderButton) as TextBlock;
         var assetCell = tpl.FindName("PART_AssetCell", PART_HeaderButton) as Border;
         var assetTb = tpl.FindName("PART_AssetText", PART_HeaderButton) as TextBlock;
+        var urgencyPill = tpl.FindName("PART_UrgencyPill", PART_HeaderButton) as Border;
+        var urgencyTb = tpl.FindName("PART_UrgencyText", PART_HeaderButton) as TextBlock;
         var summaryTb = tpl.FindName("PART_SummaryText", PART_HeaderButton) as TextBlock;
 
         if (col3 is not null) col3.Width = new GridLength(IsMessageLayout ? 92 : 42);
@@ -173,6 +179,18 @@ public partial class ScadaTriageAccordionRow : UserControl
         {
             chevron.Text = IsExpanded ? "▾" : "▸";
             chevron.Foreground = IsExpanded ? p.TextPrimary : p.TextSecondary;
+        }
+        if (urgencyPill is not null && urgencyTb is not null)
+        {
+            bool showUrgency = IsMessageLayout && !string.IsNullOrWhiteSpace(UrgencyBadgeText);
+            urgencyPill.Visibility = showUrgency ? Visibility.Visible : Visibility.Collapsed;
+            if (showUrgency)
+            {
+                bool isUrgent = string.Equals(UrgencyBadgeText, "URGENT", StringComparison.OrdinalIgnoreCase);
+                urgencyPill.Background = isUrgent ? p.Priority1Bg : p.Priority2Bg;
+                urgencyTb.Foreground = isUrgent ? p.Priority1Fg : p.Priority2Fg;
+                urgencyTb.Text = UrgencyBadgeText;
+            }
         }
         if (summaryTb is not null)
         {

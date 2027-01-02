@@ -113,7 +113,8 @@ public sealed class AlarmRowItem : ObservableBase
         ScadaPriorityTier tier = ScadaPriorityTier.Info,
         bool isMessage = false,
         string senderDisplay = "",
-        ScadaAlertMaiModel? mai = null)
+        ScadaAlertMaiModel? mai = null,
+        string urgencyBadgeText = "")
     {
         EventId = eventId;
         TickDisplay = tickDisplay;
@@ -140,6 +141,7 @@ public sealed class AlarmRowItem : ObservableBase
         Tier = tier;
         IsMessage = isMessage;
         SenderDisplay = string.IsNullOrWhiteSpace(senderDisplay) ? impactedUnitDisplay : senderDisplay;
+        UrgencyBadgeText = urgencyBadgeText ?? string.Empty;
         _mai = mai;
     }
 
@@ -167,6 +169,7 @@ public sealed class AlarmRowItem : ObservableBase
     public ScadaPriorityTier Tier { get; }
     public bool IsMessage { get; }
     public string SenderDisplay { get; }
+    public string UrgencyBadgeText { get; }
     public string AssetTextForRow => IsMessage ? SenderDisplay : ImpactedUnitDisplay;
     public string PrimaryActionLabel => IsMessage ? "Archive" : "Shelve";
     public string AssetChipLabel => IsMessage ? $"FROM: {SenderDisplay}" : $"ASSET: {ImpactedUnitDisplay}";
@@ -273,9 +276,21 @@ public sealed record AlarmHistoryRowItem(
     long AcknowledgedAtTick = 0,
     EventEnvelope? RawEvent = null,
     ScadaPriorityTier Tier = ScadaPriorityTier.Info,
-    string ShortTimeDisplay = "")
+    string ShortTimeDisplay = "",
+    EventChannel Channel = EventChannel.ALERT,
+    EventInboxState InboxState = EventInboxState.SHELVED,
+    NoticePriority? NoticePriority = null,
+    string InboxBadgeText = "SHELVED",
+    bool CanRestore = true,
+    bool ShowInLeftRailLog = false,
+    long SequenceId = 0)
 {
     public string DisplayClock => string.IsNullOrWhiteSpace(ShortTimeDisplay) ? RaisedTickDisplay : ShortTimeDisplay;
+    public Visibility RestoreButtonVisibility => CanRestore ? Visibility.Visible : Visibility.Collapsed;
+    public string CategoryLabel => Severity;
+    public Brush CardBorderBrush => RowBorderBrush;
+    public string TargetEntityId => Unit;
+    public string ShortClockDisplay => DisplayClock;
     public Brush TierTextBrush
     {
         get

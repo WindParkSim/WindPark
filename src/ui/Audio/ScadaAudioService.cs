@@ -133,6 +133,29 @@ public sealed class ScadaAudioService : IDisposable
     }
 
     /// <summary>
+    /// Processes the latest active alerts and active messages from ScadaSnapshot (read-only delta inspection).
+    /// </summary>
+    public void ProcessSnapshotEvents(
+        IReadOnlyList<EventEnvelope>? activeAlerts,
+        IReadOnlyList<EventEnvelope>? activeMessages)
+    {
+        if (_disposed || _suppressAllPlayback) return;
+
+        var alerts = activeAlerts ?? Array.Empty<EventEnvelope>();
+        var messages = activeMessages ?? Array.Empty<EventEnvelope>();
+        if (messages.Count == 0)
+        {
+            ProcessSnapshotAlarms(alerts);
+            return;
+        }
+
+        var combined = new List<EventEnvelope>(alerts.Count + messages.Count);
+        combined.AddRange(alerts);
+        combined.AddRange(messages);
+        ProcessSnapshotAlarms(combined);
+    }
+
+    /// <summary>
     /// Processes the latest active alarm list from ScadaSnapshot (read-only delta inspection).
     /// </summary>
     public void ProcessSnapshotAlarms(IReadOnlyList<EventEnvelope>? activeAlarms)

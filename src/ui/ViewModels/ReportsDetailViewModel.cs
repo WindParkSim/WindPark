@@ -20,7 +20,7 @@ namespace WindPark.UI.ViewModels;
 /// <summary>
 /// Standalone ViewModel for ReportsDetailWindow (5 full-column tabs).
 /// Holds strictly independent filter state from the left-rail Sensors Summary tab default view.
-/// OperationalLog displays ALL canonical entries including crew/contractor/911 messages.
+/// MasterHistory displays the unified BL-184 Alert, Notice, and Message history stream with channel &amp; OpLog filters.
 /// </summary>
 public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
 {
@@ -29,9 +29,12 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     private readonly UiSnapshotCoalescer _snapshotCoalescer;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly object _collectionSync = new();
+    private MessageCatalog _messageCatalog;
     private bool _disposed;
     private int _commandSeq;
     private ScadaSnapshot? _lastSnapshot;
+    private long _lastRenderedHistoryVersion = -1L;
+    private bool _forceHistoryRebuild;
 
     private string _selectedSensorCategory = "All Categories";
     private string _selectedSensorLocation = "All Locations";
@@ -52,7 +55,10 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     private string _inspectionsFilterText = string.Empty;
     private string _inspectionsMatchCountDisplay = "0 / 0";
 
-    private string _operationalLogFilterText = string.Empty;
+    private MasterHistoryChannelFilter _historyChannelFilter = MasterHistoryChannelFilter.All;
+    private bool _historyIncludeOpLog;
+    private string _historySearchText = string.Empty;
+    private string _masterHistoryMatchCountDisplay = "0 / 0";
     private bool _isLogNoteComposerOpen;
     private string _logNoteDraftText = string.Empty;
 
@@ -60,7 +66,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     public ObservableCollection<ScadaSensorRowItem> ScadaSensors { get; } = new();
     public ObservableCollection<WorkOrderRowItem> WorkOrders { get; } = new();
     public ObservableCollection<InspectionTrackerRowItem> Inspections { get; } = new();
-    public ObservableCollection<OperationalLogRowItem> OperationalLog { get; } = new();
+    public ObservableCollection<AlarmHistoryRowItem> MasterHistory { get; } = new();
 
     public ObservableCollection<string> SensorCategoryFilters { get; } = ["All Categories"];
     public ObservableCollection<string> SensorLocationFilters { get; } = ["All Locations"];
@@ -79,10 +85,11 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     public ICollectionView ScadaSensorsView { get; }
     public ICollectionView WorkOrdersView { get; }
     public ICollectionView InspectionsView { get; }
-    public ICollectionView OperationalLogView { get; }
+    public ICollectionView MasterHistoryView { get; }
 
     public RelayCommand ToggleWatchSensorCommand { get; }
     public RelayCommand ResetSensorsFiltersCommand { get; }
+    public RelayCommand SelectHistoryChannelFilterCommand { get; }
     public RelayCommand ToggleLogNoteComposerCommand { get; }
     public RelayCommand CancelLogNoteCommand { get; }
     public RelayCommand PostLogNoteCommand { get; }
@@ -92,6 +99,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         ArgumentNullException.ThrowIfNull(session);
         _session = session;
         _ownerDispatcher = null;
+        _messageCatalog = MessageCatalog.ForLocale(session.ActiveLocale);
         _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
 
         UiDispatcher.EnableSynchronization(
@@ -100,7 +108,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
             ScadaSensors,
             WorkOrders,
             Inspections,
-            OperationalLog,
+            MasterHistory,
             SensorCategoryFilters,
             SensorLocationFilters,
             SensorComponentFilters);
@@ -108,8 +116,8 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         ScadaSensorsView = UiDispatcher.CreateSynchronizedView(ScadaSensors, _collectionSync, MatchesSensorFilter);
         WorkOrdersView = UiDispatcher.CreateSynchronizedView(WorkOrders, _collectionSync, MatchesWorkOrderFilter);
         InspectionsView = UiDispatcher.CreateSynchronizedView(Inspections, _collectionSync, MatchesInspectionFilter);
-        OperationalLogView = UiDispatcher.CreateSynchronizedView(OperationalLog, _collectionSync, MatchesLogFilter);
-        _ownerDispatcher = UiDispatcher.CaptureOwner(ScadaSensorsView, WorkOrdersView, InspectionsView, OperationalLogView);
+        MasterHistoryView = UiDispatcher.CreateSynchronizedView(MasterHistory, _collectionSync, MatchesMasterHistoryFilter);
+        _ownerDispatcher = UiDispatcher.CaptureOwner(ScadaSensorsView, WorkOrdersView, InspectionsView, MasterHistoryView);
         _snapshotCoalescer = new UiSnapshotCoalescer(
             schedule: work => UiDispatcher.Marshal(_ownerDispatcher, work, () => _disposed),
             apply: ApplySnapshot,
@@ -133,6 +141,17 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         });
 
         ResetSensorsFiltersCommand = new RelayCommand(_ => ResetAllSensorFilters());
+        SelectHistoryChannelFilterCommand = new RelayCommand(p =>
+        {
+            if (p is MasterHistoryChannelFilter cf)
+            {
+                HistoryChannelFilter = cf;
+            }
+            else if (p is string raw && Enum.TryParse<MasterHistoryChannelFilter>(raw, ignoreCase: true, out var parsed))
+            {
+                HistoryChannelFilter = parsed;
+            }
+        });
         ToggleLogNoteComposerCommand = new RelayCommand(_ => IsLogNoteComposerOpen = !IsLogNoteComposerOpen);
         CancelLogNoteCommand = new RelayCommand(_ =>
         {
@@ -145,6 +164,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         _session.WatchedSensorsChanged += OnAuxiliaryChanged;
         _session.UserAlarmRulesChanged += OnAuxiliaryChanged;
         _session.SilencedSensorAlertsChanged += OnAuxiliaryChanged;
+        _session.ActiveLocaleChanged += OnActiveLocaleChanged;
         ScadaThemeManager.ThemeChanged += OnThemeChanged;
 
         ApplySnapshot(_session.CurrentSnapshot);
@@ -227,10 +247,56 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     }
     public string InspectionsMatchCountDisplay { get => _inspectionsMatchCountDisplay; private set => SetProperty(ref _inspectionsMatchCountDisplay, value); }
 
+    public MasterHistoryChannelFilter HistoryChannelFilter
+    {
+        get => _historyChannelFilter;
+        set
+        {
+            if (SetProperty(ref _historyChannelFilter, value))
+            {
+                OnPropertyChanged(nameof(IsHistoryFilterAllSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterAlertsSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterNoticesSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterMessagesSelected));
+                RefreshMasterHistoryView();
+            }
+        }
+    }
+
+    public bool IsHistoryFilterAllSelected => _historyChannelFilter == MasterHistoryChannelFilter.All;
+    public bool IsHistoryFilterAlertsSelected => _historyChannelFilter == MasterHistoryChannelFilter.Alerts;
+    public bool IsHistoryFilterNoticesSelected => _historyChannelFilter == MasterHistoryChannelFilter.Notices;
+    public bool IsHistoryFilterMessagesSelected => _historyChannelFilter == MasterHistoryChannelFilter.Messages;
+
+    public bool HistoryIncludeOpLog
+    {
+        get => _historyIncludeOpLog;
+        set { if (SetProperty(ref _historyIncludeOpLog, value)) RefreshMasterHistoryView(); }
+    }
+
+    public string HistorySearchText
+    {
+        get => _historySearchText;
+        set
+        {
+            if (SetProperty(ref _historySearchText, value))
+            {
+                OnPropertyChanged(nameof(OperationalLogFilterText));
+                RefreshMasterHistoryView();
+            }
+        }
+    }
+
     public string OperationalLogFilterText
     {
-        get => _operationalLogFilterText;
-        set { if (SetProperty(ref _operationalLogFilterText, value)) UiDispatcher.Marshal(_ownerDispatcher, () => { lock (_collectionSync) OperationalLogView.Refresh(); }, () => _disposed); }
+        get => _historySearchText;
+        set => HistorySearchText = value;
+    }
+
+    public string MasterHistoryMatchCountDisplay
+    {
+        get => _masterHistoryMatchCountDisplay;
+        private set => SetProperty(ref _masterHistoryMatchCountDisplay, value);
     }
 
     public bool IsLogNoteComposerOpen { get => _isLogNoteComposerOpen; set => SetProperty(ref _isLogNoteComposerOpen, value); }
@@ -281,7 +347,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
             RefreshSensors(snapshot);
             RefreshWorkOrders(snapshot);
             RefreshInspections(snapshot);
-            RefreshOperationalLog(snapshot);
+            RefreshMasterHistory(snapshot);
         }
     }
 
@@ -291,8 +357,22 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
     private void OnAuxiliaryChanged() =>
         UiDispatcher.Marshal(_ownerDispatcher, () => { if (_lastSnapshot is not null) { lock (_collectionSync) RefreshSensors(_lastSnapshot); } }, () => _disposed);
 
+    private void OnActiveLocaleChanged(string locale) =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            _messageCatalog = MessageCatalog.ForLocale(locale);
+            _forceHistoryRebuild = true;
+            _lastRenderedHistoryVersion = -1L;
+            if (_lastSnapshot is not null) ApplySnapshot(_lastSnapshot);
+        }, () => _disposed);
+
     private void OnThemeChanged(UiThemeMode _) =>
-        UiDispatcher.Marshal(_ownerDispatcher, () => { if (_lastSnapshot is not null) ApplySnapshot(_lastSnapshot); }, () => _disposed);
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            _forceHistoryRebuild = true;
+            _lastRenderedHistoryVersion = -1L;
+            if (_lastSnapshot is not null) ApplySnapshot(_lastSnapshot);
+        }, () => _disposed);
 
     private void PostOperatorNote()
     {
@@ -450,15 +530,49 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         RefreshInspectionsView();
     }
 
-    private void RefreshOperationalLog(ScadaSnapshot snapshot)
+    private void RefreshMasterHistory(ScadaSnapshot snapshot)
     {
-        var entries = snapshot.OperationalLog ?? Array.Empty<OperationalLogEntry>();
-        ScadaMainViewModel.SyncNewestFirstInPlace(
-            OperationalLog,
-            entries,
-            static e => e.EntryId,
-            static r => r.EntryId,
-            ScadaMainViewModel.BuildOperationalLogRow);
+        bool forceRebuild = _forceHistoryRebuild;
+        if (!forceRebuild
+            && snapshot.HistoryVersion > 0
+            && snapshot.HistoryVersion == _lastRenderedHistoryVersion)
+        {
+            return;
+        }
+
+        _lastRenderedHistoryVersion = snapshot.HistoryVersion;
+        _forceHistoryRebuild = false;
+
+        var master = snapshot.SafeMasterHistory;
+        bool changed = ScadaMainViewModel.SyncNewestFirstInPlace(
+            MasterHistory,
+            master,
+            static ev => $"{ev.SequenceId}:{ev.EventId}:{ev.InboxState}:{ev.LastUpdatedTick ?? ev.Tick}",
+            static row => $"{row.SequenceId}:{row.EventId}:{row.InboxState}:{row.RawEvent?.LastUpdatedTick ?? row.RawEvent?.Tick ?? 0}",
+            ev => MasterHistoryRowBuilder.BuildRow(ev, snapshot, _messageCatalog, ReactivateHistoryItem),
+            (_, _) => !forceRebuild);
+
+        if (changed || forceRebuild || MasterHistoryMatchCountDisplay == "0 / 0")
+        {
+            MasterHistoryView.Refresh();
+            MasterHistoryMatchCountDisplay = $"{MasterHistoryView.Cast<object>().Count()} / {MasterHistory.Count}";
+        }
+    }
+
+    private void ReactivateHistoryItem(string eventId, string _)
+    {
+        var res = _session.SubmitCommand(new CommandEnvelope(
+            CommandId: $"rep-restore-{Interlocked.Increment(ref _commandSeq)}",
+            IssuedAtTick: _session.CurrentSnapshot.Tick,
+            Issuer: CommandIssuer.PLAYER_OPERATOR,
+            TargetEngine: EngineId.PLANT_BESS_GRID,
+            TargetEntityId: null,
+            CommandType: CommandType.REACTIVATE_ALARM,
+            Payload: new Dictionary<string, string> { ["eventId"] = eventId }));
+        if (res.IsValid)
+        {
+            ApplySnapshot(_session.CurrentSnapshot);
+        }
     }
 
     private bool MatchesSensorFilter(object item)
@@ -510,13 +624,26 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
             || row.DueDisplay.Contains(q, StringComparison.OrdinalIgnoreCase);
     }
 
-    private bool MatchesLogFilter(object item)
+    private bool MatchesMasterHistoryFilter(object item)
     {
-        if (item is not OperationalLogRowItem e || string.IsNullOrWhiteSpace(_operationalLogFilterText)) return true;
-        string q = _operationalLogFilterText.Trim();
-        return e.CategoryLabel.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || e.HeaderLineDisplay.Contains(q, StringComparison.OrdinalIgnoreCase)
-            || e.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+        if (item is not AlarmHistoryRowItem row) return true;
+        return MasterHistoryRowBuilder.MatchesFilter(row, _historyChannelFilter, _historyIncludeOpLog, _historySearchText);
+    }
+
+    private void RefreshMasterHistoryView()
+    {
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            int visible;
+            int total;
+            lock (_collectionSync)
+            {
+                MasterHistoryView.Refresh();
+                visible = MasterHistoryView.Cast<object>().Count();
+                total = MasterHistory.Count;
+            }
+            MasterHistoryMatchCountDisplay = $"{visible} / {total}";
+        }, () => _disposed);
     }
 
     private void RefreshSensorsView()
@@ -555,13 +682,14 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         _session.WatchedSensorsChanged -= OnAuxiliaryChanged;
         _session.UserAlarmRulesChanged -= OnAuxiliaryChanged;
         _session.SilencedSensorAlertsChanged -= OnAuxiliaryChanged;
+        _session.ActiveLocaleChanged -= OnActiveLocaleChanged;
         ScadaThemeManager.ThemeChanged -= OnThemeChanged;
         UiDispatcher.DisableSynchronization(
             Turbines,
             ScadaSensors,
             WorkOrders,
             Inspections,
-            OperationalLog,
+            MasterHistory,
             SensorCategoryFilters,
             SensorLocationFilters,
             SensorComponentFilters);

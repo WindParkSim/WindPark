@@ -324,4 +324,150 @@ public sealed class Phase2AlertsBrowserAndChromeTests
             }
         });
     }
+
+    [Fact]
+    public void MasterHistory_FilterChips_UrgentMessagePinning_ReportsDetailParity_AndLivePseudoLocaleToggle()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var probeSession = CreateLiveSession(lowOilOnTur0: true);
+            string uid = probeSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId;
+            long baseTick = probeSession.CurrentSnapshot.Tick;
+            probeSession.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+            var routineMsg = ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewArrived(
+                eventId: "msg-routine-1",
+                tick: baseTick,
+                targetEntityId: "PLT-01",
+                unitCode: "PLT-01",
+                crewName: "Crew Alpha",
+                tierTitle: "Senior Tech",
+                escrowUsd: 2500.0,
+                hourlyPayrollUsd: 85.0) with { SequenceId = 1 };
+            var urgentMsg = ScadaEventEmitter.WeatherSite.EmitMsgWxSecCrewArmedSighting(
+                eventId: "msg-urgent-1",
+                tick: baseTick,
+                targetEntityId: "FNC-001") with { SequenceId = 2 };
+            var critAlert = ScadaEventEmitter.SensorOemTurbine.EmitAltOemGear401CritLubeLevel(
+                eventId: "alt-oil-1",
+                tick: baseTick,
+                targetEntityId: uid,
+                hostId: uid,
+                sensorId: $"{uid}-OIL-LVL",
+                readingDisplay: "12.4%",
+                controllerModuleId: $"{uid}-IO-DRVT",
+                readingValue: 12.4,
+                conditionKey: $"OEM:{uid}-OIL-LVL:GEAR-401") with { SequenceId = 3 };
+
+            string dataDir = MapPresetLoader.LocateDataDirectory();
+            var bundle = MapPresetLoader.LoadMap(dataDir, "nebraska-great-plains");
+            var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.6);
+            var tlist = world.TurbineFleet.Turbines.ToList();
+            tlist[0] = tlist[0] with { Telemetry = tlist[0].SafeTelemetry with { GearboxOilLevelPct = 12.4 } };
+            world = world with { TurbineFleet = world.TurbineFleet with { Turbines = tlist } };
+            var orch = new SimulationOrchestrator(42178UL, 1, world, [], enforceWallClockWatchdog: false);
+            var buffers = WindPark.Persistence.SaveGameMigrator.CreateEmptySessionBuffers() with
+            {
+                EventQueues = WindPark.Persistence.SaveEventQueueBuffers.Empty with
+                {
+                    NextEventSequenceId = 4,
+                    ActiveAlerts = [critAlert],
+                    ActiveMessages = [routineMsg, urgentMsg]
+                }
+            };
+            var session = new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, restoredBuffers: buffers, debugUiEnabled: true);
+            try
+            {
+                using var mainVm = new ScadaMainViewModel(session, true, audio);
+                using var reportsVm = new ReportsDetailViewModel(session);
+                session.SnapshotUpdated += mainVm.ApplySnapshot;
+
+                // Issue a physical simulation state command -> must record NoticePriority.OP_LOG
+                var derateRes = session.SubmitCommand(new CommandEnvelope(
+                    CommandId: "cmd-test-derate",
+                    IssuedAtTick: session.CurrentSnapshot.Tick,
+                    Issuer: CommandIssuer.PLAYER_OPERATOR,
+                    TargetEngine: EngineId.TURBINE_SUBSYSTEMS,
+                    TargetEntityId: uid,
+                    CommandType: CommandType.SET_TURBINE_DERATE_CAP,
+                    Payload: new Dictionary<string, string> { ["derateCapPct"] = "70" }));
+                Assert.True(derateRes.IsValid);
+
+                // Post an operator note -> NoticePriority.MILESTONE_NOTE
+                mainVm.AddOperationalLogNote("PLANT-WIDE", "Shift check complete.");
+                mainVm.ApplySnapshot(session.CurrentSnapshot);
+                reportsVm.ApplySnapshot(session.CurrentSnapshot);
+
+                // Unread URGENT message pins to top of ActiveMessages with URGENT badge & P1 Critical gutter
+                Assert.True(mainVm.ActiveMessages.Count >= 2);
+                Assert.Equal("msg-urgent-1", mainVm.ActiveMessages[0].EventId);
+                Assert.Equal("URGENT", mainVm.ActiveMessages[0].UrgencyBadgeText);
+                Assert.Equal(ScadaPriorityTier.Critical, mainVm.ActiveMessages[0].Tier);
+
+                // Pure UI tab/filter clicks MUST NOT record additional OP_LOG entries
+                int opLogBeforeUiClicks = session.CurrentSnapshot.SafeMasterHistory.Count(
+                    static e => e.Channel == EventChannel.NOTICE && e.Notice?.NoticePriority == NoticePriority.OP_LOG);
+                Assert.True(opLogBeforeUiClicks >= 1);
+
+                mainVm.ActiveBrowserTab = ScadaAlertsBrowserTab.History;
+                mainVm.HistoryChannelFilter = MasterHistoryChannelFilter.Notices;
+                Assert.DoesNotContain(mainVm.AcknowledgedAlarmsView.Cast<AlarmHistoryRowItem>(), static r => r.NoticePriority == NoticePriority.OP_LOG);
+
+                mainVm.HistoryIncludeOpLog = true;
+                Assert.Contains(mainVm.AcknowledgedAlarmsView.Cast<AlarmHistoryRowItem>(), static r => r.NoticePriority == NoticePriority.OP_LOG);
+
+                int opLogAfterUiClicks = session.CurrentSnapshot.SafeMasterHistory.Count(
+                    static e => e.Channel == EventChannel.NOTICE && e.Notice?.NoticePriority == NoticePriority.OP_LOG);
+                Assert.Equal(opLogBeforeUiClicks, opLogAfterUiClicks);
+
+                // Shelve alert -> restorable in both MainWindow HISTORY and ReportsDetailWindow History
+                var alertRow = mainVm.ActiveAlarms.Single(a => a.EventId == "alt-oil-1");
+                mainVm.ShelveOrArchiveRow(alertRow);
+                mainVm.ApplySnapshot(session.CurrentSnapshot);
+                reportsVm.ApplySnapshot(session.CurrentSnapshot);
+
+                mainVm.HistoryChannelFilter = MasterHistoryChannelFilter.Alerts;
+                var shelvedHist = Assert.Single(mainVm.AcknowledgedAlarmsView.Cast<AlarmHistoryRowItem>(), r => r.EventId == "alt-oil-1");
+                Assert.True(shelvedHist.CanRestore);
+                Assert.Equal("SHELVED", shelvedHist.InboxBadgeText);
+
+                reportsVm.HistoryChannelFilter = MasterHistoryChannelFilter.Alerts;
+                var repShelved = Assert.Single(reportsVm.MasterHistoryView.Cast<AlarmHistoryRowItem>(), r => r.EventId == "alt-oil-1");
+                Assert.True(repShelved.CanRestore);
+
+                // Live pseudo-locale switch updates summaries across MainWindow & ReportsDetailWindow while preserving entity IDs
+                string enSummary = repShelved.Summary;
+                mainVm.TogglePseudoLocale();
+                Assert.True(mainVm.IsPseudoLocaleEnabled);
+                mainVm.ApplySnapshot(session.CurrentSnapshot);
+                reportsVm.ApplySnapshot(session.CurrentSnapshot);
+
+                var pseudoShelved = Assert.Single(reportsVm.MasterHistoryView.Cast<AlarmHistoryRowItem>(), r => r.EventId == "alt-oil-1");
+                Assert.NotEqual(enSummary, pseudoShelved.Summary);
+                Assert.StartsWith("[⟪ ", pseudoShelved.Summary, StringComparison.Ordinal);
+                Assert.Contains(uid, pseudoShelved.Summary, StringComparison.Ordinal);
+
+                // Toggle back to en-US and restore from ReportsDetailWindow
+                mainVm.TogglePseudoLocale();
+                Assert.False(mainVm.IsPseudoLocaleEnabled);
+                mainVm.ApplySnapshot(session.CurrentSnapshot);
+                reportsVm.ApplySnapshot(session.CurrentSnapshot);
+                var restoredTarget = Assert.Single(reportsVm.MasterHistoryView.Cast<AlarmHistoryRowItem>(), r => r.EventId == "alt-oil-1");
+                Assert.Equal(enSummary, restoredTarget.Summary);
+                restoredTarget.ReactivateCommand.Execute(null);
+
+                mainVm.ApplySnapshot(session.CurrentSnapshot);
+                Assert.Contains(mainVm.ActiveAlarms, a => a.EventId == "alt-oil-1");
+
+                session.SnapshotUpdated -= mainVm.ApplySnapshot;
+            }
+            finally
+            {
+                session.SetActiveLocale(WindPark.Adapters.Catalog.MessageTemplateRenderer.DefaultLocale);
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

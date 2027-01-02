@@ -194,11 +194,11 @@ public static class ScadaEventRouter
         };
     }
 
-    public static string ResolveMessageSender(EventEnvelope ev)
+    public static string ResolveMessageSender(EventEnvelope ev, WindPark.Adapters.Catalog.MessageCatalog? catalog = null)
     {
         if (!string.IsNullOrWhiteSpace(ev.Message?.SenderId))
         {
-            return WindPark.Adapters.Catalog.MessageCatalog.Default.ResolveSenderDisplay(ev.Message!.SenderId);
+            return (catalog ?? WindPark.Adapters.Catalog.MessageCatalog.Default).ResolveSenderDisplay(ev.Message!.SenderId);
         }
 
         if (ev.Metadata is not null)

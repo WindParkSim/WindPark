@@ -38,6 +38,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     private volatile int _autosaveIntervalTicks;
     private volatile bool _autosaveOnExit = true;
     private string? _customPlantName;
+    private volatile string _activeLocale = Catalog.MessageTemplateRenderer.DefaultLocale;
     private long _lastAutosaveTick;
     private readonly SemaphoreSlim _stepLock = new(1, 1);
     private readonly object _bufferLock = new();
@@ -973,13 +974,11 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     }
 
     private volatile bool _debugUiEnabled;
-    private volatile string _activeLocale = Catalog.MessageTemplateRenderer.DefaultLocale;
     public string MapTitle { get; }
     public string MapId { get; }
     public string? ActiveSaveSlotId => _activeSaveSlotId;
     public ulong? MasterSeed => _orchestrator.MasterSeed;
     public bool DebugUiEnabled => _debugUiEnabled;
-    public string ActiveLocale => _activeLocale;
     public ScadaSnapshot CurrentSnapshot => _currentSnapshot;
     public int SpeedMultiplier => _speedMultiplier;
     public bool IsPaused => _isPaused;
@@ -995,7 +994,6 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     public event Action? CustomInspectionTrackersChanged;
     public event Action<string>? SessionSaved;
     public event Action<bool>? DebugUiEnabledChanged;
-    public event Action<string>? ActiveLocaleChanged;
     public event Action? PlaybackStateChanged;
 
     public void SetDebugUiEnabled(bool enabled)
@@ -1007,19 +1005,6 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
 
         _debugUiEnabled = enabled;
         DebugUiEnabledChanged?.Invoke(enabled);
-    }
-
-    public void SetActiveLocale(string locale)
-    {
-        string next = string.IsNullOrWhiteSpace(locale) ? Catalog.MessageTemplateRenderer.DefaultLocale : locale.Trim();
-        if (string.Equals(_activeLocale, next, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
-
-        _activeLocale = next;
-        ActiveLocaleChanged?.Invoke(next);
-        SnapshotUpdated?.Invoke(_currentSnapshot);
     }
 
     public SaveGameDocument BuildSaveDocument(string? overrideSlotId = null)
@@ -1103,7 +1088,24 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     public bool AutosaveEnabled => _autosaveEnabled;
     public int AutosaveIntervalHours => _autosaveIntervalHours;
     public bool AutosaveOnExit => _autosaveOnExit;
+    public string ActiveLocale => _activeLocale;
     public event Action<string>? PlantNameChanged;
+    public event Action<string>? ActiveLocaleChanged;
+
+    public void SetActiveLocale(string locale)
+    {
+        string normalized = string.IsNullOrWhiteSpace(locale)
+            ? Catalog.MessageTemplateRenderer.DefaultLocale
+            : locale.Trim();
+        if (string.Equals(_activeLocale, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _activeLocale = normalized;
+        ActiveLocaleChanged?.Invoke(_activeLocale);
+        SnapshotUpdated?.Invoke(_currentSnapshot);
+    }
 
     public void SetCustomPlantName(string? customName)
     {

@@ -59,6 +59,21 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="ScadaHistoryFilterChipButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="FontSize" Value="10" />
+            <Style.Triggers>
+                <Trigger Property="Tag">
+                    <Trigger.Value>
+                        <sys:Boolean>True</sys:Boolean>
+                    </Trigger.Value>
+                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
     <Grid x:Name="WP_ROOT_GRID" Margin="0"
@@ -241,6 +256,13 @@
                           IsCheckable="True"
                           Visibility="{Binding DebugControlsVisibility}"
                           Click="ToggleDebugTagsMenuItem_Click" />
+                <MenuItem x:Name="WP_MENU_DEBUG_PSEUDO_LOCALE"
+                          Header="Pseudo-Locale (qps-ploc)"
+                          theme:ScadaMenu.IconData="{StaticResource ScadaIconDebug}"
+                          theme:ScadaMenu.SelectionKind="Check"
+                          IsCheckable="True"
+                          Visibility="{Binding DebugControlsVisibility}"
+                          Click="TogglePseudoLocaleMenuItem_Click" />
             </MenuItem>
             <MenuItem Header="_Plant">
                 <MenuItem Header="Plant Policies..."
@@ -1545,24 +1567,81 @@
                                     <TextBlock Grid.Column="4" Text="MESSAGE DETAIL" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Padding="8,4" />
                                 </Grid>
 
-                                <!-- HISTORY Columns -->
-                                <Grid Visibility="{Binding HistoryTabContentVisibility}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="11" />
-                                        <ColumnDefinition Width="38" />
-                                        <ColumnDefinition Width="66" />
-                                        <ColumnDefinition Width="54" />
-                                        <ColumnDefinition Width="72" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="74" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="4,4"><TextBlock Text="PRI" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Center" /></Border>
-                                    <Border Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="CODE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
-                                    <Border Grid.Column="3" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="TIME" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
-                                    <Border Grid.Column="4" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="ASSET" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
-                                    <Border Grid.Column="5" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="8,4"><TextBlock Text="ARCHIVED DETAIL" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
-                                    <TextBlock Grid.Column="6" Text="ACTION" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Padding="4,4" HorizontalAlignment="Center" />
-                                </Grid>
+                                <!-- HISTORY Filter Bar + Columns -->
+                                <StackPanel Visibility="{Binding HistoryTabContentVisibility}">
+                                    <Border Background="{DynamicResource ScadaToolbarBrush}"
+                                            BorderBrush="{DynamicResource ScadaBorderMinorBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="8,4">
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="WP_HISTORY_FILTER_ALL"
+                                                        Content="All"
+                                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                                        Tag="{Binding IsHistoryFilterAllSelected}"
+                                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                                        CommandParameter="All"
+                                                        Margin="0,0,4,0"
+                                                        debug:DebugTag.Info="[WP-HISTORY-FILTER-ALL] Show All Master History Channels" />
+                                                <Button x:Name="WP_HISTORY_FILTER_ALERTS"
+                                                        Content="Alerts"
+                                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                                        Tag="{Binding IsHistoryFilterAlertsSelected}"
+                                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                                        CommandParameter="Alerts"
+                                                        Margin="0,0,4,0"
+                                                        debug:DebugTag.Info="[WP-HISTORY-FILTER-ALERTS] Filter Master History to Alerts" />
+                                                <Button x:Name="WP_HISTORY_FILTER_NOTICES"
+                                                        Content="Notices"
+                                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                                        Tag="{Binding IsHistoryFilterNoticesSelected}"
+                                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                                        CommandParameter="Notices"
+                                                        Margin="0,0,4,0"
+                                                        debug:DebugTag.Info="[WP-HISTORY-FILTER-NOTICES] Filter Master History to Notices" />
+                                                <Button x:Name="WP_HISTORY_FILTER_MESSAGES"
+                                                        Content="Messages"
+                                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                                        Tag="{Binding IsHistoryFilterMessagesSelected}"
+                                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                                        CommandParameter="Messages"
+                                                        Margin="0,0,10,0"
+                                                        debug:DebugTag.Info="[WP-HISTORY-FILTER-MESSAGES] Filter Master History to Messages" />
+                                                <CheckBox x:Name="WP_HISTORY_INCLUDE_OPLOG"
+                                                          Content="Include OpLog"
+                                                          IsChecked="{Binding HistoryIncludeOpLog}"
+                                                          FontSize="10.5"
+                                                          VerticalAlignment="Center"
+                                                          ToolTip="Include simulation command action receipts (OpLog priority notices)"
+                                                          debug:DebugTag.Info="[WP-HISTORY-INCLUDE-OPLOG] Toggle Simulation Command OpLog Notices" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding MasterHistoryMatchCountDisplay}"
+                                                       FontFamily="Consolas"
+                                                       FontSize="10"
+                                                       Typography.NumeralAlignment="Tabular"
+                                                       Foreground="{DynamicResource ScadaSecondaryTextBrush}"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="11" />
+                                            <ColumnDefinition Width="38" />
+                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="54" />
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="74" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="1" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="4,4"><TextBlock Text="PRI" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" HorizontalAlignment="Center" /></Border>
+                                        <Border Grid.Column="2" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="CODE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
+                                        <Border Grid.Column="3" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="TIME" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
+                                        <Border Grid.Column="4" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="6,4"><TextBlock Text="ASSET" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
+                                        <Border Grid.Column="5" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="8,4"><TextBlock Text="HISTORY DETAIL" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" /></Border>
+                                        <TextBlock Grid.Column="6" Text="ACTION" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Padding="4,4" HorizontalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
                             </Grid>
                         </Border>
 
@@ -1660,7 +1739,8 @@
                                      debug:DebugTag.Info="[WP-MESSAGES-LIST] Active Crew, Contractor, and 911 Field Messages Feed">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <controls:ScadaTriageAccordionRow Tier="Info"
+                                        <controls:ScadaTriageAccordionRow Tier="{Binding Tier}"
+                                                                          UrgencyBadgeText="{Binding UrgencyBadgeText}"
                                                                           TimestampText="{Binding ShortClockDisplay}"
                                                                           AssetText="{Binding SenderDisplay}"
                                                                           SummaryText="{Binding Summary}"
@@ -1720,9 +1800,9 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="11" />
                                                     <ColumnDefinition Width="38" />
-                                                    <ColumnDefinition Width="66" />
-                                                    <ColumnDefinition Width="54" />
                                                     <ColumnDefinition Width="72" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="76" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="74" />
                                                 </Grid.ColumnDefinitions>
@@ -1740,12 +1820,37 @@
                                                     <TextBlock Text="{Binding Unit}" FontFamily="Consolas" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ScadaTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                 </Border>
                                                 <Border Grid.Column="5" BorderBrush="{DynamicResource ScadaBorderGridBrush}" BorderThickness="0,0,1,0" Padding="8,5">
-                                                    <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource ScadaAlertReadTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                    <Grid VerticalAlignment="Center">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0"
+                                                                Background="{DynamicResource ScadaWellBrush}"
+                                                                BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                                                                BorderThickness="1"
+                                                                Padding="4,0"
+                                                                Margin="0,0,6,0"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding InboxBadgeText}"
+                                                                       FontFamily="Consolas"
+                                                                       FontSize="9"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                        </Border>
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Summary}"
+                                                                   FontSize="12"
+                                                                   Foreground="{DynamicResource ScadaAlertReadTextBrush}"
+                                                                   VerticalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </Grid>
                                                 </Border>
                                                 <Button Grid.Column="6"
                                                         Content="Restore"
                                                         Style="{StaticResource ScadaCompactButtonStyle}"
                                                         Command="{Binding ReactivateCommand}"
+                                                        Visibility="{Binding RestoreButtonVisibility}"
                                                         Padding="8,2"
                                                         FontSize="10.5"
                                                         HorizontalAlignment="Center"

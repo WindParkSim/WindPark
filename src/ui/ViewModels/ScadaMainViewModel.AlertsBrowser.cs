@@ -19,6 +19,12 @@ public enum ScadaAlertsBrowserTab
 public sealed partial class ScadaMainViewModel
 {
     private ScadaAlertsBrowserTab _activeBrowserTab = ScadaAlertsBrowserTab.Alerts;
+    private MasterHistoryChannelFilter _historyChannelFilter = MasterHistoryChannelFilter.All;
+    private bool _historyIncludeOpLog;
+    private string _masterHistoryMatchCountDisplay = "0 / 0";
+    private int _restorableHistoryCount;
+    private long _lastRenderedHistoryVersion = -1L;
+    private bool _forceHistoryRebuild;
     private readonly HashSet<string> _knownSessionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasSeededSessionEvents;
     private int _unseenMessageCount;
@@ -31,6 +37,7 @@ public sealed partial class ScadaMainViewModel
     public event Action? NewMessageArrived;
 
     public RelayCommand SelectAlertsBrowserTabCommand { get; private set; } = null!;
+    public RelayCommand SelectHistoryChannelFilterCommand { get; private set; } = null!;
     public RelayCommand ToggleAlertRowExpandCommand { get; private set; } = null!;
     public RelayCommand ShelveOrArchiveRowCommand { get; private set; } = null!;
     public RelayCommand PopOutAlertRowCommand { get; private set; } = null!;
@@ -51,6 +58,18 @@ public sealed partial class ScadaMainViewModel
             else if (p is string raw && Enum.TryParse<ScadaAlertsBrowserTab>(raw, ignoreCase: true, out var parsed))
             {
                 ActiveBrowserTab = parsed;
+            }
+        });
+
+        SelectHistoryChannelFilterCommand = new RelayCommand(p =>
+        {
+            if (p is MasterHistoryChannelFilter cf)
+            {
+                HistoryChannelFilter = cf;
+            }
+            else if (p is string raw && Enum.TryParse<MasterHistoryChannelFilter>(raw, ignoreCase: true, out var parsed))
+            {
+                HistoryChannelFilter = parsed;
             }
         });
 
@@ -129,7 +148,59 @@ public sealed partial class ScadaMainViewModel
     public Visibility MessagesEmptyStateVisibility =>
         IsMessagesBrowserTabActive && ActiveMessages.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility HistoryEmptyStateVisibility =>
-        IsHistoryBrowserTabActive && AcknowledgedAlarms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        IsHistoryBrowserTabActive && GetVisibleHistoryRowCount() == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public MasterHistoryChannelFilter HistoryChannelFilter
+    {
+        get => _historyChannelFilter;
+        set
+        {
+            if (SetProperty(ref _historyChannelFilter, value))
+            {
+                OnPropertyChanged(nameof(IsHistoryFilterAllSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterAlertsSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterNoticesSelected));
+                OnPropertyChanged(nameof(IsHistoryFilterMessagesSelected));
+                OnPropertyChanged(nameof(HistoryFilterAllActionState));
+                OnPropertyChanged(nameof(HistoryFilterAlertsActionState));
+                OnPropertyChanged(nameof(HistoryFilterNoticesActionState));
+                OnPropertyChanged(nameof(HistoryFilterMessagesActionState));
+                RefreshMasterHistoryFilterView();
+            }
+        }
+    }
+
+    public bool IsHistoryFilterAllSelected => _historyChannelFilter == MasterHistoryChannelFilter.All;
+    public bool IsHistoryFilterAlertsSelected => _historyChannelFilter == MasterHistoryChannelFilter.Alerts;
+    public bool IsHistoryFilterNoticesSelected => _historyChannelFilter == MasterHistoryChannelFilter.Notices;
+    public bool IsHistoryFilterMessagesSelected => _historyChannelFilter == MasterHistoryChannelFilter.Messages;
+
+    public ActionButtonLifecycleState HistoryFilterAllActionState =>
+        ActionButtonDispatch.ResolveInstantToggle(IsHistoryFilterAllSelected);
+    public ActionButtonLifecycleState HistoryFilterAlertsActionState =>
+        ActionButtonDispatch.ResolveInstantToggle(IsHistoryFilterAlertsSelected);
+    public ActionButtonLifecycleState HistoryFilterNoticesActionState =>
+        ActionButtonDispatch.ResolveInstantToggle(IsHistoryFilterNoticesSelected);
+    public ActionButtonLifecycleState HistoryFilterMessagesActionState =>
+        ActionButtonDispatch.ResolveInstantToggle(IsHistoryFilterMessagesSelected);
+
+    public bool HistoryIncludeOpLog
+    {
+        get => _historyIncludeOpLog;
+        set
+        {
+            if (SetProperty(ref _historyIncludeOpLog, value))
+            {
+                RefreshMasterHistoryFilterView();
+            }
+        }
+    }
+
+    public string MasterHistoryMatchCountDisplay
+    {
+        get => _masterHistoryMatchCountDisplay;
+        private set => SetProperty(ref _masterHistoryMatchCountDisplay, value);
+    }
 
     public bool IsCritFilterButtonSelected => IsAlertsBrowserTabActive && IsCritAlarmFilterActive;
     public bool IsWarnFilterButtonSelected => IsAlertsBrowserTabActive && IsWarnAlarmFilterActive;
@@ -138,7 +209,7 @@ public sealed partial class ScadaMainViewModel
 
     public int ActiveAlertCount => ActiveAlarms.Count;
     public int ActiveMessageCount => ActiveMessages.Count;
-    public int HistoryItemCount => AcknowledgedAlarms.Count;
+    public int HistoryItemCount => _restorableHistoryCount;
     public int UnseenMessageCount { get => _unseenMessageCount; private set => SetProperty(ref _unseenMessageCount, value); }
     public bool HasUnseenMessages => _unseenMessageCount > 0;
     public Visibility UnseenMessageDotVisibility => _unseenMessageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -152,7 +223,7 @@ public sealed partial class ScadaMainViewModel
 
     public int BottomBulkCount => _activeBrowserTab switch
     {
-        ScadaAlertsBrowserTab.History => AcknowledgedAlarms.Count,
+        ScadaAlertsBrowserTab.History => _restorableHistoryCount,
         ScadaAlertsBrowserTab.Messages => ActiveMessages.Count,
         _ => GetVisibleAlarmItems().Count
     };
@@ -194,6 +265,7 @@ public sealed partial class ScadaMainViewModel
         row.IsExpanded = true;
         _readAlarmEventIds.Add(row.EventId);
         row.MarkRead();
+        _session.MarkEventRead(row.EventId);
         _selectedAlarm = row;
         _selectedAlarmId = row.EventId;
         OnPropertyChanged(nameof(SelectedAlarm));
@@ -242,7 +314,7 @@ public sealed partial class ScadaMainViewModel
         {
             case ScadaAlertsBrowserTab.History:
             {
-                if (AcknowledgedAlarms.Count == 0) return;
+                if (_restorableHistoryCount == 0) return;
                 var res = _session.SubmitCommand(new CommandEnvelope(
                     CommandId: NextCommandId(),
                     IssuedAtTick: _session.CurrentSnapshot.Tick,
@@ -325,6 +397,31 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(IsAdvFilterButtonSelected));
         OnPropertyChanged(nameof(IsLotoFilterButtonSelected));
         NotifyAlertsBrowserCountsChanged();
+    }
+
+    private int GetVisibleHistoryRowCount()
+    {
+        lock (_collectionSync)
+        {
+            return AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+        }
+    }
+
+    private void RefreshMasterHistoryFilterView()
+    {
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            int visible;
+            int total;
+            lock (_collectionSync)
+            {
+                AcknowledgedAlarmsView?.Refresh();
+                visible = AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+                total = AcknowledgedAlarms.Count;
+            }
+            MasterHistoryMatchCountDisplay = $"{visible} / {total}";
+            NotifyAlertsBrowserCountsChanged();
+        }, () => _disposed);
     }
 
     private void NotifyAlertsBrowserCountsChanged()

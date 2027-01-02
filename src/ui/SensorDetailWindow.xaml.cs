@@ -102,6 +102,7 @@ public partial class SensorDetailWindow : Window
         _session.SilencedSensorAlertsChanged += OnSilencedSensorAlertsChanged;
         _session.SensorSampleIntervalChanged += OnSensorHistoryChanged;
         _session.SensorHistoryReset += OnSensorHistoryReset;
+        _session.ActiveLocaleChanged += OnActiveLocaleChanged;
         Closed += (_, _) =>
         {
             _isClosed = true;
@@ -114,11 +115,20 @@ public partial class SensorDetailWindow : Window
             _session.SilencedSensorAlertsChanged -= OnSilencedSensorAlertsChanged;
             _session.SensorSampleIntervalChanged -= OnSensorHistoryChanged;
             _session.SensorHistoryReset -= OnSensorHistoryReset;
+            _session.ActiveLocaleChanged -= OnActiveLocaleChanged;
             DataContext = null;
         };
     }
 
     private volatile bool _isClosed;
+
+    private void OnActiveLocaleChanged(string _) =>
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            _viewModel.RefreshOemAlarmMonitors();
+            _viewModel.RefreshFromSnapshot(_session.CurrentSnapshot);
+            RenderHistoryGraph();
+        }, () => _isClosed);
 
     private void OnDebugUiEnabledChanged(bool enabled) =>
         UiDispatcher.Marshal(Dispatcher, () => _viewModel.SetDebugModeEnabled(enabled), () => _isClosed);
