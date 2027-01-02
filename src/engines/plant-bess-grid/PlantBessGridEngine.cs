@@ -562,7 +562,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         AdvanceTimedGridAndAgcEvents(
             input.Tick, input.SimulatedMinutesPerTick, emitted,
             ref nextUtilityBlackout, ref nextUtilityBlackoutTicks,
-            ref nextAgcCap, ref nextAgcCurtailmentTicks);
+            ref nextAgcCap, ref nextAgcCurtailmentTicks,
+            out bool agcCurtailmentEndedThisTick);
 
         ApplyIncomingPlantChaosEffects(
             input, assets, emitted, nextBessCapacityMwh, nextSubstationTier,
@@ -1093,7 +1094,8 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                     availMw: availableTurbineMw,
                     metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
-            else if (prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
+            else if (!agcCurtailmentEndedThisTick
+                && prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
                 && activeCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER)
             {
                 emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoAgcCurtailmentCleared(

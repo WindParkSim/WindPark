@@ -1084,6 +1084,22 @@ public sealed partial class TurbineSubsystemsEngine
                             $"{current.TurbineId}: {hwAlarmCode} safety lockout active."));
                         break;
                     }
+                    if (TurbineLockoutPolicy.TryGetGroundFaultRestartBlocker(
+                        current.LockoutReasons,
+                        current.TurbineId,
+                        out string gfAlarmCode,
+                        out _,
+                        out _))
+                    {
+                        EmitGroundFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, isBreakerClose: false, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: {gfAlarmCode} ground fault lockout active."));
+                        break;
+                    }
                     if (current.IsYawUntwistSequenceActive)
                     {
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Locked during yaw cable untwist."));
@@ -1304,6 +1320,22 @@ public sealed partial class TurbineSubsystemsEngine
                         out _))
                     {
                         EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, isBreakerClose: true, input.Tick);
+                        break;
+                    }
+                    if (TurbineLockoutPolicy.TryGetGroundFaultRestartBlocker(
+                        current.LockoutReasons,
+                        current.TurbineId,
+                        out string brkGfCode,
+                        out _,
+                        out _))
+                    {
+                        EmitGroundFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, isBreakerClose: true, input.Tick);
+                        events.Add(ActionButtonCatalog.CreateReceiptEvent(
+                            input.Tick,
+                            EngineId.TURBINE_SUBSYSTEMS,
+                            cmd,
+                            ActuatorProgressState.REJECTED,
+                            $"{current.TurbineId}: {brkGfCode} ground fault lockout active."));
                         break;
                     }
                     if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))

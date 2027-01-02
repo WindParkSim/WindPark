@@ -70,11 +70,13 @@ public static class TurbineLockoutPolicy
 
     /// <summary>
     /// Lockouts that block <c>COMMAND_TURBINE_RESTART</c> and <c>CLOSE_ELECTRICAL_BREAKER</c>.
-    /// Note: <see cref="OverridableTripMask"/> (<c>BL-114</c>), <see cref="SoftResettableTripMask"/>,
+    /// Includes <see cref="TurbineLockoutReason.GroundFaultTrip"/> (<c>ELEC-402</c>), which remains
+    /// clearable via local PLC reboot or corrective electrical repair.
+    /// Note: <see cref="OverridableTripMask"/> (<c>BL-114</c>), <see cref="TurbineLockoutReason.YawTwistHang"/>,
     /// and <see cref="OperationalHoldMask"/> do not block operator restart submission.
     /// </summary>
     public const TurbineLockoutReason RestartBlockingMask =
-        HardSafetyMask | HardwareFaultMask;
+        HardSafetyMask | HardwareFaultMask | TurbineLockoutReason.GroundFaultTrip;
 
     /// <summary>
     /// Lockouts that force the MV unit breaker open during stopped/faulted operational evaluation.
@@ -191,6 +193,27 @@ public static class TurbineLockoutPolicy
         }
 
         primaryFault = TurbineLockoutReason.None;
+        alarmCode = string.Empty;
+        disabledReason = string.Empty;
+        skipBucket = string.Empty;
+        return false;
+    }
+
+    public static bool TryGetGroundFaultRestartBlocker(
+        TurbineLockoutReason reasons,
+        string turbineId,
+        out string alarmCode,
+        out string disabledReason,
+        out string skipBucket)
+    {
+        if ((reasons & TurbineLockoutReason.GroundFaultTrip) != 0)
+        {
+            alarmCode = "ELEC-402";
+            disabledReason = $"Spin-Up / Run disabled while electrical ground fault lockout is active on {turbineId}.";
+            skipBucket = "ground fault";
+            return true;
+        }
+
         alarmCode = string.Empty;
         disabledReason = string.Empty;
         skipBucket = string.Empty;

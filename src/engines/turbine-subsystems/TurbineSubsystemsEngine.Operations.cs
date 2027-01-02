@@ -243,7 +243,7 @@ public sealed partial class TurbineSubsystemsEngine
                 weather.AirDensityKgM3,
                 models);
             events.Add(ScadaEventEmitter.Turbine.EmitAltTurbFeederLoadRejectionTrip(
-                eventId: $"grid-209-lr-{turbine.TurbineId}-t{tick}",
+                eventId: $"grid-211-lr-{turbine.TurbineId}-t{tick}",
                 tick: tick,
                 targetEntityId: turbine.TurbineId,
                 unitId: turbine.TurbineId,

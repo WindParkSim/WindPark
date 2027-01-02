@@ -153,7 +153,7 @@
           "role": "CONTEXT"
         }
       ],
-      "template": "{targetId}: {assetLabel} mobilized ({workOrderId}). Held on weather standby ({dailyRateUsd:usd0}/day) due to wind or wave limit.",
+      "template": "{targetId}: {assetLabel} mobilized ({workOrderId}). Held on weather standby ({dailyRateUsd:usd0}/day) due to weather limit.",
       "sampleArgs": {
         "targetId": "TUR-001",
         "assetLabel": "Heavy Lift Crane",

@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `143` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `144` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -28,12 +28,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (23)
+## 📋 Planned (22)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
 | [`BL-201`](docs/backlog/BL-201.md) | 🔵 Medium | Medium | **Post-BL-184 Performance & Memory Polish: AlertsManagementWindow Leak, Save Serialization & Hot-Path Audit** | Deps: `BL-178` ✅, `BL-184` ✅ |
-| [`BL-200`](docs/backlog/BL-200.md) | 🟠 High | Medium | **Post-BL-184 Automated Playtest Bug Response: GroundFaultAlarm Restart Lockout, Duplicate AGC Clear & Copy/Harness Polish** | Deps: `BL-183` ✅, `BL-184` ✅ |
 | [`BL-199`](docs/backlog/BL-199.md) | 🔵 Medium | Medium | **BL-182 Follow-Up: Transition Guardrails, Lab Solver Parity & ETA/COMMS_LOSS Polish** | Deps: `BL-182` ✅ |
 | [`BL-198`](docs/backlog/BL-198.md) | 🔵 Medium | Medium | **Rare Field-Worker Safety & Medical Emergency Events (EMS, High-Angle Technical Rescue & Air Medevac)** | — |
 | [`BL-197`](docs/backlog/BL-197.md) | 🔵 Medium | Medium | **California Coastal Basin: Two Pre-Existing Non-Functional Generators (Up-Tower Recommissioning Unit & Heavy-Crane/Repower Boneyard Unit)** | Deps: `BL-195`, `BL-196` |
@@ -78,6 +77,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-200`](docs/backlog/BL-200.md) | 🟠 High | Medium | **Post-BL-184 Automated Playtest Bug Response: GroundFaultAlarm Restart Lockout, Duplicate AGC Clear & Copy/Harness Polish** |
 | [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** |
 | [`BL-183`](docs/backlog/BL-183.md) | 🟠 High | High | **Automated Nevada Playtest Bug Response** |
 | [`BL-182`](docs/backlog/BL-182.md) | 🟠 High | High | **Realistic Turbine Feathering & Stopping Physics Overhaul + Standalone Curve Simulator** |
@@ -91,7 +91,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** |
 | [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** |
-| [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** |
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** |
 | [`BL-160`](docs/backlog/BL-160.md) | 🔵 Medium | Medium | **Dedicated Plant Policies Console, GlobalFeathering Retirement, Fleet Aux Systems Tab & Acoustic/Compliance Harmonization** |
 | [`BL-153`](docs/backlog/BL-153.md) | ⚪ Low | High | **Tier-3 OT Controller Management Console & Device-Specific Capabilities (RTUs, PLCs, IEDs, PIDS/PACS & OT-IDS)** |
@@ -104,7 +103,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** |
 
-> **Archived History:** `143` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `144` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

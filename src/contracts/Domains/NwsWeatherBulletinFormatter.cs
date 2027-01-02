@@ -179,7 +179,7 @@ public static class NwsWeatherBulletinFormatter
                 $"NWS {wfo} DUST STORM WATCH: {cwa}. Valid {window}. Deep desert mixed layer (ML) and dry microburst downdraft potential favor convective outflow boundary and haboob dust plume advancing into sector. Gusts to {gustMps} m/s and sharp visibility drop possible.",
 
             (NwsWeatherHazardKind.HABOOB_DUST_STORM, NwsAlertTier.ADVISORY) =>
-                $"NWS {wfo} BLOWING DUST ADVISORY (AWIPS): {cwa}. Valid {window}. Convective gust front and outflow boundary lofting dense dust plume and dust whirl activity toward site within 24h. Gusts {gustMps} m/s expected; prepare nacelle HVAC SMOKE_RECIRC to curb rapid intake filter fouling.",
+                $"NWS {wfo} BLOWING DUST ADVISORY (AWIPS): {cwa}. Valid {window}. Convective gust front and outflow boundary lofting dense dust plume and dust whirl activity toward site within 24h. Gusts {gustMps} m/s expected; prepare nacelle HVAC Smoke Recirculation to curb rapid intake filter fouling.",
 
             (NwsWeatherHazardKind.HABOOB_DUST_STORM, NwsAlertTier.WARNING) =>
                 $"NWS {wfo} DUST STORM WARNING (NEXRAD): {cwa} NOW! Wall of dense haboob dust plume along sharp outflow boundary striking site with gusts {gustMps} m/s and near-zero visibility. Heavy particulate filter fouling active; engage nacelle HVAC recirculation and halt non-emergency road transit.",
@@ -197,7 +197,7 @@ public static class NwsWeatherBulletinFormatter
                 $"NWS {wfo} FIRE WEATHER WATCH (SPC): {cwa}. Valid {window}. Deep dry mixed layer (ML), critically low RH ({entry.HumidityPct:F0}%), and gusty veering winds ({gustMps} m/s) create extreme fire weather and regional wildfire smoke plume transport near burn scar zones.",
 
             (NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, NwsAlertTier.ADVISORY) =>
-                $"NWS {wfo} RED FLAG & SMOKE ADVISORY: {cwa}. Valid {window}. Dry ABL boundary and gusts {gustMps} m/s pushing dense wildfire smoke plume into sector within 24h (RH {entry.HumidityPct:F0}%). Prepare nacelle HVAC SMOKE_RECIRC and monitor perimeter thermal/air-quality sensors.",
+                $"NWS {wfo} RED FLAG & SMOKE ADVISORY: {cwa}. Valid {window}. Dry ABL boundary and gusts {gustMps} m/s pushing dense wildfire smoke plume into sector within 24h (RH {entry.HumidityPct:F0}%). Prepare nacelle HVAC Smoke Recirculation and monitor perimeter thermal/air-quality sensors.",
 
             (NwsWeatherHazardKind.WILDFIRE_SMOKE_RED_FLAG, NwsAlertTier.WARNING) =>
                 $"NWS {wfo} RED FLAG & WILDFIRE WARNING: {cwa} NOW! Critical fire weather and heavy wildfire smoke plume over site with gusts {gustMps} m/s and RH {entry.HumidityPct:F0}%. Rapid intake fouling and perimeter fire hazard active; engage HVAC recirculation and monitor thermal alerts.",

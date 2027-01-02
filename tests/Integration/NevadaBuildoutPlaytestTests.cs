@@ -53,6 +53,31 @@ public sealed class NevadaBuildoutPlaytestTests(ITestOutputHelper output)
         AssertPlaytestInvariants(result, report);
     }
 
+    [Fact]
+    public async Task NevadaFourTurbineBuildout_BypassHoldsLiveChaos_CompletesWithoutDuplicateAgcClearOrCopyLeaks()
+    {
+        string dataDir = MapPresetLoader.LocateDataDirectory();
+        var options = new NevadaBuildoutOptions(
+            Seed: 419053UL,
+            TargetTurbineCount: 4,
+            EnableLiveChaos: true,
+            BypassChaosHoldPeriods: true,
+            IncludeMidBuildoutSaveReload: true,
+            PostBuildoutRunTicks: 1440,
+            MaxTotalTicks: 25000);
+
+        var result = await NevadaBuildoutPlaytestRunner.RunAsync(options, dataDir);
+        string report = NevadaBuildoutPlaytestRunner.FormatAuditReport(result);
+        output.WriteLine(report);
+
+        AssertPlaytestInvariants(result, report);
+        Assert.Contains(result.AlarmSummaries, a => string.Equals(a.AlarmCode, "GRID-114", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(result.AlarmSummaries, a => string.Equals(a.AlarmCode, "GRID-117", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(result.AlarmSummaries, a => a.SampleSummary.Contains("SMOKE_RECIRC", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(result.AlarmSummaries, a => a.SampleSummary.Contains("wind or wave limit", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(result.AlarmSummaries, a => a.SampleSummary.StartsWith("MET-001-RTU:", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static void AssertPlaytestInvariants(NevadaBuildoutAuditResult result, string report)
     {
         Assert.True(result.ChaosFirewallIntact, report);

@@ -875,6 +875,25 @@
       "sampleArgs": { "unitId": "TUR-001", "verbKey": "cmd_block.remote_restart" }
     },
     {
+      "messageId": "ALT_TURB_GROUND_FAULT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "GROUND_FAULT_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "ELEC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "verbKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@verbKey}. Electrical ground fault trip active.",
+      "sampleArgs": { "unitId": "TUR-001", "verbKey": "cmd_block.remote_restart" }
+    },
+    {
       "messageId": "ALT_TURB_DOOR_HELD_OPEN",
       "channel": "ALERT",
       "defaultEventType": "TURBINE_DOOR_HELD_OPEN",

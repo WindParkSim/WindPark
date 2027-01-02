@@ -229,11 +229,15 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
         Assert.True(elec402Unparked.CanPark);
         Assert.False(elec402Unparked.CanEngageLoto);
         Assert.Contains("manually spun down and parked", elec402Unparked.EngageLotoDisabledReason);
+        Assert.False(elec402Unparked.CanRestart);
+        Assert.Contains("ground fault", elec402Unparked.RestartDisabledReason, StringComparison.OrdinalIgnoreCase);
         Assert.True(elec402Unparked.CanRebootPlc);
 
         var elec402Parked = TurbineSupervisoryEligibility.Evaluate(MakeUnit("TUR-006B", state: TurbineOperationalState.FAULT_TRIP, breakerClosed: false, parked: true, groundFault: true));
         Assert.False(elec402Parked.CanPark);
         Assert.True(elec402Parked.CanEngageLoto);
+        Assert.False(elec402Parked.CanRestart);
+        Assert.Contains("ground fault", elec402Parked.RestartDisabledReason, StringComparison.OrdinalIgnoreCase);
 
         var pitchLockUnparked = TurbineSupervisoryEligibility.Evaluate(MakeUnit("TUR-006", state: TurbineOperationalState.FAULT_TRIP, breakerClosed: false, parked: false, pitchSafetyLock: true));
         Assert.False(pitchLockUnparked.CanRestart);
