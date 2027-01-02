@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime
+import html
 import json
 import re
 import sys
@@ -118,6 +119,7 @@ class BacklogItem:
     hold: bool = False
     hold_reason: str = ""
     priority_callout: str = ""
+    cartmen_says: str = ""
     depends_on: list[str] = dataclasses.field(default_factory=list)
     completed_order: int | None = None
     completed_date: str = ""
@@ -267,6 +269,45 @@ def _format_yaml_string(val: str) -> str:
     return json.dumps(val, ensure_ascii=False)
 
 
+def _inline_md_to_html(text: str) -> str:
+    """Convert minimal inline markdown (`code`, **bold**, *italic*) safely to HTML."""
+    code_tokens: list[str] = []
+
+    def _stash_code(m: re.Match[str]) -> str:
+        code_tokens.append(f"<code>{html.escape(m.group(1), quote=False)}</code>")
+        return f"\x00CODE{len(code_tokens) - 1}\x00"
+
+    escaped = html.escape(re.sub(r"`([^`]+)`", _stash_code, text.strip()), quote=False)
+    escaped = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", escaped)
+    escaped = re.sub(r"\*([^*]+)\*", r"<i>\1</i>", escaped)
+    for idx, token in enumerate(code_tokens):
+        escaped = escaped.replace(f"\x00CODE{idx}\x00", token)
+    return escaped
+
+
+def format_cartmen_callout(text: str, img_prefix: str = "../images") -> str:
+    """Render the Option 2 WindPark-purple SVG badge + turbine avatar callout block."""
+    rendered_text = _inline_md_to_html(text)
+    prefix = img_prefix.rstrip("/")
+    return "\n".join(
+        [
+            "<blockquote>",
+            "<table>",
+            "  <tr>",
+            f'    <td width="88" valign="middle"><img src="{prefix}/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>',
+            (
+                '    <td valign="middle">'
+                f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/cartmen-says-badge-dark.svg" />'
+                f'<img src="{prefix}/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture>'
+                f"<br />{rendered_text}</td>"
+            ),
+            "  </tr>",
+            "</table>",
+            "</blockquote>",
+        ]
+    )
+
+
 def serialize_spec(item: BacklogItem) -> str:
     lines = ["---"]
     lines.append(f"id: {item.id}")
@@ -282,6 +323,8 @@ def serialize_spec(item: BacklogItem) -> str:
         lines.append(f"holdReason: {_format_yaml_string(item.hold_reason)}")
     if item.priority_callout:
         lines.append(f"priorityCallout: {_format_yaml_string(item.priority_callout)}")
+    if item.cartmen_says:
+        lines.append(f"cartmenSays: {_format_yaml_string(item.cartmen_says)}")
     deps_json = json.dumps(item.depends_on, ensure_ascii=False)
     lines.append(f"dependsOn: {deps_json}")
     if item.completed_order is not None:
@@ -295,6 +338,9 @@ def serialize_spec(item: BacklogItem) -> str:
         body_parts.append(f"> **⛔ HOLD — DO NOT IMPLEMENT WITHOUT EXPLICIT USER AUTHORIZATION:** {item.hold_reason}")
     elif item.priority_callout:
         body_parts.append(f"> **[{item.priority.upper()} PRIORITY]** {item.priority_callout}")
+
+    if item.cartmen_says:
+        body_parts.append(format_cartmen_callout(item.cartmen_says, "../images"))
 
     details = item.details.strip() or "TBD."
     notes = item.technical_notes.strip() or "*(Populated during analysis or implementation.)*"
@@ -362,6 +408,7 @@ def parse_spec_file(path: Path) -> BacklogItem:
         hold=bool(fm.get("hold", False)),
         hold_reason=str(fm.get("holdReason") or "").strip(),
         priority_callout=str(fm.get("priorityCallout") or "").strip(),
+        cartmen_says=str(fm.get("cartmenSays") or "").strip(),
         depends_on=[str(x).strip() for x in deps_raw if str(x).strip()],
         completed_order=comp_order,
         completed_date=str(fm.get("completedDate") or "").strip(),
@@ -445,10 +492,18 @@ def format_item_as_archive_card(item: BacklogItem) -> str:
     prio_badge = PRIORITY_BADGES.get(item.priority, item.priority)
     lines = [
         f"### ✅ `[{item.id}]` {item.title}",
-        "- **Status:** Complete",
-        f"- **Priority:** {prio_badge}",
-        f"- **Approximate Effort:** {item.effort}",
     ]
+    if item.cartmen_says:
+        lines.append("")
+        lines.append(format_cartmen_callout(item.cartmen_says, "images"))
+        lines.append("")
+    lines.extend(
+        [
+            "- **Status:** Complete",
+            f"- **Priority:** {prio_badge}",
+            f"- **Approximate Effort:** {item.effort}",
+        ]
+    )
     if item.completed_date:
         lines.append(f"- **Completed:** {item.completed_date}")
     details = _flatten_for_card_bullet(item.details)
@@ -1093,7 +1148,9 @@ def cmd_search(cfg: BacklogConfig, args: argparse.Namespace) -> int:
     if not args.archived_only:
         in_prog, planned, backburner, complete = sort_items(load_active_specs(cfg))
         for item in in_prog + planned + backburner + complete:
-            haystack = "\n".join([item.id, item.title, item.summary, item.details, item.technical_notes, item.wave]).lower()
+            haystack = "\n".join(
+                [item.id, item.title, item.summary, item.cartmen_says, item.details, item.technical_notes, item.wave]
+            ).lower()
             if query in haystack:
                 hits += 1
                 print(f"[ACTIVE   | {item.status:11s} | {item.priority:8s}] {item.id} — {item.title}")
@@ -1151,6 +1208,7 @@ def cmd_add(cfg: BacklogConfig, args: argparse.Namespace) -> int:
         hold=bool(args.hold),
         hold_reason=(args.hold_reason or "").strip(),
         priority_callout=(args.priority_callout or "").strip(),
+        cartmen_says=(args.cartmen_says or "").strip(),
         depends_on=deps,
         completed_order=next_completed_order(items) if args.status == "Complete" else None,
         completed_date=datetime.date.today().isoformat() if args.status == "Complete" else "",
@@ -1188,6 +1246,8 @@ def cmd_update(cfg: BacklogConfig, args: argparse.Namespace) -> int:
         item.wave = args.wave.strip()
     if args.priority_callout is not None:
         item.priority_callout = args.priority_callout.strip()
+    if args.cartmen_says is not None:
+        item.cartmen_says = args.cartmen_says.strip()
     if args.depends_on is not None:
         item.depends_on = [d.strip().upper() for d in args.depends_on if d.strip()]
     if args.hold is not None:
@@ -1409,6 +1469,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_add.add_argument("--hold", action="store_true")
     p_add.add_argument("--hold-reason", help="Required when --hold is set.")
     p_add.add_argument("--priority-callout", help="Optional callout banner for MVP/Critical items.")
+    p_add.add_argument("--cartmen-says", help="Optional Cartmen Says... ABT summary callout.")
     p_add.set_defaults(func=cmd_add)
 
     p_upd = sub.add_parser("update", help="Update metadata or body sections of an active spec.")
@@ -1419,6 +1480,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_upd.add_argument("--summary")
     p_upd.add_argument("--wave")
     p_upd.add_argument("--priority-callout")
+    p_upd.add_argument("--cartmen-says")
     p_upd.add_argument("--depends-on", nargs="*")
     p_upd.add_argument("--hold", choices=("true", "false"))
     p_upd.add_argument("--hold-reason")
