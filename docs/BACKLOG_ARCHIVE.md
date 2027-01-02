@@ -7,6 +7,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 ## ✅ Archived Completed Items
 
 ### ✅ `[BL-112]` Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Fine, I guess I <i>have</i> to treat my plant technicians like actual human beings instead of tireless wind-farm robots, <b>BUT</b> right now only short-term stamina exists so I can grind the same crew nonstop offshore forever without anybody snapping and walking out, <b>THEREFORE</b> add a strictly hidden <code>INTERNAL_ONLY</code> burnout tracker with offshore isolation penalties and actual resignations—so I'm forced to give them a breather before they ditch me!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -57,6 +67,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Add headless deterministic tests verifying: (1) burnout grows under chronic high utilization / `< 40%` stamina work / `< 10%` exhaustion / emergency preemption, (2) burnout recovers slowly on standby and strongly during `ORDER_CREW_REST`, (3) `BAY_BREAKROOM_BUNKS`, `CREW_PPE_REST_TRAILER`, `CREW_HYDRAULIC_TORQUE`, `CREW_UTV_FLEET`, and `BAY_CREW_REC_WELLNESS` reduce buildup and speed recovery, (4) offshore maps accumulate burnout measurably faster and benefit strongly from `BAY_CREW_REC_WELLNESS`, (5) `CREW-208` time-off advisory fires once at `>= 80%` with zero burnout numeric leakage in `ScadaSnapshot`, and (6) threshold resignation pops `CREW-209`, vacates the slot (even for the last plant crew), and cleanly requeues any active/pinned work orders with zero deadlocks.
 
 ### ✅ `[BL-114]` Turbine Bearing Components (Main Shaft, Gearbox, Generator, Pitch & Yaw), Work Orders vs. Construction & Health Tracking
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen closely—I want real drivetrain bearings that silently wear down and force painful crane-versus-crew calls without cheesy arcade HP bars, <b>BUT</b> right now turbines don't simulate all five major bearings progressing from hidden micro-pitting to full seizure, <b>THEREFORE</b> add Main Shaft, Gearbox, Generator, Pitch, and Yaw bearing assemblies with observable clues, a 3-stage failure ramp, and a crystal-clear split between up-tower Work Orders and heavy-crane Construction Projects—so I feel every penny of a seized main shaft!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -116,6 +136,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **DTU Metal Fatigue Synergy (Lecture 16):** Consider tying cyclic S-N metal fatigue on tower, foundation, and blade-root bolts (accelerated by high turbulence, corrosion/moisture, or improper torque during major bearing/hub servicing under `BL-110`) into routine compliance and bearing inspection findings so cracks can be caught prior to brittle fracture.
 
 ### ✅ `[BL-137]` Enhanced Multi-Loop Turbine Cooling Mechanics, Subcomponent SCADA Controls/Sensors/Jobs & Model-Authentic CoolerTops
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Don't tell me all 14 of my modeled turbines cool off with the exact same imaginary ceiling fan, <b>BUT</b> right now thermal management is way too generic and skips real multi-loop circuits, model-authentic external <code>CoolerTop</code> hardware, and SCADA subcomponent overrides, <b>THEREFORE</b> upgrade cooling into a model-authentic multi-loop architecture with real CoolerTop assemblies, 4-tier sensors, manual overrides, and targeted maintenance jobs—because when a nacelle cooks itself, I want to crank the cooling loops myself!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -176,6 +206,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Add headless deterministic tests under `tests/integration/` verifying: (1) only the 7 verified models have factory CoolerTop sensors/hardware and zero ghost CoolerTop or gearbox-cooler sensors appear on excluded/direct-drive models, (2) all new sensors pass 4-tier OT/SCADA audits (`COMMS_LOSS` cascades, 1:1 OEM alerts, zero duplicates), (3) hidden pump/fan/fouling wear stays stripped from `ScadaSnapshot`, (4) `MANUAL BOOST` increases thermal margin + parasitic load, (5) `STANDBY PUMP` failover sustains generation while primary pump awaits repair, (6) CoolerTop fin fouling responds to dust/smoke/salt and clears after fin-wash dispatch, and (7) legacy save migration passes.
 
 ### ✅ `[BL-163]` Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I am SO sick of winter storms turning my starter turbines completely blind, <b>BUT</b> right now unheated cup anemometers freeze solid during rime icing, spit out <code>STALE</code> and <code>BAD</code> quality flags, and wreck my yaw and pitch tracking with no upgrade path, <b>THEREFORE</b> model cup anemometer icing degradation and add an installable <code>HEATED_SONIC_ANEMOMETER</code> OEM retrofit that laughs off ice and sharpens local Turbulence Intensity—because my turbines should actually know which way the wind is blowing!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -191,6 +231,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Deterministic icing-event test comparing unheated cup vs. heated ultrasonic anemometer quality flags and control impact, plus 4-tier OT/SCADA audit tests.
 
 ### ✅ `[BL-162]` Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hold everything—I want my turbines to <i>see</i> nasty gusts coming before they slam straight into my expensive blades, <b>BUT</b> right now the Pitch/Yaw PLC only reacts <i>after</i> violent wind gusts and upstream wakes already hammer my bearings and gearboxes, <b>THEREFORE</b> add the installable <code>SPINNER_LIDAR_PACK</code> OEM retrofit so equipped turbines scan inflow ahead of the rotor plane and pre-pitch against gusts—basically giving my fleet laser eyes so they stop breaking!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -207,6 +257,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Headless deterministic comparison test (equipped vs. unequipped turbine in gust/wake conditions), 4-tier OT/SCADA audit tests, and schema/save migration round-trip tests.
 
 ### ✅ `[BL-168]` Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />A 300-ton rotor is supposed to spin up and feather like real steel in real air, not a plastic desk fan on a kitchen timer, <b>BUT</b> right now blade feathering, spin-up, and spin-down follow stiff linear ramps that ignore inertia, hub wind speed, icing mass, and actuator slew limits, <b>THEREFORE</b> rebalance pitch feathering around coupled aerodynamic braking, rotational inertia, air density, yaw misalignment, and mechanical braking—so shutting down in a gale actually <i>feels</i> like taming a monster!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -215,6 +275,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Primary engine touchpoints: src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs (SPINNING_DOWN_PITCH, SPINNING_DOWN_BREAKER, SPINNING_DOWN_BRAKE, STARTING_BRAKE_RELEASE, STARTING_GRID_SYNC, normal pitch control), src/engines/turbine-subsystems/TurbineSubsystemsEngine.ThermalAndDiagnostics.cs (ComputeSpinDownStageTicks, ResolveNominalInertiaTicks, ComputeSpinDownBrakeTicks), and src/contracts/Domains/DomainStates.cs (PitchAlgorithmCatalog). Keep UI pitch gauges (TurbineStatusGaugesControl.cs, TurbinePositionDialsControl.cs, GaugeVisualSmoother.cs) cleanly decoupled so they reflect true engine pitch curves without hardcoded ramps. Coordinate with BL-151 (sub-tick actuation timing) and BL-136 (wind dynamics) if scheduled together. Add deterministic headless regression tests covering low/high wind, low/high initial RPM, direct-drive vs. geared inertia, and emergency vs. normal spin-down/spin-up.
 
 ### ✅ `[BL-136]` Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Come on, this is a <i>wind</i> power plant sim—the wind needs to behave like real weather instead of a twitchy random-number generator, <b>BUT</b> right now wind just crawls along linear ramps with noisy direction jitter while Chaos events awkwardly shove numbers around, <b>THEREFORE</b> build a low-overhead Wind Dynamics subsystem inside <code>WeatherSiteEngine</code> with natural wind-style boundary transitions, cleaner event requests, and debug wind controls—because I demand believable gusts, not TV static!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -256,6 +326,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Add deterministic headless tests under `tests/integration/` verifying: (1) smooth S-curve deceleration from Prevailing -> Lull vs. sharp gust-spread & directional veer ramp from Prevailing -> Pre-Thunderstorm Gust Front, (2) identical seeded replay determinism across fast-forward multi-day runs, (3) Chaos weather/wind shift messages transition cleanly and return to biome baseline without abrupt wind-speed teleports, (4) `WeatherInternalState` wind-style fields remain 100% stripped from `ScadaSnapshot` (Chaos Firewall green), (5) legacy save migration round-trip passes, and (6) 48-turbine fast-forward CPU/allocation profile shows zero regression.
 
 ### ✅ `[BL-155]` Dynamic ATS / Station Auxiliary Bus Load Aggregation (HVAC, Heaters, Cooling & Float Charge)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Running nacelle heaters, BESS chillers, transformer fans, and UPS float chargers definitely isn't free electricity, <b>BUT</b> right now my black-start BESS, backup diesel headroom, and station UPS don't dynamically feel every real auxiliary consumer pulling power across the plant, <b>THEREFORE</b> aggregate every live station auxiliary load into <code>StationAuxLoadKw</code> so the ATS, diesel generator, and UPS discharge actually sweat when the whole plant is drawing juice!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Medium
@@ -264,6 +344,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Build on the centralized StationAuxLoadKw + UpsFloatChargeLoadKw pipeline in PlantBessGridEngine.cs, DispatchPricingPolicy (src/contracts/Domains/DispatchContracts.cs), and schemas/domains/plant-bess-grid.schema.json (auxiliaryBus.stationLoadKw).
 
 ### ✅ `[BL-144]` On-Demand Deterministic Automated Playtester Script (Debug Functions & Save-Fixture Multi-System Integration Runner)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hand-testing every single storm, blackout, and LOTO edge case after every code edit is way beneath my pay grade, <b>BUT</b> right now we lack a repeatable zero-token runner that hammers all coupled engines automatically end-to-end, <b>THEREFORE</b> build an on-demand deterministic automated playtester supporting debug-driven scenarios and save fixtures—so a script can break my wind plant for me before anything ships!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -283,6 +373,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Docs & Verification:** Document on-demand usage in `docs/dev/PLAYTESTING.md` and `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`; add regression tests verifying the runner catches injected behavioral regressions.
 
 ### ✅ `[BL-170]` Add Missing Weather/Moisture SCADA Alarms (Heat, Smoke, Nacelle Moisture) and Fix Ground-Fault Breaker & Plant Banner Parity
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whoa, if California is roasting in a 45 C heatwave with choking smoke and soggy nacelles, my SCADA board better scream bloody murder, <b>BUT</b> right now that crisis scenario stays silent on site heat, smoke, and nacelle moisture while ground-fault breakers and the plant banner drift out of sync, <b>THEREFORE</b> wire up 1:1 OEM alerts like <code>WX-204</code> and <code>WX-404</code> on <code>MET-001-TEMP</code> plus smoke and moisture alarms and fix breaker and banner parity—because I refuse to learn my plant is burning from the evening news!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -315,6 +415,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   **Completed & Verified:** Added `MET-001-SMOKE` (1:1 `WX-209`) and `MET-001-DUST` (1:1 `WX-208`) single-value Format A Tier-4 sensors under `MET-001-RTU`, added `WX-204`/`WX-404`/`WX-205` to `MET-001-TEMP`, added `MOIST-201` to `MOIST-PRB` (`{uid}-IO-NENV`), implemented edge-triggered threshold checks and unified Chaos/`SET_WEATHER` deduplication in `WeatherSiteEngine.cs`, added `GroundFaultTrip` to `TurbineLockoutPolicy.ForcedOpenBreakerMask` with immediate `BreakerClosed = false` and `MOIST-201` transition emission in `TurbineSubsystemsEngine(.Commands).cs`, updated `SensorAlertHistoryStore.cs`, `ScadaAlarmAudioClassifier.cs`, and `ScadaMainViewModel.UpdateOnlinePlantStatusBar`, added `tests/Integration/Bl170WeatherMoistureAndBreakerTests.cs`, and updated locked golden hashes (`Weather` 26→28 across all 4 maps). Demo save regeneration deferred (no generator script present in `tools/demo-screenshots/`).
 
 ### ✅ `[BL-167]` Audit All SCADA Annunciator Panels, Lamps & Indicators for IEC 60073 4-Color Parity
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Look at my control room, people—it's supposed to look like an IEC 60073 industrial SCADA desk, not a discount holiday display, <b>BUT</b> right now annunciator panels, lamp banks, breaker LEDs, and status dots across windows don't share one strict 4-color standard, <b>THEREFORE</b> audit every indicator across all WPF consoles and renderers so Red, Yellow, Green, and White carry identical meaning everywhere—because guessing what a blinking lamp means is how blackouts start!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -325,6 +435,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   **Completed & Verified:** Audited all annunciator panels, lamp banks, and LED indicators across target windows and renderers (confirmed zero unintended gradients/glows on any annunciator/lamp surface and TurbineDetailWindow's 20-lamp UNIT ANNUNCIATOR already matches IEC 60073 + COMMS_LOSS force-off). Migrated `BessGridControlWindow.xaml` legend dots, `BessGridControlViewModel(.Switchyard).cs` control-power lamps (cached frozen brushes + Tier-3 `COMMS_LOSS` force-off), and `SwitchyardOneLineRenderer.cs` `AddLedDot` (plus cleared `BES-AUX` LED dot spacing) to flat IEC 60073 Green/Yellow/dimmed-off palette. Added `tests/WindPark.UI.Tests/Iec60073AnnunciatorParityTests.cs` with dual-theme 96-DPI visual capture inspection via `read_file`. Verified 5/5 tests pass.
 
 ### ✅ `[BL-158]` Align All Mimics, One-Lines & SCADA UI Thresholds to Tag-Driven Single Source of Truth
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />My mimic should NEVER sit there glowing green while my alarm table is having a total meltdown, <b>BUT</b> right now mimics, electrical one-lines, and SCADA cards still hide hardcoded magic thresholds instead of pulling from Tier-4 sensor tags and masking <code>COMMS_LOSS</code>, <b>THEREFORE</b> migrate every mimic, cutaway, wake map, and UI card to pure tag-driven evaluators with interpolated OEM metadata and a CI audit gate—so there is one single source of truth and zero lying gauges!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -365,6 +485,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   **Completed & Verified:** Extracted shared `src/adapters/SnapshotProjector/AuxSwitchyardFlowEvaluator.cs`, added zero-allocation `ScadaSensorStatusBuilder.EvaluateSingleSensorSeverity(...)`, wired Tier-3 `COMMS_LOSS` masking across `TurbineMimicModel`, `TurbineMimicRenderer`, `TurbineSwitchingRenderer`, `SwitchyardOneLineRenderer` (with `_staticLayer`/`_animLayer` render-key caching), `PlantGridMimicModel` (`UPS-001-PLC`, `ATS-001-PLC`, `GEN-001-RTU-AUX`, `FDR-00X-IED`), and `SiteWakeMapRenderer`. Interpolated `OemAlerts` condition strings from canonical `*SensorDescriptors.*` constants (zero golden hash drift), added `LubeFilterDeltaPWarningBar`/`CriticalBar`, replaced hardcoded thresholds across `TurbineDetailViewModel*.cs`, `ScadaMainViewModel*.cs`, `PlantOverviewMetricsCalculator.cs`, `PlantDashboardsViewModel.cs`, and `BessGridControlViewModel*.cs` (keeping WPF hero tile borders neutral per UI style guide), updated `CODEBASE_MAP.md`, and added `tests/WindPark.UI.Tests/MagicThresholdAuditTests.cs`. Verified 21/21 core + 43/43 UI targeted tests pass.
 
 ### ✅ `[BL-156]` Standardize Existing Tier-4 Sensor Display Names to Format A
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I want to scan my sensor directory in two seconds flat without getting an instant migraine, <b>BUT</b> right now ~115 Tier-4 sensors have sloppy labels cluttered with redundant <code>(TUR-001)</code> suffixes, duplicate units, and random dashes, <b>THEREFORE</b> standardize every sensor display name across turbines, BESS, substation, and weather to crisp Format A (<code>&lt;Component&gt; &lt;Measured Quantity&gt; &lt;Instrument&gt;</code>)—because my operators shouldn't need a decoder ring just to find an RTD!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -375,6 +505,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   **Completed & Verified:** Normalized 117 `DisplayName`/`ResolveDisplayName` strings across `SensorDescriptors.Turbine.cs`, `SensorDescriptors.PlantAndBess.cs`, and `SensorDescriptors.WeatherAndSecurity.cs` to Format A (zero asset-ID suffixes, zero trailing unit suffixes, zero em-dashes, approved instrument vocabulary). Added Format A contract invariant checks to `tests/SingleValueSensorAuditTests.cs` and updated locked golden hashes in `tests/Integration/GoldenSensorAndCommsLossParityTests.cs`. Verified 29/29 targeted sensor tests pass.
 
 ### ✅ `[BL-166]` Complete TurbineDetailWindow Position Controls (Pitch & Rotor) and Status Readout Hero Metrics Cleanup
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I refuse to stare at a giant <code>FUTURE PLACEHOLDER</code> sign in the middle of my turbine's <code>Position</code> tab, <b>BUT</b> right now blade feathering overrides, holding brake, rotor lock/pin, and indexing controls aren't finished and the Pitch Profile card is stranded in the wrong tab, <b>THEREFORE</b> build out the complete <code>Position</code> tab controls in <code>TurbineDetailWindow</code>, unify the Pitch Profile selector there, and clean up the Status Readout hero metrics—because I didn't pay for a half-wired console!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -408,6 +548,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Completed & Verified:** Delivered across schemas, Engine 2 (`TurbineSubsystemsEngine.Commands.cs` / `.Operations.cs` — rotor indexing, lock pin with auto-engage during untwist, full-stroke pitch exercise, manual feather, even per-tick spin-down pitch ramp), `TurbineStatusGaugesControl.cs`, `TurbinePositionDialsControl.cs`, `GaugeVisualSmoother.cs` (speed-aware zero-overshoot `LinearSlewChannel` across `1X`–`100X`), `TurbineYawCompassControl.cs`, `TurbineDetailWindow.xaml(.cs)`, `TurbineDetailViewModel*.cs` (including in-place zero-jitter `Controllers` updates), `ScadaTheme*.xaml` (including concentric `RadioDot` fix), `docs/ui/turbine-detail-mimic-mockup.html` (Rev 13), `docs/ui/scada-design-system.md` (IEC 60073 4-color standard), and follow-ups `BL-167` / `BL-168`. Verified with `dotnet build` (`0` warnings, `0` errors), `552/552` headless + `341/341` UI tests, schema/backlog/perf checks, and 96-DPI Graphite Dark & WinCC Light visual captures (zero-scroll rail at `1280×800`).
 
 ### ✅ `[BL-152]` Refactor Save Slot & Map Selection Menu (Unified Flow, 2.5D/State Iconography, Full-Buildout Field Preview & Save Management)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />First impressions matter, people—picking a wind plant shouldn't feel like filing taxes across two clunky screens, <b>BUT</b> right now save slots and map selection live in disjoint menus with plain visuals and weak briefings, <b>THEREFORE</b> unify them into one smooth, searchable browser with 2.5D turbine art, US state outline icons carried onto save cards, and a rich right-side scenario briefing panel—so choosing my next empire actually looks epic!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -425,6 +575,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   Partial implementation is considered solid enough for now. Any future polish (such as save-slot rename/copy/delete or 2.5D hero visuals) can be opened as a separate focused backlog item if needed.
 
 ### ✅ `[BL-157]` Master Campaign: Stair-Step Rollout of Yaw Kinematics (BL-134), Yaw Brake/Motor (BL-111) & 2D Orthographic Mimic Console (BL-138)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whoa, slow your roll—trying to slam yaw kinematics, yaw hardware sensors, and a full 9-tab console rewrite into one massive parallel pass proved way too chaotic to verify safely, <b>BUT</b> landing <code>BL-134</code>, <code>BL-111</code>, and <code>BL-138</code> without blowing up the repo takes strict isolation between physics, OT sensors, and WPF UI, <b>THEREFORE</b> run a disciplined 4-wave, 11-PR stair-step campaign with one concern per PR and hard green gates—because I like my merges clean and my sanity intact!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -465,6 +625,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Completion Criteria:** Close `BL-157` only after all 11 checkboxes are complete, `BL-134`, `BL-111`, and `BL-138` are marked `Complete`, and full CI + Release test gates pass.
 
 ### ✅ `[BL-138]` Static 2D Orthographic Engineering Turbine Mimic, Switching One-Line, Status Readout Rail & 9-Tab Console (Mock-Ups First)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />My <code>TurbineDetailWindow</code> deserves to look like a real industrial engineering console instead of a cramped pop-up box, <b>BUT</b> right now it lacks a crisp 2D orthographic cutaway mimic, a dedicated <code>Switching</code> electrical one-line, and a persistent right <code>Status Readout</code> rail, <b>THEREFORE</b> lock visual mock-ups upfront and rebuild the window into a 9-tab console anchored by the Option B static orthographic cutaway—because I'm the boss and I want to see right inside my turbines!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -520,6 +690,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Phase 2: Automated WPF UI & visual regression tests (`tests/WindPark.UI.Tests/` using `WpfVisualCaptureHelper.cs`) verifying unique vector geometry per model, CoolerTop/beacon/retrofit overlay toggles, static zero-animation render behavior, Wall of Gauges telemetry binding, mimic hotspot -> sub-page navigation, `WP_TDET_ALARM_PILL` & Prev/Next fleet switching, and full Release `dotnet test WindPark.sln`.
 
 ### ✅ `[BL-111]` Turbine Yaw Brake & Yaw Motor Mechanics, Sensors, SCADA Alarms & 6-Month Inspection Cycle
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Newsflash, guys—swiveling a 100-ton nacelle into shifting winds all day actually grinds down real brakes and motors, <b>BUT</b> right now WindPark only models the rotor holding brake while totally ignoring Yaw Brake and Yaw Motor wear across slews and start/stop cycles, <b>THEREFORE</b> simulate dynamic yaw brake and motor wear tied to real wind tracking and maintenance quality, wire up their SCADA sensors and alarms, and enforce a 6-month inspection cycle—so my nacelles can't spin forever for free!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -572,6 +752,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Add headless deterministic regression tests under `tests/integration/` verifying: (1) Colorado/California dynamic-wind maps wear `yawBrakePadDepthMm` measurably faster than steady Texas, (2) spin-up and spin-down transitions accrue yaw brake wear, (3) botched `pw-yaw-brake-service` by an underqualified crew (`BL-110`) induces hidden caliper drag that accelerates yaw motor wear and triggers `YAW-207`/`YAW-407` high-temp yaw-tracking pause, (4) worn brake depth triggers `YAW-206`/`YAW-406` and high-wind protective trip at `0 mm`, and (5) existing `yaw-brake-drag-heat-cascade` Chaos Chain 1 tests stay green.
 
 ### ✅ `[BL-134]` Realistic Turbine Yaw Slew, Active Untwist Rotation & Pre-Start Wind-Envelope Alignment
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />My massive utility nacelles are supposed to track the wind with real mechanical authority instead of whipping around in one tick like possessed weathervanes, <b>BUT</b> right now yaw snaps instantaneously without rate limits, deadbands, physical cable-untwist motion, or pre-start alignment checks, <b>THEREFORE</b> enforce <code>~25-30 deg/min</code> yaw slew limits, running and parked deadbands, active untwist rotation, and a pre-start wind-envelope alignment gate—because physics is <i>not</i> optional on my plant!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -607,6 +797,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Tests:** Add deterministic headless regression tests under `tests/integration/` verifying: (1) parked LOTO turbine freezes `YawAngleDeg` across a 120 deg wind shift and enters `STARTING_YAW_ALIGNMENT` before brake release on restart, (2) active untwist visibly rotates `YawAngleDeg` in sync with `CableTwistTurns` without snapping, (3) normal running slew rate respects `deg/min` bounds and deadband, and (4) existing BL-030, BL-074, and BL-125 yaw/untwist/blackout tests pass.
 
 ### ✅ `[BL-094]` `SensorDetailWindow` Tabbed Redesign & Configurable Per-Sensor Telemetry Sampling (`Max 64 Points`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Ugh, I want to inspect a single sensor's diagnostics without scrolling down a mile-long page or blowing up memory, <b>BUT</b> right now <code>SensorDetailWindow</code> feels cramped and locks telemetry history into one rigid span instead of letting me choose tight bursts or multi-day trends, <b>THEREFORE</b> redesign it into a tabbed <code>1020 x 720</code> console with zero scroll on Tab 1 and configurable <code>Max 64 Points</code> per-sensor telemetry sampling—so I get razor-sharp charts without torching my RAM!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -647,6 +847,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - **Verified & Playtested:** Live playtests passed cleanly. `validate.py` PASS (`174` `CODEBASE_MAP` paths), `backlog.py validate` PASS, `tests/backlog` `10/10`, `tests/perf` `5/5`, `dotnet build -c Release` `0 warnings, 0 errors`, `WindPark.Tests` `492/492`, `WindPark.UI.Tests` `302/302`, and 11/11 96-DPI PNG visual captures audited cleanly (Dark + Light themes, including dual-metric hover tooltip, 0-point, and 1-point states).
 
 ### ✅ `[BL-133]` Buildable Auxiliary Power Assets (UPS-001, ATS-001, GEN-001): Greenfield Construction, Sensor-Verified Breaker Control Power, 3-Mode Unit Controls & Switchyard Lamps
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen up—if I'm building a greenfield wind plant from raw dirt, my <code>UPS-001</code>, <code>ATS-001</code>, and <code>GEN-001</code> shouldn't just materialize out of thin air, <b>BUT</b> right now those vital auxiliary power units aren't first-class buildable assets with a sensor-verified remote breaker control-power chain and symmetric 3-mode controls, <b>THEREFORE</b> promote all three into constructible, SCADA-monitored assets with Switchyard control-power lamps, 4-tier sensors, and zero-crew contractor recovery—because no control power means no clicking breakers!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -710,6 +920,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Synergy & Verification:** Coordinates directly with `BL-120` (`UPS-001` breaker/LOTO) and `BL-127` (zero-crew `AUX-403` dark-blackout recovery). Verify via `uv run tools/schema-validator/validate.py`, deterministic headless integration tests covering Nevada commissioning permutations (UPS-first 42% -> LOTO off -> `Start / Run` -> close `UPS-001` -> close `ATS-001` -> `ATS-001-BUS-V` lights `SUB-001` -> close `SUB-001` -> switch `UPS-001` to `Auto / Standby` to recharge; Diesel-first 0% fuel -> 0-crew fuel tanker -> LOTO off -> `Start / Run` -> 3-tick spool-up -> close `GEN-001` -> close `ATS-001`; sensor `COMMS_LOSS` fail-safe close block; 0-crew `ec-diesel-gen-service` recovery after UPS 0% + battery < 21 V), 4-tier OT/SCADA audit tests, and Switchyard/Mimic UI + 96-DPI visual verification tests.
 
 ### ✅ `[BL-120]` Emergency Station UPS (UPS-001) Breaker & 2-Step Electrical LOTO Control for Repairs and Upgrades
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I want my electricians to overhaul station batteries without getting turned into human toast, <b>BUT</b> right now <code>UPS-001</code> is missing its own circuit breaker and 2-step Electrical LOTO control while <code>SUB-001</code>, <code>BES-001</code>, and <code>GEN-001</code> all have them, <b>THEREFORE</b> add a dedicated <code>UPS-001</code> breaker and 2-step Electrical LOTO workflow with <code>ACTION_BTN</code> confirmation feedback—so I can safely isolate the emergency UPS for repairs and upgrades without OSHA breathing down my neck!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -732,6 +952,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Alignment (`BL-133` & `BL-127`):** Coordinate `UPS-001` breaker control-power lamp (`UPS-001-OUT-V`), virtual LOTO removal at `0 V`, and symmetric 3-mode controls (`Auto / Standby`, `Start / Run`, `Idle / Off`) directly with `BL-133` (and `BL-127` dark-blackout recovery).
 
 ### ✅ `[BL-173]` Canonical OT Identifier Registry, Shared Naming/Metadata Helpers & Automated Enforcement Gates
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />If one more typo in a SCADA sensor string silently breaks half my plant, I am going to lose my mind, <b>BUT</b> right now OT controller and sensor IDs sit scattered as fragile magic strings across engines and catalogs with zero compile-time protection, <b>THEREFORE</b> establish a canonical compile-time <code>OtIdentifiers</code> registry with shared naming helpers, full catalog alignment, and 5 automated CI enforcement gates—so typos get squashed at compile time instead of in my control room!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -769,6 +999,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Docs:** Updated `docs/dev/CODEBASE_MAP.md` and `docs/dev/ARCHITECTURE.md`.
 
 ### ✅ `[BL-127]` Total Dark-Blackout Recovery (AUX-403) When GEN-001 Is in LOTO & UPS Exhausted (Zero-Crew Path)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, hypothetically—and I'm NOT admitting <i>I</i> did this—even if somebody locks out every breaker including <code>GEN-001</code>, drains the UPS to 0%, and has zero crews on payroll, the save shouldn't brick forever, <b>BUT</b> right now that <code>AUX-403</code> total dark blackout causes an unrecoverable soft-lock with no way to restore power, <b>THEREFORE</b> implement a zero-crew dark-blackout recovery path so even a totally dead switchyard can claw its way back online—not that <i>I</i> would ever need it, obviously!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -790,6 +1030,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Tests: Added `TotalDarkBlackout_AllAssetsLoto_ZeroUps_ZeroCrews_RecoversViaLocalGen001AndOemContractorService` (`tests/Integration/DieselGenBreakerAndLotoTests.cs`) and `DarkBlackoutAux403_AllAssetsLoto_ShowsRecoveryGuidance_AndKeepsGen001LotoAndBreakerControlsActionable` (`tests/WindPark.UI.Tests/BessGridControlViewModelTests.cs`). Verified via schema validator, backlog validator, Python unit tests, Release build, and full `dotnet test WindPark.sln -c Release`.
 
 ### ✅ `[BL-139]` Fix Plant Emergency Shutdown Steps 1-5 Premature Power Loss & UPS/ATS Handover Sequencing
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When I smash the Plant Emergency Shutdown button, my switchyard buses and backup power should transfer cleanly instead of faking a total blackout while breakers are still shut, <b>BUT</b> right now Steps 1–5 de-energize the plant prematurely and scramble the UPS-to-ATS-to-diesel handover order, <b>THEREFORE</b> fix the emergency isolation and aux-bus handover sequencing across the engine and mimic so buses stay truthfully energized and transfer in order—because an emergency shutdown should look controlled, not glitched!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -806,6 +1056,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** Added deterministic tests in `tests/PlantEmergencyShutdownTests.cs` (Steps 1-5 energized, Step 6 instant UPS + Option A timing, upgraded/pre-discharged UPS consistency, manual start non-duplication, grid-restore spool-up cancel) and `tests/WindPark.UI.Tests/PlantGridMimicTests.cs` (Steps 1-5, Step 6, spool-up, Step 8 BESS reconnect). Verified via schema validator, backlog validator, Python unit tests, Release build, and full `dotnet test WindPark.sln -c Release`.
 
 ### ✅ `[BL-148]` Surgical Simulation & UI Hot-Path Optimizations (Turbine Sync Fast-Path, Mimic Health Map & Wake-Map Frozen Brushes)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When I scale up to a glorious 916-turbine mega-farm, I expect buttery-smooth ticks without changing a single bit of simulation physics, <b>BUT</b> right now the turbine sync path, mimic health map, and unfrozen wake-map brushes burn needless CPU under heavy load, <b>THEREFORE</b> apply those three surgical hot-path optimizations validated against a fresh <code>BL-141</code> stress baseline while preserving bit-for-bit RNG determinism—because lag is strictly for amateurs!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -837,6 +1097,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** `dotnet build WindPark.sln -c Release` (`0 warnings, 0 errors`), `dotnet test WindPark.sln --no-build -c Release` (`WindPark.Tests` `461/461`, `WindPark.UI.Tests` `268/268`, including new `Bl148HotPathDeterminismAndIsolationTests` and `Bl148UiHotPathTests`), schema/backlog validators, and live phased stress profiling (`dist/perf-reports/bl148-after`, 25s @ 100x, Child Window Leak Check `PASS`).
 
 ### ✅ `[BL-149]` UI Collection Sync, Hidden-Tab Gating & Streaming Compact Save Serialization Optimization
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I want to crank simulation speed up to <code>100x</code> with 2,707 watched sensors without my SCADA UI panting like it just ran a marathon, <b>BUT</b> right now hidden tabs keep churning, <code>RefreshWatchlist</code> grabs locks 2,707 times per snapshot, newest-first lists thrash, and save serialization spikes the LOH, <b>THEREFORE</b> gate hidden-tab refreshes, batch alert-count lookups, make <code>SyncCollectionInPlace</code> prepend-aware, and stream compact saves—so I can fast-forward my empire without freezing the screen!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -854,6 +1124,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - **Profiler Delta (`v2-stresstest-baseline` -> `bl149-after`, 25s @ 100x):** `ui-refresh-main-ms` avg `12.48 -> 5.19 ms` (`-58.4%`), `ApplySnapshot` `96.22 -> 29.89 ms/s` (`-68.9%`), `SyncCollectionInPlace` `75.94 -> 18.56 ms/s` (`-75.6%`), `RefreshScadaSensors` `43.68 -> 0.00 ms/s`, `RefreshWatchlist` `20.14 -> 0.00 ms/s`, `RefreshInspections` `9.11 -> 0.00 ms/s`, UI Managed CPU `306.85 -> 224.89 ms/s` (`-26.7%`), `Monitor.Enter_Slowpath` `94.27 -> 72.25 ms/s` (`-23.4%`), Alloc Rate avg `125.14 -> 95.40 MB/s` (`-23.8%`), GC Pause avg `59.75 -> 46.86 ms/s` (`-21.6%`), `gcdump` heap delta `+54.18 -> +13.39 MB` (`+16.78 MB` LOH `System.Byte[] > 10M` eliminated), app-reported heap delta `+67.99 -> +1.37 MB`, Peak Working Set `466.05 -> 373.06 MB`, `ui-render-frame-ms` avg `14.78 -> 13.48 ms` (`-8.7%`), Save Serialization max `236.2 -> 182.3 ms` (`-22.8%`; CPU time `4.31 ms/s`, peak reflects first-call `System.Text.Json` reflection metadata emit), `uiFrameLatencyMs` `p50 8.79 -> 8.84 ms` / `p95 23.31 -> 28.10 ms` / single max spike `99.0 -> 238.2 ms`, Child Window Leak Check `PASS`.
 
 ### ✅ `[BL-141]` Ultra-Hard Phased Stress-Test Mode (Fleet Feathering, All-Sensor Watchlist, UI Churn & Plant Emergency) & Performance Profiler Integration
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Gentle little smoke tests don't prove anything when an actual operator decides to torture-test 48 turbines at once, <b>BUT</b> right now <code>--stress-test</code> doesn't slam simultaneous fleet feathering, massive custom <code>USR-*</code> alert rules, all-sensor watchlist churn, and a full Plant Emergency together under the profiler, <b>THEREFORE</b> upgrade it into an ultra-hard phased stress harness driven automatically in Stress profiler mode—because if my plant survives <i>that</i>, it can survive anything!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -882,6 +1162,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - **Results:** `WindPark.Tests` 456/456, `WindPark.UI.Tests` 261/261, `validate.py`, `backlog.py validate`, `tests/backlog` 7/7, `tests/perf` 4/4 all PASSED. Headless phased run: 120 ticks in 0.62s (193.9 ticks/s, 2,805 sensors, 6 phases, max save ser 170.9 ms, bounded buffers). Live `Profile-WindPark.ps1 -Mode Stress -Speed 100 -DurationSeconds 25`: all 6 phases + `P7_CLEANUP_VERIFY` (`openConsoleWindows=0`), 2,707 watched sensors, 72 `USR-*` rules, 135 UI churn actions, max save ser 208.2 ms, `mem-after.gcdump` Child Window Leak Check **PASS** (0 retained child windows). Notable profiling findings surfaced for follow-up (`BL-148`): `SyncCollectionInPlace` (66 ms/s UI), `Monitor.Enter_Slowpath` (95 ms/s), `ScadaSensorStatusBuilder` allocations (126 MB/s avg alloc rate), and ~171–208 ms save serialization peak.
 
 ### ✅ `[BL-145]` Enforce Unified Turbine Control Lockouts During Spin-Down, Incomplete Spin-Up & LOTO (Keep Parked Derate Settable)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I need strict guardrails stopping fat-fingered operators from firing conflicting commands at turbines during Spin-Down, incomplete Spin-Up, or LOTO, <b>BUT</b> right now UI and engine validation still let invalid controls slip through—and blindly locking <i>everything</i> while Parked would break pre-staging output limits, <b>THEREFORE</b> enforce unified UI and engine lockouts across Spin-Down, incomplete Spin-Up, and LOTO while keeping Parked derate caps (<code>70%</code> / <code>100%</code>) settable—so nobody wrecks a turbine mid-transition!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -903,6 +1193,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Extended `tests/Integration/TurbineLockoutAndSequenceInterruptionTests.cs` and `tests/WindPark.UI.Tests/TurbineSupervisoryEngineParityTests.cs` with the full state-vs-control truth table and Fleet Policies skip verification.
 
 ### ✅ `[BL-143]` Autopause Simulation When Game Menu or Settings Window Is Open & Auto-Resume on Return
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, seriously—I should be able to open the <b>Game Menu</b> or <b>Settings</b> without my wind plant melting down behind my back, <b>BUT</b> right now the simulation keeps chugging along unattended while I tweak options or check saves, <b>THEREFORE</b> auto-pause whenever <code>MENU</code> or Settings opens and auto-resume when I return—only if it was actually running before, because if <i>I</i> paused it on purpose, it stays paused!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -918,6 +1218,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Verified with `tests/WindPark.UI.Tests/MenuAutoPauseTests.cs` (including `EMERG-401` manual-pause stop/resume and already-paused menu-return regressions) and `tests/WindPark.UI.Tests/ScadaAudioTests.cs`.
 
 ### ✅ `[BL-142]` Fix Spacebar Pause Shortcut Focus Lockout & Add Automated Keyboard Shortcut Verification Suite
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, pay attention—I expect <code>Spacebar</code> to freeze time on my plant the exact millisecond I smack it, <b>BUT</b> clicking any toolbar button leaves WPF keyboard focus stuck on that control so <code>Spacebar</code> just re-clicks some random button instead, <b>THEREFORE</b> make <code>Spacebar</code> reliably pause and resume from anywhere outside text inputs and lock it down with an automated keyboard shortcut test suite—nobody overrides <i>my</i> pause button!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -933,6 +1243,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Verified with new WPF STA suite `tests/WindPark.UI.Tests/MainWindowKeyboardShortcutsTests.cs`.
 
 ### ✅ `[BL-140]` Raise Persistent Critical SCADA Alarm Card on Unit Emergency Stop (EMERGENCY_STOP_TURBINE)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Look, guys—when I slam <code>EMERGENCY_STOP_TURBINE</code> on a unit, I want the whole control room to know that turbine is locked down, <b>BUT</b> if it doesn't happen to catch fire with <code>FIRE-902</code>, Active Alarms stays totally silent after the horn stops, <b>THEREFORE</b> raise a persistent <code>CRITICAL</code> SCADA alarm card on the affected turbine until inspection, repair, and <code>SYS ARM</code> clear the lockout—I don't smash big red E-Stop buttons to be ignored!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -948,6 +1268,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Immediate Frame-0 Parity:** `SimulationSessionHost.SubmitCommand` raises `EMERG-401` synchronously at `t = 0 ms` on eligible `EMERGENCY_STOP_TURBINE` confirmation (matching `PLANT EMERGENCY` / `EMERG-400`), deduplicates the engine-emitted `EMERG-401` on the next tick (clearing pending state on `FIRE-902` or rejected receipt), and allows a single frame-0 horn cue while paused without repeating cadence while paused.
 
 ### ✅ `[BL-119]` Test Coverage Audit & Cross-Component Integration Test Suite Refinement
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Alright, listen close—I want to tear into our huge <code>BL-135</code> architecture refactor without breaking a single sensor or alert, <b>BUT</b> without black-box behavior locks, one sloppy edit could silently wreck Tier-3 <code>COMMS_LOSS</code> cascades or state transitions, <b>THEREFORE</b> audit our automated test coverage and build targeted characterization, soak, and golden sensor-parity integration suites around the refactor—because <i>my</i> simulation does not regress on my watch!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -998,6 +1328,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Invariants Preserved:** Seeded deterministic PRNG only, bounded ring buffers, Chaos Visibility Firewall, 4-tier OT/SCADA hierarchy (`SingleValueSensorAuditTests`), fast targeted `dotnet test --filter` runs, and full Release `dotnet test WindPark.sln` pass.
 
 ### ✅ `[BL-135]` Sensor Descriptor Unification, Compile-Time Visibility Split & Canonical State-Machine Consolidation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Come on, people—I want one rock-solid source of truth for every sensor, alarm, and unit state in my SCADA system, <b>BUT</b> right now 4,500+ lines of four-way duplicated sensor projections, manual firewall stripping, and tangled boolean flags are begging for split-brain bugs, <b>THEREFORE</b> unify everything into declarative single-source sensor descriptors, enforce the visibility firewall at compile time, and consolidate the state machines—I run a clean control room, not a spaghetti factory!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** High
@@ -1063,6 +1403,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - **Performance & Test Verification:** `602/602` C# tests (`412` core + `190` UI), `10/10` Python tests, and `21` schemas / `99` presets green (`0` warnings). 48-turbine `100x` Stress + Mimic benchmark vs. baseline: `sensor-builder-ms` `-61.9%` (`3.59 -> 1.36 ms`), `AppendTurbineSensors` `-75.7%` (`55.00 -> 13.38 ms/s`), `BG/Sim Managed CPU` `-51.0%` (`84.28 -> 41.31 ms/s`), `GC Heap Avg` `-29.1%` (`8.02 -> 5.69 MB`), `GC Pause Avg` `-19.8%` (`14.25 -> 11.43 ms/s`).
 
 ### ✅ `[BL-118]` On-Demand CPU & Memory Performance Profiling Workflow for Live WindPark Instances
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Excuse me, everyone—when my plant stutters, I demand hard CPU, GC, and memory numbers instead of wild guesses, <b>BUT</b> we don't have a repeatable way to profile a live running instance without bloating the UI, <b>THEREFORE</b> wire up an on-demand developer profiling workflow using official <code>.NET</code> diagnostics CLIs and targeted <code>WindPark-Perf</code> counters that spits out compact reports—if something is hogging my RAM, I want receipts!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Medium
@@ -1136,6 +1486,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - Full Release `dotnet build WindPark.sln -c Release`, `dotnet test WindPark.sln --no-build -c Release`, `uv run tools/schema-validator/validate.py`, `uv run tools/backlog/backlog.py validate`, and `uv run python -m unittest discover -s tests/perf -v`.
 
 ### ✅ `[BL-098]` Move `Active Unit Alarms` & `Open Work Orders` Into Dedicated `Alarms` and `Work Orders` Tabs in `WP_TDET_TABS`
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hold everything—I want the <code>Overview &amp; Curve</code> tab in <code>TurbineDetailWindow</code> to be sleek and readable at a glance, <b>BUT</b> stuffing <code>ACTIVE UNIT ALARMS</code> and <code>OPEN UNIT WORK ORDERS</code> onto Tab 1 turns my favorite screen into a cluttered wall of cards, <b>THEREFORE</b> move both sections into their own dedicated <b><code>Alarms</code></b> and <b><code>Work Orders</code></b> tabs with crisp active counts in the headers—a visionary operator needs breathing room!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1147,6 +1507,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Walkthrough & Tests (`src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/TurbineDetailTabsTests.cs`, `tests/WindPark.UI.Tests/ScadaAlarmCardsVisualTests.cs`):** Updated `[WP-TDET-TABS]` copy and walkthrough text to 8 tabs, added UI + visual regression test verifying `WP_TDET_ALARM_PILL` navigation, count badges, empty states, single-row zero-clipping tab geometry at `Width="880"`, and visually inspected 96-DPI PNG captures. Verified via Release build (`0 warnings, 0 errors`), `WindPark.UI.Tests` (`166/166`), `WindPark.Tests` (`331/331`), and `validate.py`.
 
 ### ✅ `[BL-125]` Fix Automatic Yaw Cable Untwist (YAW-401 / YAW-103) Instantaneous Spin-Down Bug
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Seriously, guys—when a turbine runs an automatic <code>YAW-401</code> or manual <code>YAW-103</code> cable untwist, it needs to look like real industrial physics, <b>BUT</b> right now <code>ActivePowerMw</code> slams to <code>0.0 MW</code> and the unit breaker snaps open in one single tick like it hit a brick wall, <b>THEREFORE</b> fix the untwist state machine to execute a staged aerodynamic pitch-to-feather spin-down, park the rotor, and open the breaker cleanly before unwinding three full turns—my turbines obey the laws of motion!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1155,6 +1525,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs` and `src/engines/turbine-subsystems/TurbineSubsystemsEngine.Commands.cs` reusing the existing `TurbineTransitionPhase` state machine (zero schema changes required): both automatic untwist (`YAW-401` / `YAW-103`) and operator-commanded `COMMAND_YAW_UNTWIST` (`YAW-103`) on a spinning/connected unit now initiate `SPINNING_DOWN_PITCH` -> `SPINNING_DOWN_BREAKER` -> `SPINNING_DOWN_BRAKE` (preserving `ParkedByOperator`), unwind `CableTwistTurns` to `0.00` while parked/feathered with holding brake engaged, emit `YAW-104` INFO, and automatically execute `STARTING_BRAKE_RELEASE` -> `STARTING_GRID_SYNC` (`TURBINE_STARTUP_COMPLETED` INFO) when not operator-parked/locked. Added deterministic multi-tick tests in `tests/integration/YawUntwistStagedSequenceTests.cs`. Verified via Release build (`0 warnings, 0 errors`), `WindPark.Tests` (`331/331`), `WindPark.UI.Tests` (`166/166`), and `validate.py`.
 
 ### ✅ `[BL-132]` Add --start-muted CLI Flag & Suppress Audio Playback Across Build/UI Tests
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Oh my gosh, make it stop—I want to run local builds, profiling, and UI tests in peace and quiet, <b>BUT</b> every single test run blasts SCADA alarm horns and startup chimes out of my speakers like the whole room is on fire, <b>THEREFORE</b> add a <code>--start-muted</code> CLI flag and <code>WINDPARK_START_MUTED=1</code> env var that mutes the session without overwriting saved user volume and wire automated tests to stay quiet—my eardrums deserve respect!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1163,6 +1543,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented across `src/adapters/Session/LaunchOptions.cs` (`StartMuted` property parsing `--start-muted`/`-start-muted`, `--no-start-muted`/`-no-start-muted`, and `WINDPARK_START_MUTED=1|true`), `src/ui/Audio/ScadaAudioService.cs` (session-only `startMuted` sets in-memory `MasterVolumePct = 0` without overwriting `user-settings.json`, plus hardened `_suppressAllPlayback` guards on Channel B and preview slots), `src/app/App.xaml.cs` (wired `_launchOptions.StartMuted`), `tools/Profile-WindPark.ps1` (passes `--start-muted` by default in `Stress`/`Launch` runs before `$AppArgs`), `docs/dev/DEVELOPER_TOOLS_AND_FLAGS.md`, and silenced all real-backend UI tests (`Bl100ConstructionUiTests.cs`, `ScadaAlarmCardsVisualTests.cs`, `ScadaStatusBarTests.cs`, `SettingsConsoleViewModelTests.cs`). Added unit tests in `tests/LaunchOptionsTests.cs` and `tests/WindPark.UI.Tests/ScadaAudioTests.cs`. Verified via Release build (`0 warnings, 0 errors`), `WindPark.Tests` (`329/329`), `WindPark.UI.Tests` (`165/165`), and Python validators.
 
 ### ✅ `[BL-124]` Sensor Matrix (WP-TAB-SENSORS): Show Full Sensor ID Column & Enable Search by Sensor ID
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Wait a second—when a SCADA alarm screams about <code>TUR-004-OIL-LVL</code>, I should be able to find that exact sensor in two seconds flat, <b>BUT</b> the Sensors Matrix hides the canonical Sensor ID behind a generic Location column and won't even let me search by ID, <b>THEREFORE</b> swap in the full canonical Sensor ID column while keeping the Location filter dropdown and let the search bar match full or partial Sensor IDs—don't make me play hide-and-seek in my own control room!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** Low
@@ -1171,6 +1561,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Files: `src/ui/MainWindow.xaml` (`WP_SCADA_SENSORS_GRID` column replaced `Location` with full canonical `Sensor ID` bound to `SensorId`, `Width="165"`, updated `[WP-TAB-SENSORS]` & `[WP-SENSOR-COL-ID]` debug tags while retaining `WP_SENSORS_LOC_FILTER`), `src/ui/ViewModels/ScadaMainViewModel.FiltersAndViews.cs` (existing `SensorId` row binding and case-insensitive search predicate verified), and `tests/WindPark.UI.Tests/SensorMatrixCascadingFiltersTests.cs` (added full/partial `SensorId` search + `MainWindow` column/filter regression tests). Verified via Release build (`0 warnings, 0 errors`), `WindPark.UI.Tests` (`165/165`), `WindPark.Tests` (`329/329`), and `validate.py`.
 
 ### ✅ `[BL-131]` Rename Construction 'Ready Only' Filter to Buildable Label, Default Checked, Align Catalog Row Layout & Update Help Mock-Up
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />You guys have got to be kidding me—I want the Construction catalog filter to tell me straight up which projects I can actually afford and build right now, <b>BUT</b> labeling the checkbox <code>Ready Only</code> looks way too much like <code>Read Only</code> and leaves the catalog cluttered with stuff I can't even touch, <b>THEREFORE</b> rename it to an unmistakable buildable label, check it by default, align the catalog row layouts, and sync the help mock-up—clarity is non-negotiable!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1183,6 +1583,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Renamed Ready Only checkbox to Build Ready and defaulted BuildReadyOnly=true in NewProjectWalkthroughViewModel (auto-unchecking on deep-link to unavailable items), aligned ProjectCatalogBrowserWindow.xaml so Build Ready + search + clear button share the category-chip row matching NewProjectWalkthroughWindow.xaml, and updated docs/help/construction-projects-guide.html mock-up to match. Verified via Bl100ConstructionUiTests and 96-DPI PNG visual inspection.
 
 ### ✅ `[BL-146]` Refactor Fleet Policies & Blade Pitch Manager Console (GlobalFeatheringWindow UX, Layout & Walkthrough Parity)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Look at this mess—I want to boss around my fleet's blade pitch, yaw steer profiles, and operating policies like a true executive, <b>BUT</b> <code>GlobalFeatheringWindow</code> stacks four huge sections into one endless scrolling sheet that makes my wrist hurt just looking at it, <b>THEREFORE</b> refactor the console into a clean, logically grouped operator layout with full walkthrough parity—I am a plant director, not a scroll-wheel intern!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1198,6 +1608,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   **Superseded (2026-12-27):** Superseded by `BL-160` (Dedicated Plant Policies Console, Economic Curtailment Retirement & Acoustic/Local-Mode Harmonization) and `BL-161` (Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override). Archived without implementation to avoid refactoring `GlobalFeatheringWindow` twice.
 
 ### ✅ `[BL-130]` Nevada Greenfield First Substation (Tier 1) Build-Out Audit, Bug Fixes & Regression Tests
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Alright, desert ops—when I start a greenfield empire in Nevada from <code>SubstationTier = 0</code>, building my very first Tier 1 substation (<code>SUB-001</code>) should feel smooth and triumphant, <b>BUT</b> players run straight into confusing dead-ends, silent completions, and switchyard <code>Unknown Asset</code> errors before commissioning, <b>THEREFORE</b> audit and fix every step of the Tier 0-to-Tier 1 build-out and lock it down with automated regression tests—nobody embarrasses my Mojave launch!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1210,6 +1630,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented realistic tier-scaled substation durations via ExpansionPricingPolicy.GetSubstationUpgradeDurationTicks (360/480/600/720 min) stepped by stepMinutes; fixed greenfield Tier 0->1 work orders and SyncCapitalExpansionWorkOrders to progress cleanly across 2 no-LOTO contractor phases (EXT-HV, no false Awaiting SUB-001 LOTO text) with accurate progress/ETA in FarmExpansionViewModel and Step 3 ticket preview in NewProjectWalkthroughViewModel; removed phantom CreateDefaultElectricalAssets() fallback at Tier 0 in BessGridControlViewModel and added empty-state guidance + aux-control gating in BessGridControlWindow.xaml; updated Nevada map narrative in docs/catalog/maps/nevada-mojave-desert.md and regenerated data/maps/nevada-mojave-desert.json. Verified via headless integration and UI visual tests.
 
 ### ✅ `[BL-129]` Unify Card & Panel Header Title Styling Across SCADA Consoles (Grey vs. Teal Consistency)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Do my eyes deceive me—my SCADA consoles are supposed to look like a million-dollar industrial control room, <b>BUT</b> half the card titles are grey (<code>OPERATIONAL LOG</code>, <code>SCADA ALARMS</code>) while the other half are teal (<code>WORK ORDERS</code>, <code>SWITCHYARD</code>) like nobody could pick a paint color, <b>THEREFORE</b> unify card and panel header title styling across every console into one consistent standard—respect my aesthetic authority!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1220,6 +1650,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added shared ScadaCardHeaderTextStyle (Teal #2DD4BF, Bold, ALL CAPS) in src/ui/Theme/ScadaTheme.xaml, documented the canonical rule in the UI style guide, and standardized primary card/panel titles across MainWindow.xaml, BessGridControlWindow.xaml, WorkTicketView.xaml, GlobalFeatheringWindow.xaml, PlantDashboardsWindow.xaml, SensorDetailWindow.xaml, TurbineDetailWindow.xaml, LinkWorkOrderDialog.xaml, NewProjectWalkthroughWindow.xaml, and ProjectCatalogBrowserWindow.xaml while preserving muted grey KPI/field micro-labels. Visually verified with 96-DPI PNG captures and automated tests.
 
 ### ✅ `[BL-128]` Fix NewProjectWalkthroughWindow 'Next Step' Button Stuck Disabled on Substation Tier Expansion & Filter Toggle
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Are you serious right now—I have the cash and I'm trying to build a <b>Substation Sequential Tier Expansion</b> in <code>NewProjectWalkthroughWindow</code>, <b>BUT</b> <code>Next Step →</code> stays stubbornly greyed out even if I uncheck the filter, forcing me to click another row and click back like some cheesy cheat code, <b>THEREFORE</b> fix the Step 1 selection and filter-refresh state so <code>Next Step →</code> enables properly the very first time—let me spend my money!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1230,6 +1670,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Fixed NewProjectWalkthroughViewModel.RebuildStep1Rows() with a _rebuildingRows guard so clearing Step1Rows no longer thrashes SelectedRow=null without re-evaluating CanAdvance; always clears stale selection when filtered out and calls RebuildStep2Options() + EvaluateStepAndRefreshTicket() + NotifySelectedItemBindings(). Verified via Bl128_Bl131_NevadaWalkthrough_BuildReadyDefaultChecked_NextStepUpdatesOnFilterToggle_AndCatalogParity in tests/WindPark.UI.Tests/Bl100ConstructionUiTests.cs.
 
 ### ✅ `[BL-126]` Missing Physical Tier-4 Sensors Audit & 1:1 Alarm Hardware Parity (HVAC, Damper, Ice, Yaw, POI Voltage & Diesel OEM)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, no cutting corners—every single equipment alarm in my plant needs a real, dedicated Tier-4 physical sensor behind it, <b>BUT</b> our audit caught alarms like <code>HVAC-401</code> and <code>HVAC-402</code> freeloading on unrelated runtime-hour or filter-dP counters instead of real hardware contacts, <b>THEREFORE</b> add the missing single-value physical sensors (<code>TUR-XXX-HVAC-RUN</code>, <code>TUR-XXX-DAMP-POS</code>, plus ice, yaw, POI voltage, and diesel OEM parity) so every alarm maps 1:1 to observable hardware—zero fake telemetry in <i>my</i> plant!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1238,6 +1688,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented alongside BL-093 Phase 3 under the strict 4-tier OT/SCADA single-value sensor invariant (preserving the BL-116 invariant that `GEN-001-BATT-V` carries 0 predefined OEM alerts so idle starter-battery decay stays silent until `USR-*` or failed crank `AUX-402`). Added 6 new Tier-4 physical sensors (`{uid}-HVAC-RUN`, `{uid}-DAMP-POS`, `{uid}-ICE-DET`, `{uid}-YAW-ERR`, `SUB-001-POI-KV`, `SUB-001-AUX-BUSV`), wired `HTR-401` to existing `{uid}-HEAT-RLY`, and completed 1:1 single-sensor OEM splits (`GBX-204`, `THERM-201/401`, `CONV-201/401`, `PITCH-201/401/402`, `ROTOR-501`, `ICE-201/401`, `XFMR-401/402`, `GRID-210`, `AUX-401/403/404`). Touched: `src/contracts/Domains/SensorCatalog.Turbine.cs`, `src/contracts/Domains/SensorCatalog.PlantAndSite.cs`, `src/contracts/Domains/SensorOemAlertCatalog.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.Turbine.cs`, `src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.PlantAndSite.cs`, `src/adapters/Session/SensorAlertHistoryStore.cs`, `src/engines/turbine-subsystems/*`, `src/engines/plant-bess-grid/*`, and verified via `tests/ScadaAlarmGovernanceAndCompletionTests.cs` + full OT/SCADA audit suite.
 
 ### ✅ `[BL-093]` Sensor-Triggered SCADA Alarms Mock-up, Contextual Audit & Unified Alarm Card Taxonomy (`Short` / `Long` / `Info`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Time to get organized, guys—I want every SCADA alarm in WindPark to look sharp, read like crisp factual telemetry, and follow one rock-solid severity hierarchy, <b>BUT</b> alarms across our screens are scattered across mismatched styles and inconsistent wording, <b>THEREFORE</b> lock in the unified severity palette, audit every player-facing alarm for strict technical copy, and consolidate every alarm surface onto three canonical reusable <code>Short</code> / <code>Long</code> / <code>Info</code> cards—if an alarm goes off, it better look professional!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1273,6 +1733,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Verification:** `tests/ScadaAlarmGovernanceAndCompletionTests.cs`, `tests/WindPark.UI.Tests/ScadaAlarmCardsVisualTests.cs` (7 dark-SCADA visual captures verified), full `WindPark.Tests` + `WindPark.UI.Tests` Release pass, and `uv run tools/schema-validator/validate.py`.
 
 ### ✅ `[BL-123]` Plant & Grid Mimic 30 FPS Animation Engine Optimization & True Sustained-Speed Stress-Test Mode
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Unbelievable, people—my Plant &amp; Grid Mimic should glide at a buttery 30 FPS and let me benchmark true high-speed load without excuses, <b>BUT</b> the animation feels sluggish even at 1x speed and <code>--stress-test</code> chickens out by auto-slowing back to 1x whenever an alarm pops, <b>THEREFORE</b> optimize the 30 FPS mimic animation engine and add an opt-in stress-test flag that holds full speed through alerts so our benchmarks measure real sustained load—no slow-motion cop-outs!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1299,6 +1769,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
      - Added unit/UI regression tests in `PerfOptimizationQuickWinsTests.cs` (`disableAutoSlowdownOnAlert` & `--stress-mimic`) and `UiSnapshotCoalescerAndMimicPerfTests.cs` (`BitmapCache` static layer, zero-layout `TranslateTransform` pips, and 250 ms high-speed numeric rebuild coalescing with immediate structural/blackout rebuilds).
 
 ### ✅ `[BL-122]` UI Responsiveness & Idle CPU Quick Wins: Snapshot Coalescing, Mimic Redraws, Sensor/Catalog Caching & Event-Driven Pacing
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whoa, hold on—I want to command a 48-turbine fleet at 100x speed without turning my workstation into a space heater, <b>BUT</b> live profiling caught uncoalesced <code>SnapshotUpdated</code> storms causing 48x fleet-action freezes, sloppy idle polling, and an insane 1.57 GB/s GC allocation spike, <b>THEREFORE</b> coalesce UI snapshot refreshes, trim mimic redraws, cache sensor/catalog lookups, and switch to event-driven pacing—my CPU works for <i>me</i>, not the garbage collector!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1329,6 +1809,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
     - Full Release `dotnet build WindPark.sln -c Release` (`0w/0e`), `dotnet test WindPark.sln --no-build -c Release` (`314/314` `WindPark.Tests` + `153/153` `WindPark.UI.Tests`), `validate.py`, `backlog.py validate`, and `7/7` backlog tests all passed.
 
 ### ✅ `[BL-117]` Backup Diesel Generator (GEN-001) Breaker & 2-Step Electrical LOTO Control for Upgrades and Major Overhauls
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen up, safety crew—I need to isolate and lock out my backup diesel generator (<code>GEN-001</code>) just like the substation and BESS before techs tear into major overhauls or upgrades, <b>BUT</b> right now <code>GEN-001</code> doesn't have its own explicit circuit breaker or 2-step Electrical LOTO controls in the switchyard flow, <b>THEREFORE</b> give <code>GEN-001</code> dedicated breaker Open/Close and Electrical LOTO Apply/Release controls with full <code>ACTION_BTN</code> feedback—I am <i>not</i> letting anyone get zapped on my backup generator!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1342,6 +1832,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented dedicated GEN-001 Backup Diesel Generator tie breaker and 2-step Electrical LOTO control: added GEN_LOTO to UpgradeLotoGateKind (schemas/presets/upgrade-catalog.schema.json, schemas/domains/work-emergency.schema.json, UpgradeCatalog.cs) and upgraded INF_BLACKSTART_DIESEL_UPG to enforce GEN_LOTO; added GEN-001 location and LOTO-gated pw-diesel-gen-overhaul template to dispatch-catalog.json; added GEN-001 to default ElectricalAssets with legacy save backfill in PlantBessGridEngine and SaveGameMigrator; implemented safety interlocks blocking manual/ATS diesel start while GEN-001 open or LOTO'd (AUX-204), shutting down running diesel on GEN-001 breaker open, blocking LOTO while running (LOTO-202), and preserving GEN-001 during Plant Emergency Step 6; handled pw-diesel-gen-overhaul completion to restore DieselLifespanPct/Health/Battery and clear lockouts; updated Switchyard Console ordering/controls and Plant Mimic GEN-001 open/LOTO rendering. Verified: validate.py PASSED, 17/17 core integration/emergency tests + 19/19 UI mimic/switchyard tests PASSED.
 
 ### ✅ `[BL-116]` Backup Diesel Generator (GEN-001) Expanded Load-Coupled Sensors & Starting Battery Voltage Mechanics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Check this out—when my backup diesel generator (<code>GEN-001</code>) is hauling heavy electrical load during a blackout, I want real telemetry showing how hard it's working, <b>BUT</b> it's missing load-coupled operating readings and starting battery voltage mechanics, <b>THEREFORE</b> add seven new single-value Tier-4 sensors—Watts Generated, Stator Winding Temp, Pad Vibration, Lube Oil Temp, Fuel Flow Rate, and starting battery voltage tracking—so I can actually see <code>GEN-001</code> sweat when it recharges my BESS!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1358,6 +1858,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented 7 single-value Tier-4 GEN-001 sensors (GEN-001-PWR-KW, GEN-001-STAT-TEMP, GEN-001-PAD-VIB, GEN-001-OIL-TEMP, GEN-001-FUEL-FLOW, GEN-001-ENG-RPM, GEN-001-BATT-V) with load-coupled physics, starting battery crank/alternator/silent-idle-decay/fail-to-start lifecycle (zero OEM alarm on GEN-001-BATT-V), live diesel MW on PlantGridMimicModel (0.35 MW aux-only scaling to 1.50 MW when charging BESS), and Substation ATS 3-minute auto-retransfer/shutoff on stable grid restore while preserving manual operator diesel runs. Touched: schemas/domains/plant-bess-grid.schema.json, src/contracts/Domains/{DispatchContracts,DomainStates,SensorCatalog.PlantAndSite}.cs, src/adapters/SnapshotProjector/ScadaSensorStatusBuilder.PlantAndSite.cs, src/engines/plant-bess-grid/PlantBessGridEngine{.cs,.Diesel.cs,.TelemetryAndMarket.cs}, src/persistence/SaveGameMigrator.cs, src/ui/Rendering/PlantGridMimicModel.cs, src/ui/ViewModels/BessGridControlViewModel.cs, CODEBASE_MAP.md, tests/Integration/DieselExpandedSensorsAndAtsTests.cs, tests/WindPark.UI.Tests/PlantGridMimicTests.cs. Verified: validate.py PASSED, 63/63 sensor/diesel/audit/firewall tests + 12/12 UI mimic/filter tests PASSED.
 
 ### ✅ `[BL-115]` Refresh Sensor Matrix Tab (WP-TAB-SENSORS) Cascading Filters, Construction Refactor Parity & Clean Unit/Location Representation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Come on now—filtering hundreds of sensors in <code>WP-TAB-SENSORS</code> should snap cleanly down to the exact component I care about, <b>BUT</b> static dropdowns keep showing irrelevant components and stale locations that don't match my selected Category or newly constructed gear, <b>THEREFORE</b> wire dynamic cascading filter dropdowns that narrow Locations and Components live, auto-reset invalid selections, and stay in lockstep with the 4-tier OT/SCADA schema—make these filters earn their keep!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1370,6 +1880,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Completed: Separated backup diesel generator into Tier-2 GEN-001 (GEN-001 Backup Diesel Generator) + supervised Tier-3 GEN-001-RTU-AUX (diesel-gen) across SensorHealthContracts.cs, SensorCatalog.PlantAndSite.cs, SensorCatalog.Turbine.cs, ScadaSensorStatusBuilder.cs/.PlantAndSite.cs, BessGridControlViewModel.cs, SaveGameMigrator.cs, plant-bess-grid.schema.json, and ot-scada-hierarchy skill; implemented Category -> Location -> Component cascading WP-TAB-SENSORS dropdown filtering with automatic invalid-child reset and BL-100 post-construction parity in ScadaMainViewModel.FiltersAndViews.cs. Verified with schema-validator, 46/46 OT/SCADA & diesel tests, and 15/15 UI tests including SensorMatrixCascadingFiltersTests.
 
 ### ✅ `[BL-106]` 7-Area Post-Emergency Safety Inspection Per-Location PACS Alarms & Realistic Crew Workflow
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Oh, please—when my crews run a mandatory 7-area post-emergency safety inspection, I want realistic badge-swipe and perimeter tracking across every gated zone, <b>BUT</b> right now the whole sweep just burps out one lazy <code>[SITE-WIDE]</code> authorized badge alarm at the main gate like nobody ever walked the yard, <b>THEREFORE</b> map proper per-location PACS alarms across gated zones (<code>GAT-001</code>, <code>ADM-001</code>, <code>SUB-001</code>, <code>BES-001</code>, auxiliary gates) vs. open-field areas with full onshore/offshore parity—my security logs don't cut corners!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1383,6 +1903,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Completed: Replaced generic single PACS arrival alarm on 7-area post-emergency safety inspections with per-location gated vs. open-field PACS mapping across onshore and offshore routes in WorkFleetEmergencyEngine.cs, .FleetAndCrews.cs, and .EmergencyAndGates.cs (5 gated zones emit location-accurate SEC-101 arrival badge/entry-code + combined exited-and-verified SAFE-10X; 2 open zones emit single open drive-through/vessel patrol SAFE-10X with zero PACS; all non-silenciable Non-Sensor Operational Events); Zone 7 clear immediately unlocks Plant SYS ARM (SAFE-100 / STEP_8_READY_FOR_RESET) while transitioning the work order to WorkOrderStatus.RETURNING until crew physically arrives at BAY-001. Verified with expanded onshore + offshore PlantEmergencyShutdownTests and OtScada audit tests (5/5).
 
 ### ✅ `[BL-104]` Blackout Backup Diesel Strain, Lifespan Impact & 3x Fuel Burn When Charging BESS
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Reality check, guys—running a backup diesel generator flat-out to recharge the BESS during a blackout should carry real fuel and wear consequences, <b>BUT</b> right now charging the BESS barely stresses the diesel beyond idle station-aux burn, <b>THEREFORE</b> scale fuel consumption smoothly up to <code>3x</code> proportional to BESS charge draw (<code>0.0</code> to <code>1.15 MW</code>) and accelerate service and lifespan wear under heavy load—free energy is a myth, and my diesel tank should feel it!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1396,6 +1926,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Completed: Added load-scaled 1x..3x diesel fuel burn, 1x..4x service wear, and permanent cumulative DieselLifespanPct (1x..6x wear, revealed in AUX-105, survives routine service, locks out at 0% until major overhaul) proportional to dieselUsedForBessMw (0..1.15 MW) in PlantBessGridEngine.cs/.Upgrades.cs/.TelemetryAndMarket.cs, with 40% extra-penalty mitigation for INF_BLACKSTART_DIESEL_UPG; added dieselLifespanPct to plant-bess-grid.schema.json, schema-plant-bess-grid skill, DomainStates.cs, DispatchContracts.cs, and backward-compatible SaveGameMigrator.cs. Verified with schema-validator and BlackoutDieselBessStrainTests + BackupDieselGeneratorTests + AuxBusDieselTransferTests (11/11).
 
 ### ✅ `[BL-113]` Advance Simulation 1 Tick on First Start / --clean-start for Populated UI Walkthrough & SCADA-100
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />First impressions matter, people—when a brand-new career launches into the interactive UI walkthrough, my plant should look alive and humming with real telemetry, <b>BUT</b> pausing at <code>Tick == 0</code> leaves <code>ActivePowerMw</code>, <code>PoiExportMw</code>, wind samples, and controller health completely zeroed out like a ghost town, <b>THEREFORE</b> execute a clean 1-tick warm-up right before the first-start and <code>--clean-start</code> walkthrough begins so every gauge and mimic starts populated—nobody tours a dark, zeroed-out plant under <i>my</i> name!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1410,6 +1950,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Completed: Added UiWalkthroughCoordinator.ShouldRunFirstStartWarmUpTick gating helper in src/ui/Helpers/UiWalkthroughOverlay.cs, stepped fresh first-start / --clean-start / --start-clean careers 1 tick via session.StepOnceAsync() before initial save and SCADA-100 injection in src/app/App.xaml.cs, and added --start-clean / -start-clean CLI aliases in src/adapters/Session/LaunchOptions.cs. Verified with LaunchOptionsTests + FirstStartWarmUpTickTests (15/15), UiWalkthroughTests (11/11), and WindPark.App Release build (0 warnings, 0 errors).
 
 ### ✅ `[BL-105]` Fix Switchyard Breaker Action Button Rejected/Failed Animation During Plant Emergency
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, wake up over there—when the engine rightfully blocks me from slamming a switchyard breaker shut during a Plant Emergency (<code>EMERG-203</code>), the button needs to flash a clear rejection cue, <b>BUT</b> right now the action button just keeps pulsing like it's still thinking about obeying me, <b>THEREFORE</b> trigger the canonical rejected/failed button animation on every engine-rejected breaker or LOTO command—if you're gonna tell me no, at least animate it properly!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1421,6 +1971,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Completed: Added explicit ActuatorProgressState.REJECTED/COMPLETED receipts for all switchyard breaker and electrical LOTO command paths in PlantBessGridEngine.cs; wired BessGridControlViewModel.cs and ScadaMainViewModel (.Commands.cs / .SnapshotAndFleet.cs) to reconcile pending breaker/LOTO targets via ScadaActionButtonTracker, ActiveActuators REJECTED receipts, and PlantEmergencyActive while keeping Close buttons clickable during Plant Emergency. Verified with ActionButtonLifecycleAndOfflineTests (4/4) and BessGridControlViewModelTests + ActionButtonAuditTests (12/12).
 
 ### ✅ `[BL-100]` Unified `Construction...` Project Hub & Expanded Real-World Retrofit / Upgrade Catalog (BESS, Substation, Workforce & Plant Equipment)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen closely, investors—I want one streamlined <b><code>Construction...</code></b> command hub packed with affordable, real-world plant retrofits and capacity upgrades I can actually buy, <b>BUT</b> expansion, repowering, and equipment upgrades are scattered and too bare-bones to feel like growing a true wind empire, <b>THEREFORE</b> redesign <code>FarmExpansionWindow</code> into a unified category-organized project hub and expand the catalog with practical BESS, substation, workforce, and plant-equipment upgrades—now <i>that's</i> how you scale a business!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -1438,6 +1998,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Unified UI & Parity (`src/ui/FarmExpansionWindow.xaml(.cs)`, `src/ui/ViewModels/FarmExpansionViewModel.cs`, `src/ui/TurbineDetailWindow.xaml(.cs)`, `src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/`):** Redesign `FarmExpansionWindow` around category tabs/sidebar + clear project detail/confirmation preview (`ScadaTheme.xaml` + `BL-092` reusable status bar), replace inline `WP_TDET_RETROFITS_CARD` duplication with a clean jump to `Construction...` pre-filtered to that turbine (or synced view), and add headless deterministic effect tests plus UI workflow tests.
 
 ### ✅ `[BL-096]` `DispatchOrderWindow` Live Ticket Details Preview Sidebar (Mock-up, Implementation & Offline Help Reference)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Think about this for two seconds—before I click <code>PROCEED</code> on a crew work order, I want to verify the exact target asset, responder, SLA, and LOTO/weather gates in one glance, <b>BUT</b> <code>DispatchOrderWindow</code> makes me juggle my dropdown picks in my head until the ticket is already fired off, <b>THEREFORE</b> add a live right-hand <b>Ticket Details Preview Sidebar</b> showing the full assembled 4-tier CMMS summary in real time—real executives double-check the paperwork before signing!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1449,6 +2019,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Offline Guide & Tests (`docs/help/dispatch-ticketing-guide.html`, `src/ui/Helpers/UiWalkthroughCatalog.cs`, `tests/WindPark.UI.Tests/`):** Keep preview copy in Technical/Instructional voice with zero em-dashes and zero Chaos leakage, update walkthrough targets if needed, and add ViewModel tests verifying live preview updates across all 4 tiers, teams, and priorities.
 
 ### ✅ `[BL-085]` Plant & Grid Mimic Redesign: Map-Adaptive Topology, Feeder-Grouped Turbines, Interactive Navigation & Seamless Directional Flow Animations
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, big vision time—the <b>Plant &amp; Grid Mimic</b> is supposed to be the crown jewel one-line diagram of my entire electrical operation, <b>BUT</b> a rigid static layout can't cleanly showcase feeder-grouped turbines or adapt between onshore collector topologies and offshore arrays, <b>THEREFORE</b> redesign the mimic from the ground up with map-adaptive topology, feeder-grouped units, interactive navigation, and seamless directional power-flow animations—<i>finally</i>, a wallboard worthy of my genius!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1466,6 +2046,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Seamless Modulo-Aligned Animation & Tests (`tests/WindPark.UI.Tests/PlantGridMimicTests.cs`):** Fixed dash-offset wrap modulo the exact `HybridDashPeriod` (`7.0`), upgraded animation to 30 FPS in-place updates (zero visual tree rebuilds per frame), and added unit + STA WPF render smoke tests covering N+1 presets, active-only feeders + empty growth slots, 3-path BESS flows, zero-export faults/fires, comms timeouts, LOTO vs non-LOTO construction overlays, and seamless dash wrapping.
 
 ### ✅ `[BL-091]` Playtester Debug Logging, Crash Capture & Offline Diagnostic Report Bundler
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Let's be real here—when a playtester hits a weird glitch or crash, I want clean, reproducible logs without ever breaking WindPark's zero-telemetry offline promise, <b>BUT</b> chasing vague bug descriptions without crash dumps or rolling session logs is a total nightmare, <b>THEREFORE</b> add bounded local rolling debug logs, unhandled-exception crash capture, and a strictly offline diagnostic report bundler—zero sneaky uploads, 100% reproducible proof!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1479,6 +2069,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented bounded rolling offline logger (5 x 1 MB), unhandled-exception crash capture in App.xaml.cs, PII/path/Chaos sanitizer, offline DiagnosticBundleExporter ZIP builder, in-app Export Diagnostic Bundle UI in Settings and Help (opt-in save slot default unchecked), standalone Collect-WindParkDiagnostics.ps1 whitelisted in publish-release.ps1, bug-reporting docs across README.md, release.yml, Playtest-QuickStart.txt, SECURITY.md, RELEASE_PLAYBOOK.md, and GitHub Issue template (GitHub Issues primary + maintainers@windparksim.com email alternative), plus unit, fuzz, and UI tests.
 
 ### ✅ `[BL-097]` Unified `WP_TOP_BAR` Redesign: Remove `WP_TOP_KPI_POI` & Add Permanent Plant-Wide Status Bar (Zero Startup/Emergency Jitter)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Stop making my screen jump—<code>WP_TOP_BAR</code> is prime real estate that should give me rock-steady plant-wide status in every operating mode, <b>BUT</b> the redundant <code>WP_TOP_KPI_POI</code> pill wastes space and temporary banners cause annoying vertical layout jitter during startup and emergencies, <b>THEREFORE</b> retire <code>WP_TOP_KPI_POI</code> and redesign <code>WP_TOP_BAR</code> with a permanent plant-wide status bar that stays locked at zero vertical jitter—my UI does <i>not</i> flinch under pressure!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1490,6 +2090,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Removed WP_TOP_KPI_POI and collapsible startup/emergency banner stack from MainWindow.xaml; added permanent fixed-height (30 px) WP_TOP_PLANT_STATUS_BAR inside WP_TOP_BAR using ScadaStatusBar with strict priority resolution (GENERAL ALARM -> Standby/Link-Up -> Plant Condition -> Nominal), updated UiWalkthroughCatalog, and verified 0 px height delta in ScadaStatusBarTests and ImmediateUiFeedbackTests.
 
 ### ✅ `[BL-092]` Unified Reusable Status Bar Component & Cross-Console Visual Audit
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Seriously, who designed these footers—every SCADA window should deliver command feedback and status cues with one crisp, unmistakable look, <b>BUT</b> right now <code>MainWindow</code>, <code>TurbineDetailWindow</code>, <code>DispatchOrderWindow</code>, and half the other consoles each hand-rolled their own inconsistent status banner, <b>THEREFORE</b> audit every screen and consolidate them onto one unified reusable SCADA status bar component—consistency is how you know a pro is in charge!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1501,6 +2111,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Created reusable ScadaStatusBar WPF UserControl (CompactInline 30 px / TwoLineBanner 48 px, 6 semantic severities, zero pulsing) and migrated 10 consoles (MainWindow, TurbineDetailWindow, BessGridControlWindow, CrewDetailWindow, CrewResourceStatusWindow, FarmExpansionWindow, TurbineUpgradeWindow, GlobalFeatheringWindow, AlertsManagementWindow, DebugControlsWindow) with ScadaStatusBarTests.
 
 ### ✅ `[BL-095]` Disable Accidental Double-Click Launch on Save Slot & Map Selection Dialogs
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, chill out with the trigger finger—I should be able to click around save slots and maps to inspect my options without accidentally launching a whole career, <b>BUT</b> an unintended double-click in <code>GameMenuWindow</code> or <code>MapSelectorDialog</code> immediately blasts me into a map before I'm even ready, <b>THEREFORE</b> disable double-click launch so clicking only selects the card and requires an explicit commit click on <b><code>Start New Map</code></b>, <b><code>Load Map</code></b>, or <b><code>PROCEED</code></b>—<i>I</i> decide when this career starts!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1511,6 +2131,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Removed MouseDoubleClick launch handlers from GameMenuWindow and MapSelectorDialog, enabled IsDefault=True and Enter-key submission on both Purple commit buttons, removed double-click launch copy, and added regression tests in MapSelectorViewModelTests.
 
 ### ✅ `[BL-102]` Monolithic Source File Decomposition (Engines, Contracts, Adapters & WPF UI)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Enough is enough, guys—working inside our simulation engines, contracts, adapters, and ViewModels shouldn't feel like scrolling down a CVS receipt, <b>BUT</b> seven giant C# files have ballooned into massive monoliths that slow down every edit and review, <b>THEREFORE</b> split them into cohesive <code>partial class</code> files of ~800–1,500 lines with zero new abstractions and 100% tick-for-tick deterministic parity—respect my scroll wheel!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** High
@@ -1532,6 +2162,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Delivered & Verified:** Split all 7 targeted C# monoliths into 25 cohesive coarse `partial class` / domain files with zero new abstractions, zero API/namespace changes, and 100% deterministic parity: Phase 2A (`WorkFleetEmergencyEngine` 5 files, `TurbineSubsystemsEngine` 4 files, `PlantBessGridEngine` 2 files), Phase 2B (`SensorHealthContracts`/`SensorOemAlertCatalog`/`SensorCatalog.{Turbine,PlantAndSite}` 4 files, `ScadaSensorStatusBuilder` 3 files), and Phase 2C (`ScadaMainViewModel` 4 files, `TurbineDetailViewModel` 3 files); refreshed `CODEBASE_MAP.md`. Also fixed a pre-existing UI bug caught during Stop Gate 3 (`TurbineComponentDetailRow` in-place property updates + incremental `SyncFilterOptions` preventing dropped `Sensors` button clicks at `1X`–`100X`). Verified with Release build (`0w/0e`), `386/386` `.NET` tests (`277/277` `WindPark.Tests` + `109/109` `WindPark.UI.Tests`), `validate.py`, and `7/7` `tests/backlog` unit tests.
 
 ### ✅ `[BL-101]` Developer Context & Documentation Modularization (Token Efficiency & Fast Navigation)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Time is money, people—finding where LOTO gates, BESS logic, or <code>ACTION_BTN</code> states live in this repo should take seconds instead of burning half our context budget, <b>BUT</b> sprawling developer docs force way too much file-hunting and token bloat every single session, <b>THEREFORE</b> modularize developer navigation around a crisp <code>CODEBASE_MAP.md</code> index so every major subsystem is one hop away—efficiency is what separates bosses from amateurs!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** Low
@@ -1550,6 +2190,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Delivered & Verified:** Created root `CODEBASE_MAP.md` (6.3 KB mapping all 5 engines, 4-tier OT/SCADA sensors, session/`ACTION_BTN`, persistence, WPF UI consoles, and lean filtered test commands); slimmed always-on local rules from `33.8 KB` → `15.4 KB` (-54.5% per turn) by deduplicating `AGENTS.md` (11.9 → 5.1 KB), converting `ot-scada-hierarchy` to a 1.2 KB pointer + on-demand skill, and condensing `ui-layout-readability` (5.2 → 1.7 KB); stripped historical Change Logs from all 7 schema skills (`65.6 KB` → `24.7 KB`, -62.3%) and `security-release-hygiene`; split `ui-style-guide` (`43.0 KB` → `6.6 KB` core + 3 topic `references/`, -84.6%) and `copywriter-style-guide` (`31.9 KB` → `4.5 KB` core + 3 voice `references/`, -86.0%). Verified with `validate.py` (`19` schemas, `7` schema skills, `98` presets, modular backlog OK) and `7/7` backlog CLI unit tests.
 
 ### ✅ `[BL-103]` Modular Backlog Architecture, Deterministic CLI & Global Reusable Antigravity `backlog-manager` Skill
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whoa, look at the size of that file—managing our roadmap should be fast, structured, and mechanically consistent, <b>BUT</b> hand-editing a bloated 86 KB monolithic <code>BACKLOG.md</code> burns tokens and invites sloppy formatting drift, <b>THEREFORE</b> replace it with a compact machine-generated <code>BACKLOG.md</code> index, per-item spec files, and a zero-dependency deterministic CLI—even my to-do list runs like industrial SCADA!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔴 Critical
 - **Approximate Effort:** Medium
@@ -1566,6 +2216,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
   - **Delivered & Verified:** Shipped `tools/backlog/backlog.py` (stdlib-only CLI with `init`, `migrate`, `list`, `show`, `search`, `add`, `update`, `status`, `render`, `prune`, `validate`, plus strict ID path-containment and privacy validation), migrated all 27 active specs into `docs/backlog/BL-*.md` + `docs/backlog/_meta.md` (reducing `BACKLOG.md` from 86.5 KB to ~10 KB), preserved 76 archived milestones plus automated overflow & explicit `--ids` archiving in `docs/BACKLOG_ARCHIVE.md`, updated `tools/backlog-pruner/prune_backlog.py` as a compatibility wrapper, wired `tools/schema-validator/validate.py` and `.github/workflows/validate-schemas.yml`, installed the global reusable skill under `~/.gemini/config/skills/backlog-manager/`, and trimmed the local always-on backlog rule to a concise pointer. Verified by `7/7` tests in `tests/backlog/test_backlog_cli.py`, `validate.py`, and `prune_backlog.py --check`.
 
 ### ✅ `[BL-087]` Crew & Emergency Resource Status Report Redesign: Variant A KPI Strip, 3-Tab DataGrids, Plant Crew Renaming, Clickable WO Tags & Crew Detail History
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen up, HR—I want to inspect my crews' stamina, rolling 7-day workload, active queue, and 911/OSHA fines in one sharp workforce command console, <b>BUT</b> <code>CrewResourceStatusWindow</code> used to dump everything into an awkward vertical stack of cards, <b>THEREFORE</b> overhaul it into the approved <b>Variant A</b> layout with a 4-tile KPI strip, 7-day load sparkline, 3-tab DataGrids, crew renaming, clickable WO tags, and crew detail history—now I can track every slacker and every fine to the penny!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1573,6 +2233,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/common/command-envelope.schema.json` (`RENAME_PLANT_CREW`), `schemas/domains/work-emergency.schema.json` + `schemas/presets/dispatch-catalog.schema.json` (`unitCode`, `customName`), `schemas/runtime/save-game.schema.json`, and `data/dispatch/dispatch-catalog.json`; added `src/contracts/Runtime/CrewHistoryModels.cs`, `src/adapters/Session/CrewAnalyticsStore.cs`, `src/ui/ViewModels/CrewDetailViewModel.cs`, `src/ui/CrewDetailWindow.xaml(.cs)`, `docs/help/crew-status-report-guide.html`, `tests/CrewStatusAnalyticsAndRenameTests.cs`, and `tests/WindPark.UI.Tests/CrewStatusRedesignTests.cs`; updated `WorkFleetEmergencyEngine.cs`, `SaveGameModels.cs`, `SaveGameMigrator.cs`, `ISimulationSessionHost.cs`, `SimulationSessionHost.cs`, `CrewResourceStatusViewModel.cs`, `CrewResourceStatusWindow.xaml(.cs)`, and `UiWalkthroughCatalog.cs`. Verified with `validate.py`, Release build (`0w/0e`), and `372/372` tests passing (`274/274` `WindPark.Tests` + `98/98` `WindPark.UI.Tests`).
 
 ### ✅ `[BL-086]` Relocate Cash Balance KPI (`WP_TOP_KPI_CASH`) Into Plant-Wide Operations (`WP_PLANT_STATS_CARD`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Follow the money, guys—I want my live Cash Balance and hourly cashflow sitting right beside Generation and Demand where real financial decisions happen, <b>BUT</b> the standalone <code>WP_TOP_KPI_CASH</code> button was hogging <code>WP_TOP_BAR</code> space away from the rest of my plant stats, <b>THEREFORE</b> relocate Cash Balance into a sleek 3-column hero grid (<code>GEN</code> | <code>DEMAND</code> | <code>CASH BALANCE</code>) inside <code>WP_PLANT_STATS_CARD</code> with auto-scaled tabular digits and zero added vertical height—my nine-figure balance deserves front-row seating!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1580,6 +2250,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `CashBalanceMetrics` and `PlantOverviewMetricsCalculator.ComputeCashBalance(snapshot, isStandby)` in `src/ui/Helpers/PlantOverviewMetricsCalculator.cs`; wired ViewModel properties in `src/ui/ViewModels/ScadaMainViewModel.cs`; updated `src/ui/MainWindow.xaml(.cs)`, `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/ControlRoomHelpWindow.xaml`, `docs/help/operations-overview-guide.html`, `tools/demo-screenshots/manifests/tutorial-ready.json`, `README.md`, `site/features.html`, and added `CashBalanceHeroTile_ComputesFormattingRateAndExceptionSeverity_AndRelocatesOutOfTopBar` in `tests/WindPark.UI.Tests/PlantOverviewAndDashboardsTests.cs`. Verified with `validate.py`, Release build (`0w/0e`), and `364/364` tests passing (`269/269` `WindPark.Tests` + `95/95` `WindPark.UI.Tests`).
 
 ### ✅ `[BL-065]` Equipment Inspections, Safety Compliance & Maintenance Tracker (`Inspections` Tab)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Don't even start with the alarm horns—I want one calm, organized place to track 30-day turbine compliance, 90-day anti-ice/HVAC/yaw/diesel tests, and 720-hour service windows without getting nagged, <b>BUT</b> operators had no dedicated compliance schedule view free of noisy SCADA pop-ups, <b>THEREFORE</b> add a pure-operator <b><code>Inspections</code></b> tab (<code>WP_TAB_INSPECTIONS</code>) with capability-gated cycles, zero ghost hardware, and zero alarms—let me run preventive maintenance like a civilized genius!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Medium
@@ -1587,6 +2267,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/runtime/save-game.schema.json`, `src/persistence/SaveGameModels.cs`, `src/adapters/Session/ISimulationSessionHost.cs`, `src/adapters/Session/SimulationSessionHost.cs`, `src/ui/MainWindow.xaml(.cs)`, and `src/ui/ViewModels/ScadaMainViewModel.cs`; added `src/contracts/Runtime/InspectionTrackerModels.cs`, `src/ui/Helpers/InspectionTrackerCatalog.cs`, `src/ui/InspectionDetailWindow.xaml(.cs)`, `src/ui/InspectionTrackerDialog.xaml(.cs)`, `tests/InspectionTrackerSessionTests.cs`, and `tests/WindPark.UI.Tests/InspectionTrackerTests.cs`. Verified with `validate.py`, Release build (`0w/0e`), and `361/361` tests passing (`269/269` `WindPark.Tests` + `92/92` `WindPark.UI.Tests`).
 
 ### ✅ `[BL-084]` Selected Turbine Summary Card (`WP-DETAIL-CARD`) Cleanup & Authentic Telemetry Alignment
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Get that arcade junk off my console—the Selected Turbine Summary card should read like an authentic industrial SCADA panel matching <code>BL-068</code>, <b>BUT</b> it was cluttered with confusing video-game metrics like <code>Plant Avail</code> and awkward header alignment, <b>THEREFORE</b> clean up <code>WP-DETAIL-CARD</code> with a crisp <code>TURBINE // {ID} - {NAME}</code> header, strip non-realistic metrics, and align the Operational State badge with an exception-only alarm pill—this is a serious wind plant, not a pinball machine!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1594,6 +2284,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `src/ui/MainWindow.xaml`, `src/ui/MainWindow.xaml.cs`, `src/ui/ViewModels/ScadaMainViewModel.cs`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, and `src/ui/Helpers/UiWalkthroughCatalog.cs`; added `docs/help/turbine-summary-card-guide.html` and tests in `tests/WindPark.UI.Tests/PlantOverviewAndDashboardsTests.cs`. Verified with `validate.py`, Release build (`0w/0e`), and full test suite.
 
 ### ✅ `[BL-068]` Plant-Wide Operations Overview Hero KPI Redesign, Live Moving-Pip Power Balance & Unified 4-Tab Plant Dashboards
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Look, I want to glance at my right-rail <code>PLANT-WIDE OPERATIONS</code> card and immediately bask in how much power my empire is cranking out, <b>BUT</b> right now <code>WP_PLANT_STATS_CARD</code> is buried under cryptic abbreviations and duplicated <code>Site &amp; Ops</code> clutter with nowhere decent to check historical trends, <b>THEREFORE</b> blow up <code>WP_PLANT_STAT_GEN</code> and <code>WP_PLANT_STAT_DEMAND</code> into crisp <code>23px</code> hero numbers with a live moving-pip power balance and give me a unified 4-tab <code>PlantDashboardsWindow</code> so I can admire my genius in plain English!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1601,6 +2301,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/runtime/scada-snapshot.schema.json`, `HistorianSample` (`ScadaSnapshot.cs`), `SaveSessionBuffers` (`SaveGameModels.cs`), `ISimulationSessionHost`, and `SimulationSessionHost` (bounded `120 × 1m`, `96 × 15m`, `168 × 60m` rollups); added `PlantOverviewMetricsCalculator.cs`, `PlantOverviewVisualRenderer.cs`, `PlantDashboardChartRenderer.cs`, `PlantDashboardsViewModel.cs`, and `PlantDashboardsWindow.xaml(.cs)`; updated `MainWindow.xaml(.cs)`, `ScadaMainViewModel.cs`, and `FinancialReportWindow.xaml(.cs)`. Verified by `PlantOverviewAndDashboardsTests`, `validate.py`, Release build (`0w/0e`), and full test suite.
 
 ### ✅ `[BL-082]` Streamlined Default "Short" Interactive UI Walkthrough Flows & "Disable All Tours" Confirmation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Alright, I want new operators to learn my glorious SCADA console without falling asleep at the keyboard, <b>BUT</b> forcing them through 35 bloated walkthrough steps across every single screen feels like a hostage situation with no quick exit, <b>THEREFORE</b> trim the default tours down to 26 snappy steps—just 5 on <code>main-console</code> and 2 to 3 per sub-panel—and add a <code>Disable All Tours</code> confirmation so experienced geniuses like me don't have to click <code>NEXT</code> all afternoon!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1608,6 +2318,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `src/ui/Helpers/UiWalkthroughCatalog.cs`, `src/ui/Helpers/UiWalkthroughOverlay.cs` (`UiWalkthroughSession.TryDisableAllTours`, `UiWalkthroughCoordinator` confirmation copy constants, `ScadaButtonStyle` footer styling, widened `396px` crisp card), and `tests/WindPark.UI.Tests/UiWalkthroughTests.cs` (enforcing `4–5` main / `2–3` sub-panel step counts, concise body bounds, static XAML `x:Name` parity, Instructional voice checks, and cancel/accept confirmation coverage). Verified with `validate.py`, `dotnet build WindPark.sln -c Release` (`0w/0e`), and `347/347` tests passing.
 
 ### ✅ `[BL-079]` Monitor-Aware Maximized Startup, Auto Window State Persistence & `--fixed-screen-size=WxH` CLI Override
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Excuse me, when I fire up my control room I expect <code>MainWindow</code> to fill my glorious monitor like a proper command center, <b>BUT</b> right now it stubbornly opens in a tiny fixed <code>1540x880</code> box and immediately forgets where I put it every time I close the app, <b>THEREFORE</b> launch maximized on standard displays, neatly centered at 90% height on ultrawides, automatically remember my <code>IsMaximized</code> and <code>RestoreBounds</code> window state, and throw in <code>--fixed-screen-size=WxH</code> for whenever QA needs to boss the resolution around!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1615,6 +2335,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `src/adapters/Session/LaunchOptions.cs`, `src/ui/Audio/UserSettingsModels.cs`, `src/ui/MainWindow.xaml.cs`, and `src/app/App.xaml.cs`; added `src/ui/Helpers/MainWindowPlacementHelper.cs`. Verified by `LaunchOptionsTests` and `MainWindowPlacementTests` (`345/345` tests passing, `validate.py` clean, Release build `0w/0e`).
 
 ### ✅ `[BL-081]` Plant Emergency Shutdown V2: Top Red Status Banner, ANSI S3.41 Klaxon, Ordered 8-Step Sequence, Global Interlocks & 7-Area Safety Inspection
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Seriously, guys—when I slam the emergency shutdown button, everybody in this facility needs to <i>know</i> I mean business, <b>BUT</b> right now a plant emergency feels way too polite and doesn't force a proper lockout-and-inspection drill before people try flipping switches again, <b>THEREFORE</b> slap a massive full-width red <code>WP_EMERGENCY_BANNER</code> across the top of the screen, blast a Priority <code>P11</code> <code>GENERAL_EVACUATION_ALARM</code> klaxon in exact ANSI S3.41 temporal-3 cadence, and enforce an ordered 8-step shutdown with global interlocks and a 7-area safety inspection before anyone dares touch <code>RESET EMERGENCY SYSTEM</code>!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1622,6 +2352,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/plant-bess-grid.schema.json`, `schemas/domains/work-emergency.schema.json`, `data/dispatch/dispatch-catalog.json`, `src/contracts/Domains/DomainStates.cs`, `src/persistence/SaveGameMigrator.cs`, `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/engines/weather-site/WeatherSiteEngine.cs`, `src/engines/work-fleet-emergency/WorkFleetEmergencyEngine.cs`, `src/adapters/Session/SimulationSessionHost.cs`, `src/ui/Audio/ScadaAudioSoundId.cs`, `src/ui/Audio/ScadaPcmToneSynthesizer.cs`, `src/ui/Audio/ScadaAlarmAudioClassifier.cs`, `src/ui/Audio/ScadaAudioService.cs`, `src/ui/MainWindow.xaml`, `src/ui/ViewModels/ScadaMainViewModel.cs`, `src/ui/GlobalFeatheringWindow.xaml`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, and `src/ui/Helpers/WorkOrderStatusFormatter.cs`. Verified by `PlantEmergencyShutdownTests` (onshore 8-step chronology, global interlocks, natural UPS->ATS diesel start & blackout, 7-area failure & clean pass, offshore 7-area route), `ScadaAudioTests` (exact 4.000 s ANSI S3.41 PCM envelope & immediate paused trigger), `ImmediateUiFeedbackTests`, `TurbineSupervisoryInterlocksAndFleetTests`, and `WorkOrderStatusFormatterTests` (`337/337` tests passing, `validate.py` clean, Release build `0w/0e`).
 
 ### ✅ `[BL-077]` Interactive Spotlight UI Walkthrough & First-Time Sub-Panel Orientation System
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, not everybody was born a natural SCADA prodigy like me and they need an actual guided tour of the console, <b>BUT</b> waiting around on a massive held training academy leaves first-time players staring blankly at buttons and sub-panels wondering what anything does, <b>THEREFORE</b> build a lightweight <code>UiWalkthroughAdorner</code> spotlight overlay with dimmed cutout veils, <code>#2DD4BF</code> highlight frames, and viewport-clamped callouts that auto-launches an 8-step Main Console Quick Start and greets players the first time they open each operational sub-panel!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1629,6 +2369,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `src/ui/Helpers/UiWalkthroughCatalog.cs` and `src/ui/Helpers/UiWalkthroughOverlay.cs`; updated `src/ui/Audio/UserSettingsModels.cs`, `src/ui/ViewModels/PlantSettingsViewModel.cs`, `src/ui/Settings/PlantSettingsSection.xaml`, `src/ui/MainWindow.xaml.cs`, and `src/app/App.xaml.cs`. Verified by `UiWalkthroughTests` (including static verification that all 35 target `x:Name` elements exist across all 9 XAML files, copywriter Instructional voice checks, auto-pause/restore, and Settings reset), `264/264` `WindPark.Tests`, `70/70` `WindPark.UI.Tests` (`334/334` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-067]` Remove Legacy Top-Bar Global Posture Dropdown (`WP-TOP-POSTURE-COMBO`) & Decouple Stuck-Loop Paths
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, hold everything—I want a clean, dead-simple top bar that doesn't trap my entire plant in some bogus stuck state, <b>BUT</b> that pointless legacy <code>GLOBAL POSTURE:</code> dropdown (<code>WP_TOP_POSTURE_COMBO</code>) is still taking up precious space while <code>FORCE_GRID_BLACKOUT</code> keeps latching a sticky <code>EMERGENCY_PLANT_TRIP</code> that jams real utility blackouts, <b>THEREFORE</b> rip out the posture dropdown completely, decouple grid blackouts onto clean <code>UtilityBlackoutActive</code> and open <code>SUB-001</code> logic, and auto-normalize old saves so my control room stops gaslighting itself!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1636,6 +2386,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `src/engines/plant-bess-grid/PlantBessGridEngine.cs`, `src/persistence/SaveGameMigrator.cs`, `src/ui/MainWindow.xaml(.cs)`, `src/ui/ViewModels/ScadaMainViewModel.cs`, `src/ui/DebugControlsWindow.xaml`, `src/ui/Rendering/PlantGridDiagramRenderer.cs`, `tools/demo-screenshots/manifests/tutorial-ready.json`, `tests/WindPark.UI.Tests/ImmediateUiFeedbackTests.cs`, and added `tests/LegacyPostureMigrationTests.cs`. Verified by `264/264` `WindPark.Tests`, `68/68` `WindPark.UI.Tests` (`332/332` total), `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-080]` Plain-English Work Order Status Messages & Stuck-Job Blocker Diagnostics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Do I look like a robot who speaks <code>SCREAMING_SNAKE_CASE</code>—I want to know <i>why</i> my crews are sitting around doing nothing, <b>BUT</b> right now <code>WP_WORKORDERS_GRID</code> dumps seven completely different blockers including active plant faults and spinning rotors into one useless <code>WAITING_WEATHER_GATE</code> label while six other stalls sit there silently, <b>THEREFORE</b> replace every raw status string with a plain-English <code>WorkOrderStatusReason</code> catalog that calls out exact blockers like <code>Held: Active Plant Fault</code>, <code>Waiting: Rotor Stopped</code>, and <code>Security Lockdown Hold</code> so I know <i>exactly</i> who to yell at!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1643,6 +2403,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/work-emergency.schema.json`, `.agents/skills/schema-work-emergency/SKILL.md` (`0.23.0`), `DomainStates.cs` (`WorkOrderStatusReason`), `WorkFleetEmergencyEngine.cs` (`ClassifyActiveWorkOrderStatusReasons` + scrubbed capital/master blockers), created `src/ui/Helpers/WorkOrderStatusFormatter.cs`, and wired `MainWindow.xaml` (`Segoe UI` SemiBold `Status` cell + `RowToolTip`), `ScadaMainViewModel.cs`, `WorkOrderDetailViewModel.cs`, and `TurbineDetailViewModel.cs`. Verified by `WorkOrderStatusDiagnosticsTests`, `WorkOrderStatusFormatterTests`, `259/259` `WindPark.Tests`, `68/68` `WindPark.UI.Tests` (`327/327` total), `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-076]` Plant Emergency Shutdown Overhaul, 30-Minute Safety Hold & Reset Workflow
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen closely—when I hit <code>PLANT EMERGENCY</code>, I want an authentic, controlled utility shutdown with a real paper trail, <b>BUT</b> right now hitting emergency stop either feels half-baked or risks trashing my own turbines with violent brake fires and messy per-unit lockouts, <b>THEREFORE</b> rebuild plant emergency shutdown across all four engines with a <code>CRITICAL</code> <code>EMERG-400</code> annunciator alarm, a mandatory 30-minute safety hold, controlled turbine spin-down that preserves existing LOTO, and a clean <code>EMERG-100</code> through <code>EMERG-401</code> audit trail all the way to reset!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1650,6 +2420,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/domains/work-emergency.schema.json`, paired skills (`schema-common` `0.29.0`, `schema-plant-bess-grid` `0.20.0`, `schema-work-emergency` `0.22.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `DispatchContracts.cs`, `SimulationSessionHost.cs`, `PlantBessGridEngine.cs`, `TurbineSubsystemsEngine.cs`, `WeatherSiteEngine.cs`, `WorkFleetEmergencyEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified by `PlantEmergencyShutdownTests`, `254/254` `WindPark.Tests`, `65/65` `WindPark.UI.Tests` (`319/319` total), `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-078]` Map Selector Clear Selection State & Purple-to-Proceed Visual Linking
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whoa, back up—nobody picks my wind plant's state for me before I've even looked at the map, <b>BUT</b> right now <code>MapSelectorDialog</code> pre-selects a location by default and leaves the <code>PROCEED</code> button awkwardly decoupled from whichever state card I actually clicked, <b>THEREFORE</b> open with <code>SelectedMap = null</code> and <code>PROCEED</code> disabled with a clear tooltip, then light up whichever US-state card I choose with a bold <code>#A855F7</code> purple border linked straight to the purple-outlined <code>PROCEED</code> button—and yeah, keep Texas at the top where beginners can find it!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1657,6 +2437,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `src/ui/ViewModels/MapSelectorViewModel.cs`, `src/ui/MapSelectorDialog.xaml`, `.agents/skills/ui-style-guide/SKILL.md` (`0.2.4`), and `tests/WindPark.UI.Tests/MapSelectorViewModelTests.cs`. Verified by `65/65` `WindPark.UI.Tests`, `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-057]` At-Scale Stress-Test Mode, Performance Telemetry Profiler & System-Requirements Benchmark
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I refuse to ship a wind empire simulator that chokes the second I build a glorious 48-turbine mega-plant, <b>BUT</b> right now I have no repeatable way to hammer all 8 feeders, 420 controllers, and 2,638 physical sensors at full speed to see if my frame rate melts, <b>THEREFORE</b> wire up a hidden developer-only <code>--stress-test</code> mode in both <code>WindPark.Headless</code> and <code>WindPark.App.exe</code> using <code>FULL_48_SCALE</code> on Nebraska with 16 crews and a <code>$1T</code> war chest so I can benchmark peak performance without cluttering the normal player UI!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Medium
@@ -1664,6 +2454,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `src/core/Diagnostics/StressTestProfiler.cs` and `src/adapters/Demo/StressTestScenarioBuilder.cs`; updated `LaunchOptions.cs`, `SimulationOrchestrator.cs` (zero-overhead-when-disabled `enableTickProfiling`), `src/headless/Program.cs`, `src/app/App.xaml.cs`, and `tests/Security/PropertyBasedFuzzTests.cs`. Verified by `StressTestScaleAndBoundsTests`, live headless 48-turbine benchmark (`351.9 ticks/s`, `p50=1.902 ms/tick`, 420 controllers / 2,638 sensors, `RingBuffersBounded=True`), `251/251` `WindPark.Tests`, `64/64` `WindPark.UI.Tests` (`315/315` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-054]` Polished Startup Experience: Single-Instance Guard, Opening Title Audio, Standby SCADA Backdrop & Staggered "Plant Coming Online" Sequence
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Come on, guys—launching my SCADA control room should feel like booting up a billion-dollar power utility, <b>BUT</b> right now clicking the icon twice spawns duplicate windows and drops you cold into the app with zero dramatic buildup, <b>THEREFORE</b> lock it down with a <code>SingleInstanceGuard</code> mutex that focuses the existing window, play our opening <code>STARTUP_TITLE</code> chime, render a live read-only standby SCADA backdrop, and roll out a staggered plant-coming-online sequence that gives my entrance the drama it deserves!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1671,6 +2471,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `src/app/SingleInstanceGuard.cs`, `src/adapters/Session/StandbySimulationSessionHost.cs`, `src/ui/Helpers/ScadaBootHydrationSequencer.cs`, `src/ui/ScadaMessageDialog.xaml(.cs)`, and `data/audio/startup_chime.wav`; updated `ISimulationSessionHost.cs`, `ScadaAudioSoundId.cs`, `ScadaPcmToneSynthesizer.cs`, `ScadaAudioService.cs`, `UserSettingsModels.cs`, `PlantSettingsViewModel.cs`, `PlantSettingsSection.xaml`, `ScadaMainViewModel.cs`, `MainWindow.xaml(.cs)`, `App.xaml.cs`, and `tools/publish-release.ps1` (`PublishReadyToRun=true`). Verified by `StartupExperienceTests`, `251/251` `WindPark.Tests`, `65/65` `WindPark.UI.Tests` (`316/316` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-056]` Map-Specific Chaos Event & Wrench Hold Periods and California Day-1 Opening Challenge
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />New operators on beginner maps need a minute to breathe while coastal pros deserve a proper wake-up call, <b>BUT</b> right now every US-state map runs the same flat opening chaos pacing with no clean debug bypass for testing specific events, <b>THEREFORE</b> give Texas a 7-day hold, Virginia offshore a 3-day hold, zero hold everywhere else, smack California players with a deterministic Day-1 Opening Challenge between 08:00 and 14:00, and add <code>DEBUG_TRIGGER_EVENT</code> and <code>DEBUG_TRIGGER_WRENCH</code> so I can drop disaster on demand!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1678,6 +2488,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/chaos-engine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-tick-save` `0.17.0`, `schema-chaos-engine` `0.6.0`, `schema-common` `0.28.0`), `tools/catalog-generator/generate_presets.py`, all 8 `docs/catalog/maps/*.md` and `data/maps/*.json`, `UnitsAndIds.cs`, `PresetModels.cs`, `DomainStates.cs`, `WeatherSiteEngine.cs`, `ChaosEngine.cs`, and `SaveGameMigrator.cs`. Verified by `MapChaosHoldAndDayOneTests`, `248/248` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`308/308` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-052]` Map-Specific Realistic Wind Regimes & Directional Patterns (8 Maps)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Let's get one thing straight—the wind in a Utah canyon does <i>not</i> blow the exact same way as offshore Virginia, <b>BUT</b> right now all eight US-state maps share generic wind dynamics instead of authentic regional weather personality, <b>THEREFORE</b> build eight distinct data-driven <code>windRegimeProfile</code> patterns—from Texas's <code>PERSISTENT_CORRIDOR</code> and California's <code>DIURNAL_COASTAL_BREEZE</code> to Nevada's <code>GUSTY_DESERT_LULLS</code> and Michigan's <code>SUSTAINED_LAKES_GALES</code>—so every map actually forces me to respect the local atmosphere!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1685,6 +2505,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/weather-site.schema.json`, paired skills (`schema-tick-save` `0.16.0`, `schema-weather-site` `0.14.0`), `tools/catalog-generator/generate_presets.py`, all 8 `docs/catalog/maps/*.md` and `data/maps/*.json`, `PresetModels.cs`, `DomainStates.cs`, `MapPresetLoader.cs`, and `WeatherSiteEngine.cs`. Verified by `MapWindRegimesTests`, `239/239` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`299/299` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-075]` Per-Turbine Environmental/Acoustic Compliance Overrides & Installable OEM Hardware Retrofits
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Ugh, one cranky neighbor near a single edge turbine shouldn't force me to neuter my entire fleet's output, <b>BUT</b> right now acoustic and wildlife curtailment is all-or-nothing across the plant and I can't even bolt OEM upgrade hardware onto my units to fix chronic headaches, <b>THEREFORE</b> add per-turbine <code>Inherit Fleet</code> versus <code>Unit Override</code> controls backed by <code>NOISE-201</code> nighttime residential monitoring, plus seven installable OEM retrofit packages like <code>SERRATED_BLADES</code>, <code>ULTRASONIC_BAT</code>, and <code>YAW_BACKUP_BATTERY</code> so I can buy my way out of compliance drama!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -1692,6 +2522,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-turbine` `0.32.0`, `schema-common` `0.27.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `PresetModels.cs` (`TurbineRetrofitCatalog`), `SensorHealthContracts.cs` (`NOISE-201` 1:1 on `-ROTOR-ACOUST`), `data/dispatch/dispatch-catalog.json`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `TurbineDetailWindow.xaml`, and `TurbineDetailViewModel.cs`. Verified by `UnitComplianceAndRetrofitsTests`, `237/237` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`297/297` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-074]` Battery-Backed Storm Yaw Survival (`Yaw Control Power Backup`) & Blackout Structural Protection
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hello—if the grid dies in the middle of an <code>18 m/s</code> gale, my nacelles <i>cannot</i> just sit there broadside getting shredded by shifting gusts, <b>BUT</b> right now a de-energized auxiliary bus leaves every turbine equally helpless until station power comes back, <b>THEREFORE</b> add <code>Yaw Control Power Backup</code> batteries that drain during high-wind blackouts to keep equipped nacelles pointed safely into the storm and auto-recharge off BESS or diesel, while unequipped units stall past <code>35°</code> and trip a <code>YAW-405</code> structural lockout!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1699,6 +2539,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `.agents/skills/schema-turbine/SKILL.md` (`0.31.0`), `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSnapshotProjector.cs`, `ScadaSensorStatusBuilder.cs`, `TurbineSubsystemsEngine.cs`, `data/dispatch/dispatch-catalog.json`, `TurbineDetailWindow.xaml`, and `TurbineDetailViewModel.cs`. Verified by `StormYawBackupBatteryTests`, `235/235` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`295/295` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-072]` Stopped-Rotor Reactive Power (`WindFREE™` / STATCOM) & POI Voltage Support Economics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Just because the wind died doesn't mean my multi-million-dollar turbines get to sit there earning zero bucks, <b>BUT</b> right now calm lulls and storm cut-outs turn every unit into dead weight while POI bus voltage drifts straight toward <code>GRID-209</code> penalties, <b>THEREFORE</b> implement tiered converter reactive power up to <code>STOPPED_ROTOR_STATCOM</code> (<code>WindFREE™</code>) with a single-value <code>{uid}-CONV-MVAR</code> sensor so full-converter and mega-class units still stabilize the 138 kV bus and rake in <code>$6.50/MVArh</code> ancillary revenue—even when the blades aren't spinning!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1706,6 +2556,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-turbine` `0.30.0`, `schema-plant-bess-grid` `0.19.0`, `schema-common` `0.26.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `TurbineDetailWindow.xaml`, and `TurbineDetailViewModel.cs`. Verified by `ReactivePowerWindFreeTests`, `234/234` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`294/294` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-073]` Predictive Drivetrain CMS: Leading-Indicator Oil Debris Particle Monitoring & Vibration Diagnostics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I am <i>sick</i> of finding out a gearbox is toast only after the whole nacelle starts shaking itself apart, <b>BUT</b> right now drivetrain wear gives you zero early chemical warning before bearing spalling slams straight into <code>VIB-201</code> vibration alarms, <b>THEREFORE</b> wire a hidden <code>bearingMicroPittingStage</code> into <code>{uid}-OIL-DEBRIS</code> so ferrous particles trip <code>GEAR-205</code> at <code>65 ppm</code> well ahead of failure, and give me a cheap <code>$750</code> <code>pw-gearbox-oil-flush</code> service so smart operators can save their gearboxes <i>before</i> they explode!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1713,6 +2573,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `.agents/skills/schema-turbine/SKILL.md` (`0.29.0`), `DomainStates.cs`, `SensorHealthContracts.cs` (`GEAR-205` 1:1 on `-OIL-DEBRIS`), `ScadaSnapshotProjector.cs`, `TurbineSubsystemsEngine.cs`, `data/dispatch/dispatch-catalog.json` (`pw-gearbox-oil-flush`), `TurbineDetailWindow.xaml`, and `TurbineDetailViewModel.cs`. Verified by `PredictiveOilDebrisCmsTests`, `233/233` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`293/293` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-064]` OEM Ambient Thermal Envelopes (> 30°C Derating), Nacelle Cooling Classes (Passive / Fans / Active HVAC) & Damper Reliability Rework
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Newsflash—a cheap passive-vent starter turbine should <i>not</i> survive a blistering desert heat wave like a luxury chiller-cooled powerhouse, <b>BUT</b> right now nacelle cooling is way too uniform and doesn't punish lazy <code>AUTO</code> chiller habits or fouled filters, <b>THEREFORE</b> enforce OEM <code>ambientDerateStartC</code> to <code>ambientTempMaxC</code> thermal envelopes across <code>PASSIVE_VENT</code>, <code>FORCED_AIR_FANS</code>, and <code>ACTIVE_HVAC_CHILLER</code> classes, add the mild-weather <code>AUTO</code> parasitic trap and <code>1.75x</code> fouled-filter wear, and wire <code>{uid}-HVAC-HRS</code> with <code>HVAC-401</code> and <code>HVAC-402</code> alerts exclusively on chiller-equipped models!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1720,6 +2590,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-turbine` `0.28.0`, `schema-common` `0.25.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSnapshotProjector.cs`, `ScadaSensorStatusBuilder.cs`, `TurbineSubsystemsEngine.cs`, `data/dispatch/dispatch-catalog.json`, `TurbineDetailWindow.xaml` / `TurbineDetailViewModel.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `AmbientThermalAndHvacReliabilityTests`, `232/232` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`292/292` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-063]` Blade Heater Reliability, Dry-Cold AUTO False-Activation, Runtime Hours Sensor & Service Lifecycle
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Oh, real cute—leaving blade heaters on <code>AUTO</code> in bone-dry freezing weather should actually cost me electricity and wear, <b>BUT</b> right now blade heaters lack realistic runtime wear, cold-soak engagement failures, or even a proper sensor to track how badly you're abusing them, <b>THEREFORE</b> make dry-cold <code>AUTO</code> falsely fire below <code>2.0 °C</code>, add a dedicated <code>{uid}-HTR-HRS</code> runtime sensor on heater-equipped models only, and scale failure risk from a 90-day calendar fail-to-engage chance up to 75% burnout at <code>2,160 hr</code> with <code>HTR-401</code> lockouts!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1727,6 +2607,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `.agents/skills/schema-turbine/SKILL.md` (`0.27.0`), `DomainStates.cs`, `SensorHealthContracts.cs` (`-HTR-HRS` + 1:1 `HTR-401`), `ScadaSnapshotProjector.cs`, `ScadaSensorStatusBuilder.cs`, `TurbineSubsystemsEngine.cs`, `data/dispatch/dispatch-catalog.json` (`pw-blade-heater-test`, `pw-blade-heater-service`, `pw-fleet-blade-heater-test`, `pw-fleet-blade-heater-service`), and `TurbineDetailViewModel.cs`. Verified by `BladeHeaterReliabilityTests`, `229/229` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`289/289` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-071]` High-Wind Ride-Through (HWRT), Gradual Pitch Taper & Re-Cut-In Hysteresis
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Are you kidding me—watching my whole fleet slam on and off at <code>25 m/s</code> like a broken light switch is driving me insane, <b>BUT</b> right now wind gusts trigger instant cut-out oscillation with zero hysteresis and no way for modern turbines to safely ride through storm peaks, <b>THEREFORE</b> add real <code>reCutInWindSpeedMps</code> hysteresis across all 14 OEM models and give capable units <code>High-Wind Ride-Through</code> progressive pitch tapering (<code>WIND-105</code>) so I can squeeze out extra storm megawatt-hours in exchange for <code>1.35x</code> storm fatigue!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1734,6 +2624,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`schema-turbine` `0.26.0`, `schema-common` `0.24.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `TurbineDetailViewModel.cs`, and `TurbineDetailWindow.xaml`. Verified by `HighWindRideThroughAndHysteresisTests`, `226/226` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`286/286` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-070]` Flexible Power Rating, Load-Optimised Curves & Health-Gated Power Boost Mode
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When electricity prices spike through the roof, I want to crank my healthy turbines past 100% and print money like a utility kingpin, <b>BUT</b> right now I'm stuck with boring binary <code>70%</code> and <code>100%</code> limits that give me zero fine-grained rating control or overdrive risk-reward, <b>THEREFORE</b> roll out capability-bounded Flexible Power Rating from <code>50%</code> all the way to <code>105% Boost</code> and <code>110% Max Boost</code>—complete with <code>1.35x</code> to <code>1.75x</code> thermal wear acceleration and <code>&gt;= 75%</code> health gates enforced by <code>PWR-205</code> and <code>PWR-206</code>!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1741,6 +2641,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` (`derateCapPct` `0..115`, `boostAutoBackoffActive`), `.agents/skills/schema-turbine/SKILL.md` (`0.25.0`), `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `TurbineDetailViewModel.cs`, and `TurbineDetailWindow.xaml`. Verified by `FlexiblePowerRatingAndBoostTests`, `224/224` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`284/284` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-069]` Capability-Driven Turbine Model Schema, Model-Specific 4-Tier Sensor Suites & Construction / Repower Discovery
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />A bare-bones vintage starter turbine should <i>never</i> have the exact same fancy sensor suite as an 18-megawatt offshore monster, <b>BUT</b> right now turbine hardware differences aren't driven by a declarative model contract, making every unit's sensor suite look weirdly identical, <b>THEREFORE</b> add a declarative <code>capabilities</code> block to all 14 real-world OEM turbine presets covering cooling, heaters, boost, HWRT, <code>WindFREE™</code> STATCOM, yaw backup batteries, and oil debris CMS, and make 4-tier sensor generation strictly capability-driven!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1748,6 +2658,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/presets/turbine-model.schema.json`, `.agents/skills/schema-turbine/SKILL.md` (`0.24.0`), `tools/schema-validator/validate.py`, all 14 `data/turbines/*.json`, `PresetModels.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `MapPresetLoader.cs`, `TurbineSubsystemsEngine.cs`, `FarmExpansionWindow.xaml` / `FarmExpansionViewModel.cs`, `TurbineUpgradeWindow.xaml` / `TurbineUpgradeViewModel.cs`, and `TurbineDetailWindow.xaml` / `TurbineDetailViewModel.cs`. Verified by `TurbineModelCapabilitiesTests`, `222/222` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`282/282` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-066]` Turbine Detail Console Overhaul: 6-Tab SCADA Architecture, Live Power Curve, Dedicated Sensors Tab, Custom Naming & Prev/Next Navigation
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Nobody is making me click back to the main map twenty times just to inspect my own turbines like some kind of peasant, <b>BUT</b> right now <code>TurbineDetailWindow</code> is way too cramped, lacks a live power curve or dedicated sensor view, and doesn't even let me give my favorite units custom nicknames, <b>THEREFORE</b> overhaul it into a spacious 6-tab SCADA console with <code>[←]</code> and <code>[→]</code> fleet navigation, a persistent supervisory command strip, a 6-metric live KPI header, and inline <code>RENAME_TURBINE</code> naming right next to the locked <code>TURBINE TUR-XXX //</code> prefix!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1755,6 +2675,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json`, `schemas/common/command-envelope.schema.json`, paired skills (`0.23.0`), `UnitsAndIds.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `SaveGameMigrator.cs`, `src/ui/Controls/TurbinePowerCurveControl.cs`, `TurbineDetailViewModel.cs`, `TurbineDetailWindow.xaml(.cs)`, and `MainWindow.xaml.cs`. Verified by `TurbineDetailConsoleOverhaulTests`, `TurbineCustomNameAndRenameTests`, `220/220` `WindPark.Tests`, `60/60` `WindPark.UI.Tests` (`280/280` total), `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-053]` Automated Demo Mode, Shared Deterministic Scenario Builder & High-DPI Promotional/Tutorial Screenshot Pipeline
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I am <i>not</i> hand-building a 48-turbine showcase plant every single time we need clean promotional and tutorial screenshots, <b>BUT</b> right now we have no deterministic scenario builder or automated high-DPI capture pipeline, leaving docs and demos stuck with stale manual saves, <b>THEREFORE</b> create <code>ScenarioBuildoutHelper</code> (<code>STARTER</code>, <code>MID_EXPANSION</code>, <code>FULL_48_SCALE</code>), a headless <code>--generate-demo-saves</code> generator, and an in-process WPF screenshot pipeline with zero release leakage so fresh visuals practically render themselves!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1765,6 +2695,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `schemas/presets/demo-scenario.schema.json` and `schemas/presets/screenshot-manifest.schema.json` (plus paired `.agents/skills/schema-tick-save/SKILL.md` and `tools/schema-validator/validate.py` cross-checks + release-boundary audit), hardened `tools/publish-release.ps1` prohibited-file audit, added `src/core/Presets/ScenarioBuildoutHelper.cs`, `src/adapters/Demo/*`, `src/headless/DemoSaveGenerator.cs`, and `src/ui/Capture/*`. Verified by `DemoScenarioBuilderTests`, `LaunchOptionsTests`, `PropertyBasedFuzzTests`, `ScreenshotCaptureTests`, full `WindPark.Tests` + `WindPark.UI.Tests`, `validate.py`, `publish-release.ps1 -DryRun`, live 19-shot capture + visual PNG inspection, and `-SyncReadme` refresh.
 
 ### ✅ `[BL-060]` Expanded Real-World Utility Turbine Catalog, Phased Turbine Repowering / Upgrade Dialog & Map-Specific Size / Mega-Class Gates
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Seven turbine models is <i>not</i> enough for a serious wind tycoon, and I'm definitely not bulldozing my old pads just to upgrade hardware, <b>BUT</b> right now the catalog feels cramped, maps don't enforce realistic rotor or offshore mega-class limits, and there's no way to repower aging units in place, <b>THEREFORE</b> double the catalog to 14 real-world OEM models from <code>0.85 MW</code> to <code>18.0 MW</code>, enforce map-specific rotor and Tier-4 substation mega-class gates, and build a phased in-place Turbine Repowering workflow!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -1775,6 +2715,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/presets/turbine-model.schema.json`, `schemas/presets/map.schema.json`, and `schemas/domains/work-emergency.schema.json`; regenerated all 8 `data/maps/*.json` via `tools/catalog-generator/generate_presets.py` with map-to-turbine cross-checks in `tools/schema-validator/validate.py`; implemented `CommandType.ORDER_TURBINE_REPOWER`, `ExpansionPricingPolicy` repower/eligibility rules, `WorkFleetEmergencyEngine.HandleOrderTurbineRepower`, `TurbineSubsystemsEngine` `TURBINE_REPOWERED` handler, and `TurbineUpgradeWindow` / `TurbineUpgradeViewModel`. Verified by `TurbineCatalogAndRepoweringTests`, `ComprehensiveDialogViewModelTests`, `202/202` `WindPark.Tests`, `49/49` `WindPark.UI.Tests` (`251/251` total), `validate.py`, and `0w/0e` build.
 
 ### ✅ `[BL-062]` Developer `--clean-start` CLI Flag (Fresh Local User-Data Reset for Testing)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Pay attention—I am <i>done</i> hunting down local app data folders by hand every single time I want to test a fresh first-run launch, <b>BUT</b> right now QA and devs have no safe, automatic way to wipe local player data before repositories and UI windows initialize, <b>THEREFORE</b> add the <code>--clean-start</code> CLI flag and <code>WINDPARK_CLEAN_START</code> env var backed by a strictly contained <code>LocalUserDataCleaner</code> so testing a spotless first run takes one switch—and still stacks cleanly with <code>--debug-ui</code>!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Low
@@ -1782,6 +2732,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `src/adapters/Session/LaunchOptions.cs`, created `src/persistence/LocalUserDataCleaner.cs` with strict directory containment (rejecting root paths, non-`WindPark` folders, and repository roots), and wired immediate pre-init execution in `src/app/App.xaml.cs` before constructing `SaveSlotRepository` or `ScadaAudioService`. Verified by `LaunchOptionsTests` and `LocalUserDataCleanerTests` (`13/13` passing).
 
 ### ✅ `[BL-058]` Fleet Supervisory Commands Card & Unified Turbine Control Interlock Audit
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When a monster storm is bearing down on my whole plant, I should <i>not</i> have to click through thirty individual turbines to park or LOTO them, <b>BUT</b> right now fleet-wide supervisory commands are missing from <code>GlobalFeatheringWindow</code> and interlock rules aren't unified across every console, <b>THEREFORE</b> add a dedicated <code>FLEET SUPERVISORY COMMANDS</code> card (<code>WP_GFEATH_SUPERVISORY_CARD</code>) with 8 fleet controls—including <code>Derate 70%</code>, <code>Spin-Down / Park</code>, and safe parked-only <code>Engage Fleet LOTO</code> and <code>Remove Fleet LOTO</code>—backed by one unified interlock audit!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1791,6 +2751,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `src/ui/Helpers/TurbineSupervisoryEligibility.cs` and updated `src/engines/turbine-subsystems/TurbineSubsystemsEngine.cs`, `src/ui/GlobalFeatheringWindow.xaml(.cs)`, `src/ui/ViewModels/GlobalFeatheringViewModel.cs`, `src/ui/TurbineDetailWindow.xaml`, `src/ui/ViewModels/TurbineDetailViewModel.cs`, `src/ui/MainWindow.xaml(.cs)`, and `src/ui/ViewModels/ScadaMainViewModel.cs`. Verified by `TurbineSupervisoryInterlocksAndFleetTests` (`43/43` `WindPark.UI.Tests`), `LotoSafetyAndBreachConsequencesTests` (`187/187` `WindPark.Tests`, `230/230` total), `validate.py`, and build `0w/0e`.
 
 ### ✅ `[BL-059]` 8-Map Realignment: West Texas (Southern High Plains) Beginner Default Map, Nebraska Intermediate Repositioning & Real 4-Seasons Climate Engine
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Wait a second—tossing brand-new rookies straight into brutal Nebraska Plains storms on Day 1 is hilarious, sure, <b>BUT</b> our beginner map needs a steady wind corridor while Nebraska belongs in Intermediate alongside a proper four-season climate cycle, <b>THEREFORE</b> expand to 8 playable US-state maps by promoting West Texas (<code>texas-high-plains</code>) as the new <code>TUTORIAL</code> default with its steady <code>210°</code> corridor, move Nebraska to <code>STANDARD</code> without breaking legacy saves, and turn on a real 4-seasons climate engine!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1801,6 +2771,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.13.0`), `docs/catalog/maps/texas-high-plains.md`, `docs/catalog/maps/nebraska-great-plains.md`, 35 Event/Wrench markdown specs, `docs/catalog/TAXONOMY.md`, `tools/catalog-generator/generate_presets.py`, `data/**`, `DomainStates.cs`, `NwsWeatherBulletinFormatter.cs`, `WeatherSiteEngine.cs`, `PlantBessGridEngine.cs`, `ChaosEngine.cs`, `MapPresetLoader.cs`, `SimulationSessionHost.cs`, `SaveGameMigrator.cs`, `MapSelectorViewModel.cs`, `MapSelectorDialog.xaml(.cs)`, `GameMenuViewModel.cs`, `ScadaMainViewModel.cs`, and `README.md`. Verified by `validate.py` (`16 schemas, 7 schema skills, 91 data presets`), `TexasRealignmentAndFourSeasonsTests` (`186/186` `WindPark.Tests`), `40/40` `WindPark.UI.Tests`, headless Texas runner (`73/73` modules OK), and build `0w/0e`.
 
 ### ✅ `[BL-051]` 4-Tier Hierarchy-First CMMS Ticketing & Dispatch Console Redesign
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />If a single sensor dies on one controller, I want to dispatch the exact qualified crew right to that component like a real utility boss, <b>BUT</b> right now the Dispatch Console doesn't mirror our 4-tier OT/SCADA hierarchy or surface live controller and sensor health badges during ticket creation, <b>THEREFORE</b> rebuild <code>DispatchOrderWindow</code> and the dispatch catalog around a hierarchy-first CMMS flow (<code>Plant-Wide</code> → <code>Asset</code> → <code>Tracked OT Controller</code> → <code>Physical Sensor</code>) paired with live health badges and qualified responder routing!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1808,6 +2788,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/domains/work-emergency.schema.json`, `schemas/presets/dispatch-catalog.schema.json`, `.agents/skills/schema-work-emergency/SKILL.md` (`0.13.0`), `DispatchContracts.cs`, `DomainStates.cs`, `WorkFleetEmergencyEngine.cs`, `DispatchOrderViewModel.cs`, and `DispatchOrderWindow.xaml`. Verified by `validate.py`, `ExpansionWorkOrdersTests` (`153/153` core tests), `CmmsDispatchConsoleViewModelTests` (`31/31` UI tests), and Release build `0w/0e`.
 
 ### ✅ `[BL-050]` Capital Expansion Master & Per-Phase Work Orders in SCADA Work Orders List
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I just dropped millions ordering a new turbine and a substation upgrade so I expect to track every phase of construction right in my main Work Orders queue, <b>BUT</b> right now <code>ORDER_NEW_TURBINE</code> and <code>ORDER_SUBSTATION_UPGRADE</code> hide their construction stages and exact LOTO, crane, and weather blockers away from regular maintenance, <b>THEREFORE</b> auto-spawn a locked-priority <code>★ [MASTER]</code> Capital Work Order with linked <code>↳</code> per-phase child tickets (<code>P1..P4</code> for turbines, <code>P1..P2</code> for <code>SUB-001</code>) and live <code>GATE:</code> blocker callouts right in the SCADA Work Orders list!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1815,6 +2805,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented on the shared `0.13.0` CMMS Work Order schema across `WorkFleetEmergencyEngine.cs`, `ScadaMainViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified by `ExpansionWorkOrdersTests` (`153/153` core tests), `31/31` UI tests, `validate.py`, and Release build `0w/0e`.
 
 ### ✅ `[BL-003]` Packaged Standalone Windows 11 Playtest & Steam-Ready Release Tooling
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Telling playtesters to install a .NET SDK and compile from source is a <i>fantastic</i> way to have zero playtesters, <b>BUT</b> right now we don't have a clean, repeatable Windows 11 release package or SteamPipe-ready build pipeline, <b>THEREFORE</b> build a one-command release packaging toolchain stamped at <code>0.5.0-playtest</code> that runs schema validation and both xUnit suites, publishes a self-contained <code>win-x64</code> bundle with zero <code>.pdb</code> clutter, includes debug launch helpers, and drops ready-to-roll SteamPipe <code>.vdf</code> configs!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 **MVP**
 - **Approximate Effort:** Medium
@@ -1822,6 +2822,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Per operator preference, `tools/publish-release.ps1` and `docs/release/` SteamPipe templates were authored and dry-run verified (`-Version "0.5.0-playtest" -DryRun`) without publishing into `dist/` yet; run `.\tools\publish-release.ps1` whenever ready to cut `dist/WindPark-win-x64/` and `dist/WindPark-v0.5.0-playtest-win-x64.zip`. Verified by dry-run execution, `validate.py`, 149/149 `WindPark.Tests`, 28/28 `WindPark.UI.Tests`, and Release build 0w/0e.
 
 ### ✅ `[BL-013]` Automated UI ViewModel & Dialog State Unit Tests
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Trust me, I am <i>not</i> clicking through every single SCADA dialog by hand after every tweak just to pray we didn't break a button or LOTO gate, <b>BUT</b> right now our WPF dialogs and ViewModels lack headless automated test coverage to catch regressions before players do, <b>THEREFORE</b> expand <code>WindPark.UI.Tests</code> to 28 headless xUnit tests across 9 files covering <code>GlobalFeatheringViewModel</code>, <code>TurbineDetailViewModel</code>, <code>GameMenuViewModel</code>, and <code>CrewResourceStatusViewModel</code> so broken dialog logic gets busted without even opening a window!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Medium
@@ -1829,6 +2839,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `tests/WindPark.UI.Tests/ComprehensiveDialogViewModelTests.cs` (strictly honoring `src/ui/` architectural separation with zero cross-engine imports). Verified by 28/28 `WindPark.UI.Tests`, 149/149 `WindPark.Tests`, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-043]` Expanded Settings Console (Rename Plant, Configurable Autosave & Operator Preferences)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hold on—if I'm running this wind empire, I should get to name my own plant and decide how often it autosaves, <b>BUT</b> right now <code>SettingsWindow</code> only handles audio and alerts with zero career naming or persistence preferences, <b>THEREFORE</b> expand <code>SettingsWindow</code> with modular <code>Plant &amp; Career</code> and <code>Autosave &amp; Persistence</code> sections so <code>CustomPlantName</code> propagates everywhere from the console header to save-slot cards and I can set <code>3h / 6h / 12h / 24h</code> autosave intervals, save-on-exit, or smash <code>Save Now</code> whenever I want!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1836,6 +2856,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` + `.agents/skills/schema-tick-save/SKILL.md` (`0.10.0`), `SaveGameModels.cs`, `SaveSlotRepository.cs`, `ISimulationSessionHost.cs`, `SimulationSessionHost.cs`, `UserSettingsModels.cs`, `SettingsViewModel.cs`, `SettingsWindow.xaml(.cs)`, `GameMenuWindow.xaml.cs`, `ScadaMainViewModel.cs`, `MainWindow.xaml.cs`, and `App.xaml.cs`. Verified by `SettingsConsoleViewModelTests` (22/22 UI tests), 149/149 core tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-044]` Low-Stamina Crew Task Failure & Equipment Damage Risk Curve
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Believe me, I'd love to work my field crews at <code>0%</code> stamina forever like tireless robots, <b>BUT</b> right now exhausted plant crews and external contractors finish jobs with zero fatigue failure penalty or risk of wrecking my expensive gear, <b>THEREFORE</b> wire a deterministic seeded risk curve for both plant crews and contractors—climbing from <code>2%</code> at <code>20%</code> stamina all the way to <code>25%</code> at <code>0%</code>—that aborts exhausted dispatches with <code>WO-301</code> incomplete work or <code>WO-302</code> accidental equipment damage!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -1843,6 +2873,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `WorkFleetEmergencyEngine.ComputeLowStaminaFailureProbability`, wired `INTERNAL_FATIGUE_EQUIPMENT_DAMAGE` into `TurbineSubsystemsEngine.cs`, and verified via `Wave4LowStaminaFailureCurveTests` (149/149 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-033]` Shadow Flicker Envelopes & Synchronized FAA Aviation Obstruction Lighting Compliance
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Oh, great, just great—I want realistic onshore compliance stakes for both spinning blade shadows and blinking FAA beacons, <b>BUT</b> right now neither shadow flicker permits nor aviation obstruction lighting exist in the simulation, <b>THEREFORE</b> add onshore sunrise/sunset shadow flicker envelopes with optional auto-curtailment and <code>FLICK-301</code> <code>$12,000</code> permit fines, plus tracked <code>{uid}-AVIA-LGT</code> beacons with <code>AVIA-201</code> burnout warnings and a 48-hour grace window before <code>AVIA-401</code> slaps me with a <code>$20,000</code> FAA fine!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Low
@@ -1850,6 +2890,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/weather-site.schema.json`, `schemas/domains/turbine.schema.json` + paired skills, `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave4ShadowFlickerAndFaaBeaconsTests` (146/146 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-006]` Expanded Chaos Engine Multi-Layered Diagnostic Scenarios (Wave 1 Chains & Catalog Promotion)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Single-alarm faults are for babies—I want nasty, multi-layered mystery crises that actually make operators sweat, <b>BUT</b> right now the hidden Chaos Engine doesn't have enough slow-burn cascading diagnostic chains across yaw, transformers, wildfires, and site security, <b>THEREFORE</b> ship all six Wave-1 multi-layered scenarios—including <code>yaw-brake-drag-heat-cascade</code>, <code>substation-xfmr-cooling-dga-creep</code>, and the 730-day-regrowth <code>brush-wildfire-front</code> (<code>FIRE-405</code>)—strictly behind the Chaos Visibility Firewall so nobody gets handed the root cause on a silver platter!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1857,6 +2907,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `DomainStates.cs`, `WeatherSiteEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `ChaosEngine.cs`, and promoted 6 remaining Phase-C2 catalog Markdowns/JSON presets. Verified by `Wave3ChaosMultiLayeredChainsTests` (144/144 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-028]` Wildlife & Avian/Bat Smart Curtailment (Raptor Radar, Raised Cut-In Speed & Hidden Public Sentiment)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen up—I love money, okay, I <i>really</i> love money, and I want real wildlife trade-offs where protecting raptors and bats actually clashes with my megawatt output, <b>BUT</b> right now there's zero avian or bat activity to manage and public sentiment never reacts, <b>THEREFORE</b> hook <code>MET-001-AVIAN-RDR</code> (<code>WILD-201</code>) and <code>MET-001-BAT-DET</code> (<code>WILD-202</code>) into <code>MET-001-RTU</code> with seasonal migration windows, add <code>MANUAL</code> vs. <code>AUTO_SMART</code> curtailment in <code>GlobalFeatheringWindow</code>, and make faulted detectors realistically fail open so lazy maintenance still comes back to bite you!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1864,6 +2924,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/weather-site.schema.json` + `.agents/skills/schema-weather-site/SKILL.md` (`0.10.0`), `DomainStates.cs`, `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `ChaosEngine.cs`, `PlantBessGridEngine.cs`, and `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`. Verified by `Wave3WildlifeCurtailmentAndSentimentTests` (139/139 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-030]` Yaw System Mechanics: Down-Tower Cable-Twist Untwist Cycles & Yaw-Offset Wake Steering
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Honestly, I want real yaw physics where nacelles can't spin in circles forever without twisting up their cables and where I can actually steer wakes away from downstream turbines, <b>BUT</b> right now yaw lacks cable-twist limits and intentional wake-steering offsets, <b>THEREFORE</b> add automatic and proactive <code>YAW_CABLE_UNTWIST</code> cycles (plus the <code>yaw-cable-twist-limit-hang</code> <code>YAW-301</code> wrench) and per-turbine <code>-15°</code> to <code>+15°</code> wake steering (<code>SET_WAKE_STEERING_OFFSET</code>) using shared Jimenez wake-cone math so both the physics engine and 2D SCADA map deflect wakes in lockstep!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1871,6 +2941,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.20.0`), `WakeConeGeometry.cs`, `FeatheringProfileStore.cs`, `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, `MainWindow.xaml.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3YawUntwistAndWakeSteeringTests` (138/138 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-029]` Lightning Strike Events, Blade LPS Receptor Health & Grounding Resistance Inspections
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When a million-volt bolt of lightning smacks my turbine blades, something <i>way</i> more dramatic than nothing should happen, <b>BUT</b> right now thunderstorms don't track direct strikes or punish neglected lightning protection receptors, <b>THEREFORE</b> wire deterministic strikes into <code>{uid}-LPS-CNT</code> against hidden <code>LpsReceptorIntegrityPct</code>—escalating from clean <code>LPS-101</code> shunts to <code>LPS-201</code> converter surge trips and catastrophic <code>LPS-401</code> / <code>FIRE-901</code> shattered blades with 20% fire risk unless you keep up with <code>LPS-102</code> grounding inspections!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1878,6 +2958,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.19.0`), `DomainStates.cs`, and `TurbineSubsystemsEngine.cs`. Verified by `Wave3LightningAndLpsTests` (136/136 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-032]` Thermal & Cooling Loop Management (Heat-Wave Derating, Smoke-Clogged Intakes & Transformer Oil Alerts)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Sure, I love watching my wind plant tough out a blazing heat wave and wildfire smoke at the exact same time, <b>BUT</b> right now hot thin air doesn't derate aerodynamics and choking smoke plumes or haboob dust storms don't clog nacelle filters or overheat cooling loops, <b>THEREFORE</b> scale aerodynamic output by <code>AirDensityKgM3</code>, clog intakes during <code>WX-209</code> smoke and <code>WX-208</code> dust storms (<code>COOL-201</code>), add <code>FRESH_AIR</code> vs. <code>SMOKE_RECIRC</code> HVAC switching (<code>-80%</code> clogging at <code>+6.5°C</code> internal heat), and cascade progressive <code>THERM-201</code> soft derating straight into <code>THERM-401</code> trips if you ignore it!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1885,6 +2975,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json`, `schemas/domains/weather-site.schema.json`, `schemas/domains/plant-bess-grid.schema.json` + all 4 paired skills, `data/dispatch/dispatch-catalog.json`, `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `GlobalFeatheringWindow.xaml`, and `TurbineDetailWindow.xaml`. Verified by `Wave3ThermalCoolingAndSmokeTests` (135/135 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-031]` Pitch Hydraulic & Electric Actuator Reliability (High-Frequency Faults, Accumulator Pre-Charge & Asymmetry)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Respect my operational authority—I want realistic blade pitch reliability that actually punishes lazy remote-reset spamming, <b>BUT</b> right now a hydraulic pressure dip feels like a harmless blip I can click away forever without wrecking the accumulator, <b>THEREFORE</b> wire <code>hydraulic-pitch-pressure-dip</code> trips (<code>PITCH-201</code>) to steadily bleed accumulator reserve, worsen seal seepage, and skew blade asymmetry until three trips, <code>&lt;= 50–55%</code> reserve, or <code>&gt;= 3.0°</code> skew slams down a hard <code>PITCH-401</code> safety lockout that forces a real physical repair—because I am <i>not</i> letting sloppy button-mashing turn my rotor into a flying lawnmower!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1892,6 +2992,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.17.0`), `DomainStates.cs`, `TurbineSubsystemsEngine.cs`, and 3 catalog presets. Verified by `Wave3PitchReliabilityAndOverspeedTests` (133/133 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-027]` Blade Longevity: Leading-Edge Erosion (LEE), Composite Delamination & Drone/Rope-Access Repairs
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Seriously, guys, I want blade leading-edge erosion and composite delamination to feel like real industrial diagnostics instead of psychic telemetry, <b>BUT</b> right now SCADA magically hands me exact erosion percentages from thin air without anyone ever looking at a blade, <b>THEREFORE</b> hide true <code>LeadingEdgeErosionPct</code> and subsurface delamination behind an external <b>Drone Optical/Thermal Blade Inspection</b> (<code>ec-blade-drone-inspect</code>) in dry, <code>&lt; 10 m/s</code> parked conditions that uncovers <code>BLD-105</code>/<code>BLD-205</code> defects while severe erosion (<code>&gt; 35%</code>) quietly steals up to <code>-12%</code> AEP and spikes blade-root strain—so I actually have to fly the drones before my megawatts quietly evaporate!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1899,6 +3009,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.16.0`), `data/dispatch/dispatch-catalog.json`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `TurbineDetailViewModel.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3BladeErosionAndDroneRepairTests` (131/131 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-026]` Blade Icing, Electro-Thermal Anti-Icing/De-Icing & Ice-Throw Safety Exclusion Zones
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Hey, winter weather is supposed to scare me a little on this wind plant, <b>BUT</b> right now freezing precipitation doesn't cake my blades in ice, shake the rotor out of balance, or turn the yard into an ice-throw hazard zone, <b>THEREFORE</b> simulate <code>BladeIceAccumulationPct</code> drag, vibration, and <code>ICE-201</code>/<code>ICE-401</code> alarms alongside <code>120 kW</code> electro-thermal blade heaters (<code>AUTO</code>/<code>MANUAL_ON</code>/<code>OFF</code>) and site-wide <code>ENFORCE_EXCLUSION_LOCKOUT</code> safety zones triggered off <code>ICE-102</code>—because paying a little auxiliary power beats explaining why a frozen chunk of ice flattened a service truck!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1906,6 +3026,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/common/command-envelope.schema.json`, `schemas/domains/turbine.schema.json` + paired skills (`schema-common` `0.21.0`, `schema-turbine` `0.15.0`), `WeatherSiteEngine.cs`, `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, `GlobalFeatheringWindow.xaml` / `GlobalFeatheringViewModel.cs`, and `TurbineDetailWindow.xaml` / `TurbineDetailViewModel.cs`. Verified by `Wave3BladeIcingTests` (130/130 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-040]` Expanded Real-World Utility SCADA Sensor Suite (Phases 1–3 Complete)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />If I'm running a serious utility-grade SCADA desk, I want real IEC 61400-25 telemetry down to the rack and bearing level, <b>BUT</b> right now my BESS, substation, and turbines are missing half the real-world instruments an actual control room depends on, <b>THEREFORE</b> add 20 BESS 4-rack and substation sensors plus 12 new per-turbine points—bringing every unit to 30 tracked sensors like <code>-CONV-DC</code>, <code>-OIL-DEBRIS</code>, <code>-BLD-STRAIN</code>, and <code>-LPS-CNT</code> wired cleanly to the 8 Tier-3 controllers with legacy save backfilling and a scalable <code>WP-TAB-SENSORS</code> filter bar—so nothing on <i>my</i> plant breaks without leaving a proper sensor trail!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1913,6 +3043,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/turbine.schema.json` + `.agents/skills/schema-turbine/SKILL.md` (`0.14.0`), `TurbineComponentTelemetry`, `SensorCatalog`, `TurbineSubsystemsEngine.cs`, and `ScadaSensorStatusBuilder.cs`. Verified by `Wave3ExpandedTurbineSensorsTests` (128/128 core tests), 21/21 UI tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-042]` BESS PCS Automatic Plant-Demand Mode (`AUTO_PLANT_BALANCE`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I am a busy plant director, not a full-time battery babysitter, <b>BUT</b> right now I have to manually flip my BESS between charging and discharging every time wind output crosses grid demand, <b>THEREFORE</b> add <code>AUTO_PLANT_BALANCE</code> PCS mode (<code>CHARGING</code>, <code>IDLE</code>, <code>DISCHARGING</code>, <code>INHIBITED</code>) so the battery automatically soaks up surplus power below <code>95%</code> SoC, covers deficits when the <code>BES-001</code> to <code>SUB-001</code> path is healthy, and instantly inhibits on any breaker, LOTO, thermal lockout, or controller fault—finally letting my battery earn its keep without me hovering over the switch!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Low
@@ -1920,6 +3060,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `PlantBessGridEngine.cs`, `MainWindow.xaml`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml`, and `BessGridControlViewModel.cs`. Verified by `Wave3AutoPlantBalanceBessTests` (127/127 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-045]` Realistic Wind-Paired BESS Rebalance & Modular Containerized Capacity Scaling
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Look, if my wind plant grows from a starter site into a massive regional powerhouse, my battery yard needs to scale right alongside it, <b>BUT</b> right now I'm stuck with a fixed one-size-fits-all BESS that can't grow modularly with my substation tier, <b>THEREFORE</b> ship containerized LFP expansion via <code>EXPAND_BESS_BLOCK</code> (<code>+2 MW PCS Skid</code>, <code>+4 MWh LFP Container</code>, or <code>+4 MW / 16 MWh Turnkey 4-Hr Block</code>) bounded by Substation Tier yard ceilings up to <code>80 MW / 320 MWh</code>, complete with acreage tracking, use-case badges, stored-MWh preservation, and capacity-weighted SoH refreshes—so I can build a real utility storage empire one container at a time!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1927,6 +3077,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-plant-bess-grid` `0.12.0`, `schema-common` `0.20.0`), `BessSizingCatalog` in `DomainStates.cs`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, and `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`. Verified by `Wave3ModularBessTests` (126/126 core tests), `BessGridControlViewModelTests` (21/21 UI tests), `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-049]` 24-Hour Grid Demand, Price & Export Forecast Dashboard, Curtailment Controls & Maintenance Window Hinting
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />How am I supposed to schedule maintenance or dodge negative wholesale pricing like a genius when I'm flying totally blind, <b>BUT</b> right now I have zero 24-hour look-ahead for demand, wind availability, spot <code>$/MWh</code>, or projected BESS <code>SoC %</code>, <b>THEREFORE</b> build the central <b>Grid Market &amp; Forecast</b> tab with a 24-hour vector forecast chart highlighting negative-price danger bands in red and prime off-peak maintenance windows in green alongside one-click Economic Curtailment floors and Manual POI Caps—because I refuse to pay the grid to take <i>my</i> electricity!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -1934,6 +3094,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `GridForecastChartRenderer.cs`, `MainWindow.xaml(.cs)`, `ScadaMainViewModel.cs`, `BessGridControlWindow.xaml` / `BessGridControlViewModel.cs`, `DispatchOrderWindow.xaml` / `DispatchOrderViewModel.cs`, and `FinancialReportWindow.xaml` / `FinancialReportViewModel.cs`. Verified by `MarketForecastAndCurtailmentViewModelTests` (21/21 UI tests), 124/124 core tests, `validate.py`, and Release build 0w/0e.
 
 ### ✅ `[BL-048]` Grid Controller Demand-Cycle SCADA Alarms & Baseload Plant Outage Capacity-Request Events
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I want the regional power grid to feel alive and desperate for my megawatts when some neighboring plant trips offline, <b>BUT</b> right now the external grid sits on a predictable loop without realistic regional nuclear, hydro, or peaker emergencies shaking up demand, <b>THEREFORE</b> add state-weighted baseload outage capacity-request events (nuclear scram, hydro spillway maintenance, thermal peaker surge) plus the negative-pricing curtailment wave, piping demand and spot LMP spikes into <code>PlantBessGridEngine</code> with <code>GRID-209</code> advisories—because someone else's outage is <i>my</i> payday!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -1941,6 +3111,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `docs/catalog/events/electrical-grid/`, regenerated `data/events/electrical-grid/`, updated `PlantBessGridEngine.cs`, and verified via `validate.py`, `Wave3GridAlarmsAndBaseloadEventsTests` (124/124 core tests), 19/19 UI tests, and Release build 0w/0e.
 
 ### ✅ `[BL-047]` Realistic Diurnal/Seasonal Power Demand, External Grid Feed, POI Curtailment, PPC Ramp Control & Expanded Settlement
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Stop pretending the grid magically buys infinite megawatts at a flat rate while town lights die every time the breeze stops, <b>BUT</b> right now demand is an unrealistic bottomless sink with no seasonal spot curves, no external utility feed, and no real POI curtailment physics, <b>THEREFORE</b> replace it with regional RTO/ISO 24-hour seasonal demand and spot-price curves (including overnight negative pricing), an External Utility Grid Feed keeping consumers <code>NOMINAL_STEADY</code> in calm wind while settling strictly plant-only PPA and spot revenue, and 3-cause POI <code>maxExportMW</code> curtailment with PPC ramp control—so my P&amp;L actually respects real market physics!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -1948,6 +3128,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/presets/map.schema.json`, `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` + paired skills (`schema-tick-save`, `schema-plant-bess-grid`, `schema-common`), all 7 `docs/catalog/maps/*.md`, `tools/catalog-generator/generate_presets.py`, `PlantBessGridEngine.cs`, `TurbineSubsystemsEngine.cs`, `ConsumerGridPowerEvaluator.cs`, `PlantGridDiagramRenderer.cs`, and `FinancialLedgerStore.cs`. Verified by `validate.py`, `Wave3MarketDemandCurtailmentTests` (122/122 core tests), 19/19 UI tests, and Release build 0w/0e.
 
 ### ✅ `[BL-014]` Core 5-Engine Deterministic Kernel, 4-Stage Loop & Chaos Visibility Firewall
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />If we're going to build a legit industrial wind plant simulator, the foundation better be bulletproof and completely deterministic, <b>BUT</b> without formal contracts, isolated PRNG substreams, and a firewall, the five engines would dissolve into spaghetti and leak hidden faults straight to the UI, <b>THEREFORE</b> stand up the contract-first JSON Schema suite, the 4-stage deterministic <code>SimulationOrchestrator</code>, per-engine seeded RNG streams, supervised <code>ISubsystemModule</code> watchdogs, and a hard Chaos Visibility Firewall—so nobody can peek behind <i>my</i> curtain or blame flaky randomness!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -1955,6 +3145,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented across `schemas/`, `src/contracts/`, `src/core/`, `src/engines/`, `src/adapters/`, and verified by `ChaosFirewallContractTests`, `SimulatedLatencyAndDeterminismTests`, and `SubsystemFaultIsolationTests`.
 
 ### ✅ `[BL-015]` Industrial Windows 11 WPF SCADA Console, 2D Site Map, Wake Cones & Consumer Grid Mimic
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I didn't sign up to play a spreadsheet in a terminal—I want a legit dark-theme Windows 11 SCADA control room that makes me feel like I own the grid, <b>BUT</b> right now there's no live visual console showing where my wakes are hitting, what the wind is doing, or whether town lights are flickering out, <b>THEREFORE</b> build the full WPF SCADA console with an interactive 2D site map, wind compass, wake cones, color-banded historian chart, Weather Sensors tab, and a live Plant &amp; Consumer Grid Mimic Diagram—complete with <code>--debug-tags</code> for when I'm inspecting every last pixel!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -1962,6 +3162,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `src/ui/` (`MainWindow.xaml`, `SiteMapRenderer.cs`, `PlantGridDiagramRenderer.cs`, `Theme/ScadaTheme.xaml`) and `src/app/`.
 
 ### ✅ `[BL-016]` Realistic Physical Delays, Operational Log, Tiered Alarms & Alarms History
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Multi-megawatt turbines do <i>not</i> teleport from full spin to dead stop in a single frame, <b>BUT</b> right now commands snap instantaneously and alarms flash by with no proper rail, history trail, or slowdown protection while I'm running at high speed, <b>THEREFORE</b> enforce multi-stage spin-down, breaker, brake, resync, and PLC reboot delays alongside a severity-coded SCADA Alarms rail, reactivating Alarms History cards, automatic <code>1X</code> slowdown on <code>WARNING+</code>, and a chronological Operational Log with manual <code>+</code> operator notes—so I actually have time to react like a civilized operator!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** Medium
@@ -1969,6 +3179,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `SimulationSessionHost.cs`, and `MainWindow.xaml` (`PhysicalDelaysAndOperationalLogTests`, `WeatherAlarmsAndHistoryTests`).
 
 ### ✅ `[BL-017]` Operator-Controlled Turbine & Electrical Asset LOTO With Realistic Breach Emergencies
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Safety first, people—I want real two-step Lock-Out / Tag-Out discipline across my turbines and high-voltage switchyard, <b>BUT</b> right now there's nothing stopping a careless operator from re-energizing live gear while a crew is literally inside the cabinet, <b>THEREFORE</b> implement operator-controlled LOTO across turbines, <code>bess-01</code>, feeders, and <code>substation-main</code> with grey <code>[LOTO]</code> lockouts, neutral removal confirmations, and brutal breach consequences (<code>FIRE-903</code>, <code>FIRE-904</code>, <code>EMS-902</code>–<code>911</code>, injuries, and fines) if you yank a lock mid-repair—because ignoring LOTO <i>should</i> ruin your whole week!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -1976,6 +3196,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `WorkFleetEmergencyEngine.cs`, `PlantGridDiagramRenderer.cs`, and `MainWindow.xaml` (`WP_TAB_PLANT_ISOLATION`, verified in `LotoSafetyAndBreachConsequencesTests`).
 
 ### ✅ `[BL-018]` Modular Workforce, Contractor & Emergency Services (911) Dispatch With Fatigue & Authority Fines
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Whenever something catches fire or breaks on my plant, I want real dispatch logistics with actual consequences instead of magic invisible repair elves, <b>BUT</b> right now I can't juggle plant crews, outside contractors, or 911 agencies with fatigue rules and false-alarm penalties, <b>THEREFORE</b> build a data-driven modular dispatch system spanning plant techs, contractors, 12 local Police/Fire/EMS/SAR units, and remote mutual aid with Schedule/Normal/Emergency tiers, fatigue lockouts, emergency preemption, and rolling 30-day municipal false-dispatch fines—so prank-calling the fire department hits me right in the wallet!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -1983,6 +3213,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `DispatchContracts.cs`, `DispatchCatalog.cs`, `WorkFleetEmergencyEngine.cs`, `DispatchOrderWindow.xaml`, `CrewResourceStatusWindow.xaml`, and `AuthorityFineDialog.xaml` (`ModularDispatchSystemTests`).
 
 ### ✅ `[BL-001]` Versioned Save/Load & Automatic Autosave System
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />You have <i>got</i> to be kidding me if you think I'm rebuilding a 40-day wind empire from scratch every time I close the app, <b>BUT</b> right now there's no durable save/load pipeline to preserve all five simulation engines, my Watchlist, my <code>USR-*</code> alarms, and hidden Chaos state across sessions, <b>THEREFORE</b> engineer versioned save slots (<code>slot-1</code> through <code>slot-5</code>) with atomic temp-file writes, forward schema migrations, full 5-engine and session-buffer persistence, 6-hour automatic autosaves, and clean-exit flushes—so my brilliant management record stays locked in forever!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -1990,6 +3230,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/runtime/save-game.schema.json` & `.agents/skills/schema-tick-save/SKILL.md`; implemented `src/persistence/` (`SaveGameModels.cs`, `SaveGameMigrator.cs`, `SaveGameSerializer.cs`, `SaveSlotRepository.cs`) and wired into `SimulationSessionHost.cs` (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-002]` Main Game Menu & 5-Slot Save Manager
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Having save files on disk is totally useless if I have to mess around with folders just to switch careers, <b>BUT</b> right now the app drops me straight into one session with no launcher screen, slot browser, or quick save button, <b>THEREFORE</b> build the 5-slot <b>Main Game Menu</b> (<code>MENU</code> plus instant <code>SAVE</code> in the top bar) displaying each slot's scenario, Day/Time, cash, fleet availability, and timestamp with mid-session hot-switching and confirmed deletion—so I can juggle five separate energy empires like a total boss!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** Medium
@@ -1997,6 +3247,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `GameMenuWindow.xaml`, `GameMenuWindow.xaml.cs`, `GameMenuViewModel.cs` (with `DialogSizeMemory` and `[WP-MENU-...]` debug tags), and wired startup/slot-switching lifecycle into `src/app/App.xaml.cs` and `MainWindow.xaml`.
 
 ### ✅ `[BL-023]` Expanded Scenario Library, Reorganized `data/scenarios/` Folder & Living Chaos Integration
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />One starter plains map gets old <i>real</i> fast when I'm ready to prove my brilliance across every biome on Earth, <b>BUT</b> right now the scenario and Chaos catalogs are flat and lack structured climate, offshore, and pacing profiles, <b>THEREFORE</b> organize scenarios and Chaos presets into clean recursive categories with <code>CURATED</code>, <code>ENDLESS_RANDOM</code>, and <code>CHAOS_GUIDED</code> modes, <code>ONSHORE</code>/<code>OFFSHORE</code> access, and full biome <code>environmentProfile</code> metadata covering marine salt, wildfire fuel, and seasonal temperature swings—so every site tries to break my plant in its own special way!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟣 MVP
 - **Approximate Effort:** High
@@ -2004,6 +3264,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/presets/scenario.schema.json`, `schemas/presets/chaos-rule.schema.json`, `schemas/domains/chaos-engine.schema.json`, paired skills, and `tools/schema-validator/validate.py` (`15` presets validated + extended Chaos Firewall tokens); implemented recursive `ScenarioPresetLoader.DiscoverAllScenarios`, upgraded `ChaosEngine.cs`, and verified via `Wave1LivingChaosTests` (`f023e61`).
 
 ### ✅ `[BL-019]` Prop Feathering Algorithms, Custom Fleet Profiles & Unified Wake Geometry
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Why am I cranking my front row to max power if I don't have real aerodynamic control over how hard they batter the turbines behind them, <b>BUT</b> right now blade pitch lacks selectable strategies, saveable fleet presets, wake-cone geometry scaling, and risky high-wind E-Stop stakes, <b>THEREFORE</b> add six per-turbine feathering algorithms with dynamic wake cones (including 2-turbine depth on Aggressive Over-Boost), custom fleet profiles, cleaner operational states (<code>POWER_MAX</code>, <code>HIGH_WIND_WARN</code>), and Emergency Stops carrying a <code>5%</code> high-wind nacelle fire risk—because pushing for extra megawatts should actually make me sweat!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -2011,6 +3281,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `WakeConeGeometry.cs`, `PitchAlgorithmCatalog`, `FeatheringProfileStore.cs`, `TurbineSubsystemsEngine.cs`, and `GlobalFeatheringWindow.xaml` (`PropFeatheringAndEmergencyLockoutTests`, `WakeGeometryAndTurbineStatesTests`).
 
 ### ✅ `[BL-020]` Progressive Turbine Wear, Gearbox Oil Neglect & 30-Day Routine Compliance
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, running a wind plant isn't supposed to be a set-it-and-forget-it screensaver where gearboxes stay mint forever, <b>BUT</b> right now turbines don't accumulate wake-driven wear, burn through gearbox oil into fires, or punish me for blowing off 30-day inspections, <b>THEREFORE</b> model leading-edge versus trailing-wake wear, multi-week oil depletion escalating from Low to Catastrophic Fire, component service controls in Turbine Details, and 30-day clear-weather routine compliance inspections with <code>+20%</code> early-order, <code>+50%</code> emergency, and overdue fine rules—so neglecting basic maintenance actually blows up in my face!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -2018,6 +3298,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `TurbineSubsystemsEngine.cs`, `WorkFleetEmergencyEngine.cs`, and `TurbineDetailWindow.xaml` (`TurbineWearAndGearboxOilTests`, `RoutineMaintenanceComplianceTests`).
 
 ### ✅ `[BL-021]` Work Order Management, 3–10d Sliding Discounts, Persistent Sensor Health/History & Universal 4-Grid Double-Click
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Do you have any idea how annoying it is to schedule maintenance and chase flaky sensors when the control room fights me at every click, <b>BUT</b> right now I can't edit or cancel work orders, score advance-booking discounts, inspect persistent sensor glitches with real trend history, or even double-click table rows to open details, <b>THEREFORE</b> ship <code>WorkOrderDetailWindow</code> with <code>3–10</code> day sliding discounts (up to <code>-10%</code>) and free 911 stand-downs, engine-owned persistent sensor lifespans with 64-point <code>SensorHistoryStore</code> trends in <code>SensorDetailWindow</code>, dialog size memory, and universal double-click across all four grids—finally giving me a console worthy of my click speed!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -2025,6 +3315,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented in `SensorHealthContracts.cs`, `SensorHistoryStore.cs`, `DialogSizeMemory.cs`, `WorkOrderDetailWindow.xaml`, `SensorDetailWindow.xaml`, and all 4 engines (`WorkOrderManagementAndSensorHealthTests`, 66/66 tests passing).
 
 ### ✅ `[BL-004]` Workforce Expansion, Crew Hiring & Shift Scaling
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />One measly field crew cannot possibly LOTO three turbines, change gearbox oil, and stay awake across a growing wind plant, <b>BUT</b> right now my headcount is frozen with no way to hire extra techs or trim payroll when things calm down, <b>THEREFORE</b> let me recruit up to six on-site crews (Alpha through Foxtrot) in <code>CrewResourceStatusWindow</code> for <code>$35,000</code> onboarding plus <code>+$145/hr</code> payroll to run parallel jobs and rotate fatigue, and dismiss idle extra crews down to my starter team whenever OpEx gets too spicy—because <i>I</i> decide who's on my payroll!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -2032,6 +3332,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `HIRE_PLANT_CREW` & `DISMISS_PLANT_CREW` to `command-envelope.schema.json`, `.agents/skills/schema-common/SKILL.md`, `UnitsAndIds.cs`, `WorkFleetEmergencyEngine.cs`, payroll settlement in `PlantBessGridEngine.cs`, and confirmed hire/dismiss controls in `CrewResourceStatusWindow.xaml` (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-007]` Financial Ledger, P&L Statements & Lost-MWh Attribution Report
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />My cash balance keeps bouncing up and down and nobody around here can tell me where my money is actually going, <b>BUT</b> right now the top bar only flashes a single naked number with zero P&amp;L breakdown or lost-generation accounting, <b>THEREFORE</b> turn the live Cash Balance KPI into a clickable <b>Financial Ledger &amp; P&amp;L Report</b> tracking 60 days of revenue, OpEx, fines, net P&amp;L, and visual Lost-MWh attribution bars across Curtailment, Fault/Derate, and Maintenance/LOTO—so I know <i>exactly</i> what to yell about at the next board meeting!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -2039,6 +3349,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `DailyFinancialSummary` in `DomainStates.cs`, bounded `FinancialLedgerStore.cs` wired into `SimulationSessionHost` & `SaveSessionBuffers`, and `FinancialReportWindow.xaml` + `FinancialReportViewModel.cs` with `DialogSizeMemory` and `[WP-FIN-...]` debug tags (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-039]` Expanded Debug Controls & Simulation Diagnostics Toolbox (`-debug-ui` Only)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When I'm stress-testing a 7-day storm or hunting down a weird Chaos edge case, I am <i>not</i> sitting here waiting in real time like a chump, <b>BUT</b> right now <code>-debug-ui</code> barely gives me enough levers to jump time, inject sensor faults, trigger 138 kV blackouts, or peek at hidden engine state, <b>THEREFORE</b> upgrade <code>DebugControlsWindow</code> into a 5-tab diagnostics toolbox with deterministic <code>+1h/+1d/+7d</code> Time Jumps, per-sensor fault injection, instant work-order and crew resets, grid/cash overrides, a read-only Hidden Chaos Inspector, and one-click JSON diagnostic dumps—strictly locked behind <code>-debug-ui</code> so regular players stay honest!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** Medium
@@ -2046,6 +3366,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `CommandIssuer.DEBUG_TOOLS` and `DEBUG_SET_SENSOR_STATE` / `DEBUG_WORKFORCE_OVERRIDE` / `DEBUG_GRID_ECONOMY_OVERRIDE` to `schemas/common/command-envelope.schema.json` + `schema-common`; implemented `-debug-ui`-gated host diagnostics in `DebugDiagnosticsModels.cs` / `SimulationSessionHost.cs`, `DebugControlsViewModel.cs`, and `DebugControlsWindow.xaml` while keeping `ScadaSnapshot` 100% Chaos-firewalled (`Wave1DiagnosticsAndSensorsTests`, `c0f08f5`).
 
 ### ✅ `[BL-046]` Map / Event / Wrench Taxonomy, Markdown Spec Catalog (7 Maps · 38 Events · 34 Wrenches) & Clean-Break Refactor
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Nobody can keep track of scenarios, challenges, and random chaos failures when everything is dumped under five overlapping names, <b>BUT</b> right now world presets, major disruptions, and ambient gremlins are tangled together in hand-edited JSON blobs, <b>THEREFORE</b> unify the entire content architecture into three crystal-clear pillars—<b>Map</b>, <b>Event</b>, and <b>Wrench</b>—authored in a human-readable Markdown catalog (7 Maps, 38 Events, 34 Wrenches) with a deterministic JSON generator, 5 new OEM turbine models, and a clean <code>0.4.0</code> schema refactor—so this project finally has some actual order around here!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -2055,6 +3385,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Replaced `scenario.schema.json` & `chaos-rule.schema.json` with `map.schema.json`, `event.schema.json`, and `wrench.schema.json`; updated `chaos-engine.schema.json` (`eventTrackers`, `wrenchHistory`), `save-game.schema.json` (`0.4.0` `mapId`/`mapTitle`), paired skills, and `validate.py` (enforcing 1:1 `docs/catalog/` ↔ `data/` parity & Chaos Visibility Firewall); refactored C# contracts, `MapPresetLoader`, `ChaosEngine`, `Persistence`, `SessionHost`, `Headless`, `App`, and `UI`. Verified with `16 schemas, 7 skills, 87 presets` + `119/119` xUnit tests green (`WindPark.Tests` 104/104 + `WindPark.UI.Tests` 15/15).
 
 ### ✅ `[BL-024]` Industrial Security Sensor Class (PIDS, PACS, Radar, Buried Seismic, Thermal Cameras, Biometric/Glass Break, Lateral OT-IDS & Field Security Reports)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Just because my wind plant sits out in the middle of nowhere doesn't mean trespassers, copper thieves, or cyber snoopers get a free pass onto <i>my</i> turf, <b>BUT</b> right now SCADA only watches turbines and weather while the perimeter fence, gates, and OT network are wide open, <b>THEREFORE</b> deploy a full <code>Security</code> sensor class wired to tracked OT controllers—spanning fence fibre PIDS, perimeter radar, buried seismic arrays, gate PACS, biometric/glass-break alarms, and lateral OT-IDS scaling up to 64 points at 48-unit size—so nobody even sneezes near my substation without tripping an alarm!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2062,6 +3402,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `weather-site.schema.json`, `turbine.schema.json`, `plant-bess-grid.schema.json`, `command-envelope.schema.json`, `dispatch-catalog.schema.json` + paired skills, `dispatch-catalog.json` (adding `workOrderGroup` + Plant Workforce `pw-security-patrol`, non-recallable 3-hour `pw-security-sentry`, and `pw-security-test-inspection`), `SensorHealthContracts.cs`, `ScadaSensorStatusBuilder.cs` (with Tier-3 controller-down `COMMS_LOSS` cascading), `SensorAlertHistoryStore.cs`, `SiteSecurityCoordinator.cs`, all 5 engines (zero cross-engine imports), `TurbineDetailViewModel.cs`, `DispatchOrderWindow.xaml` / `DispatchOrderViewModel.cs` (`Work Order Type` grouping in `WP-DISP-ORDER-CARD`), `WorkOrderDetailViewModel.cs`, and `DebugControlsWindow.xaml` / `DebugControlsViewModel.cs`. Verified by `SecuritySensorsAndPoliceDispatchTests` and `Wave1DiagnosticsAndSensorsTests` (93/93 xUnit tests green).
 
 ### ✅ `[BL-041]` Expandable Wind Farm Build-Out (0/6 Starter → Up to 48 Pre-Engineered Pads & Phased Construction)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Six starter turbines is cute and all, but I didn't take this job to stay small-time—I want to build out a 48-unit megafarm from scratch, <b>BUT</b> right now my fleet count is stuck at whatever the map starts with and construction doesn't exist, <b>THEREFORE</b> unlock <code>ORDER_NEW_TURBINE</code> across every map's pre-engineered <code>expansionPads[]</code> (even Nevada's 0-unit desert lot) with realistic 4-stage phased construction—<code>FOUNDATION_STAGING</code> LOTO, <code>CRANE_TRANSIT</code> haul shutdowns, wind-gated <code>TOWER_ERECTION</code> lifts, and full-plant <code>ELECTRICAL_TIE_IN</code> outages—so expanding my empire actually feels earned!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -2069,6 +3419,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `command-envelope.schema.json` (`ORDER_NEW_TURBINE`, `ORDER_SUBSTATION_UPGRADE`), `work-emergency.schema.json` (`activeConstructionProject`, `activeSubstationUpgrade`), paired skills (`schema-common` `0.18.0`, `schema-work-emergency` `0.12.0`), `ExpansionPricingPolicy`, `WorkFleetEmergencyEngine.cs`, `TurbineSubsystemsEngine.cs`, `PlantBessGridEngine.cs`, `App.xaml.cs`, `FarmExpansionWindow.xaml(.cs)`, `FarmExpansionViewModel.cs`, `MainWindow.xaml(.cs)`, and `PlantGridDiagramRenderer.cs`. Verified via `Wave2FarmExpansionTests` & `FarmExpansionViewModelTests` (133/133 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
 
 ### ✅ `[BL-005]` Hands-On BESS Energy Arbitrage, Thermal/SoH Safety, Black-Start Recovery & Dynamic Feeder Switchyard
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />A giant grid-scale lithium battery is supposed to be a profit machine <i>and</i> a ticking thermal liability, not a decorative grey box, <b>BUT</b> right now I can't run real arbitrage thresholds, manage HVAC thermal runaway, or execute black-start Aux Bus recovery when the 138 kV line drops dead, <b>THEREFORE</b> ship <code>BessGridControlWindow</code> with <code>89%</code> round-trip efficiency, configurable EMS auto-arbitrage rules, C-rate SoH aging and <code>BESS-301</code> → <code>BESS-401</code> → <code>FIRE-402</code> thermal escalation, dynamic feeder switching, and <code>UPS_BATTERY</code>/diesel black-start recovery—giving me full hands-on mastery over the switchyard!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🟠 High
 - **Approximate Effort:** High
@@ -2076,6 +3436,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/domains/plant-bess-grid.schema.json`, `schemas/common/command-envelope.schema.json` (`SET_BESS_EMS_RULES`), paired skills (`schema-plant-bess-grid` `0.10.0`, `schema-common` `0.17.0`), `PlantBessGridState` / `BessEmsRules`, `MapPresetLoader.cs`, `PlantBessGridEngine.cs`, `BessGridControlWindow.xaml(.cs)`, and `BessGridControlViewModel.cs` (with `DialogSizeMemory`, `[WP-BESS-...]` debug tags, and immediate UI pending feedback). Verified via `Wave2BessBlackStartTests` & `BessGridControlViewModelTests` (127/127 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
 
 ### ✅ `[BL-011]` Major-Component Supply-Chain Lead Times & Heavy Crane / Offshore Jack-Up Vessel Logistics
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Oh sure, because every local hardware store just keeps a spare 40-ton <code>Main Gearbox</code> and a <code>600-Ton Heavy Crawler Crane</code> sitting in aisle four, <b>BUT</b> right now major capital swaps finish instantaneously with zero supply-chain lead time or wind-gated crane logistics, <b>THEREFORE</b> put major component swaps into <code>WAITING_PARTS_OR_CRANE</code> while tracking freight delivery and shared onshore crawler crane or offshore <code>WTIV Jack-Up Vessel</code> mobilization in safe wind windows, plus an <code>EXPEDITE_WORK_ORDER</code> button to slash ETA by <code>50%</code>—when I'm willing to throw cash at the problem!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2083,6 +3453,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Extended `schemas/domains/work-emergency.schema.json` + `.agents/skills/schema-work-emergency/SKILL.md` (`0.11.0`), added `PartsShipmentRecord` / `CraneBookingRecord` / `MajorComponentLogisticsCatalog`, wired `WorkFleetEmergencyEngine.cs`, `PlantBessGridEngine.cs`, `FinancialLedgerStore.cs`, `LogisticsStatusWindow.xaml(.cs)`, `LogisticsStatusViewModel.cs`, `DispatchOrderViewModel.cs`, and `WorkOrderDetailViewModel.cs`. Verified via `Wave2LogisticsAndCraneTests` & `LogisticsStatusViewModelTests` (130/130 xUnit tests green, `WindPark.App` Release 0 warnings/0 errors).
 
 ### ✅ `[BL-008]` 7 US-State Map Selector Menu, `ONSHORE`/`OFFSHORE` Site Modes, Map Economy & 0-Unit / Aged Farm UX
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I want to pick my own battleground—building a Nevada desert plant from zero, babysitting 18 creaky California turbines, or conquering the Atlantic offshore, <b>BUT</b> right now starting a new career doesn't give me a proper map selector or swap onshore fire trucks for real marine agencies offshore, <b>THEREFORE</b> wire <code>MapSelectorDialog</code> into blank save slots across all 7 US-state maps with fresh world seeds and full <code>ONSHORE</code>/<code>OFFSHORE</code> agency substitution (US Coast Guard, Marine Fireboat, Metocean Buoy, and Offshore Jack-Up Vessel)—because calling a local squad car to the middle of the ocean is just embarrassing!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2090,6 +3470,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `MapCatalogAdapter.cs`, `DispatchCatalog` `SiteAccessMode` helpers, `PlantBessGridEngine.ComputeMapSpotPriceUsdPerMwh` + 0-unit payroll waiver, `MapSelectorDialog.xaml` + `MapSelectorViewModel.cs`, and `MainWindow.xaml` / `ScadaMainViewModel.cs` empty-fleet handling; verified via `Wave2MapSelectorAndModesTests` & `MapSelectorViewModelTests` (123/123 xUnit tests green).
 
 ### ✅ `[BL-037]` Dedicated Plant-Wide Sensors Tab, Hidden Sensor Health/Strain, Service Intervals & Per-Sensor Alert History
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Quit burying my plant-wide sensors inside another tab and stop spoiling hidden hardware health bars like this is an arcade shooter, <b>BUT</b> right now sensors lack a dedicated home, leak raw health and strain numbers to regular operators, and don't show per-sensor alert history, <b>THEREFORE</b> give them their own <code>Sensors</code> tab (<code>WP-TAB-SENSORS</code>) with <code>Watched</code> toggles, replace raw health/strain with realistic <code>Last Service Date</code> and <code>Recommended Next Service</code> intervals (keeping strain badges <code>-debug-ui</code> only), and add a scrollable per-sensor alerts history inside <code>SensorDetailWindow</code>—so diagnostics look like a real utility desk!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -2097,6 +3487,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated domain schemas (`turbine.schema.json`, `plant-bess-grid.schema.json`, `weather-site.schema.json`) and paired skills; implemented `SensorAlertHistoryStore.cs` (Chaos-firewalled, bounded at 50 recent alerts + running total), `Watched` tracking on `SimulationSessionHost`, and updated `MainWindow.xaml`, `SensorDetailWindow.xaml`, and `SensorDetailViewModel.cs` (`WorkOrderManagementAndSensorHealthTests`).
 
 ### ✅ `[BL-025]` Per-Turbine Acoustic Noise Property (`acousticNoiseDba`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Neighbors love complaining about wind turbine noise, and honestly I want real acoustic telemetry before someone calls the county on me, <b>BUT</b> right now my turbines spin in total silence regardless of RPM, blade erosion, drivetrain rattle, or how hard I'm over-boosting them, <b>THEREFORE</b> model live per-turbine <code>acousticNoiseDba</code> scaling deterministically with RPM, wind speed, erosion, vibration, direct-drive versus geared hardware, and active feathering mode—loudest on <i>Aggressive Over-Boost</i> and quietest on <i>Conservative Low-Demand</i>—and surface it live in <code>TurbineDetailWindow</code> so I know exactly which unit is roaring!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -2104,6 +3504,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `DecibelsA` (`_dba`) to `units-and-ids.schema.json`, `acousticNoiseDba` to `turbine.schema.json` + paired skills, `TurbineComponentTelemetry.AcousticNoiseDba`, `TurbineSubsystemsEngine.ComputeAcousticNoiseDba`, and `TurbineDetailViewModel` (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-022]` Hidden Equipment & Sensor Scenario Properties + Nacelle Structure Refactor
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Where's the suspense if SCADA magically tells me a rubber weather seal is rotting before a single tech has even climbed the tower, <b>BUT</b> right now there's no extensible hidden-property layer inside <code>ChaosInternalState</code> and the UI blabs about weather-seal integrity right on the main screen, <b>THEREFORE</b> build typed <code>INTERNAL_ONLY</code> hidden properties (<code>BOOL_FLAG</code>, <code>HEALTH_PCT</code>, <code>COUNTDOWN_TIMER</code>, <code>RATE_MODIFIER</code>) for every asset and sensor and rename the visible readout to <i>Nacelle Structure</i> until an actual crew inspection uncovers seal damage—keeping my SCADA firewall totally airtight!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** High
@@ -2111,6 +3521,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Updated `schemas/domains/chaos-engine.schema.json` and `.agents/skills/schema-chaos-engine/SKILL.md`; added `HiddenPropertyKind` & `HiddenPropertyRecord` in `DomainStates.cs`, advancement & helper APIs in `ChaosEngine.cs`, UI refactor in `TurbineDetailViewModel.cs` / `ScadaMainViewModel.cs` / `MainWindow.xaml`, and Chaos Firewall test in `AutonomousRoadmapTests`.
 
 ### ✅ `[BL-035]` User-Customized Per-Sensor SCADA Alarms (`USR-1`, `USR-2`, ...)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Factory OEM alarm setpoints are way too late when <i>I</i> already know a sketchy bearing is warming up, <b>BUT</b> right now I'm stuck waiting for stock faults instead of setting my own early-warning tripwires on specific sensors, <b>THEREFORE</b> let operators define custom <code>&gt;=</code> or <code>&lt;=</code> rules (<code>INFO</code>, <code>WARNING</code>, <code>CRITICAL</code>) inside <code>SensorDetailWindow</code> that fire sequentially as <code>USR-1</code>, <code>USR-2</code>, and beyond with hysteresis anti-spam latching and <code>1X</code> auto-slowdown on <code>WARNING+</code>—so I catch trouble on <i>my</i> terms!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2118,6 +3538,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `SensorAlarmComparisonOp` & `UserSensorAlarmRule` in `SensorHealthContracts.cs`, `UserSensorAlarmStore.cs` evaluated inside `SimulationSessionHost.StepOnceAsync`, and `WP_SENSDET_USRALM_CARD` in `SensorDetailWindow.xaml` (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-036]` Central Alerts Management Screen (`AlertsManagementWindow`)
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Okay, setting twenty custom <code>USR-*</code> alarms across my plant was genius until I needed to tweak or mute half of them, <b>BUT</b> right now I'd have to hunt down every individual sensor window one by one just to edit my own rules, <b>THEREFORE</b> add the central <b>ALERTS MGT...</b> console (<code>AlertsManagementWindow</code>) right on the Alarms rail with inline threshold, severity, label, toggle, and delete controls plus double-click jumps straight to each sensor—because clicking through thirty dialogs is way beneath me!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -2125,6 +3555,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `AlertsManagementWindow.xaml`, `AlertsManagementWindow.xaml.cs`, and `AlertsManagementViewModel.cs` with full `[WP-ALRMGMT-...]` debug tags.
 
 ### ✅ `[BL-038]` Operator Sensor & Component Watchlist Tab (`WP-TAB-WATCHLIST`) With Pinning From Sensor & Turbine Details
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />When Turbine 3's gearbox is acting shady and a BESS rack is running hot, I want both of them pinned right under my nose, <b>BUT</b> right now I have to bounce between the full Sensors list and individual Turbine Details windows just to keep tabs on my trouble spots, <b>THEREFORE</b> add the dedicated <b>Watchlist</b> tab (<code>WP-TAB-WATCHLIST</code>) synced with <code>☆</code>/<code>★</code> pin toggles across <code>WP-TAB-SENSORS</code>, <code>SensorDetailWindow</code>, and <code>TurbineDetailWindow</code> showing live values, status colors, alert counts, and double-click jump-to-detail—so my problem children never leave my sight!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2132,6 +3572,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Added `WatchlistEntryKind` & `WatchlistEntry` in `SensorHealthContracts.cs`, unified watchlist tracking in `SimulationSessionHost.cs`, `WP_WATCHLIST_GRID` in `MainWindow.xaml` / `ScadaMainViewModel.cs`, and `WP-TDET-COMP-WATCH-BTN` in `TurbineDetailWindow.xaml` (`AutonomousRoadmapTests`).
 
 ### ✅ `[BL-009]` In-Game Control-Room Quick Reference & Operator Handbook
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />I should <i>not</i> have to alt-tab out of my own control room just to double-check a hotkey, LOTO rule, or 911 false-dispatch fine, <b>BUT</b> right now there's zero in-game quick reference built into the console when I need an answer fast, <b>THEREFORE</b> add a clean <code>?</code> button bound to <code>F1</code> opening <code>ControlRoomHelpWindow</code> with crisp reference sections for shortcuts, LOTO procedures, wake feathering, sliding dispatch discounts, custom <code>USR-*</code> alerts, Watchlist, and municipal fines—so every operator rule is one keypress away!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Low
@@ -2139,6 +3589,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `ControlRoomHelpWindow.xaml` & `ControlRoomHelpWindow.xaml.cs` with `DialogSizeMemory`, thin dark vertical scrollbar, and `[WP-HELP-...]` debug tags.
 
 ### ✅ `[BL-010]` Optional SCADA Audio Cues, Alarm Annunciator & Extensible Settings Console
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />A silent control room is spooky as heck—how am I supposed to know a transformer just caught fire while I'm looking at my P&amp;L chart, <b>BUT</b> right now SCADA has no audible alarm annunciator, no breaker feedback, and no way to silence a howling siren without muting Windows, <b>THEREFORE</b> build a 2-channel ISA-18.2 procedural <code>44.1 kHz</code> PCM annunciator with 11 distinct industrial tones (from the NFPA 72 Temporal-3 Fire Horn and EMS Rescue Yelp down to mechanical breaker clunks), a strict-priority non-overlapping siren channel, an <code>F9</code> <code>SILENCE</code> button, and an extensible Settings console—so my control room actually <i>sounds</i> like serious business!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** 🔵 Medium
 - **Approximate Effort:** Medium
@@ -2146,6 +3606,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented strictly inside `src/ui/` (`src/ui/Audio/*`, `src/ui/Settings/AudioSettingsSection.xaml(.cs)`, `src/ui/SettingsWindow.xaml(.cs)`, `SettingsViewModel.cs`, `AudioSettingsViewModel.cs`, `GameMenuWindow`, `MainWindow`, `ScadaMainViewModel`, `ControlRoomHelpWindow`) and `src/app/App.xaml.cs` with zero engine/core audio coupling; persisted in multi-section `%LOCALAPPDATA%\WindPark\user-settings.json` ready for `BL-043`. Verified by 6 new unit tests in `tests/WindPark.UI.Tests/ScadaAudioTests.cs` + 99/99 `WindPark.Tests` (105/105 total green, 0 warnings/0 errors).
 
 ### ✅ `[BL-012]` Keyboard Shortcuts, Grid Search & Alarm/Log Filtering
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Clicking tiny buttons to pause, change sim speed, or scroll through 200 log rows is slowing down my legendary response times, <b>BUT</b> right now the console lacks power-user hotkeys and live search boxes across its main operational tables, <b>THEREFORE</b> wire safe keyboard shortcuts (<code>Space</code>, <code>1</code>–<code>4</code> speed keys, <code>Ctrl+D</code>, <code>Ctrl+S</code>, <code>F1</code>, safely ignored inside text boxes) plus live <code>ICollectionView</code> filter bars across Sensors, Operational Log, Work Orders, and Alarms History—so I can command the entire wind plant without my hands ever leaving the keyboard!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Low
@@ -2153,6 +3623,16 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 - **Technical Notes:** Implemented `MainWindow_PreviewKeyDown` in `MainWindow.xaml.cs` and `ICollectionView` filters (`ScadaSensorsView`, `OperationalLogView`, `WorkOrdersView`, `AcknowledgedAlarmsView`) in `ScadaMainViewModel.cs` with `[WP-...-FILTER-BOX]` debug tags.
 
 ### ✅ `[BL-034]` Polish `README.md` Feature Highlights With Action-Oriented Player Tone
+
+<blockquote>
+<table>
+  <tr>
+    <td width="88" valign="middle"><img src="images/cartmen-turbine-icon.png" alt="Cartmen Turbine" width="76" /></td>
+    <td valign="middle"><picture><source media="(prefers-color-scheme: dark)" srcset="images/cartmen-says-badge-dark.svg" /><img src="images/cartmen-says-badge-light.svg" alt="CARTMEN SAYS..." height="28" /></picture><br />Listen up—if someone lands on our GitHub page, they should immediately realize how ridiculously cool running a utility wind plant is, <b>BUT</b> right now <code>README.md</code> reads like a dry feature checklist instead of putting players right in the operator chair, <b>THEREFORE</b> rewrite the feature highlights into punchy <i>What You Do in WindPark</i> copy spotlighting SCADA control, wake aerodynamics, LOTO emergencies, crew scaling, custom alarms, financials, and career saves while keeping the screenshot, <code>-debug-ui</code> playtest notes, and issue links intact—because this sim deserves a front page with some actual swagger!</td>
+  </tr>
+</table>
+</blockquote>
+
 - **Status:** Complete
 - **Priority:** ⚪ Low
 - **Approximate Effort:** Low
