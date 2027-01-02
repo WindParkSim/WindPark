@@ -110,7 +110,7 @@ public sealed class RoutineMaintenanceComplianceTests
 
         // While TUR-002 has an active fault alert, routine inspection on TUR-001 MUST NOT start.
         var rBlocked = await orchestrator.StepTickAsync();
-        Assert.DoesNotContain(rBlocked.EmittedEvents, e => e.AlarmCode == "WO-100");
+        Assert.DoesNotContain(rBlocked.EmittedEvents, e => e.EventType == "WORK_ORDER_CREATED" && e.Channel == EventChannel.NOTICE);
         Assert.Empty(rBlocked.WorldState.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>());
 
         // Clear fault on TUR-002 -> Stage 2 clears fault, Stage 3 (WorkFleetEmergency) sees clean state and starts routine inspection!
@@ -118,7 +118,7 @@ public sealed class RoutineMaintenanceComplianceTests
             "clr-t2", rBlocked.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
             CommandType.DEBUG_CLEAR_TURBINE_FAULTS, new Dictionary<string, string>()));
         var rStarted = await orchestrator.StepTickAsync();
-        Assert.Contains(rStarted.EmittedEvents, e => e.AlarmCode == "WO-100" && e.EventType == "WORK_ORDER_CREATED" && e.TargetEntityId == "TUR-001");
+        Assert.Contains(rStarted.EmittedEvents, e => e.EventType == "WORK_ORDER_CREATED" && e.Channel == EventChannel.NOTICE && e.TargetEntityId == "TUR-001");
 
         // Inject rain while routine inspection is in progress -> Stage 1 sets rain, Stage 3 immediately cancels inspection!
         orchestrator.EnqueueCommand(new CommandEnvelope(

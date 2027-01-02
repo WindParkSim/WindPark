@@ -55,7 +55,11 @@
     "plant_dsl_iso.fault_fire": "GEN-001 fault/fire lockout is active.",
     "plant_dsl_status.ready": "READY",
     "plant_dsl_status.locked_overhaul": "LOCKED OUT (major overhaul required)",
-    "plant_dsl_status.locked_service": "LOCKED OUT (service required)"
+    "plant_dsl_status.locked_service": "LOCKED OUT (service required)",
+    "plant_posture.normal_auto_dispatch": "Normal Auto-Dispatch",
+    "plant_posture.storm_high_wind_safe_mode": "Storm High-Wind Safe Mode",
+    "plant_posture.curtailment_grid_hold": "Curtailment Grid Hold",
+    "plant_posture.emergency_plant_trip": "Emergency Plant Trip"
   },
   "entries": [
     {
@@ -2121,6 +2125,24 @@
       ],
       "template": "Abandoned contract: {contractTitle}. Progress forfeited; 7-day re-enrollment cooldown active.",
       "sampleArgs": { "contractId": "FED_OSHA_SAFETY_30D", "contractTitle": "OSHA 30-Day Safety Streak" }
+    },
+    {
+      "messageId": "NTC_PLANT_POSTURE_APPLIED",
+      "channel": "NOTICE",
+      "defaultEventType": "PLANT_POSTURE_APPLIED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "postureKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+      ],
+      "template": "PLANT: Global operating posture applied ({@postureKey}).",
+      "sampleArgs": { "postureKey": "plant_posture.normal_auto_dispatch" }
     }
   ]
 }

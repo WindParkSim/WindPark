@@ -71,6 +71,15 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 : DispatchPricingPolicy.CreateDefaultElectricalAssets()).ToList();
         var bessMode = prev.BessPcsMode;
         var emitted = new List<EventEnvelope>();
+        foreach (var incomingEv in input.IncomingEvents)
+        {
+            if (input.IsFreshEvent(incomingEv, EngineId.PLANT_BESS_GRID)
+                && ChaosDirectiveProtocol.TryEmitMatchingDirective(incomingEv, EngineId.PLANT_BESS_GRID, "plant-bess-grid", input.Tick, out var directiveEvent)
+                && directiveEvent is not null)
+            {
+                emitted.Add(directiveEvent);
+            }
+        }
 
         // 1. Apply incoming electrical LOTO breach, safety inspection, & completion events from WorkFleetEmergencyEngine.
         bool bessFireExtinguishedThisTick = false;
@@ -849,12 +858,18 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 posture = targetPosture.Value;
                 targetPosture = null;
                 postureTicksRemaining = 0;
-                emitted.Add(EventEnvelope.CreateInternal(
+                string postureKey = posture switch
+                {
+                    PlantPosture.STORM_HIGH_WIND_SAFE_MODE => "plant_posture.storm_high_wind_safe_mode",
+                    PlantPosture.CURTAILMENT_GRID_HOLD => "plant_posture.curtailment_grid_hold",
+                    PlantPosture.EMERGENCY_PLANT_TRIP => "plant_posture.emergency_plant_trip",
+                    _ => "plant_posture.normal_auto_dispatch"
+                };
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantPostureApplied(
                     eventId: $"posture-applied-t{input.Tick}",
                     tick: input.Tick,
-                    sourceEngine: EngineId.PLANT_BESS_GRID,
-                    targetEntityId: "plant-ppc",
-                    eventType: "PLANT_POSTURE_APPLIED"));
+                    targetEntityId: "SUB-001",
+                    postureKey: postureKey));
             }
         }
 

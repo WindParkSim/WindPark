@@ -16,7 +16,7 @@
       "defaultEventType": "OEM_SENSOR_ALERT_ROTOR_501",
       "alertDefaults": {
         "alarmCode": "ROTOR-501",
-        "defaultSeverity": "CRITICAL",
+        "defaultSeverity": "EMERGENCY",
         "originKind": "OEM_SENSOR_LIMIT"
       },
       "requiredParams": [

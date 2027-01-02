@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -295,7 +296,7 @@ public sealed class SecurityContractorTests
                 ["dispatchPriority"] = "NORMAL"
             }));
         var snap1 = await session.StepOnceAsync();
-        Assert.Contains(snap1.ActiveAlarms, static a => a.EventType == "WORK_ORDER_REJECTED" && a.Summary.Contains("EXT-05"));
+        Assert.Contains(snap1.ActiveAlarms, static a => a.EventType == "WORK_ORDER_REJECTED" && MessageCatalog.Default.FormatSummary(a).Contains("EXT-05"));
 
         // Onshore port target ADM-001 must succeed
         session.SubmitCommand(new CommandEnvelope(

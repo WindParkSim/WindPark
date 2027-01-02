@@ -112,10 +112,10 @@ public sealed class PhysicalDelaysAndOperationalLogTests
 
         var log = session.CurrentSnapshot.OperationalLog!;
         Assert.Contains(log, e => e.Category == OperationalLogCategory.OPERATOR_NOTE && e.Summary.Contains("Shift handoff: Monitoring TUR-001"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("derate cap 70%"));
+        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("Output derate ceiling set to 70%"));
         Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("CONSERVATIVE_LOW_WEAR"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.SYSTEM_MILESTONE && e.Summary.Contains("derate cap ramp complete"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.SYSTEM_MILESTONE && e.Summary.Contains("Blade pitch profile applied"));
+        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("derate cap ramp complete"));
+        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("Blade pitch profile applied"));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -36,7 +37,8 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         var r1 = await orch.StepTickAsync();
 
         var warn = Assert.Single(r1.EmittedEvents, e => e.AlarmCode == "LOTO-200" && e.TargetEntityId == "TUR-001");
-        Assert.Equal(AlarmSeverity.WARNING, warn.Severity);
+        Assert.Equal(EventChannel.MESSAGE, warn.Channel);
+        Assert.Equal(MessageUrgency.PRIORITY, warn.Message!.Urgency);
         var woWaiting = Assert.Single(r1.WorldState.WorkEmergency.WorkOrders!);
         Assert.Equal(WorkOrderStatus.WAITING_OFFLINE_WINDOW, woWaiting.Status);
         Assert.True(woWaiting.RequiresLoto);
@@ -73,17 +75,19 @@ public sealed class LotoSafetyAndBreachConsequencesTests
         for (int i = 0; i < 60; i++)
         {
             var r = await orch.StepTickAsync();
-            woCompleteEvent ??= r.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "WO-200");
+            woCompleteEvent ??= r.EmittedEvents.FirstOrDefault(e => e.EventType == "WORK_ORDER_COMPLETED" && e.Channel == EventChannel.NOTICE);
             crewClearEvent ??= r.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "LOTO-102");
             if (orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status == WorkOrderStatus.COMPLETED) break;
         }
         Assert.NotNull(woCompleteEvent);
-        Assert.DoesNotContain("hold LOTO", woCompleteEvent!.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Safe to remove LOTO", woCompleteEvent.Summary, StringComparison.OrdinalIgnoreCase);
+        string woCompleteSummary = MessageCatalog.Default.FormatSummary(woCompleteEvent!);
+        Assert.DoesNotContain("hold LOTO", woCompleteSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Safe to remove LOTO", woCompleteSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.NotNull(crewClearEvent);
-        Assert.Contains("Zero personnel in LOTO zone", crewClearEvent!.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Safe to remove LOTO", crewClearEvent.Summary, StringComparison.OrdinalIgnoreCase);
+        string crewClearSummary = MessageCatalog.Default.FormatSummary(crewClearEvent!);
+        Assert.Contains("Zero personnel in LOTO zone", crewClearSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Safe to remove LOTO", crewClearSummary, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(WorkOrderStatus.COMPLETED, orch.CurrentState.WorkEmergency.WorkOrders!.Single().Status);
         Assert.True(orch.CurrentState.TurbineFleet.Turbines[0].LotoLocked, "Turbine must stay in LOTO until operator removes it.");
 

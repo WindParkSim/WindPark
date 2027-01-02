@@ -20,6 +20,7 @@ public static partial class ScadaEventEmitter
         public const string MsgPlantContractCompleted = "MSG_PLANT_CONTRACT_COMPLETED";
         public const string MsgPlantContractEnrolled = "MSG_PLANT_CONTRACT_ENROLLED";
         public const string MsgPlantContractAbandoned = "MSG_PLANT_CONTRACT_ABANDONED";
+        public const string NtcPlantPostureApplied = "NTC_PLANT_POSTURE_APPLIED";
 
         public static EventEnvelope EmitAltPlantBessCabinetHeldOpen(string eventId, long tick, string? targetEntityId, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
@@ -445,6 +446,44 @@ public static partial class ScadaEventEmitter
             string resolvedSender = "CONTRACTS";
             var facet = new MessageFacet(MessageUrgency.ROUTINE, MessageSenderKind.HQ_CONTRACTS, resolvedSender, ReferenceCode: "CONT-201", RequiresAction: false);
             return ScadaEventEmitter.CreateMessageEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "CONTRACT_ABANDONED", MsgPlantContractAbandoned, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
+        }
+
+        public static EventEnvelope EmitNtcPlantPostureApplied(string eventId, long tick, string? targetEntityId, string postureKey, NoticeActorKind actorKind = NoticeActorKind.SCADA_SYSTEM, string? actorId = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.LocaleKey("postureKey", postureKey));
+            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(1 + (extraLinks?.Count ?? 0));
+            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
+            if (!string.IsNullOrEmpty(lnkId0))
+            {
+                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
+            }
+            if (extraLinks is not null)
+            {
+                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
+            }
+            var resolvedLinks = linkBuilder.ToImmutable();
+            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var facet = new NoticeFacet(NoticeTag.PLANT_STATE, NoticePriority.OPERATIONAL, actorKind, actorId);
+            return ScadaEventEmitter.CreateNoticeEnvelope(EngineId.PLANT_BESS_GRID, eventId, tick, targetEntityId, eventTypeOverride ?? "PLANT_POSTURE_APPLIED", NtcPlantPostureApplied, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        internal static EventEnvelope BuildFromArgs_NtcPlantPostureApplied(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
+        {
+            IReadOnlyList<EventEntityLink>? extraLinks = null;
+            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(1 + (extraLinks?.Count ?? 0));
+            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
+            if (!string.IsNullOrEmpty(lnkId0))
+            {
+                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
+            }
+            if (extraLinks is not null)
+            {
+                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
+            }
+            var resolvedLinks = linkBuilder.ToImmutable();
+            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var facet = new NoticeFacet(NoticeTag.PLANT_STATE, NoticePriority.OPERATIONAL, NoticeActorKind.SCADA_SYSTEM);
+            return ScadaEventEmitter.CreateNoticeEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "PLANT_POSTURE_APPLIED", NtcPlantPostureApplied, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
     }

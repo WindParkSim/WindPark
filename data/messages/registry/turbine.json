@@ -4,7 +4,47 @@
   "csharpClassSuffix": "Turbine",
   "ownerEngines": ["TURBINE_SUBSYSTEMS"],
   "allowedPrefixes": ["TURB"],
-  "localeTerms": {},
+  "localeTerms": {
+    "sender.field_ops": "FIELD OPS",
+    "sender.uav_contractor": "UAV INSPECTION",
+    "sender.compliance": "COMPLIANCE",
+    "lube_system.gearbox": "Gearbox lubrication oil",
+    "lube_system.main_bearing": "Main bearing lubrication",
+    "oil_label.gearbox": "Gearbox Oil",
+    "oil_label.main_bearing": "Main Bearing Lube",
+    "cmd_block.breaker_close": "Breaker close blocked",
+    "cmd_block.remote_restart": "Remote restart blocked",
+    "plc_offline.rebooting": "Command failed. Local turbine PLC is rebooting.",
+    "plc_offline.heartbeat_lost": "Command failed. Local turbine PLC heartbeat lost (controller offline).",
+    "hvac_mode.fresh_air": "fresh-air intake",
+    "hvac_mode.smoke_recirc": "closed-loop smoke recirculation",
+    "estop_pending.both": "safety inspection and mechanical brake/drivetrain repair",
+    "estop_pending.inspection": "safety inspection",
+    "estop_pending.repair": "mechanical brake/drivetrain repair",
+    "estop_pending.hazard_clear": "active hazard clearance",
+    "insp_kind.compliance": "Compliance Inspection",
+    "insp_kind.safety": "Safety Inspection",
+    "insp_kind.grounds": "Grounds Inspection",
+    "intrusion.vandalism": "vandalism trip",
+    "intrusion.theft": "copper/component theft trip",
+    "intrusion.sabotage": "covert enclosure sabotage",
+    "intrusion.arson": "arson fire",
+    "intrusion.injury": "intruder injury",
+    "intrusion.safety_lockout": "safety lockout",
+    "intrusion.debug": "debug-injected tamper",
+    "intrusion.breach": "forced entry",
+    "bearing_trip.main_shaft": "Main shaft bearing protective trip triggered (elevated MBRG-RTD / CMS-VIB). Heavy-crane replacement required.",
+    "bearing_trip.gearbox": "Gearbox bearing protective trip triggered (OIL-DEBRIS / CMS-VIB). Up-tower bearing overhaul required.",
+    "bearing_trip.generator": "Generator bearing protective trip triggered (GBRG-RTD / CMS-VIB). DE/NDE bearing swap required.",
+    "bearing_trip.pitch": "Pitch bearing protective trip triggered (binding detected). Heavy-crane slewing ring replacement required.",
+    "bearing_trip.yaw": "Yaw bearing protective trip triggered (excessive slewing drag). Heavy-crane yaw ring replacement required.",
+    "pitch_algo.balanced_nominal": "Balanced Nominal",
+    "pitch_algo.wake_shadow_recovery": "Wake Shadow Recovery",
+    "pitch_algo.leading_low_wind_boost": "Leading Low-Wind Boost",
+    "pitch_algo.high_wind_load_shed": "High-Wind Load Shed",
+    "pitch_algo.aggressive_max_output": "Aggressive Max Output",
+    "pitch_algo.conservative_low_wear": "Conservative Low-Wear"
+  },
   "entries": [
     {
       "messageId": "ALT_TURB_EMERGENCY_STOP_LOCKOUT",
@@ -21,8 +61,2956 @@
       "actionLinks": [
         { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
       ],
-      "template": "{unitId}: Unit Emergency Stop safety lockout active.",
+      "template": "{unitId}: Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
       "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_EMERGENCY_STOP_BRAKING",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_EMERGENCY_STOP",
+      "alertDefaults": {
+        "alarmCode": "BRAKE-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK",
+        "allowConditionalSeverity": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "discTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: E-Stop activated. Emergency braking engaged (disc temp {discTempC:1} °C). Breaker automatically opened; E-Stop safety interlock engaged.",
+      "sampleArgs": { "unitId": "TUR-001", "discTempC": 142.5 }
+    },
+    {
+      "messageId": "ALT_TURB_ESTOP_NACELLE_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "EMERGENCY_STOP_NACELLE_FIRE",
+      "alertDefaults": {
+        "alarmCode": "FIRE-902",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle fire detected during emergency braking. Breaker automatically opened to isolate unit. Call 911 and dispatch Fire response.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_NACELLE_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_NACELLE_FIRE",
+      "alertDefaults": {
+        "alarmCode": "FIRE-901",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle fire detected. Breaker automatically opened to isolate unit. Call 911 and dispatch Fire response.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_SYS_ARM_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "UNIT_EMERGENCY_SYS_ARM_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: SYS ARM blocked. Mandatory safety inspection and brake repair are incomplete.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_PLANT_EMERGENCY_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-202",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Turbine start command blocked. Plant Emergency isolation is active.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_ESTOP_READY_FOR_SYS_ARM",
+      "channel": "ALERT",
+      "defaultEventType": "EMERGENCY_LOCKOUT_READY_FOR_SYS_ARM",
+      "alertDefaults": {
+        "alarmCode": "MAINT-105",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Emergency safety inspection and mechanical repair complete. Unit ready for SYS ARM.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_ESTOP_LOCKOUT_CLEARED",
+      "channel": "ALERT",
+      "defaultEventType": "EMERGENCY_LOCKOUT_CLEARED",
+      "alertDefaults": {
+        "alarmCode": "MAINT-105",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Emergency safety interlocks verified and armed. Unit ready for normal operation.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_FAA_BEACON_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "FAA_AVIATION_BEACON_FAULT",
+      "alertDefaults": {
+        "alarmCode": "AVIA-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Aviation obstruction beacon strobe fault ({sensorId}). 48-hour FAA compliance grace window active.",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-AVIA-LGT" }
+    },
+    {
+      "messageId": "ALT_TURB_FAA_BEACON_FINE",
+      "channel": "ALERT",
+      "defaultEventType": "FAA_AVIATION_BEACON_FINE",
+      "alertDefaults": {
+        "alarmCode": "AVIA-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "fineUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: FAA compliance fine levied ({fineUsd:usd0}). Aviation obstruction beacon unlit past 48-hour grace window.",
+      "sampleArgs": { "unitId": "TUR-001", "fineUsd": 20000 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_GROUND_FAULT_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_GROUND_FAULT_TRIP",
+      "alertDefaults": {
+        "alarmCode": "ELEC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Electrical ground and insulation fault protection trip. Unit breaker open.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_NACELLE_MOISTURE_INGRESS",
+      "channel": "ALERT",
+      "defaultEventType": "NACELLE_MOISTURE_INGRESS_ALERT",
+      "alertDefaults": {
+        "alarmCode": "MOIST-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_PLC_WATCHDOG_TIMEOUT",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CONTROLLER_WRENCH_FAULT",
+      "alertDefaults": {
+        "alarmCode": "SYS-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "unitId", "role": "CONTROLLER" }
+      ],
+      "template": "{unitId}: Main PLC watchdog heartbeat timeout detected ({controllerModuleId}).",
+      "sampleArgs": { "unitId": "TUR-001", "controllerModuleId": "TUR-001-PLC-CONV" }
+    },
+    {
+      "messageId": "ALT_TURB_SENSOR_DRIFT_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_SENSOR_WRENCH_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: {sensorName} ({sensorId}): {detailText}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sensorName": "Nacelle Anemometer",
+        "sensorId": "TUR-001-NAC-ANEM",
+        "detailText": "Calibration drift detected."
+      }
+    },
+    {
+      "messageId": "ALT_TURB_SENSOR_SPIKE_GLITCH",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_SENSOR_WRENCH_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: {sensorName} ({sensorId}): {detailText}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "detailText": "Transient RTD signal spike detected."
+      }
+    },
+    {
+      "messageId": "ALT_TURB_PITCH_ENCODER_JITTER",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_SENSOR_WRENCH_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: {sensorName} ({sensorId}): {detailText}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sensorName": "Blade Pitch Angle Resolver",
+        "sensorId": "TUR-001-PITCH-RES",
+        "detailText": "Single-blade pitch encoder jitter detected."
+      }
+    },
+    {
+      "messageId": "ALT_TURB_OIL_FLOAT_SENSOR_GLITCH",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_SENSOR_WRENCH_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "GEAR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: {sensorName} ({sensorId}): {detailText}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sensorName": "Gearbox Oil Level Float",
+        "sensorId": "TUR-001-OIL-LVL",
+        "detailText": "Oil-sump float switch stuck false-low."
+      }
+    },
+    {
+      "messageId": "ALT_TURB_SENSOR_UNCALIBRATED_SLIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_SENSOR_WRENCH_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: {sensorName} ({sensorId}): Post-service uncalibrated sensor zero-offset slip.",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP"
+      }
+    },
+    {
+      "messageId": "ALT_TURB_PITCH_LOCKOUT_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_PITCH_LOCKOUT_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "PITCH-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "reservePct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Pitch safety limit reached (reserve {reservePct:1}%, critical limit <= 50.0%). Pitch protection interlock engaged; remote restart disabled.",
+      "sampleArgs": { "unitId": "TUR-001", "reservePct": 48.0 }
+    },
+    {
+      "messageId": "ALT_TURB_PITCH_RESERVE_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_PITCH_PRESSURE_DIP",
+      "alertDefaults": {
+        "alarmCode": "PITCH-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "reservePct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Pitch backup accumulator reserve at {reservePct:1}% (warning threshold <= 75.0%).",
+      "sampleArgs": { "unitId": "TUR-001", "reservePct": 72.5 }
+    },
+    {
+      "messageId": "ALT_TURB_PITCH_ASYMMETRY_LOCKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_PITCH_ASYMMETRY_LOCKOUT",
+      "alertDefaults": {
+        "alarmCode": "PITCH-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "deltaDeg", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade pitch asymmetry limit reached ({deltaDeg:2} deg, critical limit >= 3.00 deg). Pitch protection interlock engaged; remote restart disabled.",
+      "sampleArgs": { "unitId": "TUR-001", "deltaDeg": 3.18 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_TWIST_SWITCH_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_CABLE_TWIST_LIMIT_HANG",
+      "alertDefaults": {
+        "alarmCode": "YAW-301",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw cable twist limit switch fault (reading frozen at {twistDisplay} turns). Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.85" }
+    },
+    {
+      "messageId": "ALT_TURB_COOLING_FAN_CHATTER",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_COOLING_FLOW_DEGRADED",
+      "alertDefaults": {
+        "alarmCode": "COOL-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "flowPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Cooling fan contactor chatter; cooling loop flow dropped to {flowPct:0}%.",
+      "sampleArgs": { "unitId": "TUR-001", "flowPct": 48.0 }
+    },
+    {
+      "messageId": "ALT_TURB_GEAR_FILTER_BYPASS",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_GEAR_FILTER_BYPASS",
+      "alertDefaults": {
+        "alarmCode": "GEAR-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "oilTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox inline lube filter high-ΔP bypass active (oil temp {oilTempC:1} °C).",
+      "sampleArgs": { "unitId": "TUR-001", "oilTempC": 81.4 }
+    },
+    {
+      "messageId": "ALT_TURB_GENERATOR_BRUSH_ARC",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_GENERATOR_BRUSH_ARC",
+      "alertDefaults": {
+        "alarmCode": "GEN-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "statorTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Generator carbon-brush and slip-ring arc warning (stator {statorTempC:1} °C).",
+      "sampleArgs": { "unitId": "TUR-001", "statorTempC": 88.2 }
+    },
+    {
+      "messageId": "ALT_TURB_PAD_XFMR_BUCHHOLZ_PREALARM",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_XFMR_BUCHHOLZ_PREALARM",
+      "alertDefaults": {
+        "alarmCode": "XFMR-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "xfmrTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Pad-mount step-up transformer Buchholz gas pre-alarm ({xfmrTempC:1} °C).",
+      "sampleArgs": { "unitId": "TUR-001", "xfmrTempC": 84.5 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_GATE_TRANSIENT_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_GLITCH_TRIP",
+      "alertDefaults": {
+        "alarmCode": "CONV-301",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Power converter IGBT gate-driver transient protection fault. Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_TRANSIENT_PROTECTION_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_GLITCH_TRIP",
+      "alertDefaults": {
+        "alarmCode": "TUR-205",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Transient subsystem protection fault detected. Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_CRITICAL_PROTECTION_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_EVENT_FAULT_TRIP",
+      "alertDefaults": {
+        "alarmCode": "TUR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Critical subsystem protection fault detected. Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_HIGH_VIBRATION_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_HIGH_VIBRATION_TRIP",
+      "alertDefaults": {
+        "alarmCode": "VIB-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "vibMmS", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drivetrain CMS vibration at {vibMmS:1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "vibMmS": 6.8 }
+    },
+    {
+      "messageId": "ALT_TURB_ALIGNMENT_VIBRATION_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_ALIGNMENT_VIBRATION_TRIP",
+      "alertDefaults": {
+        "alarmCode": "VIB-302",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "vibMmS", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drivetrain CMS vibration at {vibMmS:1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "vibMmS": 7.2 }
+    },
+    {
+      "messageId": "ALT_TURB_GEARBOX_OIL_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "LEGACY_GEARBOX_FATIGUE_ALERT",
+      "alertDefaults": {
+        "alarmCode": "GBX-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "oilTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox sump oil temperature elevated to {oilTempC:1} °C (warning threshold >= 85.0 °C).",
+      "sampleArgs": { "unitId": "TUR-001", "oilTempC": 89.5 }
+    },
+    {
+      "messageId": "ALT_TURB_COOLERTOP_REJECTION_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "COOLERTOP_REJECTION_DEGRADED",
+      "alertDefaults": {
+        "alarmCode": "COOL-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "deltaTC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: External CoolerTop radiator heat rejection dropped to {deltaTC:1} °C ΔT.",
+      "sampleArgs": { "unitId": "TUR-001", "deltaTC": 4.6 }
+    },
+    {
+      "messageId": "ALT_TURB_GEARBOX_COOLER_FLOW_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "GEARBOX_COOLER_FLOW_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "COOL-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "flowPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox oil cooler flow critical ({flowPct:0}%). Primary pump faulted.",
+      "sampleArgs": { "unitId": "TUR-001", "flowPct": 18.0 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_GLYCOL_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "CONVERTER_GLYCOL_PRESSURE_LOW",
+      "alertDefaults": {
+        "alarmCode": "CONV-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "pressureBar", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter glycol loop pressure low ({pressureBar:2} bar, warning <= 1.40 bar).",
+      "sampleArgs": { "unitId": "TUR-001", "pressureBar": 1.36 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_GLYCOL_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "CONVERTER_GLYCOL_PRESSURE_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "CONV-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "pressureBar", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter glycol loop pressure critical ({pressureBar:2} bar). Coolant seepage loss detected.",
+      "sampleArgs": { "unitId": "TUR-001", "pressureBar": 0.85 }
+    },
+    {
+      "messageId": "ALT_TURB_BEARING_PROTECTIVE_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "BEARING_PROTECTIVE_TRIP",
+      "alertDefaults": {
+        "alarmCode": "BRG-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "bearingTripKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@bearingTripKey}",
+      "sampleArgs": { "unitId": "TUR-001", "bearingTripKey": "bearing_trip.main_shaft" }
+    },
+    {
+      "messageId": "ALT_TURB_BEARING_CATASTROPHIC_SEIZURE",
+      "channel": "ALERT",
+      "defaultEventType": "BEARING_CATASTROPHIC_SEIZURE",
+      "alertDefaults": {
+        "alarmCode": "BRG-501",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Catastrophic bearing seizure following repeated restart overrides. Secondary shaft and drivetrain damage occurred.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_BEARING_TRIP_OVERRIDDEN",
+      "channel": "ALERT",
+      "defaultEventType": "BEARING_TRIP_OVERRIDDEN",
+      "alertDefaults": {
+        "alarmCode": "BRG-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "overrideCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Bearing protective trip overridden (override #{overrideCount}). Repeated override risks catastrophic seizure.",
+      "sampleArgs": { "unitId": "TUR-001", "overrideCount": 1 }
+    },
+    {
+      "messageId": "ALT_TURB_PITCH_LOCKOUT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "PITCH_LOCKOUT_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "PITCH-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "verbKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@verbKey}. Pitch safety lockout active.",
+      "sampleArgs": { "unitId": "TUR-001", "verbKey": "cmd_block.remote_restart" }
+    },
+    {
+      "messageId": "ALT_TURB_STORM_BROADSIDE_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "STORM_BROADSIDE_LOCKOUT_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "YAW-405",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "verbKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@verbKey}. Storm broadside yaw damage lockout active.",
+      "sampleArgs": { "unitId": "TUR-001", "verbKey": "cmd_block.remote_restart" }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BRAKE_LOCKOUT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "HARDWARE_LOCKOUT_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "YAW-406",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "verbKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@verbKey}. Yaw brake pad depletion lockout active.",
+      "sampleArgs": { "unitId": "TUR-001", "verbKey": "cmd_block.remote_restart" }
+    },
+    {
+      "messageId": "ALT_TURB_DOOR_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_DOOR_HELD_OPEN",
+      "alertDefaults": {
+        "alarmCode": "SEC-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Tower base door or nacelle hatch unlatched (door held open).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_PACS_DOOR_FORCED_TAMPER",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_DOOR_FORCED_TAMPER",
+      "alertDefaults": {
+        "alarmCode": "SEC-408",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "impactKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: PACS breach detected. Tower door or nacelle hatch tamper and motion ({@impactKey}).",
+      "sampleArgs": { "unitId": "TUR-001", "impactKey": "intrusion.vandalism" }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BATTERY_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_BACKUP_BATTERY_LOW",
+      "alertDefaults": {
+        "alarmCode": "YAW-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "socPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw storm backup battery reserve at {socPct:1}% SoC (warning threshold <= 35.0%).",
+      "sampleArgs": { "unitId": "TUR-001", "socPct": 33.4 }
+    },
+    {
+      "messageId": "ALT_TURB_STORM_BROADSIDE_DAMAGE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_STORM_BROADSIDE_DAMAGE",
+      "alertDefaults": {
+        "alarmCode": "YAW-405",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "absErrDeg", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw heading alignment fault (yaw error {absErrDeg:0} deg). Yaw protection interlock engaged; remote restart disabled.",
+      "sampleArgs": { "unitId": "TUR-001", "absErrDeg": 48.0 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BRAKE_PAD_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_BRAKE_PAD_LOW",
+      "alertDefaults": {
+        "alarmCode": "YAW-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "padDepthMm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw brake caliper pad depth low ({padDepthMm:1} mm, warning <= 4.5 mm).",
+      "sampleArgs": { "unitId": "TUR-001", "padDepthMm": 4.2 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BRAKE_PAD_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_BRAKE_PAD_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "YAW-406",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "padDepthMm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw brake caliper pad depth critical ({padDepthMm:1} mm, limit <= 2.0 mm). High-wind yaw holding loss risk.",
+      "sampleArgs": { "unitId": "TUR-001", "padDepthMm": 1.8 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BRAKE_DEPLETED_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_BRAKE_DEPLETED_TRIP",
+      "alertDefaults": {
+        "alarmCode": "YAW-406",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "windMps", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw brake pad depleted (0.0 mm) under high wind ({windMps:1} m/s). Protective trip engaged; remote restart disabled.",
+      "sampleArgs": { "unitId": "TUR-001", "windMps": 15.6 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_MOTOR_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_MOTOR_TEMP_WARNING",
+      "alertDefaults": {
+        "alarmCode": "YAW-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "motorTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw drive motor temperature elevated ({motorTempC:1} °C, warning >= 85.0 °C).",
+      "sampleArgs": { "unitId": "TUR-001", "motorTempC": 88.4 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_MOTOR_OVERHEAT_HOLD",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_MOTOR_OVERHEAT_HOLD",
+      "alertDefaults": {
+        "alarmCode": "YAW-407",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "motorTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw drive motor over-temperature ({motorTempC:1} °C, limit >= 105.0 °C). Active yaw tracking paused until cooled.",
+      "sampleArgs": { "unitId": "TUR-001", "motorTempC": 107.2 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_MOTOR_FAILED",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_MOTOR_FAILED",
+      "alertDefaults": {
+        "alarmCode": "YAW-408",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw drive motor failed. Yaw drive locked out.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_UNTWIST_ABORTED_MOTOR",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_UNTWIST_ABORTED_MOTOR_FAILED",
+      "alertDefaults": {
+        "alarmCode": "YAW-304",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw cable untwist aborted. Yaw drive motor failed; unit parked.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_ALIGN_ABORTED_MOTOR",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_ALIGNMENT_ABORTED_MOTOR_FAILED",
+      "alertDefaults": {
+        "alarmCode": "YAW-304",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Pre-start yaw alignment aborted. Yaw drive motor failed; unit parked.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_STATION_BLACKOUT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "STATION_BLACKOUT_CONTROL_LOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Remote command blocked. Substation auxiliary control bus de-energized (Station Blackout).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_PLC_OFFLINE_CMD_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_PLC_OFFLINE_COMMAND_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "PLC-402",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@reasonKey}",
+      "sampleArgs": { "unitId": "TUR-001", "reasonKey": "plc_offline.heartbeat_lost" }
+    },
+    {
+      "messageId": "ALT_TURB_ACTUATOR_ABORTED_PLC_OFFLINE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_ACTUATOR_ABORTED_PLC_OFFLINE",
+      "alertDefaults": {
+        "alarmCode": "PLC-402",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "reasonText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+      ],
+      "template": "{reasonText}",
+      "sampleArgs": { "reasonText": "TUR-001: In-progress command aborted due to local PLC reboot." }
+    },
+    {
+      "messageId": "ALT_TURB_PLC_REBOOT_COMPLETED",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CONTROLLER_REBOOTED",
+      "alertDefaults": {
+        "alarmCode": "PLC-101",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "unitId", "role": "CONTROLLER" }
+      ],
+      "template": "{unitId}: Local PLC reboot complete on {controllerModuleId}. Soft protection fault cleared; grid resync in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "controllerModuleId": "TUR-001-PLC-CONV" }
+    },
+    {
+      "messageId": "ALT_TURB_POWER_BOOST_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "POWER_BOOST_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "PWR-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Power Boost blocked by PLC protection interlock (nominal thermal, oil, and vibration margin required). Clamped to 100% rated.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_POWER_BOOST_AUTO_BACKOFF",
+      "channel": "ALERT",
+      "defaultEventType": "POWER_BOOST_AUTO_BACKOFF",
+      "alertDefaults": {
+        "alarmCode": "PWR-206",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Active power output automatically reduced from Power Boost to 100% rated due to thermal protection margin.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_HVAC_DAMPER_JAM_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "HVAC_DAMPER_JAM_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "HVAC-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "modeKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle intake louver damper actuator failed to reach commanded {@modeKey} position.",
+      "sampleArgs": { "unitId": "TUR-001", "modeKey": "hvac_mode.smoke_recirc" }
+    },
+    {
+      "messageId": "ALT_TURB_HVAC_DAMPER_JAMMED",
+      "channel": "ALERT",
+      "defaultEventType": "HVAC_DAMPER_JAMMED",
+      "alertDefaults": {
+        "alarmCode": "HVAC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "modeKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle intake louver damper actuator jammed while moving to {@modeKey} position.",
+      "sampleArgs": { "unitId": "TUR-001", "modeKey": "hvac_mode.smoke_recirc" }
+    },
+    {
+      "messageId": "ALT_TURB_HVAC_DAMPER_TEST_JAMMED",
+      "channel": "ALERT",
+      "defaultEventType": "HVAC_DAMPER_JAMMED",
+      "alertDefaults": {
+        "alarmCode": "HVAC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle intake louver damper actuator failed to reach commanded position during load test.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_HVAC_CHILLER_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "HVAC_CHILLER_FAULT",
+      "alertDefaults": {
+        "alarmCode": "HVAC-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle HVAC chiller failed to run (status OFF, output 0 kW).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_HVAC_CHILLER_TEST_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "HVAC_CHILLER_FAULT",
+      "alertDefaults": {
+        "alarmCode": "HVAC-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle HVAC chiller failed to run during load test (status OFF, output 0 kW).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_BLADE_HEATER_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "BLADE_HEATER_FAULT",
+      "alertDefaults": {
+        "alarmCode": "HTR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade anti-ice heater contactor failed to engage (output 0 kW).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_BLADE_HEATER_TEST_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "BLADE_HEATER_FAULT",
+      "alertDefaults": {
+        "alarmCode": "HTR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade anti-ice heater contactor failed to engage during load test (output 0 kW).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_LOTO_REQUIRES_PARK",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_REQUIRES_PARK_FIRST",
+      "alertDefaults": {
+        "alarmCode": "LOTO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: LOTO engagement rejected. Unit not parked (rotor energized or spinning).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_LOTO_DEMOB_HELD",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOTO-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "remainingMin", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: LOTO removal held. Construction crew demobilizing ({remainingMin} min remaining).",
+      "sampleArgs": { "unitId": "TUR-001", "remainingMin": 12 }
+    },
+    {
+      "messageId": "ALT_TURB_LOTO_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOTO-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Control command blocked. LOTO active.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_TURB_ESTOP_LOCKOUT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "EMERGENCY_LOCKOUT_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOCK-201",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "pendingKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Control command blocked. E-Stop lockout active (pending: {@pendingKey}).",
+      "sampleArgs": { "unitId": "TUR-001", "pendingKey": "estop_pending.both" }
+    },
+    {
+      "messageId": "ALT_TURB_START_BLOCKED_FEEDER_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_START_BLOCKED_FEEDER_OPEN",
+      "alertDefaults": {
+        "alarmCode": "ELEC-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "feederReason", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Cannot start: {feederReason}",
+      "sampleArgs": { "unitId": "TUR-001", "feederReason": "Collector feeder FDR-001 is open." }
+    },
+    {
+      "messageId": "ALT_TURB_BREAKER_CLOSE_FEEDER_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_START_BLOCKED_FEEDER_OPEN",
+      "alertDefaults": {
+        "alarmCode": "ELEC-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "feederReason", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Cannot close unit breaker: {feederReason}",
+      "sampleArgs": { "unitId": "TUR-001", "feederReason": "Collector feeder FDR-001 is open." }
+    },
+    {
+      "messageId": "ALT_TURB_GRID_SYNC_ABORTED_FEEDER_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_START_BLOCKED_FEEDER_OPEN",
+      "alertDefaults": {
+        "alarmCode": "ELEC-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "feederReason", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Grid sync aborted: {feederReason}",
+      "sampleArgs": { "unitId": "TUR-001", "feederReason": "Collector feeder FDR-001 is open." }
+    },
+    {
+      "messageId": "ALT_TURB_FEEDER_LOAD_REJECTION_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_FEEDER_LOAD_REJECTION_TRIP",
+      "alertDefaults": {
+        "alarmCode": "GRID-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "feederReason", "kind": "STRING" },
+        { "name": "peakRpm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Loss of feeder under load ({feederReason}). Unit breaker tripped open; peak {peakRpm:1} RPM, aerodynamic feathering initiated.",
+      "sampleArgs": { "unitId": "TUR-001", "feederReason": "Collector feeder FDR-001 is open.", "peakRpm": 14.8 }
+    },
+    {
+      "messageId": "ALT_TURB_HWRT_ACTIVE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_HWRT_ACTIVE",
+      "alertDefaults": {
+        "alarmCode": "WIND-105",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "windMps", "kind": "NUMBER", "format": "1" },
+        { "name": "taperPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: High-Wind Ride-Through active at {windMps:1} m/s. Active power output automatically tapered to {taperPct:0}% rated.",
+      "sampleArgs": { "unitId": "TUR-001", "windMps": 25.4, "taperPct": 68.0 }
+    },
+    {
+      "messageId": "ALT_TURB_ROTOR_OVERSPEED_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_ROTOR_OVERSPEED_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "ROTOR-501",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "overspeedRpm", "kind": "NUMBER", "format": "1" },
+        { "name": "limitRpm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Rotor overspeed detected ({overspeedRpm:1} RPM, limit >= {limitRpm:1} RPM). Protective shutdown in progress; drivetrain fault interlock engaged.",
+      "sampleArgs": { "unitId": "TUR-001", "overspeedRpm": 18.6, "limitRpm": 16.5 }
+    },
+    {
+      "messageId": "ALT_TURB_BLADE_ICING_WARNING",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_BLADE_ICING_WARNING",
+      "alertDefaults": {
+        "alarmCode": "ICE-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "icePct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade ice accretion at {icePct:0}% (warning threshold >= 20%).",
+      "sampleArgs": { "unitId": "TUR-001", "icePct": 22.0 }
+    },
+    {
+      "messageId": "ALT_TURB_BLADE_ICING_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_HEAVY_BLADE_ICING_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "ICE-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "icePct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade ice accretion at {icePct:0}% (critical threshold >= 45%).",
+      "sampleArgs": { "unitId": "TUR-001", "icePct": 47.0 }
+    },
+    {
+      "messageId": "ALT_TURB_INTAKE_FILTER_FOULED",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_INTAKE_FILTER_FOULED",
+      "alertDefaults": {
+        "alarmCode": "COOL-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "deltaPPa", "kind": "NUMBER", "format": "0" },
+        { "name": "foulingPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle intake filter ΔP exceeded threshold ({deltaPPa:0} Pa, {foulingPct:0}% fouled).",
+      "sampleArgs": { "unitId": "TUR-001", "deltaPPa": 225.0, "foulingPct": 46.0 }
+    },
+    {
+      "messageId": "ALT_TURB_STATOR_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_THERMAL_WARNING",
+      "alertDefaults": {
+        "alarmCode": "THERM-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Generator stator winding temperature at {tempC:1} °C (warning threshold >= 95.0 °C).",
+      "sampleArgs": { "unitId": "TUR-001", "tempC": 96.2 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CONVERTER_THERMAL_WARNING",
+      "alertDefaults": {
+        "alarmCode": "CONV-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter IGBT junction temperature at {tempC:1} °C (warning threshold >= 82.0 °C).",
+      "sampleArgs": { "unitId": "TUR-001", "tempC": 83.5 }
+    },
+    {
+      "messageId": "ALT_TURB_STATOR_OVERTEMP_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_OVERTEMP_TRIP",
+      "alertDefaults": {
+        "alarmCode": "THERM-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Generator stator winding temperature at {tempC:1} °C (critical limit >= 112.0 °C). Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "tempC": 113.4 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_OVERTEMP_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CONVERTER_OVERTEMP_TRIP",
+      "alertDefaults": {
+        "alarmCode": "CONV-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter IGBT junction temperature at {tempC:1} °C (critical limit >= 96.0 °C). Automated protective shutdown in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "tempC": 97.1 }
+    },
+    {
+      "messageId": "ALT_TURB_STATOR_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_STATOR_THERMAL_DERATE",
+      "alertDefaults": {
+        "alarmCode": "THERM-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" },
+        { "name": "thresholdC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Generator stator winding RTD ({sensorId}) at {tempC:1} °C (derate threshold >= {thresholdC:1} °C). Protective output derate active.",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-STAT-RTD", "tempC": 103.2, "thresholdC": 102.0 }
+    },
+    {
+      "messageId": "ALT_TURB_CONVERTER_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CONVERTER_THERMAL_DERATE",
+      "alertDefaults": {
+        "alarmCode": "CONV-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "tempC", "kind": "NUMBER", "format": "1" },
+        { "name": "thresholdC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Converter IGBT RTD ({sensorId}) at {tempC:1} °C (derate threshold >= {thresholdC:1} °C). Protective output derate active.",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-CONV-TMP", "tempC": 89.4, "thresholdC": 88.0 }
+    },
+    {
+      "messageId": "ALT_TURB_AMBIENT_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_AMBIENT_THERMAL_DERATE",
+      "alertDefaults": {
+        "alarmCode": "THERM-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "ambientC", "kind": "NUMBER", "format": "1" },
+        { "name": "derateStartC", "kind": "NUMBER", "format": "1" },
+        { "name": "deratePct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Ambient temperature probe ({sensorId}) at {ambientC:1} °C (OEM derate threshold > {derateStartC:1} °C). Protective output derate active (-{deratePct:0}%).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-NAC-ENV", "ambientC": 38.5, "derateStartC": 35.0, "deratePct": 12.0 }
+    },
+    {
+      "messageId": "ALT_TURB_LOW_OIL_WARNING",
+      "channel": "ALERT",
+      "defaultEventType": "LOW_GEARBOX_OIL_WARNING",
+      "alertDefaults": {
+        "alarmCode": "GEAR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "lubeSystemKey", "kind": "LOCALE_KEY" },
+        { "name": "oilPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@lubeSystemKey} level at {oilPct:1}% (warning threshold <= 30.0%).",
+      "sampleArgs": { "unitId": "TUR-001", "lubeSystemKey": "lube_system.gearbox", "oilPct": 28.0 }
+    },
+    {
+      "messageId": "ALT_TURB_CRITICAL_OIL_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "CRITICAL_GEARBOX_OIL_ALERT",
+      "alertDefaults": {
+        "alarmCode": "GEAR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "lubeSystemKey", "kind": "LOCALE_KEY" },
+        { "name": "oilPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {@lubeSystemKey} level at {oilPct:1}% (critical limit <= 15.0%).",
+      "sampleArgs": { "unitId": "TUR-001", "lubeSystemKey": "lube_system.gearbox", "oilPct": 12.0 }
+    },
+    {
+      "messageId": "ALT_TURB_DRIVETRAIN_SEIZURE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_CATASTROPHIC_FAILURE",
+      "alertDefaults": {
+        "alarmCode": "GEAR-501",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "seizureVibMmS", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drivetrain CMS vibration limit exceeded ({seizureVibMmS:1} mm/s, critical limit >= 8.0 mm/s). Breaker automatically opened; drivetrain fault interlock engaged.",
+      "sampleArgs": { "unitId": "TUR-001", "seizureVibMmS": 9.4 }
+    },
+    {
+      "messageId": "ALT_TURB_GEARBOX_OIL_DEBRIS_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "GEARBOX_OIL_DEBRIS_ADVISORY",
+      "alertDefaults": {
+        "alarmCode": "GEAR-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "debrisPpm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox oil ferrous wear debris at {debrisPpm:1} ppm (warning threshold >= 65.0 ppm).",
+      "sampleArgs": { "unitId": "TUR-001", "debrisPpm": 68.4 }
+    },
+    {
+      "messageId": "ALT_TURB_DRIVETRAIN_VIBRATION_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "DRIVETRAIN_VIBRATION_WARNING",
+      "alertDefaults": {
+        "alarmCode": "VIB-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "vibMmS", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drivetrain CMS vibration elevated to {vibMmS:2} mm/s (threshold >= 2.80 mm/s).",
+      "sampleArgs": { "unitId": "TUR-001", "vibMmS": 2.95 }
+    },
+    {
+      "messageId": "ALT_TURB_NIGHT_ACOUSTIC_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "NIGHTTIME_ACOUSTIC_BREACH",
+      "alertDefaults": {
+        "alarmCode": "NOISE-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "noiseDba", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nighttime onshore acoustic emission ({noiseDba:1} dBA) exceeded 100.0 dBA residential permit.",
+      "sampleArgs": { "unitId": "TUR-001", "noiseDba": 101.6 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_TWIST_WARNING",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_CABLE_TWIST_WARNING",
+      "alertDefaults": {
+        "alarmCode": "YAW-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw cable twist reached {twistDisplay} turns (limit: ±3.0 turns).",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.35" }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_TWIST_LIMIT",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_MAX_CABLE_TWIST_LIMIT",
+      "alertDefaults": {
+        "alarmCode": "YAW-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw cable twist limit reached ({twistDisplay} turns, critical limit >= 3.00 turns). Automated rotor park and cable untwist cycle in progress.",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+3.05" }
+    },
+    {
+      "messageId": "ALT_TURB_BRAKE_PAD_WEAR_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "BRAKE_PAD_WEAR_WARNING",
+      "alertDefaults": {
+        "alarmCode": "BRAKE-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "wearPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Holding brake pad wear reached {wearPct:1}% (limit: 65.0%).",
+      "sampleArgs": { "unitId": "TUR-001", "wearPct": 66.2 }
+    },
+    {
+      "messageId": "ALT_TURB_NACELLE_AMBIENT_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "NACELLE_THERMAL_LOAD_WARNING",
+      "alertDefaults": {
+        "alarmCode": "YAW-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "nacelleTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle ambient temperature exceeded threshold ({nacelleTempC:1} °C, limit: 45.0 °C).",
+      "sampleArgs": { "unitId": "TUR-001", "nacelleTempC": 47.3 }
+    },
+    {
+      "messageId": "ALT_TURB_LIGHTNING_STRIKE_SHUNTED",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_LIGHTNING_STRIKE_SHUNTED",
+      "alertDefaults": {
+        "alarmCode": "LPS-101",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "strikeCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Direct lightning strike logged ({strikeCount} total). Blade LPS shunted surge to ground.",
+      "sampleArgs": { "unitId": "TUR-001", "strikeCount": 2 }
+    },
+    {
+      "messageId": "ALT_TURB_LIGHTNING_SURGE_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_LIGHTNING_SURGE_TRIP",
+      "alertDefaults": {
+        "alarmCode": "LPS-201",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "strikeCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter surge detected following lightning strike #{strikeCount}. Breaker automatically opened to isolate unit.",
+      "sampleArgs": { "unitId": "TUR-001", "strikeCount": 4 }
+    },
+    {
+      "messageId": "ALT_TURB_LIGHTNING_BLADE_DAMAGE",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_LIGHTNING_BLADE_DAMAGE",
+      "alertDefaults": {
+        "alarmCode": "LPS-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "strikeCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade structural fault and converter surge following lightning strike #{strikeCount}. Breaker automatically opened; fault interlock engaged.",
+      "sampleArgs": { "unitId": "TUR-001", "strikeCount": 6 }
+    },
+    {
+      "messageId": "ALT_TURB_ROUTINE_MAINTENANCE_DUE",
+      "channel": "ALERT",
+      "defaultEventType": "ROUTINE_MAINTENANCE_REQUESTED",
+      "alertDefaults": {
+        "alarmCode": "MAINT-101",
+        "defaultSeverity": "INFO",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "inspKindKey", "kind": "LOCALE_KEY" },
+        { "name": "graceDays", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: 30-day routine {@inspKindKey} due within {graceDays} days.",
+      "sampleArgs": { "unitId": "TUR-001", "inspKindKey": "insp_kind.compliance", "graceDays": 7 }
+    },
+    {
+      "messageId": "ALT_TURB_COMPLIANCE_FINE_LEVIED",
+      "channel": "ALERT",
+      "defaultEventType": "COMPLIANCE_FINE_LEVIED",
+      "alertDefaults": {
+        "alarmCode": "MAINT-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "fineUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Compliance fine levied ({fineUsd:usd0}). Operated past 7-day routine inspection deadline.",
+      "sampleArgs": { "unitId": "TUR-001", "fineUsd": 15000 }
+    },
+    {
+      "messageId": "ALT_TURB_ROUTINE_COMPLIANCE_FINDINGS",
+      "channel": "ALERT",
+      "defaultEventType": "ROUTINE_COMPLIANCE_PASSED",
+      "alertDefaults": {
+        "alarmCode": "MAINT-104",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL",
+        "allowConditionalSeverity": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" },
+        { "name": "nextDueDay", "kind": "INT" },
+        { "name": "findingsNote", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Routine compliance inspection passed (Day {dayNumber}). Certified through Day {nextDueDay}.{findingsNote}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "dayNumber": 31,
+        "nextDueDay": 61,
+        "findingsNote": " Yaw Brake: 3.8/18.0 mm (LOW). Yaw Motor: 96.4 °C (THERMAL HOLD)."
+      }
+    },
+    {
+      "messageId": "MSG_TURB_ROUTINE_COMPLIANCE_PASSED",
+      "channel": "MESSAGE",
+      "defaultEventType": "ROUTINE_COMPLIANCE_PASSED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.compliance",
+        "referenceCode": "MAINT-104"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" },
+        { "name": "nextDueDay", "kind": "INT" },
+        { "name": "statusNote", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Routine compliance inspection passed (Day {dayNumber}). Certified through Day {nextDueDay}.{statusNote}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "dayNumber": 31,
+        "nextDueDay": 61,
+        "statusNote": " Yaw Brake: 16.5/18.0 mm (OK). Yaw Motor: 31.2 °C (OK)."
+      }
+    },
+    {
+      "messageId": "MSG_TURB_LPS_GROUNDING_REFURBISHED",
+      "channel": "MESSAGE",
+      "defaultEventType": "LPS_GROUNDING_REFURBISHED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "LPS-102"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "prevLpsPct", "kind": "NUMBER", "format": "0" },
+        { "name": "strikeCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": {
+        "countParam": "strikeCount",
+        "one": "{unitId}: Routine LPS continuity check detected receptor wear ({prevLpsPct:0}%) after {strikeCount} logged strike. Down-conductor and tip receptors restored to 100%.",
+        "other": "{unitId}: Routine LPS continuity check detected receptor wear ({prevLpsPct:0}%) after {strikeCount} logged strikes. Down-conductor and tip receptors restored to 100%."
+      },
+      "sampleArgs": { "unitId": "TUR-001", "prevLpsPct": 78.0, "strikeCount": 2 }
+    },
+    {
+      "messageId": "ALT_TURB_DRONE_BLADE_DELAMINATION",
+      "channel": "ALERT",
+      "defaultEventType": "BLADE_DRONE_INSPECTION_REPORT",
+      "alertDefaults": {
+        "alarmCode": "BLD-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drone optical/thermal blade survey (Day {dayNumber}): thermal anomaly and subsurface composite delamination detected near outer blade span.",
+      "sampleArgs": { "unitId": "TUR-001", "dayNumber": 42 }
+    },
+    {
+      "messageId": "ALT_TURB_DRONE_BLADE_EROSION",
+      "channel": "ALERT",
+      "defaultEventType": "BLADE_DRONE_INSPECTION_REPORT",
+      "alertDefaults": {
+        "alarmCode": "BLD-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" },
+        { "name": "leePct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drone optical/thermal blade survey (Day {dayNumber}): elevated leading-edge erosion measured at {leePct:1}%.",
+      "sampleArgs": { "unitId": "TUR-001", "dayNumber": 42, "leePct": 41.2 }
+    },
+    {
+      "messageId": "MSG_TURB_DRONE_BLADE_SURVEY_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "BLADE_DRONE_INSPECTION_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EXTERNAL_CONTRACTOR",
+        "defaultSenderId": "@sender.uav_contractor",
+        "referenceCode": "BLD-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" },
+        { "name": "leePct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Drone optical/thermal blade survey (Day {dayNumber}): blade leading edges measured at {leePct:1}% erosion (within nominal tolerance, no delamination).",
+      "sampleArgs": { "unitId": "TUR-001", "dayNumber": 42, "leePct": 6.4 }
+    },
+    {
+      "messageId": "ALT_TURB_LONGEVITY_INSPECTION_FINDING",
+      "channel": "ALERT",
+      "defaultEventType": "INSPECTION_REPORT_READY",
+      "alertDefaults": {
+        "alarmCode": "CMS-305",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "reportBody", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: {reportBody}",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "reportBody": "Field inspection finding: Degraded nacelle housing seal measured at 62%. Yaw Brake: 3.8/18.0 mm (LOW)."
+      }
+    },
+    {
+      "messageId": "MSG_TURB_LONGEVITY_INSPECTION_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "INSPECTION_REPORT_READY",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "CMS-100"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sealPct", "kind": "NUMBER", "format": "0" },
+        { "name": "oilLabelKey", "kind": "LOCALE_KEY" },
+        { "name": "oilPct", "kind": "NUMBER", "format": "1" },
+        { "name": "detailNotes", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle seal nominal ({sealPct:0}%). {@oilLabelKey}: {oilPct:1}%.{detailNotes} Longevity boost applied.",
+      "sampleArgs": {
+        "unitId": "TUR-001",
+        "sealPct": 98.0,
+        "oilLabelKey": "oil_label.gearbox",
+        "oilPct": 94.5,
+        "detailNotes": " Yaw Brake: 16.5/18.0 mm (OK). Yaw Motor: 31.2 °C (OK)."
+      }
+    },
+    {
+      "messageId": "MSG_TURB_GEARBOX_OIL_FLUSH_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "GEARBOX_OIL_FLUSH_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "GEAR-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Gearbox kidney-loop oil flush and filtration complete. {sensorId} cleared to nominal.",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-OIL-DEBRIS" }
+    },
+    {
+      "messageId": "MSG_TURB_GEARBOX_OIL_SERVICE_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "GEARBOX_OIL_SERVICE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "GEAR-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox oil top-off and filter service complete (oil level restored to 100.0%).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_GEARBOX_FULL_OIL_CHANGE_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "GEARBOX_FULL_OIL_CHANGE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "GEAR-107"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "dayNumber", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Gearbox full oil change complete (Day {dayNumber}). Oil-change cycle reset.",
+      "sampleArgs": { "unitId": "TUR-001", "dayNumber": 180 }
+    },
+    {
+      "messageId": "MSG_TURB_GEARBOX_BEARING_OVERHAUL_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "GEARBOX_BEARING_OVERHAUL_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "BRG-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Multi-day gearbox bearing overhaul complete. Bearing wear and trip interlock cleared.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_GEN_BEARING_SWAP_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "GENERATOR_BEARING_SWAP_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "BRG-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Multi-day generator DE/NDE bearing swap complete. Bearing wear and trip interlock cleared.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_COOLING_PUMP_OVERHAUL_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "COOLING_PUMP_OVERHAUL_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "COOL-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Cooling circulation pump overhaul complete. Primary pumps restored to service.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_COOLING_FAN_SERVICE_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "COOLING_FAN_SERVICE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "COOL-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Cooling fan motor and contactor replacement complete. Fan staging restored.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_CONVERTER_GLYCOL_SERVICE_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "CONVERTER_GLYCOL_SERVICE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "CONV-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Converter glycol loop pressure test and flush complete (restored to 2.40 bar).",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_COOLERTOP_FIN_WASH_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "COOLERTOP_FIN_WASH_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "COOL-107"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: External CoolerTop radiator fin wash complete. Heat rejection restored.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "MSG_TURB_HVAC_TEST_SKIPPED",
+      "channel": "MESSAGE",
+      "defaultEventType": "HVAC_DAMPER_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "HVAC-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "modelId", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: HVAC and damper load test not applicable: model {modelId} uses passive louver ventilation.",
+      "sampleArgs": { "unitId": "TUR-001", "modelId": "geared-dfig-3mw" }
+    },
+    {
+      "messageId": "MSG_TURB_HVAC_TEST_PASSED",
+      "channel": "MESSAGE",
+      "defaultEventType": "HVAC_DAMPER_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "HVAC-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "serviceHours", "kind": "NUMBER", "format": "1" },
+        { "name": "marginHours", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Nacelle HVAC and intake damper test passed ({serviceHours:1}/720 hr since service, {marginHours:1} hr margin, 90-day test window reset).",
+      "sampleArgs": { "unitId": "TUR-001", "serviceHours": 42.5, "marginHours": 677.5 }
+    },
+    {
+      "messageId": "MSG_TURB_YAW_BATTERY_TEST_SKIPPED",
+      "channel": "MESSAGE",
+      "defaultEventType": "YAW_BATTERY_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "YAW-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "modelId", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Yaw backup battery test not applicable: model {modelId} does not include an external yaw storm backup battery.",
+      "sampleArgs": { "unitId": "TUR-001", "modelId": "geared-dfig-3mw" }
+    },
+    {
+      "messageId": "MSG_TURB_YAW_BATTERY_TEST_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "YAW_BATTERY_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "YAW-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "socPct", "kind": "NUMBER", "format": "0" },
+        { "name": "healthPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Yaw storm backup battery load test complete ({sensorId}, SoC {socPct:0}%, cell health {healthPct:0}%, 90-day test window reset).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-YAW-BATT", "socPct": 98.0, "healthPct": 95.0 }
+    },
+    {
+      "messageId": "ALT_TURB_YAW_BATTERY_TEST_DEGRADED",
+      "channel": "ALERT",
+      "defaultEventType": "YAW_BATTERY_TEST_COMPLETED",
+      "alertDefaults": {
+        "alarmCode": "YAW-105",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL",
+        "allowConditionalSeverity": true
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "socPct", "kind": "NUMBER", "format": "0" },
+        { "name": "healthPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Yaw storm backup battery load test flagged degraded cell capacity ({sensorId}, SoC {socPct:0}%, cell health {healthPct:0}%).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-YAW-BATT", "socPct": 84.0, "healthPct": 62.0 }
+    },
+    {
+      "messageId": "MSG_TURB_YAW_BRAKE_SERVICE_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "YAW_BRAKE_SERVICE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "YAW-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "nominalDepthMm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Yaw brake and caliper service complete ({sensorId} restored to {nominalDepthMm:1} mm, caliper drag cleared, 180-day maintenance window reset).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-YAW-BRK-DEP", "nominalDepthMm": 18.0 }
+    },
+    {
+      "messageId": "MSG_TURB_YAW_MOTOR_REPLACED",
+      "channel": "MESSAGE",
+      "defaultEventType": "YAW_MOTOR_REPLACED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "YAW-107"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "motorTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Yaw drive motor replaced ({sensorId} reset to {motorTempC:1} °C, thermal and motor fault lockouts cleared).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-YAW-MOT-TMP", "motorTempC": 24.0 }
+    },
+    {
+      "messageId": "MSG_TURB_BLADE_HEATER_TEST_SKIPPED",
+      "channel": "MESSAGE",
+      "defaultEventType": "BLADE_HEATER_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "HTR-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "modelId", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade heater load test not applicable: model {modelId} is not equipped with electro-thermal blade heaters.",
+      "sampleArgs": { "unitId": "TUR-001", "modelId": "geared-dfig-3mw" }
+    },
+    {
+      "messageId": "MSG_TURB_BLADE_HEATER_TEST_PASSED",
+      "channel": "MESSAGE",
+      "defaultEventType": "BLADE_HEATER_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "HTR-105"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "serviceHours", "kind": "NUMBER", "format": "1" },
+        { "name": "marginHours", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Electro-thermal blade heater load test passed ({sensorId}, {serviceHours:1}/720 hr since service, {marginHours:1} hr margin, 90-day test window reset).",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-HTR-HRS", "serviceHours": 18.0, "marginHours": 702.0 }
+    },
+    {
+      "messageId": "MSG_TURB_BLADE_HEATER_SERVICED",
+      "channel": "MESSAGE",
+      "defaultEventType": "BLADE_HEATER_SERVICED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "HTR-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "unitId", "role": "SOURCE" }
+      ],
+      "template": "{unitId}: Blade heater element and contactor service complete. {sensorId} service timer reset and HTR-401 fault cleared.",
+      "sampleArgs": { "unitId": "TUR-001", "sensorId": "TUR-001-HTR-HRS" }
+    },
+    {
+      "messageId": "NTC_TURB_RETROFIT_COMMISSIONED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_RETROFIT_COMMISSIONED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "retrofitName", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: OEM hardware retrofit '{retrofitName}' commissioned and active.",
+      "sampleArgs": { "unitId": "TUR-001", "retrofitName": "ProBlade Leading-Edge Protection" }
+    },
+    {
+      "messageId": "NTC_TURB_UNIT_RENAMED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_RENAMED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Unit display suffix updated to '{displayName}'.",
+      "sampleArgs": { "unitId": "TUR-001", "displayName": "North Ridge 1" }
+    },
+    {
+      "messageId": "NTC_TURB_ROTOR_LOCK_PIN_ENGAGED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_ROTOR_LOCK_PIN_ENGAGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "azimuthDeg", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Mechanical rotor lock pin engaged (hub azimuth {azimuthDeg:0}°).",
+      "sampleArgs": { "unitId": "TUR-001", "azimuthDeg": 120.0 }
+    },
+    {
+      "messageId": "NTC_TURB_ROTOR_LOCK_PIN_RELEASED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_ROTOR_LOCK_PIN_RELEASED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Mechanical rotor lock pin released.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_ROTOR_INDEX_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_ROTOR_INDEX_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "azimuthDeg", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Rotor hub indexed to {azimuthDeg:0}°. Holding brake engaged.",
+      "sampleArgs": { "unitId": "TUR-001", "azimuthDeg": 240.0 }
+    },
+    {
+      "messageId": "NTC_TURB_PITCH_EXERCISE_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_PITCH_EXERCISE_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "asymmetryDeg", "kind": "NUMBER", "format": "2" },
+        { "name": "reservePct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Full-stroke pitch exercise complete (88° -> 0° -> 88°). Asymmetry {asymmetryDeg:2}°, reserve {reservePct:0}%.",
+      "sampleArgs": { "unitId": "TUR-001", "asymmetryDeg": 0.18, "reservePct": 98.0 }
+    },
+    {
+      "messageId": "NTC_TURB_LOTO_ENGAGED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_LOTO_ENGAGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Lock-Out / Tag-Out engaged. Breaker locked open and rotor holding brake engaged.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_LOTO_REMOVED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_LOTO_REMOVED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Lock-Out / Tag-Out removed. Unit returned to parked control.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_YAW_UNTWIST_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "YAW_CABLE_UNTWIST_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" },
+        { "name": "estMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Down-tower cable untwist cycle started ({twistDisplay} turns to 0.00, ~{estMinutes} min).",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.40", "estMinutes": 5 }
+    },
+    {
+      "messageId": "NTC_TURB_YAW_STAGED_UNTWIST_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "YAW_CABLE_UNTWIST_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" },
+        { "name": "estMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Staged pitch-to-feather spin-down and down-tower cable untwist initiated ({twistDisplay} turns to 0.00, ~{estMinutes} min unwind).",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.40", "estMinutes": 5 }
+    },
+    {
+      "messageId": "NTC_TURB_YAW_AUTO_UNTWIST_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "YAW_CABLE_UNTWIST_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" },
+        { "name": "estMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Automatic down-tower cable untwist initiated at {twistDisplay} turns (~{estMinutes} min).",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.85", "estMinutes": 6 }
+    },
+    {
+      "messageId": "NTC_TURB_YAW_AUTO_STAGED_UNTWIST_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "YAW_CABLE_UNTWIST_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "twistDisplay", "kind": "STRING" },
+        { "name": "estMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Automatic staged spin-down and down-tower cable untwist initiated at {twistDisplay} turns (~{estMinutes} min unwind).",
+      "sampleArgs": { "unitId": "TUR-001", "twistDisplay": "+2.85", "estMinutes": 6 }
+    },
+    {
+      "messageId": "NTC_TURB_YAW_UNTWIST_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "YAW_CABLE_UNTWIST_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "yawDeg", "kind": "NUMBER", "format": "0" },
+        { "name": "twistDisplay", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Down-tower cable untwist complete (unwound to 0.00 turns, aligned into wind at {yawDeg:0} deg, {twistDisplay} turns). Unit remains parked.",
+      "sampleArgs": { "unitId": "TUR-001", "yawDeg": 240.0, "twistDisplay": "+0.10" }
+    },
+    {
+      "messageId": "NTC_TURB_PROTECTIVE_SHUTDOWN_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_PROTECTIVE_SHUTDOWN_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Automated protective shutdown complete. Rotor stopped; breaker automatically opened to isolate unit.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_GRID_RESYNC_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_GRID_RESYNC_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Grid resynchronization complete. Unit breaker closed and online.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_PARK_INITIATED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_PARK_INITIATED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "estMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Staged pitch-to-feather spin-down initiated (~{estMinutes} min).",
+      "sampleArgs": { "unitId": "TUR-001", "estMinutes": 3 }
+    },
+    {
+      "messageId": "NTC_TURB_BREAKER_OPENED_PARK",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_BREAKER_OPENED_PARK",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Unit breaker opened during spin-down. Rotor decelerating to holding brake.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_PARK_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_PARK_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Staged spin-down complete. Rotor parked and holding brake engaged.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_STARTUP_INITIATED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_STARTUP_INITIATED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Staged spin-up sequence initiated.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_STARTUP_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_STARTUP_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Staged spin-up complete. Unit synchronized and breaker closed.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_TURB_DERATE_RAMP_COMPLETE",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_DERATE_APPLIED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "capPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Output derate cap ramp complete at {capPct:0}%.",
+      "sampleArgs": { "unitId": "TUR-001", "capPct": 70.0 }
+    },
+    {
+      "messageId": "NTC_TURB_PITCH_PROFILE_APPLIED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_PITCH_ALGORITHM_APPLIED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "profileKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Blade pitch profile applied ({@profileKey}).",
+      "sampleArgs": { "unitId": "TUR-001", "profileKey": "pitch_algo.conservative_low_wear" }
     }
   ]
 }

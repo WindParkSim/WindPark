@@ -208,4 +208,39 @@ public static class SensorOemAlertCatalog
         sensorIds = resolved;
         return true;
     }
+
+    /// <summary>
+    /// Emits a genuine Tier-4 OEM sensor alert during a live security sensor test
+    /// (<c>SECURITY_SENSOR_LIVE_TEST_TRIGGERED</c>) using the declarative OEM <see cref="SensorOemAlertDefinition.MessageId"/>.
+    /// </summary>
+    public static EventEnvelope CreateLiveSecurityTestOemAlert(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        SensorOemAlertDefinition oemAlert,
+        string readingDisplay = "[TEST] LIVE VERIFIED",
+        IReadOnlyDictionary<string, string>? metadata = null)
+    {
+        ArgumentNullException.ThrowIfNull(oemAlert);
+        bool isTurbineOem = targetEntityId.StartsWith("TUR-", StringComparison.OrdinalIgnoreCase)
+            || TurbineSensorDescriptors.TryGetBySensorId(oemAlert.SensorId, out _);
+        string shard = isTurbineOem ? "sensor-oem-turbine" : "sensor-oem-plant-site";
+        var args = new[]
+        {
+            MessageArg.EntityId("hostId", targetEntityId),
+            MessageArg.EntityId("sensorId", oemAlert.SensorId),
+            MessageArg.String("readingDisplay", readingDisplay)
+        };
+        return ScadaEventEmitter.EmitFromDirective(
+            domainShard: shard,
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            messageId: oemAlert.MessageId,
+            args: args,
+            eventTypeOverride: "SECURITY_SENSOR_LIVE_TEST_TRIGGERED",
+            metadata: metadata);
+    }
 }

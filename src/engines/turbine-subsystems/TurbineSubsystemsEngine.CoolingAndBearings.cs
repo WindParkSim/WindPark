@@ -89,17 +89,16 @@ public sealed partial class TurbineSubsystemsEngine
             uint ctMask = internalState.AlarmHysteresisMask;
             if (loadRatio > 0.25 && AlarmHysteresis.EvaluateFalling(ref ctMask, (uint)TurbineAlarmHysteresisFlags.CoolerTopDeltaT, coolerTopDeltaTC, 5.0, 6.5))
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"cool-204-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "COOLERTOP_REJECTION_DEGRADED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "COOL-204",
-                    Summary: $"{turbine.TurbineId}: External CoolerTop radiator heat rejection dropped to {coolerTopDeltaTC:F1} °C ΔT.",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CtopDt, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype)));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbCoolertopRejectionLow(
+                    eventId: $"cool-204-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    deltaTC: coolerTopDeltaTC,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).CtopDt,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                    readingValue: coolerTopDeltaTC,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CtopDt, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype)));
             }
             internalState = internalState with { AlarmHysteresisMask = ctMask };
         }
@@ -125,17 +124,16 @@ public sealed partial class TurbineSubsystemsEngine
                 gbxTempOffsetC += 16.0;
                 if (tel.GearboxOilCoolerFlowPct > 30.0)
                 {
-                    events.Add(new EventEnvelope(
-                        EventId: $"cool-403-{turbine.TurbineId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: turbine.TurbineId,
-                        EventType: "GEARBOX_COOLER_FLOW_CRITICAL",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "COOL-403",
-                        Summary: $"{turbine.TurbineId}: Gearbox oil cooler flow critical ({gbxFlowPct:F0}%). Primary pump faulted.",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GbxCflw, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype)));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGearboxCoolerFlowCritical(
+                        eventId: $"cool-403-{turbine.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: turbine.TurbineId,
+                        unitId: turbine.TurbineId,
+                        flowPct: gbxFlowPct,
+                        sensorId: TurbineSensorIds.For(turbine.TurbineId).GbxCflw,
+                        controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoDrvt,
+                        readingValue: gbxFlowPct,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GbxCflw, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype)));
                 }
             }
             else
@@ -224,32 +222,30 @@ public sealed partial class TurbineSubsystemsEngine
                 convPressureBar = Math.Round(Math.Clamp(convPressureBar - (internalState.ConverterCoolantSeepageRate * stepMinutes), 0.2, 3.0), 2);
                 if (prevBar > 1.4 && convPressureBar <= 1.4)
                 {
-                    events.Add(new EventEnvelope(
-                        EventId: $"conv-202-{turbine.TurbineId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: turbine.TurbineId,
-                        EventType: "CONVERTER_GLYCOL_PRESSURE_LOW",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CONV-202",
-                        Summary: $"{turbine.TurbineId}: Converter glycol loop pressure low ({convPressureBar:F2} bar, warning <= 1.40 bar).",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvPbar, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterGlycolLow(
+                        eventId: $"conv-202-{turbine.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: turbine.TurbineId,
+                        unitId: turbine.TurbineId,
+                        pressureBar: convPressureBar,
+                        sensorId: TurbineSensorIds.For(turbine.TurbineId).ConvPbar,
+                        controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                        readingValue: convPressureBar,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvPbar, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
                 }
                 if (prevBar > 0.9 && convPressureBar <= 0.9)
                 {
                     nextConvLowFault = true;
-                    events.Add(new EventEnvelope(
-                        EventId: $"conv-402-{turbine.TurbineId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: turbine.TurbineId,
-                        EventType: "CONVERTER_GLYCOL_PRESSURE_CRITICAL",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CONV-402",
-                        Summary: $"{turbine.TurbineId}: Converter glycol loop pressure critical ({convPressureBar:F2} bar). Coolant seepage loss detected.",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvPbar, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterGlycolCritical(
+                        eventId: $"conv-402-{turbine.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: turbine.TurbineId,
+                        unitId: turbine.TurbineId,
+                        pressureBar: convPressureBar,
+                        sensorId: TurbineSensorIds.For(turbine.TurbineId).ConvPbar,
+                        controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                        readingValue: convPressureBar,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvPbar, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
                 }
             }
 
@@ -394,36 +390,36 @@ public sealed partial class TurbineSubsystemsEngine
         if (tripped != BearingAssemblyKind.NONE && !turbine.BearingOverridableTripActive)
         {
             internalState = internalState with { TrippedBearingAssembly = tripped };
-            string summary = tripped switch
+            string bearingTripKey = tripped switch
             {
-                BearingAssemblyKind.MAIN_SHAFT => $"{turbine.TurbineId}: Main shaft bearing protective trip triggered (elevated MBRG-RTD / CMS-VIB). Heavy-crane replacement required.",
-                BearingAssemblyKind.GEARBOX => $"{turbine.TurbineId}: Gearbox bearing protective trip triggered (OIL-DEBRIS / CMS-VIB). Up-tower bearing overhaul required.",
-                BearingAssemblyKind.GENERATOR => $"{turbine.TurbineId}: Generator bearing protective trip triggered (GBRG-RTD / CMS-VIB). DE/NDE bearing swap required.",
-                BearingAssemblyKind.PITCH => $"{turbine.TurbineId}: Pitch bearing protective trip triggered (binding detected). Heavy-crane slewing ring replacement required.",
-                _ => $"{turbine.TurbineId}: Yaw bearing protective trip triggered (excessive slewing drag). Heavy-crane yaw ring replacement required."
+                BearingAssemblyKind.MAIN_SHAFT => "bearing_trip.main_shaft",
+                BearingAssemblyKind.GEARBOX => "bearing_trip.gearbox",
+                BearingAssemblyKind.GENERATOR => "bearing_trip.generator",
+                BearingAssemblyKind.PITCH => "bearing_trip.pitch",
+                _ => "bearing_trip.yaw"
             };
-            events.Add(new EventEnvelope(
-                EventId: $"brg-401-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "BEARING_PROTECTIVE_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BRG-401",
-                Summary: summary,
-                Metadata: new Dictionary<string, string>
+            string brgCtrlId = tripped == BearingAssemblyKind.GENERATOR
+                ? TurbineControllerIds.For(turbine.TurbineId).IoGenr
+                : (tripped == BearingAssemblyKind.YAW ? TurbineControllerIds.For(turbine.TurbineId).PlcYawn : TurbineControllerIds.For(turbine.TurbineId).IoDrvt);
+            string brgSensId = tripped == BearingAssemblyKind.GENERATOR
+                ? TurbineSensorIds.For(turbine.TurbineId).GbrgRtd
+                : (tripped == BearingAssemblyKind.MAIN_SHAFT ? TurbineSensorIds.For(turbine.TurbineId).MbrgRtd : TurbineSensorIds.For(turbine.TurbineId).CmsVib);
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBearingProtectiveTrip(
+                eventId: $"brg-401-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                bearingTripKey: bearingTripKey,
+                sensorId: brgSensId,
+                controllerModuleId: brgCtrlId,
+                metadata: new Dictionary<string, string>
                 {
-                    ["controllerModuleId"] = tripped == BearingAssemblyKind.GENERATOR
-                        ? TurbineControllerIds.For(turbine.TurbineId).IoGenr
-                        : (tripped == BearingAssemblyKind.YAW ? TurbineControllerIds.For(turbine.TurbineId).PlcYawn : TurbineControllerIds.For(turbine.TurbineId).IoDrvt),
-                    ["sensorId"] = tripped == BearingAssemblyKind.GENERATOR
-                        ? TurbineSensorIds.For(turbine.TurbineId).GbrgRtd
-                        : (tripped == BearingAssemblyKind.MAIN_SHAFT ? TurbineSensorIds.For(turbine.TurbineId).MbrgRtd : TurbineSensorIds.For(turbine.TurbineId).CmsVib),
+                    ["controllerModuleId"] = brgCtrlId,
+                    ["sensorId"] = brgSensId,
                     ["sensorSource"] = "Bearing Condition Monitoring Protection"
                 }));
 
-            return new BearingStepResult(mainExtraC, genExtraC, vibExtraMmS, yawMotorExtraC, true, tripped, summary);
+            return new BearingStepResult(mainExtraC, genExtraC, vibExtraMmS, yawMotorExtraC, true, tripped, bearingTripKey);
         }
 
         return new BearingStepResult(mainExtraC, genExtraC, vibExtraMmS, yawMotorExtraC, false, BearingAssemblyKind.NONE, string.Empty);
@@ -526,7 +522,13 @@ public sealed partial class TurbineSubsystemsEngine
             };
             internalState = internalState with { BearingMicroPittingStage = Math.Max(0.0, internalState.BearingMicroPittingStage - 25.0) };
             current = current with { LastGearboxOilChangeDay = currentDay, OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 14.0), LastServiceDay = currentDay, LastServiceMinuteOfDay = currentMin, Telemetry = tel };
-            events.Add(new EventEnvelope($"gear-full-oil-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "GEARBOX_FULL_OIL_CHANGE_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "GEAR-107", $"{current.TurbineId}: Gearbox full oil change complete (Day {currentDay}). Oil-change cycle reset.", BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Oil Change")));
+            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbGearboxFullOilChangeOk(
+                eventId: $"gear-full-oil-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                dayNumber: currentDay,
+                metadata: BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Oil Change")));
             return true;
         }
 
@@ -537,7 +539,12 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GEARBOX, weather, currentDay);
                 tel = current.SafeTelemetry;
-                events.Add(new EventEnvelope($"brg-gbx-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "GEARBOX_BEARING_OVERHAUL_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BRG-105", $"{current.TurbineId}: Multi-day gearbox bearing overhaul complete. Bearing wear and trip interlock cleared.", BuildWorkOrderMetadata(ev.Metadata!, "Bearing Overhaul Team")));
+                events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbGearboxBearingOverhaulOk(
+                    eventId: $"brg-gbx-ok-{current.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    metadata: BuildWorkOrderMetadata(ev.Metadata!, "Bearing Overhaul Team")));
             }
             return true;
         }
@@ -549,7 +556,12 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 ApplyBearingReplacementReset(ref current, ref internalState, BearingAssemblyKind.GENERATOR, weather, currentDay);
                 tel = current.SafeTelemetry;
-                events.Add(new EventEnvelope($"brg-gen-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "GENERATOR_BEARING_SWAP_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BRG-106", $"{current.TurbineId}: Multi-day generator DE/NDE bearing swap complete. Bearing wear and trip interlock cleared.", BuildWorkOrderMetadata(ev.Metadata!, "Generator Bearing Team")));
+                events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbGenBearingSwapOk(
+                    eventId: $"brg-gen-ok-{current.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    metadata: BuildWorkOrderMetadata(ev.Metadata!, "Generator Bearing Team")));
             }
             return true;
         }
@@ -565,7 +577,12 @@ public sealed partial class TurbineSubsystemsEngine
                 ConverterTempC = Math.Min(tel.ConverterTempC, Math.Max(weather.AmbientTempC + 22.0, 52.0))
             };
             current = current with { GearboxPrimaryPumpFaulted = false, GearboxActivePump = CoolingPumpSelection.PRIMARY, ConverterPrimaryPumpFaulted = false, ConverterActivePump = CoolingPumpSelection.PRIMARY, OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 8.0), LastServiceDay = currentDay, LastServiceMinuteOfDay = currentMin, Telemetry = tel };
-            events.Add(new EventEnvelope($"cool-pump-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "COOLING_PUMP_OVERHAUL_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "COOL-105", $"{current.TurbineId}: Cooling circulation pump overhaul complete. Primary pumps restored to service.", BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Pump Overhaul")));
+            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbCoolingPumpOverhaulOk(
+                eventId: $"cool-pump-ok-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                metadata: BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Pump Overhaul")));
             return true;
         }
 
@@ -580,7 +597,12 @@ public sealed partial class TurbineSubsystemsEngine
                 GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(42.0, weather.AmbientTempC + 30.0))
             };
             current = current with { GeneratorFanFaulted = false, GearboxFanFaulted = false, OverallHealthPct = Math.Min(100.0, current.OverallHealthPct + 6.0), LastServiceDay = currentDay, LastServiceMinuteOfDay = currentMin, Telemetry = tel };
-            events.Add(new EventEnvelope($"cool-fan-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "COOLING_FAN_SERVICE_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "COOL-106", $"{current.TurbineId}: Cooling fan motor and contactor replacement complete. Fan staging restored.", BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Fan Service")));
+            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbCoolingFanServiceOk(
+                eventId: $"cool-fan-ok-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                metadata: BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Fan Service")));
             return true;
         }
 
@@ -596,7 +618,12 @@ public sealed partial class TurbineSubsystemsEngine
                 ConverterLastServiceDay = currentDay
             };
             current = current with { ConverterCoolantLowFault = false, LastServiceDay = currentDay, LastServiceMinuteOfDay = currentMin, Telemetry = tel };
-            events.Add(new EventEnvelope($"conv-glyc-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "CONVERTER_GLYCOL_SERVICE_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CONV-105", $"{current.TurbineId}: Converter glycol loop pressure test and flush complete (restored to 2.40 bar).", BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Glycol Service")));
+            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbConverterGlycolServiceOk(
+                eventId: $"conv-glyc-ok-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                metadata: BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Glycol Service")));
             return true;
         }
 
@@ -611,7 +638,12 @@ public sealed partial class TurbineSubsystemsEngine
                 GearboxOilTempC = Math.Min(tel.GearboxOilTempC, Math.Max(weather.AmbientTempC + 30.0, 56.0))
             };
             current = current with { ThermalDerateActive = false, AmbientThermalDeratePct = 0.0, LastServiceDay = currentDay, LastServiceMinuteOfDay = currentMin, Telemetry = tel };
-            events.Add(new EventEnvelope($"cool-wash-ok-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "COOLERTOP_FIN_WASH_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "COOL-107", $"{current.TurbineId}: External CoolerTop radiator fin wash complete. Heat rejection restored.", BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Radiator Wash")));
+            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbCoolertopFinWashOk(
+                eventId: $"cool-wash-ok-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                metadata: BuildWorkOrderMetadata(ev.Metadata!, "Field Crew Radiator Wash")));
             return true;
         }
 
@@ -722,12 +754,30 @@ public sealed partial class TurbineSubsystemsEngine
                 OverallHealthPct = Math.Min(current.OverallHealthPct, 12.0),
                 Telemetry = current.SafeTelemetry with { HoldingBrakeEngaged = true, RotorRpm = 0.0, GeneratorRpm = 0.0 }
             };
-            events.Add(new EventEnvelope($"brg-501-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "BEARING_CATASTROPHIC_SEIZURE", AlarmSeverity.EMERGENCY, EventVisibility.PLAYER_SCADA, "BRG-501", $"{current.TurbineId}: Catastrophic bearing seizure following repeated restart overrides. Secondary shaft/drivetrain damage occurred.", new Dictionary<string, string> { ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).IoDrvt, ["sensorId"] = TurbineSensorIds.For(current.TurbineId).CmsVib, ["sensorSource"] = "Bearing Protection System" }));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBearingCatastrophicSeizure(
+                eventId: $"brg-501-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                sensorId: TurbineSensorIds.For(current.TurbineId).CmsVib,
+                controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                metadata: new Dictionary<string, string>
+                {
+                    ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                    ["sensorId"] = TurbineSensorIds.For(current.TurbineId).CmsVib,
+                    ["sensorSource"] = "Bearing Protection System"
+                }));
             events.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: BRG-501 catastrophic bearing seizure."));
             return true;
         }
         current = current with { BearingOverridableTripActive = false };
-        events.Add(new EventEnvelope($"brg-202-{current.TurbineId}-t{tick}", tick, EngineId.TURBINE_SUBSYSTEMS, current.TurbineId, "BEARING_TRIP_OVERRIDDEN", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BRG-202", $"{current.TurbineId}: Bearing protective trip overridden (override #{nextCount}). Repeated override risks catastrophic seizure.", new Dictionary<string, string> { ["sensorSource"] = "Bearing Protection System" }));
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBearingTripOverridden(
+            eventId: $"brg-202-{current.TurbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: current.TurbineId,
+            unitId: current.TurbineId,
+            overrideCount: nextCount,
+            metadata: new Dictionary<string, string> { ["sensorSource"] = "Bearing Protection System" }));
         return false;
     }
 }

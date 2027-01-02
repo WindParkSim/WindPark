@@ -25,17 +25,16 @@ public sealed partial class TurbineSubsystemsEngine
         {
             // Intact LPS shunts lightning surge cleanly to earth!
             tel = tel with { LightningStrikeCount = nextStrikes };
-            events.Add(new EventEnvelope(
-                EventId: $"lps-101-{current.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: current.TurbineId,
-                EventType: "TURBINE_LIGHTNING_STRIKE_SHUNTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "LPS-101",
-                Summary: $"{current.TurbineId}: Direct lightning strike logged ({nextStrikes} total). Blade LPS shunted surge to ground.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, extra: [new("strikeCount", nextStrikes.ToString())])));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLightningStrikeShunted(
+                eventId: $"lps-101-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                strikeCount: nextStrikes,
+                sensorId: TurbineSensorIds.For(current.TurbineId).LpsCnt,
+                controllerModuleId: TurbineControllerIds.For(current.TurbineId).RtuCms,
+                readingValue: nextStrikes,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, extra: [new("strikeCount", nextStrikes.ToString())])));
             return current with
             {
                 Telemetry = tel
@@ -50,17 +49,16 @@ public sealed partial class TurbineSubsystemsEngine
                 LightningStrikeCount = nextStrikes,
                 LpsIntact = false
             };
-            events.Add(new EventEnvelope(
-                EventId: $"lps-201-{current.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: current.TurbineId,
-                EventType: "TURBINE_LIGHTNING_SURGE_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "LPS-201",
-                Summary: $"Converter surge detected following lightning strike #{nextStrikes}. Breaker automatically opened to isolate unit.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, readingDisplay: $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())])));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLightningSurgeTrip(
+                eventId: $"lps-201-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                strikeCount: nextStrikes,
+                sensorId: TurbineSensorIds.For(current.TurbineId).LpsCnt,
+                controllerModuleId: TurbineControllerIds.For(current.TurbineId).RtuCms,
+                readingValue: nextStrikes,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, readingDisplay: $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())])));
             return current with
             {
                 GroundFaultAlarm = true,
@@ -82,19 +80,29 @@ public sealed partial class TurbineSubsystemsEngine
             LeadingEdgeErosionPct = Math.Clamp(Math.Round(tel.LeadingEdgeErosionPct + 25.0, 2), 0.0, 100.0),
             SmokeDetected = fireIgnited || tel.SmokeDetected
         };
-        events.Add(new EventEnvelope(
-            EventId: $"lps-401-{current.TurbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: current.TurbineId,
-            EventType: "TURBINE_LIGHTNING_BLADE_DAMAGE",
-            Severity: fireIgnited ? AlarmSeverity.EMERGENCY : AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: fireIgnited ? "FIRE-901" : "LPS-401",
-            Summary: fireIgnited
-                ? "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911)."
-                : $"Blade structural fault and converter surge following lightning strike #{nextStrikes}. Breaker automatically opened to isolate unit; fault interlock engaged, remote restart disabled.",
-            Metadata: OtMetadata.ForSensor(fireIgnited ? TurbineSensorIds.For(current.TurbineId).SmokeOpt : TurbineSensorIds.For(current.TurbineId).LpsCnt, fireIgnited ? TurbineControllerIds.For(current.TurbineId).PlcYawn : TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype, readingDisplay: fireIgnited ? "SMOKE / FLAME ALARM" : $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())])));
+        string lpsSensId = fireIgnited ? TurbineSensorIds.For(current.TurbineId).SmokeOpt : TurbineSensorIds.For(current.TurbineId).LpsCnt;
+        string lpsCtrlId = fireIgnited ? TurbineControllerIds.For(current.TurbineId).PlcYawn : TurbineControllerIds.For(current.TurbineId).RtuCms;
+        var lpsMeta = OtMetadata.ForSensor(lpsSensId, lpsCtrlId, turbineArchetype: current.Archetype, readingDisplay: fireIgnited ? "SMOKE / FLAME ALARM" : $"Strike #{nextStrikes}", extra: [new("strikeCount", nextStrikes.ToString())]);
+        events.Add(fireIgnited
+            ? ScadaEventEmitter.Turbine.EmitAltTurbNacelleFire(
+                eventId: $"lps-401-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                sensorId: lpsSensId,
+                controllerModuleId: lpsCtrlId,
+                eventTypeOverride: "TURBINE_LIGHTNING_BLADE_DAMAGE",
+                metadata: lpsMeta)
+            : ScadaEventEmitter.Turbine.EmitAltTurbLightningBladeDamage(
+                eventId: $"lps-401-{current.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                strikeCount: nextStrikes,
+                sensorId: lpsSensId,
+                controllerModuleId: lpsCtrlId,
+                readingValue: nextStrikes,
+                metadata: lpsMeta));
         return current with
         {
             GroundFaultAlarm = true,
@@ -188,17 +196,13 @@ public sealed partial class TurbineSubsystemsEngine
             return unit;
         }
 
-        events.Add(new EventEnvelope(
-            EventId: $"plc-abort-{unit.TurbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: unit.TurbineId,
-            EventType: "TURBINE_ACTUATOR_ABORTED_PLC_OFFLINE",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "PLC-402",
-            Summary: reason,
-            Metadata: new Dictionary<string, string>
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbActuatorAbortedPlcOffline(
+            eventId: $"plc-abort-{unit.TurbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: unit.TurbineId,
+            reasonText: reason,
+            controllerModuleId: TurbineControllerIds.For(unit.TurbineId).PlcConv,
+            metadata: new Dictionary<string, string>
             {
                 ["controllerModuleId"] = TurbineControllerIds.For(unit.TurbineId).PlcConv,
                 ["sensorSource"] = $"Turbine {unit.TurbineId} Local PLC Controller"
@@ -244,17 +248,12 @@ public sealed partial class TurbineSubsystemsEngine
 
     private static void EmitLotoBlockedAdvisory(List<EventEnvelope> events, TurbineUnitState unit, long tick)
     {
-        events.Add(new EventEnvelope(
-            EventId: $"loto-203-{unit.TurbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: unit.TurbineId,
-            EventType: "LOTO_COMMAND_BLOCKED",
-            Severity: AlarmSeverity.ADVISORY,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "LOTO-203",
-            Summary: $"{unit.TurbineId}: Control command blocked. LOTO active.",
-            Metadata: new Dictionary<string, string>
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLotoCmdBlocked(
+            eventId: $"loto-203-{unit.TurbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: unit.TurbineId,
+            unitId: unit.TurbineId,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({unit.TurbineId})"
             }));
@@ -262,25 +261,21 @@ public sealed partial class TurbineSubsystemsEngine
 
     private static void EmitLockoutBlockedAdvisory(List<EventEnvelope> events, TurbineUnitState unit, long tick)
     {
-        string needed = (!unit.EmergencyInspectionCompleted, !unit.EmergencyRepairCompleted) switch
+        string pendingKey = (!unit.EmergencyInspectionCompleted, !unit.EmergencyRepairCompleted) switch
         {
-            (true, true) => "safety inspection AND mechanical brake/drivetrain repair",
-            (true, false) => "safety inspection",
-            (false, true) => "mechanical brake/drivetrain repair",
-            _ => "active hazard clearance"
+            (true, true) => "estop_pending.both",
+            (true, false) => "estop_pending.inspection",
+            (false, true) => "estop_pending.repair",
+            _ => "estop_pending.hazard_clear"
         };
 
-        events.Add(new EventEnvelope(
-            EventId: $"lock-201-{unit.TurbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: unit.TurbineId,
-            EventType: "EMERGENCY_LOCKOUT_COMMAND_BLOCKED",
-            Severity: AlarmSeverity.ADVISORY,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "LOCK-201",
-            Summary: $"{unit.TurbineId}: Control command blocked. E-Stop lockout active (pending: {needed}).",
-            Metadata: new Dictionary<string, string>
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEstopLockoutCmdBlocked(
+            eventId: $"lock-201-{unit.TurbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: unit.TurbineId,
+            unitId: unit.TurbineId,
+            pendingKey: pendingKey,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"Safety Interlock & Lockout PLC ({unit.TurbineId})"
             }));
@@ -307,11 +302,11 @@ public sealed partial class TurbineSubsystemsEngine
                 _ => RoutineInspectionKind.GROUNDS_INSPECTION
             };
 
-            string kindText = kind switch
+            string inspKindKey = kind switch
             {
-                RoutineInspectionKind.SAFETY_INSPECTION => "Safety Inspection",
-                RoutineInspectionKind.GROUNDS_INSPECTION => "Grounds Inspection",
-                _ => "Compliance Inspection"
+                RoutineInspectionKind.SAFETY_INSPECTION => "insp_kind.safety",
+                RoutineInspectionKind.GROUNDS_INSPECTION => "insp_kind.grounds",
+                _ => "insp_kind.compliance"
             };
 
             current = current with
@@ -320,17 +315,14 @@ public sealed partial class TurbineSubsystemsEngine
                 PendingComplianceKind = kind
             };
 
-            events.Add(new EventEnvelope(
-                EventId: $"maint-101-{current.TurbineId}-d{currentDay}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: current.TurbineId,
-                EventType: "ROUTINE_MAINTENANCE_REQUESTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "MAINT-101",
-                Summary: $"{current.TurbineId}: 30-day routine {kindText} due within {ComplianceGraceDays} days.",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbRoutineMaintenanceDue(
+                eventId: $"maint-101-{current.TurbineId}-d{currentDay}-t{tick}",
+                tick: tick,
+                targetEntityId: current.TurbineId,
+                unitId: current.TurbineId,
+                inspKindKey: inspKindKey,
+                graceDays: ComplianceGraceDays,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site Compliance & Routine Maintenance Scheduler",
                     ["inspectionKind"] = kind.ToString(),
@@ -361,17 +353,13 @@ public sealed partial class TurbineSubsystemsEngine
                 && !current.ComplianceFineLeviedForCycle)
             {
                 current = current with { ComplianceFineLeviedForCycle = true };
-                events.Add(new EventEnvelope(
-                    EventId: $"maint-205-{current.TurbineId}-d{currentDay}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "COMPLIANCE_FINE_LEVIED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "MAINT-205",
-                    Summary: $"{current.TurbineId}: Compliance fine levied (${ComplianceFineUsd:N0}). Operated past 7-day routine inspection deadline.",
-                    Metadata: new Dictionary<string, string>
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbComplianceFineLevied(
+                    eventId: $"maint-205-{current.TurbineId}-d{currentDay}-t{tick}",
+                    tick: tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    fineUsd: ComplianceFineUsd,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Regulatory Compliance Audit Monitor",
                         ["costUsd"] = ComplianceFineUsd.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -788,17 +776,14 @@ public sealed partial class TurbineSubsystemsEngine
             int daysSinceChecked = Math.Max(0, currentDay - turbine.BladeHeaterLastCheckedDay);
             if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"htr-401-90d-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "BLADE_HEATER_FAULT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "HTR-401",
-                    Summary: "Blade anti-ice heater contactor failed to engage (output 0 kW).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBladeHeaterFault(
+                    eventId: $"htr-401-90d-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).HeatRly,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
                 return new BladeHeaterStepResult(false, 0.0, turbine.BladeHeaterRuntimeHours, turbine.BladeHeaterHoursSinceService, true);
             }
         }
@@ -815,17 +800,14 @@ public sealed partial class TurbineSubsystemsEngine
             double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
             if (rng.NextUnitDouble() < pFailStep)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"htr-401-wear-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "BLADE_HEATER_FAULT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "HTR-401",
-                    Summary: "Blade anti-ice heater contactor failed to engage (output 0 kW).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBladeHeaterFault(
+                    eventId: $"htr-401-wear-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).HeatRly,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HeatRly, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: "FAULT (0 kW)")));
                 return new BladeHeaterStepResult(false, 0.0, nextRuntimeHrs, nextServiceHrs, true);
             }
         }
@@ -906,17 +888,14 @@ public sealed partial class TurbineSubsystemsEngine
             int daysSinceChecked = Math.Max(0, currentDay - turbine.HvacLastCheckedDay);
             if (daysSinceChecked > 90 && rng.NextUnitDouble() < 0.30)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"hvac-401-90d-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "HVAC_CHILLER_FAULT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "HVAC-401",
-                    Summary: "Nacelle HVAC chiller failed to run (status OFF, output 0 kW).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacChillerFault(
+                    eventId: $"hvac-401-90d-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).HvacRun,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
                 double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
                 return new NacelleHvacStepResult(0.0, turbine.HvacRuntimeHours, turbine.HvacHoursSinceLastService, true, 14.0, faultDeratePct);
             }
@@ -934,17 +913,14 @@ public sealed partial class TurbineSubsystemsEngine
             double pFailStep = Math.Clamp((0.75 * dx) / Math.Max(0.25, 1.0 - (0.75 * progress)), 0.0, 1.0);
             if (rng.NextUnitDouble() < pFailStep)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"hvac-401-wear-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "HVAC_CHILLER_FAULT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "HVAC-401",
-                    Summary: "Nacelle HVAC chiller failed to run (status OFF, output 0 kW).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacChillerFault(
+                    eventId: $"hvac-401-wear-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).HvacRun,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).HvacRun, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: "OFF (FAULT)")));
                 double faultDeratePct = overRatio > 0.0 ? Math.Round(overRatio * 48.0, 1) : 0.0;
                 return new NacelleHvacStepResult(0.0, nextRunHrs, nextSvcHrs, true, 14.0, faultDeratePct);
             }
@@ -1051,49 +1027,48 @@ public sealed partial class TurbineSubsystemsEngine
 
     private static void EmitLowOilWarning(List<EventEnvelope> events, string turbineId, DrivetrainArchetype archetype, double oilPct, long tick)
     {
-        string label = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "MAIN BEARING LUBE" : "GEARBOX OIL";
-        events.Add(new EventEnvelope(
-            EventId: $"gear-201-{turbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: turbineId,
-            EventType: "LOW_GEARBOX_OIL_WARNING",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "GEAR-201",
-            Summary: $"{label} level at {oilPct:F1} % (warning threshold <= 30.0 %).",
-            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (warn <= 30.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
+        string lubeSystemKey = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? "lube_system.main_bearing"
+            : "lube_system.gearbox";
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLowOilWarning(
+            eventId: $"gear-201-{turbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: turbineId,
+            unitId: turbineId,
+            lubeSystemKey: lubeSystemKey,
+            oilPct: oilPct,
+            sensorId: TurbineSensorIds.For(turbineId).OilLvl,
+            controllerModuleId: TurbineControllerIds.For(turbineId).IoDrvt,
+            readingValue: oilPct,
+            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (warn <= 30.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
     }
 
     private static void EmitCriticalOilAlert(List<EventEnvelope> events, string turbineId, DrivetrainArchetype archetype, double oilPct, long tick)
     {
-        string label = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main bearing lube" : "Gearbox lubrication oil";
-        events.Add(new EventEnvelope(
-            EventId: $"gear-401-{turbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: turbineId,
-            EventType: "CRITICAL_GEARBOX_OIL_ALERT",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "GEAR-401",
-            Summary: $"{label} level at {oilPct:F1} % (critical limit <= 15.0 %).",
-            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (crit <= 15.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
+        string lubeSystemKey = archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS
+            ? "lube_system.main_bearing"
+            : "lube_system.gearbox";
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbCriticalOilAlert(
+            eventId: $"gear-401-{turbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: turbineId,
+            unitId: turbineId,
+            lubeSystemKey: lubeSystemKey,
+            oilPct: oilPct,
+            sensorId: TurbineSensorIds.For(turbineId).OilLvl,
+            controllerModuleId: TurbineControllerIds.For(turbineId).IoDrvt,
+            readingValue: oilPct,
+            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).OilLvl, TurbineControllerIds.For(turbineId).IoDrvt, readingDisplay: $"{oilPct:F1}% (crit <= 15.0%)", extra: [new("gearboxOilPct", $"{oilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
     }
 
     private static void EmitProtectiveShutdownComplete(List<EventEnvelope> events, string turbineId, long tick, string causeTag)
     {
-        events.Add(new EventEnvelope(
-            EventId: $"tur-104-{causeTag}-{turbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: turbineId,
-            EventType: "TURBINE_PROTECTIVE_SHUTDOWN_COMPLETED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "TUR-104",
-            Summary: "Automated protective shutdown complete. Rotor stopped; breaker automatically opened to isolate unit.",
-            Metadata: new Dictionary<string, string>
+        events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbProtectiveShutdownCompleted(
+            eventId: $"tur-104-{causeTag}-{turbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: turbineId,
+            unitId: turbineId,
+            metadata: new Dictionary<string, string>
             {
                 ["controllerModuleId"] = TurbineControllerIds.For(turbineId).PlcConv,
                 ["sensorSource"] = "Turbine Protection Relay"

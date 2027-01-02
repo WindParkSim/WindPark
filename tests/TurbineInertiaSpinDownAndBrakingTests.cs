@@ -224,7 +224,7 @@ public sealed class TurbineInertiaSpinDownAndBrakingTests
             $"Expected worn emergency brake disc temp > 120°C, got {worn.FinalUnit.SafeTelemetry.BrakeDiscTempC:F1}°C.");
 
         // No extra spurious SCADA alarms emitted solely for sluggish spin-down.
-        Assert.DoesNotContain(worn.AllEvents, e => e.Visibility == EventVisibility.PLAYER_SCADA);
+        Assert.DoesNotContain(worn.AllEvents, e => e.Visibility == EventVisibility.PLAYER_SCADA && e.Channel == EventChannel.ALERT);
     }
 
     [Fact]

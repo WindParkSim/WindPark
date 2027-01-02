@@ -29,32 +29,27 @@ public sealed partial class WorkFleetEmergencyEngine
             && int.TryParse(rawReqTier, CultureInfo.InvariantCulture, out int requestedTier)
             && requestedTier != targetTier)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-sub-seq-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "SUB-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-204",
-                Summary: $"SUB-001: Substation upgrade to Tier {requestedTier} rejected. Tiers must be built in order (next required: Tier {targetTier})."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSubUpgradeRejectedOrder(
+                eventId: $"exp-sub-seq-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "SUB-001",
+                targetId: "SUB-001",
+                requestedTier: requestedTier,
+                nextTier: targetTier));
             return;
         }
 
         double capexUsd = ExpansionPricingPolicy.ComputeSubstationUpgradeCapexUsd(targetTier, _activeMap);
         if (world.PlantBessGrid.CashBalanceUsd < capexUsd)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-sub-cash-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "SUB-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-205",
-                Summary: $"SUB-001: Substation Tier {targetTier} construction rejected. Insufficient funds (Required: ${capexUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0})."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSubUpgradeRejectedFunds(
+                eventId: $"exp-sub-cash-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "SUB-001",
+                targetId: "SUB-001",
+                targetTier: targetTier,
+                requiredUsd: capexUsd,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd));
             return;
         }
 
@@ -196,17 +191,13 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
-        emitted.Add(new EventEnvelope(
-            EventId: $"exp-sub-start-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "SUB-001",
-            EventType: "SUBSTATION_UPGRADE_CAPEX",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"SUB-001: CapEx funded for Substation Tier {targetTier} (${capexUsd:N0}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"exp-sub-start-t{input.Tick}",
+            tick: input.Tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: "SUB-001",
+            eventType: "SUBSTATION_UPGRADE_CAPEX",
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
                 ["upgradeId"] = upgradeId,
@@ -225,16 +216,12 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         if (activeBessConstruction is not null)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-busy-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-210",
-                Summary: $"BES-001: BESS rack construction order rejected. Rack {activeBessConstruction.TargetRackId} is already under construction."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedBusy(
+                eventId: $"exp-bess-busy-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                activeRackId: activeBessConstruction.TargetRackId));
             return;
         }
 
@@ -248,32 +235,23 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (nextSlot is null)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-max-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-211",
-                Summary: "BES-001: All pre-engineered BESS rack bays on this map are already commissioned."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedFull(
+                eventId: $"exp-bess-max-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001"));
             return;
         }
 
         int currentTier = world.PlantBessGrid.SubstationTier;
         if (currentTier <= 0)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-tier-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-213",
-                Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Substation Tier 1 not present."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedNoSub(
+                eventId: $"exp-bess-tier-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                rackId: nextSlot.RackId));
             return;
         }
 
@@ -283,16 +261,12 @@ public sealed partial class WorkFleetEmergencyEngine
         {
             if (!_bessModels.TryGetValue(rawModelId.Trim(), out selectedModel))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"exp-bess-model-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "BES-001",
-                    EventType: "EXPANSION_ORDER_REJECTED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-213",
-                    Summary: $"BES-001: Unknown BESS rack model '{rawModelId.Trim()}'."));
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedUnknownModel(
+                    eventId: $"exp-bess-model-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    targetId: "BES-001",
+                    modelId: rawModelId.Trim()));
                 return;
             }
         }
@@ -319,16 +293,14 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (currentTier < nextSlot.RequiredSubstationTier)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-tier-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-213",
-                Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Requires Substation Tier {nextSlot.RequiredSubstationTier} (current: Tier {currentTier})."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedTier(
+                eventId: $"exp-bess-tier-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                rackId: nextSlot.RackId,
+                requiredTier: nextSlot.RequiredSubstationTier,
+                currentTier: currentTier));
             return;
         }
 
@@ -338,16 +310,13 @@ public sealed partial class WorkFleetEmergencyEngine
                 selectedModel, _activeMap, currentTier, projectedMwh, projectedMw);
             if (!eligible)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"exp-bess-tier-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "BES-001",
-                    EventType: "EXPANSION_ORDER_REJECTED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-213",
-                    Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. {blockReason}"));
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedEligibility(
+                    eventId: $"exp-bess-tier-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    targetId: "BES-001",
+                    rackId: nextSlot.RackId,
+                    reasonText: blockReason ?? "Model not eligible."));
                 return;
             }
         }
@@ -357,16 +326,14 @@ public sealed partial class WorkFleetEmergencyEngine
             : ExpansionPricingPolicy.ComputeBessRackCapexUsd(nextSlot, _activeMap);
         if (world.PlantBessGrid.CashBalanceUsd < capexUsd)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-cash-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-212",
-                Summary: $"BES-001: Rack {nextSlot.RackId} construction rejected. Insufficient funds (Required: ${capexUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0})."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessBuildRejectedFunds(
+                eventId: $"exp-bess-cash-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                rackId: nextSlot.RackId,
+                requiredUsd: capexUsd,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd));
             return;
         }
 
@@ -515,17 +482,13 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
-        emitted.Add(new EventEnvelope(
-            EventId: $"exp-bess-start-{nextSlot.RackId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "BES-001",
-            EventType: "BESS_CONSTRUCTION_CAPEX",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"BES-001: CapEx funded for BESS Rack {nextSlot.RackId} (${capexUsd:N0}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"exp-bess-start-{nextSlot.RackId}-t{input.Tick}",
+            tick: input.Tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: "BES-001",
+            eventType: "BESS_CONSTRUCTION_CAPEX",
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
                 ["projectId"] = projectId,
@@ -545,16 +508,12 @@ public sealed partial class WorkFleetEmergencyEngine
     {
         if (activeBessConstruction is not null)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-rep-busy-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-210",
-                Summary: $"BES-001: BESS rack repower rejected. Rack {activeBessConstruction.TargetRackId} is already under construction."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedBusy(
+                eventId: $"exp-bess-rep-busy-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                activeRackId: activeBessConstruction.TargetRackId));
             return;
         }
 
@@ -567,32 +526,24 @@ public sealed partial class WorkFleetEmergencyEngine
         var targetRack = existingRacks.FirstOrDefault(r => string.Equals(r.RackId, targetRackId, StringComparison.OrdinalIgnoreCase));
         if (targetRack is null)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-rep-miss-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-211",
-                Summary: $"BES-001: BESS rack repower rejected. Bay '{targetRackId}' is not commissioned."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRepowerRejectedUncommissioned(
+                eventId: $"exp-bess-rep-miss-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                rackId: targetRackId));
             return;
         }
 
         string modelId = cmd.Payload.TryGetValue("modelId", out var mRaw) ? mRaw?.Trim() ?? string.Empty : string.Empty;
         if (!_bessModels.TryGetValue(modelId, out var targetModel))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-rep-model-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: targetRack.RackId,
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-213",
-                Summary: $"{targetRack.RackId}: BESS repower rejected. Unknown model '{modelId}'."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedUnknownModel(
+                eventId: $"exp-bess-rep-model-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: targetRack.RackId,
+                targetId: targetRack.RackId,
+                modelId: modelId));
             return;
         }
 
@@ -606,16 +557,13 @@ public sealed partial class WorkFleetEmergencyEngine
             targetModel, _activeMap, currentTier, projectedMwh, projectedMw);
         if (!eligible)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-rep-tier-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: targetRack.RackId,
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-213",
-                Summary: $"{targetRack.RackId}: BESS repower rejected. {blockReason}"));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRejectedEligibility(
+                eventId: $"exp-bess-rep-tier-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: targetRack.RackId,
+                targetId: targetRack.RackId,
+                rackId: targetRack.RackId,
+                reasonText: blockReason ?? "Model not eligible."));
             return;
         }
 
@@ -623,16 +571,14 @@ public sealed partial class WorkFleetEmergencyEngine
             targetModel, targetRack.InitialCapexUsd, targetRack.CellHealthPct, _activeMap);
         if (world.PlantBessGrid.CashBalanceUsd < netCapex)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"exp-bess-rep-cash-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: targetRack.RackId,
-                EventType: "EXPANSION_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "EXP-212",
-                Summary: $"{targetRack.RackId}: BESS repower rejected. Insufficient funds (Net: ${netCapex:N0}, Salvage: -${salvageCredit:N0}, Available: ${world.PlantBessGrid.CashBalanceUsd:N0})."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkBessRepowerRejectedFunds(
+                eventId: $"exp-bess-rep-cash-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: targetRack.RackId,
+                targetId: targetRack.RackId,
+                netCapexUsd: netCapex,
+                salvageUsd: salvageCredit,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd));
             return;
         }
 
@@ -772,17 +718,13 @@ public sealed partial class WorkFleetEmergencyEngine
                 WorkOrderType.MAJOR_COMPONENT_SWAP, WorkOrderSubsystem.BESS_PCS, LotoScope.ELECTRICAL_ASSET);
         }
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"exp-bess-rep-start-{targetRack.RackId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "BES-001",
-            EventType: "BESS_CONSTRUCTION_CAPEX",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"BES-001: Net CapEx funded for BESS Rack {targetRack.RackId} repower (${netCapex:N0}; gross ${grossCapex:N0} less ${salvageCredit:N0} salvage).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"exp-bess-rep-start-{targetRack.RackId}-t{input.Tick}",
+            tick: input.Tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: "BES-001",
+            eventType: "BESS_CONSTRUCTION_CAPEX",
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & Construction Desk",
                 ["projectId"] = projectId,
@@ -850,17 +792,13 @@ public sealed partial class WorkFleetEmergencyEngine
             }
             var demobDone = project;
             project = null;
-            emitted.Add(new EventEnvelope(
-                EventId: $"loto-clear-bess-{demobDone.ProjectId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "BES-001",
-                EventType: "WORK_ORDER_CREW_CLEAR",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "LOTO-102",
-                Summary: $"BES-001: External BESS contractor crew clear of {demobDone.TargetRackId} after demobilization. Work order closed.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkConstructionCrewClear(
+                eventId: $"loto-clear-bess-{demobDone.ProjectId}-t{tick}",
+                tick: tick,
+                targetEntityId: "BES-001",
+                targetId: "BES-001",
+                projectLabel: demobDone.TargetRackId,
+                metadata: new Dictionary<string, string>
                 {
                     ["workOrderId"] = demobDone.ProjectId,
                     ["sensorSource"] = "External BESS Specialist Commissioning Team"
@@ -893,21 +831,19 @@ public sealed partial class WorkFleetEmergencyEngine
         };
 
         string completionEvent = finished.IsRepower ? EventTypes.BessRackRepowered : "BESS_RACK_COMMISSIONED";
-        string completionCode = finished.IsRepower ? "EXP-122" : "EXP-121";
-        string completionAction = finished.IsRepower ? "repowered" : "installed";
+        string bessActionKey = finished.IsRepower ? "work.bess_action.repowered" : "work.bess_action.installed";
         double recordedRackCapex = finished.GrossCapexUsd > 0.0 ? finished.GrossCapexUsd : finished.CapexUsd;
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"exp-bess-done-{finished.TargetRackId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: finished.TargetRackId,
-            EventType: completionEvent,
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: completionCode,
-            Summary: $"{finished.TargetRackId}: BESS rack {completionAction} by contractor ({finished.NominalCapacityKwh:N0} kWh / {finished.NominalPowerMw:F2} MW, 45% storage SoC). Crew demobilizing; BES-001 remains open and in LOTO.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkBessRackCompleted(
+            eventId: $"exp-bess-done-{finished.TargetRackId}-t{tick}",
+            tick: tick,
+            targetEntityId: finished.TargetRackId,
+            targetId: finished.TargetRackId,
+            bessActionKey: bessActionKey,
+            capacityKwh: finished.NominalCapacityKwh,
+            powerMw: finished.NominalPowerMw,
+            eventTypeOverride: completionEvent,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "External BESS Specialist Commissioning Team",
                 ["projectId"] = finished.ProjectId,
@@ -967,19 +903,18 @@ public sealed partial class WorkFleetEmergencyEngine
                 };
                 bool corridorBlocked = project.RequiredCorridorShutdownUnitIds.Any(id =>
                     turbineLookup.TryGetValue(id, out var ct) && !IsTurbineSafelyParked(ct));
-                emitted.Add(new EventEnvelope(
-                    EventId: $"exp-s2-{project.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: project.TurbineId,
-                    EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: corridorBlocked ? AlarmSeverity.ADVISORY : AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-101",
-                    Summary: $"{project.TurbineId}: Stage 2/4: Heavy Crane & Blade Corridor Transit ready." +
-                        (corridorBlocked
-                            ? $" Haul-corridor units not parked: {string.Join(", ", project.RequiredCorridorShutdownUnitIds)}."
-                            : " Haul corridor clear.")));
+                emitted.Add(corridorBlocked
+                    ? ScadaEventEmitter.WorkEmergency.EmitAltWorkConstructionStage2Blocked(
+                        eventId: $"exp-s2-{project.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: project.TurbineId,
+                        targetId: project.TurbineId,
+                        unitList: string.Join(", ", project.RequiredCorridorShutdownUnitIds))
+                    : ScadaEventEmitter.WorkEmergency.EmitNtcWorkConstructionStage2Clear(
+                        eventId: $"exp-s2-{project.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: project.TurbineId,
+                        targetId: project.TurbineId));
                 return;
             }
 
@@ -1007,16 +942,11 @@ public sealed partial class WorkFleetEmergencyEngine
                     StageTicksRemaining = 6,
                     GateBlockedReason = null
                 };
-                emitted.Add(new EventEnvelope(
-                    EventId: $"exp-s3-{project.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: project.TurbineId,
-                    EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-102",
-                    Summary: $"{project.TurbineId}: Stage 3/4: Tower Erection & Rotor Lift. Awaiting mobilized crane and safe wind window."));
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkConstructionStage3Ready(
+                    eventId: $"exp-s3-{project.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: project.TurbineId,
+                    targetId: project.TurbineId));
                 return;
             }
 
@@ -1090,19 +1020,19 @@ public sealed partial class WorkFleetEmergencyEngine
                         ? "Full-plant electrical isolation not active (SUB-001 POI breaker closed and turbines energized)."
                         : null
                 };
-                emitted.Add(new EventEnvelope(
-                    EventId: $"exp-s4-{project.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: project.TurbineId,
-                    EventType: "CONSTRUCTION_STAGE_ADVANCED",
-                    Severity: stage4OutageBlocked ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EXP-103",
-                    Summary: $"{project.TurbineId}: Stage 4/4: Electrical Tie-In & Commissioning ready on {project.FeederId}." +
-                        (stage4OutageBlocked
-                            ? " Awaiting SUB-001 POI isolation or parked fleet."
-                            : " Site isolation verified; tie-in & commissioning initiated.")));
+                emitted.Add(stage4OutageBlocked
+                    ? ScadaEventEmitter.WorkEmergency.EmitAltWorkConstructionStage4Blocked(
+                        eventId: $"exp-s4-{project.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: project.TurbineId,
+                        targetId: project.TurbineId,
+                        feederId: project.FeederId)
+                    : ScadaEventEmitter.WorkEmergency.EmitNtcWorkConstructionStage4Clear(
+                        eventId: $"exp-s4-{project.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: project.TurbineId,
+                        targetId: project.TurbineId,
+                        feederId: project.FeederId));
                 return;
             }
 
@@ -1132,17 +1062,13 @@ public sealed partial class WorkFleetEmergencyEngine
                     or ConstructionProjectKind.REPLACE_YAW_BEARING;
                 if (isBearingProj)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"exp-brg-{project.TurbineId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: project.TurbineId,
-                        EventType: "TURBINE_BEARING_REPLACED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EXP-105",
-                        Summary: $"{project.TurbineId}: Major bearing replacement complete ({project.ProjectKind}). Crew demobilizing.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkTurbineBearingReplaced(
+                        eventId: $"exp-brg-{project.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: project.TurbineId,
+                        targetId: project.TurbineId,
+                        bearingKindKey: ToBearingKindTermKey(project.ProjectKind),
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Capital Crane & Bearing Replacement Team",
                             ["turbineId"] = project.TurbineId,
@@ -1152,29 +1078,31 @@ public sealed partial class WorkFleetEmergencyEngine
                 else
                 {
                     bool isRepower = project.ProjectKind == ConstructionProjectKind.REPOWER_EXISTING;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"exp-comm-{project.TurbineId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: project.TurbineId,
-                        EventType: isRepower ? "TURBINE_REPOWERED" : "TURBINE_COMMISSIONED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EXP-104",
-                        Summary: isRepower
-                            ? $"{project.TurbineId} repowering ({project.ModelId}) has been commissioned and is ready for service."
-                            : $"{project.TurbineId} has been commissioned and is ready for service.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "Capital Expansion & Commissioning Team",
-                            ["turbineId"] = project.TurbineId,
-                            ["modelId"] = project.ModelId,
-                            ["previousModelId"] = project.PreviousModelId ?? string.Empty,
-                            ["salvageCreditUsd"] = project.SalvageCreditUsd.ToString(CultureInfo.InvariantCulture),
-                            ["feederId"] = project.FeederId,
-                            ["posX"] = project.Position.XM.ToString(CultureInfo.InvariantCulture),
-                            ["posY"] = project.Position.YM.ToString(CultureInfo.InvariantCulture)
-                        }));
+                    var commMeta = new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "Capital Expansion & Commissioning Team",
+                        ["turbineId"] = project.TurbineId,
+                        ["modelId"] = project.ModelId,
+                        ["previousModelId"] = project.PreviousModelId ?? string.Empty,
+                        ["salvageCreditUsd"] = project.SalvageCreditUsd.ToString(CultureInfo.InvariantCulture),
+                        ["feederId"] = project.FeederId,
+                        ["posX"] = project.Position.XM.ToString(CultureInfo.InvariantCulture),
+                        ["posY"] = project.Position.YM.ToString(CultureInfo.InvariantCulture)
+                    };
+                    emitted.Add(isRepower
+                        ? ScadaEventEmitter.WorkEmergency.EmitNtcWorkTurbineRepowered(
+                            eventId: $"exp-comm-{project.TurbineId}-t{tick}",
+                            tick: tick,
+                            targetEntityId: project.TurbineId,
+                            targetId: project.TurbineId,
+                            modelId: project.ModelId,
+                            metadata: commMeta)
+                        : ScadaEventEmitter.WorkEmergency.EmitNtcWorkTurbineCommissioned(
+                            eventId: $"exp-comm-{project.TurbineId}-t{tick}",
+                            tick: tick,
+                            targetEntityId: project.TurbineId,
+                            targetId: project.TurbineId,
+                            metadata: commMeta));
                 }
 
                 // Enter DEMOBILIZING phase so crew and heavy crane clear safely before releasing crane & allowing LOTO removal (Playtest #19).
@@ -1204,17 +1132,15 @@ public sealed partial class WorkFleetEmergencyEngine
                     {
                         var rel = cranes[ci];
                         cranes[ci] = rel with { Status = CraneBookingStatus.RELEASED, MobilizationTicksRemaining = 0 };
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"log-crn-rel-{rel.BookingId}-t{tick}",
-                            Tick: tick,
-                            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                            TargetEntityId: rel.TargetEntityId,
-                            EventType: EventTypes.CraneReleased,
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LOG-105",
-                            Summary: $"{rel.TargetEntityId}: {rel.AssetLabel} released from {rel.WorkOrderId} (accrued standby: ${rel.AccruedStandbyFeesUsd:N0}).",
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkCraneReleased(
+                            eventId: $"log-crn-rel-{rel.BookingId}-t{tick}",
+                            tick: tick,
+                            targetEntityId: rel.TargetEntityId,
+                            targetId: rel.TargetEntityId,
+                            assetLabel: rel.AssetLabel,
+                            workOrderId: rel.WorkOrderId,
+                            accruedStandbyUsd: rel.AccruedStandbyFeesUsd,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
                                 ["workOrderId"] = rel.WorkOrderId,
@@ -1223,17 +1149,13 @@ public sealed partial class WorkFleetEmergencyEngine
                     }
                 }
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"loto-clear-const-{project.ProjectId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: project.TurbineId,
-                    EventType: "WORK_ORDER_CREW_CLEAR",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "LOTO-102",
-                    Summary: $"{project.TurbineId}: Construction crew and crane clear after demobilization. Work order closed.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkConstructionCrewClear(
+                    eventId: $"loto-clear-const-{project.ProjectId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: project.TurbineId,
+                    targetId: project.TurbineId,
+                    projectLabel: project.ProjectId,
+                    metadata: new Dictionary<string, string>
                     {
                         ["workOrderId"] = project.ProjectId,
                         ["sensorSource"] = "Capital Expansion & Commissioning Team"
@@ -1267,17 +1189,13 @@ public sealed partial class WorkFleetEmergencyEngine
             }
             var demobDone = upgrade;
             upgrade = null;
-            emitted.Add(new EventEnvelope(
-                EventId: $"loto-clear-sub-{demobDone.UpgradeId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: "SUB-001",
-                EventType: "WORK_ORDER_CREW_CLEAR",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "LOTO-102",
-                Summary: $"SUB-001: HV substation contractor crew clear after demobilization (Tier {demobDone.TargetTier}). Work order closed.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkConstructionCrewClear(
+                eventId: $"loto-clear-sub-{demobDone.UpgradeId}-t{tick}",
+                tick: tick,
+                targetEntityId: "SUB-001",
+                targetId: "SUB-001",
+                projectLabel: $"Tier {demobDone.TargetTier}",
+                metadata: new Dictionary<string, string>
                 {
                     ["workOrderId"] = demobDone.UpgradeId,
                     ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering"
@@ -1306,19 +1224,16 @@ public sealed partial class WorkFleetEmergencyEngine
         var (_, newMaxBessMwh, _) = ExpansionPricingPolicy.GetMaxBessCeilingsForTier(newTier, mapMaxPads);
         effectiveMaxPlantCrews = Math.Max(effectiveMaxPlantCrews, newMaxCrews);
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"exp-sub-done-t{newTier}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "SUB-001",
-            EventType: "SUBSTATION_UPGRADED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "EXP-111",
-            Summary: newTier == 1
-                ? $"SUB-001: Tier 1 Substation installed by contractor. Crew demobilizing. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS."
-                : $"SUB-001: Substation upgraded to Tier {newTier}. Crew demobilizing. Capacity: {newMaxTurbines} turbines, {newMaxCrews} plant crews, {newMaxBessMwh:F0} MWh BESS.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkSubstationCommissioned(
+            eventId: $"exp-sub-done-t{newTier}-t{tick}",
+            tick: tick,
+            targetEntityId: "SUB-001",
+            targetId: "SUB-001",
+            newTier: newTier,
+            maxTurbines: newMaxTurbines,
+            maxCrews: newMaxCrews,
+            maxBessMwh: newMaxBessMwh,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Capital Expansion & HV Switchyard Engineering",
                 ["newTier"] = newTier.ToString(CultureInfo.InvariantCulture),

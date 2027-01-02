@@ -379,7 +379,22 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             }
         }
 
-        // 1A. Handle ChaosEngine INTERNAL_QUALITATIVE_CLUE (non-spoiling field inspection reports), supply-crunch events, & crew-ops friction wrenches.
+        // 1A. Handle declarative Chaos PlayerOutputDirective handoffs plus INTERNAL_QUALITATIVE_CLUE, supply-crunch events, & crew-ops friction wrenches.
+        foreach (var incomingEv in input.IncomingEvents)
+        {
+            if (input.IsFreshEvent(incomingEv, EngineId.WORK_FLEET_EMERGENCY)
+                && ChaosDirectiveProtocol.TryEmitMatchingDirective(
+                    incomingEv,
+                    EngineId.WORK_FLEET_EMERGENCY,
+                    "work-emergency",
+                    input.Tick,
+                    out var directiveEvent)
+                && directiveEvent is not null)
+            {
+                emitted.Add(directiveEvent);
+            }
+        }
+
         foreach (var ev in input.IncomingEvents.Where(static e => e.Metadata is not null))
         {
             if (ev.EventType == "INTERNAL_QUALITATIVE_CLUE"
@@ -387,17 +402,13 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 && !string.IsNullOrWhiteSpace(clueText))
             {
                 string target = ev.TargetEntityId ?? "SITE";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"insp-clue-{target}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: target,
-                    EventType: "FIELD_INSPECTION_CLUE_REPORTED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "INSP-105",
-                    Summary: $"{target}: Field crew inspection note: \"{clueText}\"",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkFieldInspectionClue(
+                    eventId: $"insp-clue-{target}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: target,
+                    targetId: target,
+                    clueText: clueText,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "On-Site Field Inspection Crew Report"
                     }));
@@ -414,17 +425,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         shipments[si] = shipments[si] with { DeliveryTicksRemaining = extended };
                     }
                 }
-                emitted.Add(new EventEnvelope(
-                    EventId: $"log-crunch-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "ADM-001",
-                    EventType: "SUPPLY_CHAIN_CRUNCH_ADVISORY",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "LOG-202",
-                    Summary: "ADM-001: Regional heavy-crane and major-parts supply crunch active. In-transit major component ETAs extended (+40%).",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "Supply-Chain & Crane Logistics Desk" }));
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSupplyChainCrunch(
+                    eventId: $"log-crunch-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "ADM-001",
+                    targetId: "ADM-001",
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "Supply-Chain & Crane Logistics Desk" }));
             }
             else if (ev.EventType == "INTERNAL_WRENCH_EFFECT"
                 && ev.Metadata!.TryGetValue("category", out var wCat)
@@ -445,20 +451,16 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     };
                 }
                 string frictionTarget = enRouteIdx >= 0 ? orders[enRouteIdx].TargetEntityId : "ADM-001";
-                string frictionSummary = weather.SiteAccessMode == SiteAccessMode.OFFSHORE
-                    ? $"{frictionTarget}: Marine CTV harbor transit delay. Crew transfer delayed (+30 min)."
-                    : $"{frictionTarget}: Service vehicle tire puncture on haul road. Field crew transit delayed (+30 min).";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ops-fric-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: frictionTarget,
-                    EventType: "CREW_TRANSIT_FRICTION",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "OPS-105",
-                    Summary: frictionSummary,
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "Workforce Dispatch Desk" }));
+                string frictionKey = weather.SiteAccessMode == SiteAccessMode.OFFSHORE
+                    ? "work.transit_friction.offshore"
+                    : "work.transit_friction.onshore";
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewTransitFriction(
+                    eventId: $"ops-fric-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: frictionTarget,
+                    targetId: frictionTarget,
+                    frictionCauseKey: frictionKey,
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "Workforce Dispatch Desk" }));
             }
         }
 
@@ -529,34 +531,27 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         if (evacRng.NextUnitDouble() < dmgProb)
                         {
                             damagedDuringEvac = true;
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"wo-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                                TargetEntityId: ord.TargetEntityId,
-                                EventType: "CREW_FATIGUE_EQUIPMENT_DAMAGE",
-                                Severity: AlarmSeverity.WARNING,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "WO-302",
-                                Summary: $"{ord.TargetEntityId}: Emergency evacuation incident. {ord.AssignedCrewName ?? "Plant Crew"} abandoned active work ({ord.DisplayTitle ?? ord.WorkType.ToString()}) resulting in equipment damage.",
-                                Metadata: new Dictionary<string, string>
+                            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkEvacEquipmentDamage(
+                                eventId: $"wo-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: ord.TargetEntityId,
+                                targetId: ord.TargetEntityId,
+                                crewName: ord.AssignedCrewName ?? "Plant Crew",
+                                taskTitle: ord.DisplayTitle ?? ord.WorkType.ToString(),
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["sensorSource"] = "Field Operations Safety & Quality Audit",
                                     ["workOrderId"] = ord.WorkOrderId,
                                     ["targetSubsystem"] = ord.TargetSubsystem.ToString(),
                                     ["crewStaminaPct"] = assignedFatigue.ToString("F1", CultureInfo.InvariantCulture)
                                 }));
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"int-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                                TargetEntityId: ord.TargetEntityId,
-                                EventType: "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                AlarmCode: null,
-                                Summary: "Internal evacuation abandonment equipment damage handoff.",
-                                Metadata: new Dictionary<string, string>
+                            emitted.Add(EventEnvelope.CreateInternal(
+                                eventId: $"int-evac-dmg-{ord.WorkOrderId}-t{input.Tick}",
+                                tick: input.Tick,
+                                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                                targetEntityId: ord.TargetEntityId,
+                                eventType: "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["targetSubsystem"] = ord.TargetSubsystem.ToString(),
                                     ["healthPenaltyPct"] = "10.0"
@@ -654,17 +649,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
 
             if (plantEmergencyReset)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-wf-rst-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "OPS",
-                    EventType: "PLANT_EMERGENCY_WORKFORCE_RESUMED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-106",
-                    Summary: $"OPS: Plant Emergency reset acknowledged. Released {resumedContractorCount} contractor job(s) from shelter-in-place hold; plant crew dispatch queue unlocked.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkEmergencyWorkforceResumed(
+                    eventId: $"plant-emerg-wf-rst-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "OPS",
+                    resumedCount: resumedContractorCount,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Workforce Dispatch & Emergency Operations Desk",
                         ["resumedContractorJobs"] = resumedContractorCount.ToString(CultureInfo.InvariantCulture)
@@ -798,17 +788,16 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 if (!wo.TwoHourHeadsUpSent && ticksUntil <= TwoHourHeadsUpTicks && ticksUntil > 0)
                 {
                     orders[i] = wo with { TwoHourHeadsUpSent = true };
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"disp-headsup-{wo.WorkOrderId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: wo.TargetEntityId,
-                        EventType: "SCHEDULED_DISPATCH_HEADS_UP",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "DISP-101",
-                        Summary: $"{wo.TargetEntityId}: Scheduled crew for '{wo.DisplayTitle ?? wo.WorkType.ToString()}' ({wo.ResourceType}) arriving in ~{Math.Max(1, ticksUntil / 60.0):F1} hr{(wo.RequiresLoto ? " (LOTO required)" : string.Empty)}.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkScheduledHeadsUp(
+                        eventId: $"disp-headsup-{wo.WorkOrderId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: wo.TargetEntityId,
+                        targetId: wo.TargetEntityId,
+                        taskTitle: wo.DisplayTitle ?? wo.WorkType.ToString(),
+                        resourceKey: ToResourceTermKey(wo.ResourceType),
+                        etaHours: Math.Max(1.0, ticksUntil / 60.0),
+                        lotoNoteKey: wo.RequiresLoto ? "work.heads_up_loto.required" : "work.heads_up_loto.not_required",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Maintenance Scheduling Coordinator",
                             ["workOrderId"] = wo.WorkOrderId
@@ -910,17 +899,13 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                             ? WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION
                             : WorkOrderStatusReason.NONE
                     };
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"ems-onscene-{wo.WorkOrderId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: wo.TargetEntityId,
-                        EventType: "EMERGENCY_UNIT_ON_SCENE",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "DISP-102",
-                        Summary: $"{wo.TargetEntityId}: {wo.AssignedCrewName ?? wo.EmergencyAgency.ToString()} arrived on scene. Emergency response started.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkEmergencyUnitOnScene(
+                        eventId: $"ems-onscene-{wo.WorkOrderId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: wo.TargetEntityId,
+                        targetId: wo.TargetEntityId,
+                        unitName: wo.AssignedCrewName ?? wo.EmergencyAgency.ToString(),
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = $"{wo.AssignedCrewName ?? "Emergency Services"} Radio",
                             ["workOrderId"] = wo.WorkOrderId
@@ -965,17 +950,12 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 injuredRecoveryTicks = Math.Max(injuredRecoveryTicks, InjuredCrewRecoveryTicks);
                 fatigueDelta -= 25.0;
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"loto-breach-{wo.WorkOrderId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: wo.TargetEntityId,
-                    EventType: "LOTO_BREACH_EMERGENCY",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: breach.AlarmCode,
-                    Summary: breach.Summary,
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(EmitLotoBreachAlert(
+                    eventId: $"loto-breach-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: wo.TargetEntityId,
+                    breach: breach,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = breach.SensorSource,
                         ["workOrderId"] = wo.WorkOrderId,
@@ -1037,17 +1017,14 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 };
                 ReleaseAssignedCrew(roster, wo, completedWork: false, input.Tick, emitted);
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"maint-cancel-{wo.WorkOrderId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: wo.TargetEntityId,
-                    EventType: "ROUTINE_INSPECTION_CANCELLED_WEATHER",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "MAINT-103",
-                    Summary: $"{wo.TargetEntityId}: Routine inspection cancelled due to inclement weather ({weather.PrecipitationMmph:F1} mm/h, {weather.FreeStreamWindSpeedMps:F1} m/s). Personnel clear of work zone.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkRoutineCancelledWeather(
+                    eventId: $"maint-cancel-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: wo.TargetEntityId,
+                    targetId: wo.TargetEntityId,
+                    precipMmph: weather.PrecipitationMmph,
+                    windMps: weather.FreeStreamWindSpeedMps,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "On-Site Maintenance Crew Safety Hold",
                         ["workOrderId"] = wo.WorkOrderId
@@ -1218,17 +1195,15 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                 {
                     orders[i] = wo with { Status = WorkOrderStatus.LOTO_ISOLATION };
                     UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"LOTO Entry: {wo.DisplayTitle ?? wo.WorkType.ToString()} @ {wo.TargetEntityId}");
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"loto-enter-{wo.WorkOrderId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: wo.TargetEntityId,
-                        EventType: "WORK_ORDER_CREW_ENTERED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "LOTO-103",
-                        Summary: $"{wo.TargetEntityId}: LOTO verified. {wo.AssignedCrewName ?? "Field crew"} entered work zone for {wo.DisplayTitle ?? wo.WorkType.ToString()} ({wo.WorkOrderId}).",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewEnteredLoto(
+                        eventId: $"loto-enter-{wo.WorkOrderId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: wo.TargetEntityId,
+                        targetId: wo.TargetEntityId,
+                        crewName: wo.AssignedCrewName ?? "Field crew",
+                        taskTitle: wo.DisplayTitle ?? wo.WorkType.ToString(),
+                        workOrderId: wo.WorkOrderId,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Field Crew Safety Tag / Site LOTO Registry",
                             ["workOrderId"] = wo.WorkOrderId
@@ -1485,5 +1460,76 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
             },
             EmittedEvents: emitted));
     }
+
+    private static string ToResourceTermKey(DispatchResourceType resourceType) => resourceType switch
+    {
+        DispatchResourceType.EXTERNAL_CONTRACTOR => "work.resource.external_contractor",
+        DispatchResourceType.EMERGENCY_SERVICES => "work.resource.emergency_services",
+        _ => "work.resource.plant_workforce"
+    };
+
+    private static string ToPriorityTermKey(DispatchPriority priority) => priority switch
+    {
+        DispatchPriority.SCHEDULE => "work.priority.schedule",
+        DispatchPriority.EMERGENCY => "work.priority.emergency",
+        _ => "work.priority.normal"
+    };
+
+    private static string ToStatusTermKey(WorkOrderStatus status) => status switch
+    {
+        WorkOrderStatus.PENDING_APPROVAL => "work.status.pending_approval",
+        WorkOrderStatus.SCHEDULED => "work.status.scheduled",
+        WorkOrderStatus.STAGING => "work.status.staging",
+        WorkOrderStatus.EN_ROUTE_STAGING => "work.status.en_route",
+        WorkOrderStatus.WAITING_PARTS_OR_CRANE => "work.status.waiting_parts_crane",
+        WorkOrderStatus.WAITING_OFFLINE_WINDOW => "work.status.waiting_offline",
+        WorkOrderStatus.WAITING_WEATHER_GATE => "work.status.waiting_weather",
+        WorkOrderStatus.QUEUED => "work.status.queued",
+        WorkOrderStatus.LOTO_ISOLATION => "work.status.loto_isolation",
+        WorkOrderStatus.IN_PROGRESS => "work.status.in_progress",
+        WorkOrderStatus.DEMOBILIZING => "work.status.demobilizing",
+        WorkOrderStatus.RETURNING => "work.status.returning",
+        WorkOrderStatus.EMERGENCY_HOLD => "work.status.emergency_hold",
+        WorkOrderStatus.COMPLETED => "work.status.completed",
+        WorkOrderStatus.CANCELLED => "work.status.cancelled",
+        _ => "work.status.aborted"
+    };
+
+    private static string ToSubsystemTermKey(WorkOrderSubsystem subsystem) => subsystem switch
+    {
+        WorkOrderSubsystem.DRIVETRAIN_GEARBOX => "work.subsystem.drivetrain_gearbox",
+        WorkOrderSubsystem.ROTOR_BLADES_PITCH => "work.subsystem.rotor_blades_pitch",
+        WorkOrderSubsystem.GENERATOR_STATOR => "work.subsystem.generator_stator",
+        WorkOrderSubsystem.BRAKING_SPEED => "work.subsystem.braking_speed",
+        WorkOrderSubsystem.NACELLE_HOUSING_SEAL => "work.subsystem.nacelle_housing_seal",
+        WorkOrderSubsystem.CONVERTER_ELECTRICAL => "work.subsystem.converter_electrical",
+        WorkOrderSubsystem.CMS_ANCILLARY => "work.subsystem.cms_ancillary",
+        WorkOrderSubsystem.MV_FEEDER_SUBSTATION => "work.subsystem.mv_feeder_substation",
+        WorkOrderSubsystem.BESS_PCS => "work.subsystem.bess_pcs",
+        WorkOrderSubsystem.CIVIL_ROAD_PAD => "work.subsystem.civil_road_pad",
+        _ => "work.subsystem.yaw_tower_nacelle"
+    };
+
+    private static string ToWorkTypeTermKey(WorkOrderType workType) => workType switch
+    {
+        WorkOrderType.PREVENTIVE => "work.work_type.preventive",
+        WorkOrderType.MAJOR_COMPONENT_SWAP => "work.work_type.major_component_swap",
+        WorkOrderType.LONGEVITY_INSPECTION => "work.work_type.longevity_inspection",
+        WorkOrderType.ROUTINE_COMPLIANCE => "work.work_type.routine_compliance",
+        WorkOrderType.EMERGENCY_SAFETY_INSPECTION => "work.work_type.emergency_safety_inspection",
+        WorkOrderType.EMERGENCY_RESCUE_RESPONSE => "work.work_type.emergency_rescue_response",
+        WorkOrderType.CIVIL_REPAIR => "work.work_type.civil_repair",
+        _ => "work.work_type.corrective"
+    };
+
+    private static string ToLotoScopeTermKey(LotoScope scope) =>
+        scope == LotoScope.ELECTRICAL_ASSET ? "work.loto_scope.electrical" : "work.loto_scope.turbine";
+
+    private static string ToBearingKindTermKey(ConstructionProjectKind kind) => kind switch
+    {
+        ConstructionProjectKind.REPLACE_PITCH_BEARING => "work.bearing_kind.pitch",
+        ConstructionProjectKind.REPLACE_YAW_BEARING => "work.bearing_kind.yaw",
+        _ => "work.bearing_kind.main"
+    };
 
 }

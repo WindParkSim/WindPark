@@ -114,7 +114,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         Assert.True(wo2Normal.RemainingStagingTicks > 0);
         Assert.True(wo2Normal.RemainingTravelTicks > 0);
         Assert.Equal(1868.75, wo2Normal.EstimatedCostUsd); // 1625 * 1.15
-        Assert.Contains(rRepri.EmittedEvents, e => e.EventType == "WORK_ORDER_PRIORITY_UPDATED" && e.AlarmCode == "WO-105");
+        Assert.Contains(rRepri.EmittedEvents, e => e.EventType == "WORK_ORDER_PRIORITY_UPDATED" && e.Channel == EventChannel.NOTICE);
 
         double cashBeforeStagingCancel = orch.CurrentState.PlantBessGrid.CashBalanceUsd;
         orch.EnqueueCommand(new CommandEnvelope(
@@ -311,7 +311,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
             "sd-1", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "GAT-001",
             CommandType.CANCEL_WORK_ORDER, new Dictionary<string, string> { ["workOrderId"] = pol1.WorkOrderId }));
         var rSd1 = await orch.StepTickAsync();
-        Assert.Contains(rSd1.EmittedEvents, e => e.AlarmCode == "WO-106" && e.Metadata!["costUsd"] == "0");
+        Assert.Contains(rSd1.EmittedEvents, e => e.EventType == "WORK_ORDER_CANCELLED" && e.Channel == EventChannel.NOTICE && e.Metadata!["costUsd"] == "0");
         Assert.Contains(rSd1.EmittedEvents, e => e.AlarmCode == "AUTH-201");
         Assert.Null(rSd1.WorldState.WorkEmergency.PendingAuthorityFine);
 
@@ -364,7 +364,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         for (int i = 0; i < 6; i++)
         {
             var r = await orch.StepTickAsync();
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "SENS-102" && e.Metadata?["sensorId"] == "TUR-001-NAC-ANEM"))
+            if (r.EmittedEvents.Any(e => e.EventType == "SENSOR_REBOOT_COMPLETED" && e.Channel == EventChannel.NOTICE && e.Metadata?["sensorId"] == "TUR-001-NAC-ANEM"))
             {
                 glitchClearedEvent = true;
             }
@@ -435,7 +435,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         for (int i = 0; i < 80; i++)
         {
             var r = await orchFail.StepTickAsync();
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "SENS-103" && e.Metadata?["sensorId"] == "TUR-001-NAC-ANEM"))
+            if (r.EmittedEvents.Any(e => e.EventType == "SENSOR_SERVICED_REPLACED" && e.Channel == EventChannel.MESSAGE && e.AlarmCode == "SENS-103" && e.Metadata?["sensorId"] == "TUR-001-NAC-ANEM"))
             {
                 replacedEvent = true;
                 break;

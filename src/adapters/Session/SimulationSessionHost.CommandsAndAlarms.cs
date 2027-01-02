@@ -621,7 +621,8 @@ public sealed partial class SimulationSessionHost
                     if (!IsOemSensorEventSilencedLocked(ev))
                     {
                         var ingested = IngestPlayerEventLocked(ev, out bool triggersSlow);
-                        if (ingested.Channel == EventChannel.ALERT)
+                        if (ingested.Channel == EventChannel.ALERT
+                            || (ingested.Metadata is not null && ingested.Metadata.ContainsKey(EventMetadataKeys.SensorId)))
                         {
                             _sensorAlertHistory.RecordEvent(
                                 ingested,

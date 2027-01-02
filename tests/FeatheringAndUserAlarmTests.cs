@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -108,7 +109,7 @@ public sealed class FeatheringAndUserAlarmTests
             Assert.Equal(SensorAlarmComparisonOp.GREATER_OR_EQUAL, geRuleNotMet.ComparisonOp);
 
             var afterEval = await session.StepOnceAsync();
-            Assert.Contains(afterEval.ActiveAlarms, a => a.AlarmCode == geRule.AlarmCode && a.Summary.Contains(">="));
+            Assert.Contains(afterEval.ActiveAlarms, a => a.AlarmCode == geRule.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
             Assert.DoesNotContain(afterEval.ActiveAlarms, a => a.AlarmCode == leRuleNotMet.AlarmCode);
             Assert.DoesNotContain(afterEval.ActiveAlarms, a => a.AlarmCode == geRuleNotMet.AlarmCode);
 
@@ -118,7 +119,7 @@ public sealed class FeatheringAndUserAlarmTests
             Assert.Equal(SensorAlarmComparisonOp.GREATER_OR_EQUAL, updated.ComparisonOp);
 
             var afterFlip = await session.StepOnceAsync();
-            Assert.Contains(afterFlip.ActiveAlarms, a => a.AlarmCode == leRuleNotMet.AlarmCode && a.Summary.Contains(">="));
+            Assert.Contains(afterFlip.ActiveAlarms, a => a.AlarmCode == leRuleNotMet.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
 
             // 5. Save/Load round-trip strictly preserves GREATER_OR_EQUAL vs LESS_OR_EQUAL
             var leRuleActive = session.AddUserAlarmRule("TUR-001-CONV-TMP", SensorAlarmComparisonOp.LESS_OR_EQUAL, 80.0, AlarmSeverity.INFO, "Cool conv");

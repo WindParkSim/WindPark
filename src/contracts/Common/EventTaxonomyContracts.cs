@@ -205,3 +205,105 @@ public sealed record PlayerOutputDirective(
     string? DirectiveId = null,
     string? TriggerPhase = null,
     IReadOnlyList<MessageArg>? StaticArgs = null);
+
+/// <summary>
+/// Sanctioned cross-engine handoff protocol for Chaos <see cref="PlayerOutputDirective"/> items.
+/// Chaos Engine serializes validated directives onto <see cref="EventVisibility.INTERNAL_BUS_ONLY"/> envelopes;
+/// owning non-Chaos engines materialize them via <see cref="ScadaEventEmitter.EmitFromDirective"/>.
+/// </summary>
+public static class ChaosDirectiveProtocol
+{
+    public const string InternalDirectiveEventType = "INTERNAL_CHAOS_PLAYER_DIRECTIVE";
+    public const string PayloadMetadataKey = "directivePayloadJson";
+
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static EventEnvelope CreateInternalDirectiveHandoff(
+        string eventId,
+        long tick,
+        string? targetEntityId,
+        PlayerOutputDirective directive)
+    {
+        var resolvedArgs = ResolveStaticArgs(directive.StaticArgs, targetEntityId);
+        var normalized = directive with { StaticArgs = resolvedArgs };
+        string payloadJson = System.Text.Json.JsonSerializer.Serialize(normalized, JsonOptions);
+        return EventEnvelope.CreateInternal(
+            eventId: eventId,
+            tick: tick,
+            sourceEngine: EngineId.CHAOS_ENGINE,
+            targetEntityId: targetEntityId,
+            eventType: InternalDirectiveEventType,
+            metadata: new Dictionary<string, string>
+            {
+                [PayloadMetadataKey] = payloadJson
+            });
+    }
+
+    public static bool TryEmitMatchingDirective(
+        EventEnvelope incoming,
+        EngineId owningEngine,
+        string expectedDomainShard,
+        long tick,
+        out EventEnvelope? playerEvent)
+    {
+        playerEvent = null;
+        if (owningEngine == EngineId.CHAOS_ENGINE
+            || incoming.Visibility != EventVisibility.INTERNAL_BUS_ONLY
+            || !string.Equals(incoming.EventType, InternalDirectiveEventType, StringComparison.Ordinal)
+            || incoming.Metadata is null
+            || !incoming.Metadata.TryGetValue(PayloadMetadataKey, out string? json)
+            || string.IsNullOrWhiteSpace(json))
+        {
+            return false;
+        }
+
+        var directive = System.Text.Json.JsonSerializer.Deserialize<PlayerOutputDirective>(json, JsonOptions);
+        if (directive is null
+            || directive.TargetEngine != owningEngine
+            || !string.Equals(directive.DomainShard, expectedDomainShard, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        string directiveKey = string.IsNullOrWhiteSpace(directive.DirectiveId)
+            ? directive.MessageId.ToLowerInvariant()
+            : directive.DirectiveId!;
+        playerEvent = ScadaEventEmitter.EmitFromDirective(
+            domainShard: directive.DomainShard,
+            sourceEngine: owningEngine,
+            eventId: $"dir-{directiveKey}-{incoming.TargetEntityId ?? "site"}-t{tick}",
+            tick: tick,
+            targetEntityId: incoming.TargetEntityId,
+            messageId: directive.MessageId,
+            args: directive.StaticArgs);
+        return true;
+    }
+
+    private static IReadOnlyList<MessageArg>? ResolveStaticArgs(
+        IReadOnlyList<MessageArg>? staticArgs,
+        string? targetEntityId)
+    {
+        if (staticArgs is null || staticArgs.Count == 0 || string.IsNullOrWhiteSpace(targetEntityId))
+        {
+            return staticArgs;
+        }
+
+        List<MessageArg>? copy = null;
+        for (int i = 0; i < staticArgs.Count; i++)
+        {
+            var arg = staticArgs[i];
+            if (arg.StringValue == "$target")
+            {
+                copy ??= new List<MessageArg>(staticArgs);
+                copy[i] = arg with { StringValue = targetEntityId };
+            }
+        }
+
+        return copy ?? staticArgs;
+    }
+}

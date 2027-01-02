@@ -69,7 +69,7 @@ public static partial class ScadaEventEmitter
             }
             var resolvedLinks = linkBuilder.ToImmutable();
             var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("ROTOR-501", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            var facet = new AlertFacet("ROTOR-501", AlarmSeverity.EMERGENCY, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(EngineId.TURBINE_SUBSYSTEMS, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_ROTOR_501", AltOemRotor501RotorOverspeed, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
@@ -94,7 +94,7 @@ public static partial class ScadaEventEmitter
             }
             var resolvedLinks = linkBuilder.ToImmutable();
             var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("ROTOR-501", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
+            var facet = new AlertFacet("ROTOR-501", AlarmSeverity.EMERGENCY, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_ROTOR_501", AltOemRotor501RotorOverspeed, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 

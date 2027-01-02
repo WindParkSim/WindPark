@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -160,9 +161,11 @@ public sealed class Wave1DiagnosticsAndSensorsTests
 
             var sens201 = timeoutSnap.ActiveAlarms.FirstOrDefault(a => a.AlarmCode == "SENS-201");
             Assert.NotNull(sens201);
-            Assert.DoesNotContain("glitch", sens201!.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("Try remote", sens201.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("dispatch inspection", sens201.Summary, StringComparison.OrdinalIgnoreCase);
+            string sens201Summary = MessageCatalog.Default.FormatSummary(sens201!);
+            Assert.NotEqual(sens201!.MessageId, sens201Summary);
+            Assert.DoesNotContain("glitch", sens201Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Try remote", sens201Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("dispatch inspection", sens201Summary, StringComparison.OrdinalIgnoreCase);
 
             // 4. Hidden Diagnostics Inspector returns internal Chaos & hidden properties ONLY in debug mode
             var diag = session.GetDebugHiddenDiagnostics();

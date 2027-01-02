@@ -39,7 +39,9 @@ public sealed class SensorAlertHistoryStore
             return;
         }
 
-        string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode;
+        string code = !string.IsNullOrWhiteSpace(ev.AlarmCode)
+            ? ev.AlarmCode
+            : (ev.Notice is not null ? ev.Notice.NoticeTag.ToString() : "EVT-000");
         string source = ev.Metadata is not null
             && ev.Metadata.TryGetValue("sensorSource", out var src)
             && !string.IsNullOrWhiteSpace(src)

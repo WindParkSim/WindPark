@@ -15,51 +15,45 @@ public sealed partial class TurbineSubsystemsEngine
         bool isBreakerClose,
         long tick)
     {
-        string verb = isBreakerClose ? "Breaker close blocked" : "Remote restart blocked";
+        _ = alarmCode;
+        string verbKey = isBreakerClose ? "cmd_block.breaker_close" : "cmd_block.remote_restart";
         string suffix = isBreakerClose ? "brk" : "blk";
         if (fault == TurbineLockoutReason.PitchSafetyLockout)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"pitch-401-{suffix}-{turbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbineId,
-                EventType: "PITCH_LOCKOUT_COMMAND_BLOCKED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: alarmCode,
-                Summary: $"{turbineId}: {verb}. Pitch safety lockout active.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).PitchResv, TurbineControllerIds.For(turbineId).PlcPtch)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchLockoutCmdBlocked(
+                eventId: $"pitch-401-{suffix}-{turbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbineId,
+                unitId: turbineId,
+                verbKey: verbKey,
+                sensorId: TurbineSensorIds.For(turbineId).PitchResv,
+                controllerModuleId: TurbineControllerIds.For(turbineId).PlcPtch,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).PitchResv, TurbineControllerIds.For(turbineId).PlcPtch)));
             return;
         }
 
         if (fault == TurbineLockoutReason.StormBroadsideLockout)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-405-{suffix}-{turbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbineId,
-                EventType: "STORM_BROADSIDE_LOCKOUT_COMMAND_BLOCKED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: alarmCode,
-                Summary: $"{turbineId}: {verb}. Storm broadside yaw damage lockout active until yaw service completes.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).YawErr, TurbineControllerIds.For(turbineId).PlcYawn)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStormBroadsideCmdBlocked(
+                eventId: $"yaw-405-{suffix}-{turbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbineId,
+                unitId: turbineId,
+                verbKey: verbKey,
+                sensorId: TurbineSensorIds.For(turbineId).YawErr,
+                controllerModuleId: TurbineControllerIds.For(turbineId).PlcYawn,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbineId).YawErr, TurbineControllerIds.For(turbineId).PlcYawn)));
             return;
         }
 
-        events.Add(new EventEnvelope(
-            EventId: $"hw-lock-{suffix}-{turbineId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: turbineId,
-            EventType: "HARDWARE_LOCKOUT_COMMAND_BLOCKED",
-            Severity: AlarmSeverity.ADVISORY,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: $"{turbineId}: {verb}. Yaw brake pad depletion lockout active until brake service completes.",
-            Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbineId).PlcYawn)));
+        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawBrakeLockoutCmdBlocked(
+            eventId: $"hw-lock-{suffix}-{turbineId}-t{tick}",
+            tick: tick,
+            targetEntityId: turbineId,
+            unitId: turbineId,
+            verbKey: verbKey,
+            controllerModuleId: TurbineControllerIds.For(turbineId).PlcYawn,
+            metadata: OtMetadata.ForController(TurbineControllerIds.For(turbineId).PlcYawn)));
     }
 
     private static TurbineUnitState ApplyTurbineSecurityEventsAndDebug(
@@ -115,17 +109,14 @@ public sealed partial class TurbineSubsystemsEngine
                 current = current with { SecurityPacs = pacs };
                 if (pacsOnline)
                 {
-                    events.Add(new EventEnvelope(
-                        EventId: $"sec-208-held-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_DOOR_HELD_OPEN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEC-208",
-                        Summary: $"{current.TurbineId}: Tower base door or nacelle hatch unlatched (DOOR HELD OPEN).",
-                        Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbDoorHeldOpen(
+                        eventId: $"sec-208-held-{current.TurbineId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        sensorId: pacsSensorId,
+                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                        metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
                 }
             }
             else if (crewExit)
@@ -217,17 +208,25 @@ public sealed partial class TurbineSubsystemsEngine
 
             if (pacsOnline)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"sec-408-{current.TurbineId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "TURBINE_DOOR_FORCED_TAMPER",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SEC-408",
-                    Summary: $"{current.TurbineId}: PACS breach detected. Tower door or nacelle hatch tamper and motion ({kind}).",
-                    Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
+                string impactKey = kind switch
+                {
+                    "VANDALISM_TRIP" => "intrusion.vandalism",
+                    "THEFT_TRIP" => "intrusion.theft",
+                    "SABOTAGE_SUBTERFUGE" => "intrusion.sabotage",
+                    "ARSON_FIRE" => "intrusion.arson",
+                    "INTRUDER_INJURY" => "intrusion.injury",
+                    "SAFETY_LOCKOUT" => "intrusion.safety_lockout",
+                    _ => "intrusion.breach"
+                };
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPacsDoorForcedTamper(
+                    eventId: $"sec-408-{current.TurbineId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    impactKey: impactKey,
+                    sensorId: pacsSensorId,
+                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                    metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
             }
         }
 
@@ -248,17 +247,15 @@ public sealed partial class TurbineSubsystemsEngine
             current = current with { SecurityPacs = pacs };
             if (pacsOnline)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"sec-408-dbg-{current.TurbineId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "TURBINE_DOOR_FORCED_TAMPER",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SEC-408",
-                    Summary: $"{current.TurbineId}: PACS breach detected. Tower door forced, nacelle hatch tamper, and motion (Debug Injected).",
-                    Metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPacsDoorForcedTamper(
+                    eventId: $"sec-408-dbg-{current.TurbineId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    impactKey: "intrusion.debug",
+                    sensorId: pacsSensorId,
+                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                    metadata: OtMetadata.ForSensor(pacsSensorId, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype)));
             }
         }
 

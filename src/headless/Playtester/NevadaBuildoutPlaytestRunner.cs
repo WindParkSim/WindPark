@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -255,6 +256,7 @@ public static class NevadaBuildoutPlaytestRunner
                 if (!seenAlarmIds.Add(alarm.EventId)) continue;
                 sawNewAlarm = true;
                 string code = string.IsNullOrWhiteSpace(alarm.AlarmCode) ? alarm.EventType : alarm.AlarmCode!;
+                string renderedSummary = MessageCatalog.Default.FormatSummary(alarm);
                 if (alarmStats.TryGetValue(code, out var existing))
                 {
                     bool upgradeSample = alarm.Severity > existing.MaxSev;
@@ -265,11 +267,11 @@ public static class NevadaBuildoutPlaytestRunner
                         existing.FirstTick,
                         snap.Tick,
                         upgradeSample ? (alarm.TargetEntityId ?? "SITE") : existing.Entity,
-                        upgradeSample ? alarm.Summary : existing.Summary);
+                        upgradeSample ? renderedSummary : existing.Summary);
                 }
                 else
                 {
-                    alarmStats[code] = (alarm.Severity, 1, snap.Tick, snap.Tick, alarm.TargetEntityId ?? "SITE", alarm.Summary);
+                    alarmStats[code] = (alarm.Severity, 1, snap.Tick, snap.Tick, alarm.TargetEntityId ?? "SITE", renderedSummary);
                 }
 
                 if (code is "EXP-201" or "EXP-202" or "EXP-203" or "EXP-204" or "EXP-205"
@@ -281,7 +283,7 @@ public static class NevadaBuildoutPlaytestRunner
                         "WORKFLOW_ALARM",
                         snap.Tick,
                         $"{code} on {alarm.TargetEntityId ?? "SITE"}",
-                        alarm.Summary);
+                        renderedSummary);
                 }
             }
 

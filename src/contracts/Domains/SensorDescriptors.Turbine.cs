@@ -203,7 +203,7 @@ public static partial class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("ROTOR-501", AlarmSeverity.CRITICAL, $">= {RotorOverspeedCriticalRpm:F1} RPM", ScadaEventEmitter.SensorOemTurbine.AltOemRotor501RotorOverspeed)
+                new("ROTOR-501", AlarmSeverity.EMERGENCY, $">= {RotorOverspeedCriticalRpm:F1} RPM", ScadaEventEmitter.SensorOemTurbine.AltOemRotor501RotorOverspeed)
             ]
         },
 

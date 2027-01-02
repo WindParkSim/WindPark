@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -316,14 +317,15 @@ public sealed class CrewExperienceAndRecruitmentTests
         // Immediately visible at t = 0 ms BEFORE stepping any tick!
         var immAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
         Assert.Equal("PLT-02", immAlarm.TargetEntityId);
-        Assert.Contains("10-14 days", immAlarm.Summary, StringComparison.Ordinal);
+        Assert.Contains("10-14 days", MessageCatalog.Default.FormatSummary(immAlarm), StringComparison.Ordinal);
 
         // After 1 simulation tick, still EXACTLY ONE CREW-107 alarm with exact rolled arrival days.
         var afterTick = await session.StepOnceAsync();
         var postAlarm = Assert.Single(afterTick.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
         Assert.Equal("PLT-02", postAlarm.TargetEntityId);
-        Assert.DoesNotContain("10-14 days", postAlarm.Summary, StringComparison.Ordinal);
-        Assert.Contains("Escrow deducted:", postAlarm.Summary, StringComparison.Ordinal);
+        string postSummary = MessageCatalog.Default.FormatSummary(postAlarm);
+        Assert.DoesNotContain("10-14 days", postSummary, StringComparison.Ordinal);
+        Assert.Contains("Escrow:", postSummary, StringComparison.Ordinal);
     }
 
     [Fact]

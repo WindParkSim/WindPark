@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -491,10 +492,10 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             }
         }
         var afterTest = session.CurrentSnapshot;
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && a.Summary.Contains("[TEST]"));
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && a.Summary.Contains("[TEST]"));
+        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && MessageCatalog.Default.FormatSummary(a).Contains("[TEST]"));
+        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && MessageCatalog.Default.FormatSummary(a).Contains("[TEST]"));
         Assert.DoesNotContain(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-213");
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT" && a.AlarmCode == "SEC-210" && a.Summary.Contains("FNC-001-RADAR"));
+        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT" && a.AlarmCode == "SEC-210" && MessageCatalog.Default.FormatSummary(a).Contains("FNC-001-RADAR"));
         var radarAfterTest = afterTest.WeatherSite.SensorHealth!.First(s => s.SensorId == "FNC-001-RADAR");
         Assert.True(radarAfterTest.HardwareFaultActive, "Security Test & Inspection must NOT auto-repair failed sensors — separate repair WO required!");
 
@@ -573,7 +574,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             }));
         await session.StepOnceAsync();
         await session.StepOnceAsync();
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.EventType == "SENTRY_INTRUDER_DETERRED" && a.AlarmCode == "SEC-210");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.EventType == "SENTRY_INTRUDER_DETERRED");
         Assert.DoesNotContain(session.CurrentSnapshot.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.Unresolved);
 
         // Complete the full 3-hour (180-tick) sentry shift + return transit to bay and verify crew enters longer post-sentry recovery cooldown!

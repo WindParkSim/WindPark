@@ -350,17 +350,16 @@ public sealed partial class WorkFleetEmergencyEngine
 
             if (!wasReturning)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-abort-{interruptedId ?? "job"}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: interruptedLocation,
-                    EventType: "WORK_ORDER_ABORTED_PENALTY",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WO-301",
-                    Summary: $"{interruptedLocation}: {c.DisplayName} reassigned from active job ({interruptedId}) to emergency order at {emergencyWo.TargetEntityId}. Interrupted job aborted (penalty: ${abortPenaltyUsd:N0}).",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkAbortedPreemptionPenalty(
+                    eventId: $"wo-abort-{interruptedId ?? "job"}-t{tick}",
+                    tick: tick,
+                    targetEntityId: interruptedLocation,
+                    targetId: interruptedLocation,
+                    crewName: c.DisplayName,
+                    abortedWorkOrderId: interruptedId ?? "NONE",
+                    emergencyTargetId: emergencyWo.TargetEntityId,
+                    penaltyUsd: abortPenaltyUsd,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Workforce Dispatch & Cost Control",
                         ["abortedWorkOrderId"] = interruptedId ?? string.Empty,
@@ -465,17 +464,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 AssignedLocationId = null,
                 CurrentTaskSummary = $"Mandatory 24-Hour Crew Rest: {FormatRestCountdown(MandatoryCrewRestMinutes)} remaining (5x Recovery)"
             };
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-rest-auto-{c.CrewId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: c.CrewId,
-                EventType: "CREW_REST_STARTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-103",
-                Summary: $"{c.DisplayName}: Automatic mandatory 24-hour crew rest started (Stamina {nextStamina:F0}% < 10%). Unavailable until rest expires.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewRestAuto(
+                eventId: $"crew-rest-auto-{c.CrewId}-t{tick}",
+                tick: tick,
+                targetEntityId: c.CrewId,
+                crewName: c.DisplayName,
+                restWindowKey: "work.rest_window.plant_crew",
+                staminaPct: nextStamina,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                     ["crewId"] = c.CrewId,
@@ -494,17 +490,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 AssignedLocationId = null,
                 CurrentTaskSummary = $"Automatic 12-Hour Contractor Crew Rest: {FormatRestCountdown(ContractorCrewRestMinutes)} remaining (10x Recovery)"
             };
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-rest-auto-{c.CrewId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: c.CrewId,
-                EventType: "CREW_REST_STARTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-103",
-                Summary: $"{c.DisplayName}: Automatic 12-hour contractor crew rest started (Stamina {nextStamina:F0}% <= 10%). Unavailable until rest expires.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewRestAuto(
+                eventId: $"crew-rest-auto-{c.CrewId}-t{tick}",
+                tick: tick,
+                targetEntityId: c.CrewId,
+                crewName: c.DisplayName,
+                restWindowKey: "work.rest_window.contractor",
+                staminaPct: nextStamina,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                     ["crewId"] = c.CrewId,
@@ -583,18 +576,15 @@ public sealed partial class WorkFleetEmergencyEngine
                         CooldownTicksRemaining = 0,
                         CurrentTaskSummary = "Standby: Ready for dispatch"
                     };
-                    string restWindowLabel = isContractor ? "Automatic 12-hour contractor" : "Mandatory 24-hour";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"crew-rest-done-{c.CrewId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: c.CrewId,
-                        EventType: "CREW_REST_COMPLETED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CREW-104",
-                        Summary: $"{c.DisplayName}: {restWindowLabel} crew rest complete. Crew returned to standby (NOMINAL, Stamina {nextStamina:F0}%).",
-                        Metadata: new Dictionary<string, string>
+                    string restWindowKey = isContractor ? "work.rest_window.contractor" : "work.rest_window.plant_crew";
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewRestCompleted(
+                        eventId: $"crew-rest-done-{c.CrewId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: c.CrewId,
+                        crewName: c.DisplayName,
+                        restWindowKey: restWindowKey,
+                        staminaPct: nextStamina,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                             ["crewId"] = c.CrewId
@@ -631,17 +621,12 @@ public sealed partial class WorkFleetEmergencyEngine
                         CooldownTicksRemaining = 0,
                         CurrentTaskSummary = "Restored: Ready for dispatch"
                     };
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"crew-ready-{c.CrewId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: c.CrewId,
-                        EventType: "CREW_COOLDOWN_COMPLETE",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CREW-100",
-                        Summary: $"{c.DisplayName}: Fatigue cool-down complete. Crew returned to NOMINAL status.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewCooldownComplete(
+                        eventId: $"crew-ready-{c.CrewId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: c.CrewId,
+                        crewName: c.DisplayName,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                             ["crewId"] = c.CrewId
@@ -906,18 +891,12 @@ public sealed partial class WorkFleetEmergencyEngine
         int occupiedSlots = activePlantCrews + postings.Count;
         if (maxHireable <= 0)
         {
-            string msg = "Open position rejected. Substation Tier 1 must be built before posting plant crew positions.";
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-post-tier0-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: {msg}",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            const string msg = "Open position rejected. Substation Tier 1 must be built before posting plant crew positions.";
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewHireRejectedNoSub(
+                eventId: $"crew-post-tier0-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
             return;
         }
@@ -925,17 +904,13 @@ public sealed partial class WorkFleetEmergencyEngine
         if (occupiedSlots >= maxHireable)
         {
             string msg = $"Open position rejected. Workforce slots full ({activePlantCrews} active, {postings.Count} recruiting / {maxHireable} max).";
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-post-cap-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: {msg}",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewHireRejectedCapacity(
+                eventId: $"crew-post-cap-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                occupiedCount: occupiedSlots,
+                maxCount: maxHireable,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
             return;
         }
@@ -945,17 +920,13 @@ public sealed partial class WorkFleetEmergencyEngine
         if (world.PlantBessGrid.CashBalanceUsd < escrowedUsd)
         {
             string msg = $"Open position rejected. Insufficient funds for 100% onboarding escrow (Required: ${escrowedUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).";
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-post-funds-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: {msg}",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewHireRejectedFunds(
+                eventId: $"crew-post-funds-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                requiredUsd: escrowedUsd,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.WORK_FLEET_EMERGENCY, cmd, ActuatorProgressState.REJECTED, msg));
             return;
         }
@@ -978,17 +949,16 @@ public sealed partial class WorkFleetEmergencyEngine
             EscrowedOnboardingUsd: escrowedUsd,
             HourlyPayrollUsd: hourlyPayrollUsd));
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-posted-{postingId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: unitCode,
-            EventType: "CREW_POSITION_POSTED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-107",
-            Summary: $"OPS: Open position posted for {tierTitle} ({unitCode}). Escrow deducted: ${escrowedUsd:N0}. Estimated arrival: {scaledDays:F1} days. Payroll on arrival: ${hourlyPayrollUsd:F0}/hr.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkOpenPositionPosted(
+            eventId: $"crew-posted-{postingId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: unitCode,
+            tierTitle: tierTitle,
+            unitCode: unitCode,
+            escrowUsd: escrowedUsd,
+            leadDaysText: scaledDays.ToString("F1", CultureInfo.InvariantCulture),
+            hourlyPayrollUsd: hourlyPayrollUsd,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
                 ["postingId"] = postingId,
@@ -1028,17 +998,15 @@ public sealed partial class WorkFleetEmergencyEngine
         double forfeitUsd = Math.Round(posting.EscrowedOnboardingUsd - refundUsd, 2);
         string tierTitle = CrewExperiencePolicy.GetDisplayTitle(posting.TargetTier);
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-pos-cancel-{posting.PostingId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: posting.ReservedUnitCode,
-            EventType: "CREW_POSITION_CANCELLED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-108",
-            Summary: $"OPS: Cancelled {tierTitle} posting ({posting.ReservedUnitCode}). Escrow refunded: ${refundUsd:N0} (80%). Non-refundable fee retained: ${forfeitUsd:N0} (20%). Slot released.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkPositionCancelled(
+            eventId: $"crew-pos-cancel-{posting.PostingId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: posting.ReservedUnitCode,
+            tierTitle: tierTitle,
+            unitCode: posting.ReservedUnitCode,
+            refundUsd: refundUsd,
+            forfeitUsd: forfeitUsd,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
                 ["postingId"] = posting.PostingId,
@@ -1109,17 +1077,16 @@ public sealed partial class WorkFleetEmergencyEngine
             experienceMap[crewId] = CrewExperienceInternalState.Default;
 
             string tierTitle = CrewExperiencePolicy.GetDisplayTitle(posting.TargetTier);
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-arrived-{crewId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: crewId,
-                EventType: "PLANT_CREW_HIRED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-101",
-                Summary: $"OPS: {unitCode} {displayName} ({tierTitle}) arrived and entered service. Escrow settled: ${posting.EscrowedOnboardingUsd:N0}. Payroll: ${posting.HourlyPayrollUsd:F0}/hr.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewArrived(
+                eventId: $"crew-arrived-{crewId}-t{tick}",
+                tick: tick,
+                targetEntityId: crewId,
+                unitCode: unitCode,
+                crewName: displayName,
+                tierTitle: tierTitle,
+                escrowUsd: posting.EscrowedOnboardingUsd,
+                hourlyPayrollUsd: posting.HourlyPayrollUsd,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site Operations HR & Shift Desk",
                     ["costUsd"] = "0",
@@ -1176,17 +1143,15 @@ public sealed partial class WorkFleetEmergencyEngine
             nextTier = (CrewExperienceTier)((int)nextTier + 1);
             nextPayroll = CrewExperiencePolicy.ComputeScaledHourlyPayrollUsd(nextTier, payrollMultiplier);
             string newTitle = CrewExperiencePolicy.GetDisplayTitle(nextTier);
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-promo-{crew.CrewId}-{(int)nextTier}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: crew.CrewId,
-                EventType: "CREW_PROMOTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-106",
-                Summary: $"OPS: {crew.EffectiveUnitCode} ({crew.EffectiveDisplayName}) promoted to {newTitle}. Hourly payroll updated to ${nextPayroll:F0}/hr.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewPromoted(
+                eventId: $"crew-promo-{crew.CrewId}-{(int)nextTier}-t{tick}",
+                tick: tick,
+                targetEntityId: crew.CrewId,
+                unitCode: crew.EffectiveUnitCode,
+                crewName: crew.EffectiveDisplayName,
+                newTitle: newTitle,
+                hourlyPayrollUsd: nextPayroll,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site Operations HR & Shift Desk",
                     ["crewId"] = crew.CrewId,
@@ -1231,33 +1196,25 @@ public sealed partial class WorkFleetEmergencyEngine
         int occupied = plantCrews.Count + postings.Count;
         if (maxHireable <= 0 || occupied >= maxHireable)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-hire-cap-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: Crew hire rejected. Workforce at maximum capacity ({occupied}/{maxHireable}).",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewHireRejectedCapacity(
+                eventId: $"crew-hire-cap-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                occupiedCount: occupied,
+                maxCount: maxHireable,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             return;
         }
 
         if (world.PlantBessGrid.CashBalanceUsd < onboardingUsd)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-hire-funds-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_HIRE_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-205",
-                Summary: $"OPS: Crew hire rejected. Insufficient funds (Required: ${onboardingUsd:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewHireRejectedFunds(
+                eventId: $"crew-hire-funds-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                requiredUsd: onboardingUsd,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             return;
         }
 
@@ -1291,17 +1248,17 @@ public sealed partial class WorkFleetEmergencyEngine
         experienceMap[crewId] = CrewExperienceInternalState.Default;
 
         string tierTitle = CrewExperiencePolicy.GetDisplayTitle(tier);
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-hired-{crewId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: crewId,
-            EventType: "PLANT_CREW_HIRED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-101",
-            Summary: $"OPS: Onboarded {displayName} ({tierTitle}, {plantCrews.Count + 1}/{maxHireable} plant crews). Onboarding: ${onboardingUsd:N0}. Payroll: ${hourlyPayrollUsd:F0}/hr.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewHiredDirect(
+            eventId: $"crew-hired-{crewId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: crewId,
+            crewName: displayName,
+            tierTitle: tierTitle,
+            activeCrews: plantCrews.Count + 1,
+            maxCrews: maxHireable,
+            onboardingUsd: onboardingUsd,
+            hourlyPayrollUsd: hourlyPayrollUsd,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
                 ["costUsd"] = onboardingUsd.ToString(CultureInfo.InvariantCulture),
@@ -1320,17 +1277,11 @@ public sealed partial class WorkFleetEmergencyEngine
         var plantCrews = roster.Where(static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE).ToList();
         if (plantCrews.Count <= 1)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-dismiss-min-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: null,
-                EventType: "PLANT_CREW_DISMISS_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-206",
-                Summary: "OPS: Crew dismissal rejected. Minimum 1 on-site plant crew required.",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewDismissRejectedMin(
+                eventId: $"crew-dismiss-min-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: null,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             return;
         }
 
@@ -1340,32 +1291,23 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (target is null || target.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY or CrewOperationalStatus.CREW_REST)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-dismiss-busy-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: target?.CrewId,
-                EventType: "PLANT_CREW_DISMISS_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-206",
-                Summary: "OPS: Crew dismissal rejected. Crew assigned to active work, emergency, or mandatory rest.",
-                Metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewDismissRejectedBusy(
+                eventId: $"crew-dismiss-busy-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: target?.CrewId,
+                metadata: new Dictionary<string, string> { ["sensorSource"] = "Site Operations HR & Shift Desk" }));
             return;
         }
 
         roster.RemoveAll(c => string.Equals(c.CrewId, target.CrewId, StringComparison.OrdinalIgnoreCase));
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-dismissed-{target.CrewId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: target.CrewId,
-            EventType: "PLANT_CREW_DISMISSED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-102",
-            Summary: $"OPS: Dismissed {target.DisplayName} ({plantCrews.Count - 1} plant crew(s) remaining). Payroll reduced by ${ExtraPlantCrewHourlyPayrollUsd:N0}/hr.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewDismissed(
+            eventId: $"crew-dismissed-{target.CrewId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: target.CrewId,
+            crewName: target.DisplayName,
+            remainingCrews: plantCrews.Count - 1,
+            payrollReductionUsd: ExtraPlantCrewHourlyPayrollUsd,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
                 ["crewId"] = target.CrewId
@@ -1406,17 +1348,12 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (crew.Status is CrewOperationalStatus.WORKING or CrewOperationalStatus.EMERGENCY)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-rest-busy-{crew.CrewId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: crew.CrewId,
-                EventType: "CREW_REST_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-207",
-                Summary: $"{crew.DisplayName}: Crew rest rejected. Crew assigned to active task or emergency.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewRestRejectedBusy(
+                eventId: $"crew-rest-busy-{crew.CrewId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: crew.CrewId,
+                crewName: crew.DisplayName,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                     ["crewId"] = crew.CrewId
@@ -1434,17 +1371,13 @@ public sealed partial class WorkFleetEmergencyEngine
             CurrentTaskSummary = $"Mandatory 24-Hour Crew Rest: {FormatRestCountdown(MandatoryCrewRestMinutes)} remaining (5x Fatigue Recovery)"
         };
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-rest-start-{crew.CrewId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: crew.CrewId,
-            EventType: "CREW_REST_STARTED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-103",
-            Summary: $"{crew.EffectiveUnitCode} ({crew.EffectiveDisplayName}): Mandatory 24-hour crew rest started. Unavailable until rest expires (5x recovery).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewRestManual(
+            eventId: $"crew-rest-start-{crew.CrewId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: crew.CrewId,
+            unitCode: crew.EffectiveUnitCode,
+            crewName: crew.EffectiveDisplayName,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Workforce Fatigue & Safety Compliance Monitor",
                 ["crewId"] = crew.CrewId
@@ -1475,17 +1408,12 @@ public sealed partial class WorkFleetEmergencyEngine
         var crew = roster[idx];
         if (crew.ResourceType != DispatchResourceType.PLANT_WORKFORCE)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-rename-rej-{crew.CrewId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: crew.CrewId,
-                EventType: "PLANT_CREW_RENAME_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CREW-210",
-                Summary: $"{crew.EffectiveUnitCode}: Crew rename rejected. Custom names apply only to on-site plant field crews.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewRenameRejected(
+                eventId: $"crew-rename-rej-{crew.CrewId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: crew.CrewId,
+                unitCode: crew.EffectiveUnitCode,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site Operations HR & Shift Desk",
                     ["crewId"] = crew.CrewId
@@ -1499,27 +1427,28 @@ public sealed partial class WorkFleetEmergencyEngine
         var updated = crew with { UnitCode = unitCode, CustomName = sanitized };
         roster[idx] = updated;
 
-        string summary = sanitized is null
-            ? $"{unitCode}: Custom crew name cleared. Reverted to default designation ({crew.DisplayName})."
-            : $"{unitCode}: Plant crew display name updated to \"{sanitized}\".";
-
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-renamed-{crew.CrewId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: crew.CrewId,
-            EventType: "PLANT_CREW_RENAMED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-105",
-            Summary: summary,
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "Site Operations HR & Shift Desk",
-                ["crewId"] = crew.CrewId,
-                ["unitCode"] = unitCode,
-                ["customName"] = sanitized ?? string.Empty
-            }));
+        var renameMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = "Site Operations HR & Shift Desk",
+            ["crewId"] = crew.CrewId,
+            ["unitCode"] = unitCode,
+            ["customName"] = sanitized ?? string.Empty
+        };
+        emitted.Add(sanitized is null
+            ? ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewNameCleared(
+                eventId: $"crew-renamed-{crew.CrewId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: crew.CrewId,
+                unitCode: unitCode,
+                defaultName: crew.DisplayName,
+                metadata: renameMeta)
+            : ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewRenamed(
+                eventId: $"crew-renamed-{crew.CrewId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: crew.CrewId,
+                unitCode: unitCode,
+                customName: sanitized,
+                metadata: renameMeta));
     }
 
     private static string FormatRestCountdown(int remainingMinutes)

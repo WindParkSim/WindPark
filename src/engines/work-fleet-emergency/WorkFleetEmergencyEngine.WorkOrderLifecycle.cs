@@ -94,17 +94,15 @@ public sealed partial class WorkFleetEmergencyEngine
         bool settleUpfrontNow = IsUpfrontFundedMaintenanceTemplate(wo.TemplateId) && !wo.UpfrontCostSettled && finalCost > 0.0;
         if (settleUpfrontNow && world.PlantBessGrid.CashBalanceUsd < finalCost)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-appr-cash-rej-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_REJECTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-212",
-                Summary: $"{wo.TargetEntityId}: Approval of {wo.WorkOrderId} rejected. Insufficient funds (Required: ${finalCost:N0}. Available: ${world.PlantBessGrid.CashBalanceUsd:N0}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkApproveRejectedFunds(
+                eventId: $"wo-appr-cash-rej-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                requiredUsd: finalCost,
+                availableUsd: world.PlantBessGrid.CashBalanceUsd,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Work Order Management Console",
                     ["workOrderId"] = wo.WorkOrderId,
@@ -283,17 +281,13 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (settleUpfrontNow)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-upfront-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_UPFRONT_COST",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"{wo.TargetEntityId}: Upfront funds committed for {wo.WorkOrderId} (${finalCost:N0}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"wo-upfront-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                targetEntityId: wo.TargetEntityId,
+                eventType: "WORK_ORDER_UPFRONT_COST",
+                metadata: new Dictionary<string, string>
                 {
                     ["workOrderId"] = wo.WorkOrderId,
                     ["templateId"] = wo.TemplateId ?? string.Empty,
@@ -301,17 +295,16 @@ public sealed partial class WorkFleetEmergencyEngine
                 }));
         }
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"wo-appr-{wo.WorkOrderId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: "WORK_ORDER_APPROVED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "WO-101",
-            Summary: $"{wo.TargetEntityId}: Work order {wo.WorkOrderId} ({wo.DisplayTitle ?? wo.WorkType.ToString()}) approved and dispatched ({priority}, est. ${finalCost:N0}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderApproved(
+            eventId: $"wo-appr-{wo.WorkOrderId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: wo.TargetEntityId,
+            targetId: wo.TargetEntityId,
+            workOrderId: wo.WorkOrderId,
+            taskTitle: wo.DisplayTitle ?? wo.WorkType.ToString(),
+            priorityKey: ToPriorityTermKey(priority),
+            estimatedCostUsd: finalCost,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Work Order Management Console",
                 ["workOrderId"] = wo.WorkOrderId,
@@ -363,16 +356,12 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 if (activeConstruction.Stage == ConstructionStage.ELECTRICAL_TIE_IN)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wo-exp-cxl-blk-{projectId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: activeConstruction.TurbineId,
-                        EventType: "WORK_ORDER_CANCEL_REJECTED",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WO-202",
-                        Summary: $"{activeConstruction.TurbineId}: Cancellation rejected for capital build {projectId}. Electrical Tie-In (Phase 4/4) in progress."));
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCancelRejectedTieIn(
+                        eventId: $"wo-exp-cxl-blk-{projectId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: activeConstruction.TurbineId,
+                        targetId: activeConstruction.TurbineId,
+                        projectId: projectId));
                     return;
                 }
 
@@ -397,17 +386,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 }
 
                 activeConstruction = null;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-exp-cxl-{projectId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: tid,
-                    EventType: "WORK_ORDER_CANCELLED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WO-106",
-                    Summary: $"{tid}: Capital construction project {projectId} cancelled prior to Electrical Tie-In. Demobilization fee ${demobFeeUsd:N0} applied, crane released.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledCapital(
+                    eventId: $"wo-exp-cxl-{projectId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: tid,
+                    targetId: tid,
+                    projectId: projectId,
+                    demobFeeUsd: demobFeeUsd,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Construction Desk",
                         ["workOrderId"] = projectId,
@@ -422,16 +408,12 @@ public sealed partial class WorkFleetEmergencyEngine
                 bool tieInStarted = subAsset is not null && !subAsset.BreakerClosed && subAsset.LotoLocked && activeSubstationUpgrade.TicksRemaining < 5;
                 if (tieInStarted)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wo-sub-cxl-blk-{projectId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: "SUB-001",
-                        EventType: "WORK_ORDER_CANCEL_REJECTED",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WO-202",
-                        Summary: $"SUB-001: Cancellation rejected for Substation Tier {activeSubstationUpgrade.TargetTier} upgrade. Transformer tie-in in progress."));
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCancelRejectedSubTieIn(
+                        eventId: $"wo-sub-cxl-blk-{projectId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        targetId: "SUB-001",
+                        targetTier: activeSubstationUpgrade.TargetTier));
                     return;
                 }
 
@@ -448,17 +430,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 }
 
                 activeSubstationUpgrade = null;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-sub-cxl-{projectId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "SUB-001",
-                    EventType: "WORK_ORDER_CANCELLED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WO-106",
-                    Summary: $"SUB-001: Substation upgrade project {projectId} cancelled prior to tie-in. Demobilization fee ${demobFeeUsd:N0} applied.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledCapital(
+                    eventId: $"wo-sub-cxl-{projectId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    targetId: "SUB-001",
+                    projectId: projectId,
+                    demobFeeUsd: demobFeeUsd,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Construction Desk",
                         ["workOrderId"] = projectId,
@@ -472,21 +451,16 @@ public sealed partial class WorkFleetEmergencyEngine
                 bool installWellUnderway = activeBessConstruction.TicksRemaining < (activeBessConstruction.TotalTicks / 2);
                 if (installWellUnderway)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wo-bess-cxl-blk-{projectId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: "BES-001",
-                        EventType: "WORK_ORDER_CANCEL_REJECTED",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WO-202",
-                        Summary: $"BES-001: Cancellation rejected for BESS rack build {activeBessConstruction.TargetRackId}. Commissioning is over 50% complete."));
+                    emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCancelRejectedBessProgress(
+                        eventId: $"wo-bess-cxl-blk-{projectId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "BES-001",
+                        targetId: "BES-001",
+                        rackId: activeBessConstruction.TargetRackId));
                     return;
                 }
 
                 double demobFeeUsd = Math.Round(activeBessConstruction.CapexUsd * 0.10, 2);
-                string rackId = activeBessConstruction.TargetRackId;
                 for (int oi = 0; oi < orders.Count; oi++)
                 {
                     var o = orders[oi];
@@ -499,17 +473,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 }
 
                 activeBessConstruction = null;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-bess-cxl-{projectId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: "BES-001",
-                    EventType: "WORK_ORDER_CANCELLED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WO-106",
-                    Summary: $"BES-001: BESS rack construction project {projectId} ({rackId}) cancelled. Demobilization fee ${demobFeeUsd:N0} applied.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledCapital(
+                    eventId: $"wo-bess-cxl-{projectId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    targetId: "BES-001",
+                    projectId: projectId,
+                    demobFeeUsd: demobFeeUsd,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Capital Expansion & Construction Desk",
                         ["workOrderId"] = projectId,
@@ -553,33 +524,27 @@ public sealed partial class WorkFleetEmergencyEngine
                 StatusReasonCode = WorkOrderStatusReason.CANCELLED_OPERATOR,
                 StatusReasonMetric = null
             };
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-mstr-cxl-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_CANCELLED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-106",
-                Summary: $"SITE-WIDE: Master work order {wo.WorkOrderId} cancelled ({cancelledChildren} unstarted child ticket(s) cancelled)."));
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledMaster(
+                eventId: $"wo-mstr-cxl-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                cancelledChildren: cancelledChildren));
             return;
         }
 
         if (IsNonRecallableSecurityOrder(wo.TemplateId)
             && wo.Status is WorkOrderStatus.STAGING or WorkOrderStatus.EN_ROUTE_STAGING or WorkOrderStatus.QUEUED or WorkOrderStatus.LOTO_ISOLATION or WorkOrderStatus.IN_PROGRESS)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-sentry-norecall-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_CANCEL_REJECTED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-202",
-                Summary: $"{wo.TargetEntityId}: Recall blocked for active Security Sentry ({wo.WorkOrderId}). {wo.RemainingWorkTicks} min remaining.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCancelRejectedSentry(
+                eventId: $"wo-sentry-norecall-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                remainingMin: wo.RemainingWorkTicks,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site Security Operations & Dispatch Control",
                     ["workOrderId"] = wo.WorkOrderId
@@ -608,17 +573,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 ReleaseReservedCrewWithoutFatigue(roster, wo.AssignedCrewId);
             }
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-standdown-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_CANCELLED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-106",
-                Summary: $"{wo.TargetEntityId}: Emergency Services stand-down issued for {wo.AssignedCrewName ?? wo.EmergencyAgency.ToString()} ({wo.WorkOrderId}). Stand-down fee: $0.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledStandDown(
+                eventId: $"wo-standdown-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                unitName: wo.AssignedCrewName ?? wo.EmergencyAgency.ToString(),
+                workOrderId: wo.WorkOrderId,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Emergency Response Command (Stand-Down)",
                     ["workOrderId"] = wo.WorkOrderId,
@@ -666,47 +628,46 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (refundUsd > 0.0)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-refund-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_UPFRONT_REFUND",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"{wo.TargetEntityId}: Refunded ${refundUsd:N0} for cancelled upfront-funded work order {wo.WorkOrderId}.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"wo-refund-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                targetEntityId: wo.TargetEntityId,
+                eventType: "WORK_ORDER_UPFRONT_REFUND",
+                metadata: new Dictionary<string, string>
                 {
                     ["workOrderId"] = wo.WorkOrderId,
                     ["refundUsd"] = refundUsd.ToString(CultureInfo.InvariantCulture)
                 }));
         }
 
-        string feeText = wo.UpfrontCostSettled && refundUsd > 0.0
-            ? (cancelFeeUsd > 0.0
-                ? $"Refunded ${refundUsd:N0} (10% staging mobilization fee withheld: ${cancelFeeUsd:N0})."
-                : $"Refunded ${refundUsd:N0} in full.")
-            : (cancelFeeUsd > 0.0
-                ? $"10% staging mobilization fee applied (${cancelFeeUsd:N0})."
-                : "Cancelled free of charge ($0).");
-
-        emitted.Add(new EventEnvelope(
-            EventId: $"wo-cancel-{wo.WorkOrderId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: "WORK_ORDER_CANCELLED",
-            Severity: cancelFeeUsd > 0.0 ? AlarmSeverity.ADVISORY : AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "WO-106",
-            Summary: $"{wo.TargetEntityId}: Work order {wo.WorkOrderId} cancelled ({wo.DisplayTitle ?? wo.WorkType.ToString()}). {feeText}",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "Work Order Management Console",
-                ["workOrderId"] = wo.WorkOrderId,
-                ["costUsd"] = emittedCancelCostUsd.ToString(CultureInfo.InvariantCulture)
-            }));
+        var cancelMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = "Work Order Management Console",
+            ["workOrderId"] = wo.WorkOrderId,
+            ["costUsd"] = emittedCancelCostUsd.ToString(CultureInfo.InvariantCulture)
+        };
+        string cancelTitle = wo.DisplayTitle ?? wo.WorkType.ToString();
+        emitted.Add(wo.UpfrontCostSettled && refundUsd > 0.0
+            ? ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelledRefund(
+                eventId: $"wo-cancel-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                taskTitle: cancelTitle,
+                refundUsd: refundUsd,
+                feeUsd: cancelFeeUsd,
+                metadata: cancelMeta)
+            : ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderCancelled(
+                eventId: $"wo-cancel-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                taskTitle: cancelTitle,
+                feeUsd: cancelFeeUsd,
+                metadata: cancelMeta));
     }
 
     private static bool IsUpfrontFundedMaintenanceTemplate(string? templateId) =>
@@ -855,17 +816,16 @@ public sealed partial class WorkFleetEmergencyEngine
             orders[woIdx] = orders[woIdx] with { ExpeditedFreight = true };
         }
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"log-exp-{ship.ShipmentId}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: ship.TargetEntityId,
-            EventType: "PARTS_EXPEDITE_FEE",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "LOG-103",
-            Summary: $"{ship.TargetEntityId}: Upgraded {ship.ComponentName} ({ship.WorkOrderId}) to expedited freight (+${ship.ExpediteFeeUsd:N0}). Remaining ETA: {cutTicks / 60.0:F1}h.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkPartsExpediteBooked(
+            eventId: $"log-exp-{ship.ShipmentId}-t{input.Tick}",
+            tick: input.Tick,
+            targetEntityId: ship.TargetEntityId,
+            targetId: ship.TargetEntityId,
+            componentName: ship.ComponentName,
+            workOrderId: ship.WorkOrderId,
+            etaHours: cutTicks / 60.0,
+            expediteFeeUsd: ship.ExpediteFeeUsd,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Supply-Chain & Crane Logistics Desk",
                 ["workOrderId"] = ship.WorkOrderId,

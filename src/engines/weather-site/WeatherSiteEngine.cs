@@ -70,6 +70,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         var windDynamics = prevWxInt.SafeWindDynamics;
         bool manualWindStyleOverride = false;
         var emitted = new List<EventEnvelope>();
+        foreach (var incomingEv in input.IncomingEvents)
+        {
+            if (input.IsFreshEvent(incomingEv, EngineId.WEATHER_SITE)
+                && ChaosDirectiveProtocol.TryEmitMatchingDirective(incomingEv, EngineId.WEATHER_SITE, "weather-site", input.Tick, out var directiveEvent)
+                && directiveEvent is not null)
+            {
+                emitted.Add(directiveEvent);
+            }
+        }
 
         // 0. Advance 24-hour simulation clock (1 tick = SimulatedMinutesPerTick, default 1 min).
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);

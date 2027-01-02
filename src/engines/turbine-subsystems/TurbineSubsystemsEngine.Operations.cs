@@ -93,16 +93,12 @@ public sealed partial class TurbineSubsystemsEngine
             if (Math.Abs(diff) <= 15.0)
             {
                 turbine = turbine with { DerateCapPct = targetCap, TargetDerateCapPct = null };
-                events.Add(new EventEnvelope(
-                    EventId: $"derate-done-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_DERATE_APPLIED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: $"{turbine.TurbineId}: Output derate cap ramp complete ({targetCap:F0}%)."));
+                events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbDerateRampComplete(
+                    eventId: $"derate-done-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    capPct: targetCap));
             }
             else
             {
@@ -122,16 +118,21 @@ public sealed partial class TurbineSubsystemsEngine
                     TargetPitchAlgorithm = null,
                     PitchAlgorithmTransitionTicks = 0
                 };
-                events.Add(new EventEnvelope(
-                    EventId: $"algo-done-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_PITCH_ALGORITHM_APPLIED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: $"{turbine.TurbineId}: Blade pitch profile applied: {PitchAlgorithmCatalog.Get(appliedAlgo).DisplayName}."));
+                string profileKey = appliedAlgo switch
+                {
+                    PitchFeatherAlgorithm.WAKE_SHADOW_RECOVERY => "pitch_algo.wake_shadow_recovery",
+                    PitchFeatherAlgorithm.LEADING_LOW_WIND_BOOST => "pitch_algo.leading_low_wind_boost",
+                    PitchFeatherAlgorithm.HIGH_WIND_LOAD_SHED => "pitch_algo.high_wind_load_shed",
+                    PitchFeatherAlgorithm.AGGRESSIVE_MAX_OUTPUT => "pitch_algo.aggressive_max_output",
+                    PitchFeatherAlgorithm.CONSERVATIVE_LOW_WEAR => "pitch_algo.conservative_low_wear",
+                    _ => "pitch_algo.balanced_nominal"
+                };
+                events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbPitchProfileApplied(
+                    eventId: $"algo-done-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    profileKey: profileKey));
             }
             else
             {
@@ -241,17 +242,16 @@ public sealed partial class TurbineSubsystemsEngine
                 isEmergencyBraking: false,
                 weather.AirDensityKgM3,
                 models);
-            events.Add(new EventEnvelope(
-                EventId: $"grid-209-lr-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: EventTypes.TurbineFeederLoadRejectionTrip,
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-211",
-                Summary: $"{turbine.TurbineId}: Loss of feeder under load ({lossFeederReason}). Unit breaker tripped open; peak {lrStep.PeakRpmDuringStep:F1} RPM, aerodynamic feathering initiated.",
-                Metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbFeederLoadRejectionTrip(
+                eventId: $"grid-209-lr-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                feederReason: lossFeederReason,
+                peakRpm: lrStep.PeakRpmDuringStep,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                readingValue: lrStep.PeakRpmDuringStep,
+                metadata: OtMetadata.ForController(TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype)));
             // Surface the mid-tick load-rejection RPM peak on the trip tick so operators genuinely observe
             // the transient overspeed surge before pitch slew catches and feathers the rotor next tick.
             double reportedLrRpm = lrStep.PeakRpmDuringStep > tel.RotorRpm + 0.05
@@ -438,17 +438,15 @@ public sealed partial class TurbineSubsystemsEngine
             hwrtTowerVibExtra = 0.40 * (1.0 - taperRatio);
             if (!turbine.HwrtActive)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"wind-105-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_HWRT_ACTIVE",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WIND-105",
-                    Summary: $"High-Wind Ride-Through active at {wind.EffectiveWindSpeedMps:F1} m/s. Active power output automatically tapered to {taperRatio * 100.0:F0} % rated.",
-                    Metadata: new Dictionary<string, string>
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHwrtActive(
+                    eventId: $"wind-105-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    windMps: wind.EffectiveWindSpeedMps,
+                    taperPct: taperRatio * 100.0,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
                         ["sensorSource"] = "HWRT Pitch Controller"
@@ -485,17 +483,17 @@ public sealed partial class TurbineSubsystemsEngine
             double nextGearWearOverspeed = Math.Min(100.0, Math.Round(tel.GearboxWearPct + 40.0, 2));
             double nextHealthOverspeed = Math.Max(5.0, Math.Round(turbine.OverallHealthPct - 35.0, 2));
             double overspeedRpm = Math.Round(Math.Max(modelRotorPhysics.MaxOverspeedRpm, Math.Max(tel.RotorRpm, ratedRpm) * 1.32), 1);
-            events.Add(new EventEnvelope(
-                EventId: $"rotor-501-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_ROTOR_OVERSPEED_EMERGENCY",
-                Severity: AlarmSeverity.EMERGENCY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "ROTOR-501",
-                Summary: $"Rotor overspeed detected ({overspeedRpm:F1} RPM; limit >= {modelRotorPhysics.MaxOverspeedRpm:F1} RPM). Automated protective shutdown in progress; drivetrain fault interlock engaged, remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GearSpd, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{overspeedRpm:F1} RPM (limit >= {modelRotorPhysics.MaxOverspeedRpm:F1})", extra: [new("pitchReservePct", $"{tel.PitchReservePct:F1}%"), new("trigger", utilityBlackoutActive ? "UTILITY_BLACKOUT" : "HIGH_WIND_CUTOUT")])));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbRotorOverspeedEmergency(
+                eventId: $"rotor-501-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                overspeedRpm: overspeedRpm,
+                limitRpm: modelRotorPhysics.MaxOverspeedRpm,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).GearSpd,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoDrvt,
+                readingValue: overspeedRpm,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).GearSpd, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{overspeedRpm:F1} RPM (limit >= {modelRotorPhysics.MaxOverspeedRpm:F1})", extra: [new("pitchReservePct", $"{tel.PitchReservePct:F1}%"), new("trigger", utilityBlackoutActive ? "UTILITY_BLACKOUT" : "HIGH_WIND_CUTOUT")])));
             EmitProtectiveShutdownComplete(events, turbine.TurbineId, tick, "rotor-501");
 
             return turbine with
@@ -654,17 +652,13 @@ public sealed partial class TurbineSubsystemsEngine
                     BoostAutoBackoffActive = true
                 };
                 boostBackedOff = true;
-                events.Add(new EventEnvelope(
-                    EventId: $"pwr-boost-backoff-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "POWER_BOOST_AUTO_BACKOFF",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "PWR-206",
-                    Summary: "Active power output automatically reduced from Power Boost to 100 % rated due to thermal protection margin.",
-                    Metadata: new Dictionary<string, string>
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPowerBoostAutoBackoff(
+                    eventId: $"pwr-boost-backoff-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = TurbineControllerIds.For(turbine.TurbineId).PlcConv,
                         ["sensorSource"] = "Turbine PLC Interlock"
@@ -716,31 +710,29 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.BladeIceWarn, nextIcePct, TurbineSensorDescriptors.BladeIceWarningPct, TurbineSensorDescriptors.BladeIceWarningPct - 5.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"ice-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_BLADE_ICING_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "ICE-201",
-                Summary: $"Blade ice accretion at {nextIcePct:F0} % (warning threshold >= 20 %).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).IceDet, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextIcePct:F0}% (warn >= 20%)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBladeIcingWarning(
+                eventId: $"ice-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                icePct: nextIcePct,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).IceDet,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: nextIcePct,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).IceDet, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextIcePct:F0}% (warn >= 20%)")));
         }
         if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.BladeIceCrit, nextIcePct, TurbineSensorDescriptors.BladeIceCriticalPct, TurbineSensorDescriptors.BladeIceCriticalPct - 7.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"ice-401-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_HEAVY_BLADE_ICING_CRITICAL",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "ICE-401",
-                Summary: $"Blade ice accretion at {nextIcePct:F0} % (critical threshold >= 45 %).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).IceDet, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextIcePct:F0}% (crit >= 45%)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBladeIcingCritical(
+                eventId: $"ice-401-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                icePct: nextIcePct,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).IceDet,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: nextIcePct,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).IceDet, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextIcePct:F0}% (crit >= 45%)")));
         }
 
         // BL-027: Hidden Leading-Edge Erosion aerodynamic drag (negligible until gelcoat breaks through >35% LEE, then up to -12% AEP)
@@ -788,17 +780,17 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.IntakeFouling, nextFoulingPct, 45.0, 35.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"cool-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_INTAKE_FILTER_FOULED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "COOL-201",
-                Summary: $"{turbine.TurbineId}: Nacelle intake filter ΔP exceeded threshold ({nextIntakeDpPa:F0} Pa, {nextFoulingPct:F0}% fouled).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).AirFilt, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbIntakeFilterFouled(
+                eventId: $"cool-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                deltaPPa: nextIntakeDpPa,
+                foulingPct: nextFoulingPct,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).AirFilt,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                readingValue: nextIntakeDpPa,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).AirFilt, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype)));
         }
 
         var hvacEval = EvaluateNacelleCoolingAndHvacStep(
@@ -852,31 +844,29 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.StatorWarn, nextStatorTempC, 95.0, 90.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"therm-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_THERMAL_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "THERM-201",
-                Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (warning threshold >= 95.0 C).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (warn >= 95.0 C)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStatorTempHigh(
+                eventId: $"therm-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                tempC: nextStatorTempC,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).StatRtd,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoGenr,
+                readingValue: nextStatorTempC,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (warn >= 95.0 C)")));
         }
         if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvWarn, nextConvTempC, 82.0, 77.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"conv-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_CONVERTER_THERMAL_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "CONV-201",
-                Summary: $"Converter IGBT junction temperature at {nextConvTempC:F1} C (warning threshold >= 82.0 C).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvTmp, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} C (warn >= 82.0 C)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterTempHigh(
+                eventId: $"conv-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                tempC: nextConvTempC,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).ConvTmp,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                readingValue: nextConvTempC,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvTmp, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} C (warn >= 82.0 C)")));
         }
 
         if (nextStatorTempC >= 112.0 || nextConvTempC >= TurbineSensorDescriptors.ConverterTempTripC)
@@ -888,31 +878,29 @@ public sealed partial class TurbineSubsystemsEngine
             bool convTrippedNow = AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvTrip, nextConvTempC, TurbineSensorDescriptors.ConverterTempTripC, 86.0);
             if (statorTrippedNow)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"therm-401-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_OVERTEMP_TRIP",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THERM-401",
-                    Summary: $"Generator stator winding temperature at {nextStatorTempC:F1} C (critical limit >= 112.0 C). Automated protective shutdown in progress.",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (crit >= 112.0 C)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStatorOvertempTrip(
+                    eventId: $"therm-401-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    tempC: nextStatorTempC,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).StatRtd,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoGenr,
+                    readingValue: nextStatorTempC,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).StatRtd, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} C (crit >= 112.0 C)")));
             }
             if (convTrippedNow)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"conv-401-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_CONVERTER_OVERTEMP_TRIP",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CONV-401",
-                    Summary: $"Converter IGBT junction temperature at {nextConvTempC:F1} C (critical limit >= 96.0 C). Automated protective shutdown in progress.",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvTmp, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} C (crit >= 96.0 C)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterOvertempTrip(
+                    eventId: $"conv-401-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    tempC: nextConvTempC,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).ConvTmp,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                    readingValue: nextConvTempC,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).ConvTmp, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} C (crit >= 96.0 C)")));
             }
             if (statorTrippedNow || convTrippedNow)
             {
@@ -927,32 +915,32 @@ public sealed partial class TurbineSubsystemsEngine
             if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.StatorDerate, nextStatorTempC, TurbineSensorDescriptors.StatorTempDerateC, TurbineSensorDescriptors.StatorTempDerateC - 5.0))
             {
                 string statRtdId = TurbineSensorIds.For(turbine.TurbineId).StatRtd;
-                events.Add(new EventEnvelope(
-                    EventId: $"therm-202-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_STATOR_THERMAL_DERATE",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THERM-202",
-                    Summary: $"Generator stator winding RTD ({statRtdId}) at {nextStatorTempC:F1} °C (derate threshold >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C). Protective output derate active.",
-                    Metadata: OtMetadata.ForSensor(statRtdId, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} °C (derate >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStatorThermalDerate(
+                    eventId: $"therm-202-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: statRtdId,
+                    tempC: nextStatorTempC,
+                    thresholdC: TurbineSensorDescriptors.StatorTempDerateC,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoGenr,
+                    readingValue: nextStatorTempC,
+                    metadata: OtMetadata.ForSensor(statRtdId, TurbineControllerIds.For(turbine.TurbineId).IoGenr, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextStatorTempC:F1} °C (derate >= {TurbineSensorDescriptors.StatorTempDerateC:F1} °C)")));
             }
             if (AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.ConvDerate, nextConvTempC, TurbineSensorDescriptors.ConverterTempDerateC, TurbineSensorDescriptors.ConverterTempDerateC - 5.0))
             {
                 string convTmpId = TurbineSensorIds.For(turbine.TurbineId).ConvTmp;
-                events.Add(new EventEnvelope(
-                    EventId: $"conv-203-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_CONVERTER_THERMAL_DERATE",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CONV-203",
-                    Summary: $"Converter IGBT RTD ({convTmpId}) at {nextConvTempC:F1} °C (derate threshold >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C). Protective output derate active.",
-                    Metadata: OtMetadata.ForSensor(convTmpId, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} °C (derate >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterThermalDerate(
+                    eventId: $"conv-203-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: convTmpId,
+                    tempC: nextConvTempC,
+                    thresholdC: TurbineSensorDescriptors.ConverterTempDerateC,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcConv,
+                    readingValue: nextConvTempC,
+                    metadata: OtMetadata.ForSensor(convTmpId, TurbineControllerIds.For(turbine.TurbineId).PlcConv, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextConvTempC:F1} °C (derate >= {TurbineSensorDescriptors.ConverterTempDerateC:F1} °C)")));
             }
         }
 
@@ -960,17 +948,18 @@ public sealed partial class TurbineSubsystemsEngine
         {
             double derateStartC = modelCaps.AmbientDerateStartC + (turbine.HasRetrofit("HIGH_TEMP_COOLING") ? 5.0 : 0.0);
             string nacEnvId = TurbineSensorIds.For(turbine.TurbineId).NacEnv;
-            events.Add(new EventEnvelope(
-                EventId: $"therm-203-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_AMBIENT_THERMAL_DERATE",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "THERM-203",
-                Summary: $"Ambient temperature probe ({nacEnvId}) at {weather.AmbientTempC:F1} °C (OEM derate threshold > {derateStartC:F1} °C). Protective output derate active (-{ambientThermalDeratePct:F0}%).",
-                Metadata: OtMetadata.ForSensor(nacEnvId, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: $"{weather.AmbientTempC:F1} °C (derate > {derateStartC:F1} °C)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbAmbientThermalDerate(
+                eventId: $"therm-203-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                sensorId: nacEnvId,
+                ambientC: weather.AmbientTempC,
+                derateStartC: derateStartC,
+                deratePct: ambientThermalDeratePct,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                readingValue: weather.AmbientTempC,
+                metadata: OtMetadata.ForSensor(nacEnvId, TurbineControllerIds.For(turbine.TurbineId).IoNenv, turbineArchetype: turbine.Archetype, readingDisplay: $"{weather.AmbientTempC:F1} °C (derate > {derateStartC:F1} °C)")));
         }
 
         TurbineOperationalState opState;
@@ -1046,33 +1035,29 @@ public sealed partial class TurbineSubsystemsEngine
                 nextFire = true;
                 nextSmoke = true;
                 nextHealthPct = Math.Min(nextHealthPct, 5.0);
-                events.Add(new EventEnvelope(
-                    EventId: $"fire-901-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_NACELLE_FIRE",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "FIRE-901",
-                    Summary: "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).SmokeOpt, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("gearboxOilPct", $"{nextOilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbNacelleFire(
+                    eventId: $"fire-901-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).SmokeOpt,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).SmokeOpt, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("gearboxOilPct", $"{nextOilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
             }
             else
             {
                 nextHealthPct = Math.Min(nextHealthPct, 12.0);
                 double seizureVib = Math.Max(tel.GearboxVibrationMmS, 9.4);
-                events.Add(new EventEnvelope(
-                    EventId: $"gear-501-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "TURBINE_CATASTROPHIC_FAILURE",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GEAR-501",
-                    Summary: $"Drivetrain CMS vibration limit exceeded ({seizureVib:F1} mm/s; critical limit >= 8.0 mm/s). Breaker automatically opened to isolate unit. Drivetrain fault interlock engaged; remote restart disabled.",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CmsVib, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{seizureVib:F1} mm/s (crit >= 8.0)", extra: [new("gearboxOilPct", $"{nextOilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbDrivetrainSeizure(
+                    eventId: $"gear-501-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    seizureVibMmS: seizureVib,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).CmsVib,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoDrvt,
+                    readingValue: seizureVib,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CmsVib, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{seizureVib:F1} mm/s (crit >= 8.0)", extra: [new("gearboxOilPct", $"{nextOilPct:F1}%"), new("subsystem", "DRIVETRAIN_GEARBOX")])));
             }
         }
 
@@ -1222,34 +1207,32 @@ public sealed partial class TurbineSubsystemsEngine
         if ((modelCaps.HasOilDebrisMonitor || turbine.HasRetrofit("OIL_DEBRIS_CMS"))
             && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.GearOilDebris, nextOilDebrisPpm, 65.0, 55.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"gear-205-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "GEARBOX_OIL_DEBRIS_ADVISORY",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GEAR-205",
-                Summary: $"Gearbox oil ferrous wear debris at {nextOilDebrisPpm:F1} ppm (warning threshold >= 65.0 ppm).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).OilDebris, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextOilDebrisPpm:F1} ppm (warn >= 65.0)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGearboxOilDebrisHigh(
+                eventId: $"gear-205-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                debrisPpm: nextOilDebrisPpm,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).OilDebris,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoDrvt,
+                readingValue: nextOilDebrisPpm,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).OilDebris, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextOilDebrisPpm:F1} ppm (warn >= 65.0)")));
         }
 
         if (nextMicroPitting > 45.0
             && !nextCatastrophic
             && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.VibWarn, gearVibMmS, TurbineSensorDescriptors.DrivetrainVibWarningMmS, TurbineSensorDescriptors.DrivetrainVibWarningMmS - 0.45))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"vib-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "DRIVETRAIN_VIBRATION_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "VIB-201",
-                Summary: $"{turbine.TurbineId}: Drivetrain CMS vibration elevated to {gearVibMmS:F2} mm/s (threshold >= 2.80 mm/s).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CmsVib, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbDrivetrainVibrationHigh(
+                eventId: $"vib-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                vibMmS: gearVibMmS,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).CmsVib,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoDrvt,
+                readingValue: gearVibMmS,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).CmsVib, TurbineControllerIds.For(turbine.TurbineId).IoDrvt, turbineArchetype: turbine.Archetype)));
         }
         double sealWearScale = turbine.HasRetrofit("NACELLE_WEATHER_SEALS") ? 0.60 : 1.0;
         double nextGenWear = Math.Clamp(tel.GeneratorWearPct + (0.0010 * stepMinutes * exposureWearFactor * sealWearScale * (0.6 + 0.4 * loadRatio)), 0.0, 100.0);
@@ -1275,17 +1258,16 @@ public sealed partial class TurbineSubsystemsEngine
             && finalPowerMw > 0.1
             && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.NoiseWarn, acousticNoiseDba, 100.01, 97.5))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"noise-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "NIGHTTIME_ACOUSTIC_BREACH",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "NOISE-201",
-                Summary: $"{turbine.TurbineId}: Nighttime onshore acoustic emission ({acousticNoiseDba:F1} dBA) exceeded 100.0 dBA residential permit.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).RotorAcoust, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype)));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbNightAcousticBreach(
+                eventId: $"noise-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                noiseDba: acousticNoiseDba,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).RotorAcoust,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: acousticNoiseDba,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).RotorAcoust, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype)));
         }
         // Yaw caliper drag wears yaw brake pads via YawBrakeDragMultiplier in Yaw.cs, not the main rotor holding brake (BL-183).
         double nextBrakeWearRounded = Math.Round(Math.Clamp(nextBrakeWear, 0.0, 100.0), 2);
@@ -1351,19 +1333,25 @@ public sealed partial class TurbineSubsystemsEngine
                     opState = TurbineOperationalState.YAW_CABLE_UNTWIST;
                     finalPowerMw = 0.0;
                 }
-                events.Add(new EventEnvelope(
-                    EventId: $"yaw-auto-untwist-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "YAW_CABLE_UNTWIST_STARTED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "YAW-103",
-                    Summary: needsSpinDown
-                        ? $"{turbine.TurbineId}: Automatic staged spin-down and down-tower cable untwist initiated at {nextCableTwist:+0.00;-0.00} turns (~{autoUntwistTicks} min unwind)."
-                        : $"{turbine.TurbineId}: Automatic down-tower cable untwist initiated at {nextCableTwist:+0.00;-0.00} turns (~{autoUntwistTicks} min).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawTwist, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype)));
+                string autoTwistText = $"{nextCableTwist:+0.00;-0.00}";
+                var autoUntwistMeta = OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawTwist, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype);
+                events.Add(needsSpinDown
+                    ? ScadaEventEmitter.Turbine.EmitNtcTurbYawAutoStagedUntwistStarted(
+                        eventId: $"yaw-auto-untwist-{turbine.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: turbine.TurbineId,
+                        unitId: turbine.TurbineId,
+                        twistDisplay: autoTwistText,
+                        estMinutes: autoUntwistTicks,
+                        metadata: autoUntwistMeta)
+                    : ScadaEventEmitter.Turbine.EmitNtcTurbYawAutoUntwistStarted(
+                        eventId: $"yaw-auto-untwist-{turbine.TurbineId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: turbine.TurbineId,
+                        unitId: turbine.TurbineId,
+                        twistDisplay: autoTwistText,
+                        estMinutes: autoUntwistTicks,
+                        metadata: autoUntwistMeta));
             }
         }
 
@@ -1375,17 +1363,16 @@ public sealed partial class TurbineSubsystemsEngine
             && nextTransitionPhase != TurbineTransitionPhase.YAW_UNTWISTING
             && !nextYawUntwistAfterSpinDown)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-202-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_CABLE_TWIST_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-202",
-                Summary: $"{turbine.TurbineId}: Yaw cable twist reached {nextCableTwist:+0.00;-0.00;0.00} turns (limit: ±3.0 turns).",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawTwistWarning(
+                eventId: $"yaw-202-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                twistDisplay: $"{nextCableTwist:+0.00;-0.00;0.00}",
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawTwist,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextCableTwist,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Yaw Cable Twist Counter ({turbine.TurbineId})",
                     ["sensorId"] = TurbineSensorIds.For(turbine.TurbineId).YawTwist,
@@ -1396,17 +1383,16 @@ public sealed partial class TurbineSubsystemsEngine
         if (prevAbsTwist < TurbineSensorDescriptors.YawTwistCriticalTurns
             && nextAbsTwist >= TurbineSensorDescriptors.YawTwistCriticalTurns)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-401-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_MAX_CABLE_TWIST_LIMIT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-401",
-                Summary: $"Yaw cable twist limit reached ({nextCableTwist:+0.00;-0.00;0.00} turns; critical limit >= 3.00 turns). Automated rotor park and cable untwist cycle in progress.",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawTwistLimit(
+                eventId: $"yaw-401-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                twistDisplay: $"{nextCableTwist:+0.00;-0.00;0.00}",
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawTwist,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextCableTwist,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Yaw Cable Twist Counter ({turbine.TurbineId})",
                     ["sensorId"] = TurbineSensorIds.For(turbine.TurbineId).YawTwist,
@@ -1417,17 +1403,16 @@ public sealed partial class TurbineSubsystemsEngine
         if (tel.BrakePadWearPct < TurbineSensorDescriptors.BrakePadWearWarningPct
             && nextBrakeWearRounded >= TurbineSensorDescriptors.BrakePadWearWarningPct)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"brake-202-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "BRAKE_PAD_WEAR_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BRAKE-202",
-                Summary: $"{turbine.TurbineId}: Holding brake pad wear reached {nextBrakeWearRounded:F1}% (limit: 65.0%).",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBrakePadWearHigh(
+                eventId: $"brake-202-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                wearPct: nextBrakeWearRounded,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).BrkWear,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoBrak,
+                readingValue: nextBrakeWearRounded,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Mechanical Brake Pad Wear Sensor ({turbine.TurbineId})",
                     ["sensorId"] = TurbineSensorIds.For(turbine.TurbineId).BrkWear,
@@ -1438,17 +1423,16 @@ public sealed partial class TurbineSubsystemsEngine
         if (!nextFire
             && AlarmHysteresis.EvaluateRising(ref hystMask, (uint)TurbineAlarmHysteresisFlags.YawAmbientWarn, nextNacelleTempC, TurbineSensorDescriptors.NacelleAmbientTempWarningC, TurbineSensorDescriptors.NacelleAmbientTempWarningC - 4.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-201-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "NACELLE_THERMAL_LOAD_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-201",
-                Summary: $"{turbine.TurbineId}: Nacelle ambient temperature exceeded threshold ({nextNacelleTempC:F1} °C, limit: 45.0 °C).",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbNacelleAmbientHigh(
+                eventId: $"yaw-201-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                nacelleTempC: nextNacelleTempC,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).NacEnv,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).IoNenv,
+                readingValue: nextNacelleTempC,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Nacelle Environmental Thermal Probe ({turbine.TurbineId})",
                     ["sensorId"] = TurbineSensorIds.For(turbine.TurbineId).NacEnv,
@@ -1477,51 +1461,49 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (prevPitchReserve > 75.0 && nextPitchReserve <= 75.0)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"pitch-201-wear-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_PITCH_RESERVE_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "PITCH-201",
-                Summary: $"Pitch backup accumulator reserve at {nextPitchReserve:F1} % (warning threshold <= 75.0 %).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchResv, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPitchReserve:F1}% (warn <= 75.0%)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchReserveLow(
+                eventId: $"pitch-201-wear-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                reservePct: nextPitchReserve,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).PitchResv,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: nextPitchReserve,
+                eventTypeOverride: "TURBINE_PITCH_RESERVE_WARNING",
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchResv, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPitchReserve:F1}% (warn <= 75.0%)")));
         }
         else if (prevPitchReserve > 50.0 && nextPitchReserve <= 50.0)
         {
             nextPitchLockout = true;
             opState = TurbineOperationalState.FAULT_TRIP;
             finalPowerMw = 0.0;
-            events.Add(new EventEnvelope(
-                EventId: $"pitch-401-wear-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_PITCH_LOCKOUT_CRITICAL",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "PITCH-401",
-                Summary: $"Pitch safety limit reached (reserve {nextPitchReserve:F1} %; critical limit <= 50.0 %). Pitch protection interlock engaged; remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchResv, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPitchReserve:F1}% (crit <= 50.0%)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchLockoutCritical(
+                eventId: $"pitch-401-wear-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                reservePct: nextPitchReserve,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).PitchResv,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: nextPitchReserve,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchResv, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPitchReserve:F1}% (crit <= 50.0%)")));
         }
         else if (tel.BladePitchDeltaDeg < 3.0 && nextBladePitchDelta >= 3.0)
         {
             nextPitchLockout = true;
             opState = TurbineOperationalState.FAULT_TRIP;
             finalPowerMw = 0.0;
-            events.Add(new EventEnvelope(
-                EventId: $"pitch-402-asym-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_PITCH_ASYMMETRY_LOCKOUT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "PITCH-402",
-                Summary: $"Blade pitch asymmetry limit reached ({nextBladePitchDelta:F2} deg; critical limit >= 3.00 deg). Pitch protection interlock engaged; remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchAsym, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextBladePitchDelta:F2} deg (crit >= 3.00)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchAsymmetryLockout(
+                eventId: $"pitch-402-asym-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                deltaDeg: nextBladePitchDelta,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).PitchAsym,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcPtch,
+                readingValue: nextBladePitchDelta,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).PitchAsym, TurbineControllerIds.For(turbine.TurbineId).PlcPtch, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextBladePitchDelta:F2} deg (crit >= 3.00)")));
         }
 
         double nextReactiveMvar = nextCatastrophic || thermalTripOccurred

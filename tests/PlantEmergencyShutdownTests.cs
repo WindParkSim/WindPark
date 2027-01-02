@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -361,7 +362,7 @@ public sealed class PlantEmergencyShutdownTests
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
-                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.Channel == EventChannel.NOTICE)
                 {
                     pacsEntryEvents.Add(ev);
                 }
@@ -401,13 +402,13 @@ public sealed class PlantEmergencyShutdownTests
         // BL-106: Exact per-location PACS mapping (5 gated zones emit SEC-101; zero generic PLANT/SITE-WIDE; zero PACS on open field zones).
         Assert.Equal(["GAT-001", "ADM-001", "SUB-001", "BES-001", "GAT-002"], pacsEntryEvents.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
         Assert.DoesNotContain(pacsEntryEvents, e => e.TargetEntityId is "PLANT" or "SITE-WIDE" or "FEEDERS" or "TURBINE-FIELD");
-        Assert.Contains("entry code", pacsEntryEvents.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("badge", pacsEntryEvents.Single(e => e.TargetEntityId == "GAT-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entry code", MessageCatalog.Default.FormatSummary(pacsEntryEvents.Single(e => e.TargetEntityId == "ADM-001")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("badge", MessageCatalog.Default.FormatSummary(pacsEntryEvents.Single(e => e.TargetEntityId == "GAT-001")), StringComparison.OrdinalIgnoreCase);
 
         // BL-106: Balanced 12 zone INFO entries (5 gated arrival SEC-101 + 7 zone clear SAFE-101..107), all non-silenciable.
         Assert.Equal(12, pacsEntryEvents.Count + zoneClearEvents.Count);
-        Assert.Contains("drive-through patrol", zoneClearEvents.Single(e => e.TargetEntityId == "FEEDERS").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("exited", zoneClearEvents.Single(e => e.TargetEntityId == "SUB-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("drive-through patrol", MessageCatalog.Default.FormatSummary(zoneClearEvents.Single(e => e.TargetEntityId == "FEEDERS")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("exited", MessageCatalog.Default.FormatSummary(zoneClearEvents.Single(e => e.TargetEntityId == "SUB-001")), StringComparison.OrdinalIgnoreCase);
         Assert.All(pacsEntryEvents.Concat(zoneClearEvents), ev =>
             Assert.False(SensorOemAlertCatalog.CanSilence(ev.TargetEntityId ?? "PLANT", ev.AlarmCode ?? string.Empty)));
 
@@ -516,7 +517,7 @@ public sealed class PlantEmergencyShutdownTests
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
-                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.Channel == EventChannel.NOTICE)
                 {
                     offshorePacsEntries.Add(ev);
                 }
@@ -545,8 +546,8 @@ public sealed class PlantEmergencyShutdownTests
             visitedZones);
         Assert.Equal(["GAT-001", "ADM-001", "BES-001", "GAT-002", "SUB-001"], offshorePacsEntries.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
         Assert.Equal(12, offshorePacsEntries.Count + offshoreZoneClears.Count);
-        Assert.Contains("entry code", offshorePacsEntries.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("vessel patrol sweep", offshoreZoneClears.Single(e => e.TargetEntityId == "TURBINE-FIELD").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entry code", MessageCatalog.Default.FormatSummary(offshorePacsEntries.Single(e => e.TargetEntityId == "ADM-001")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("vessel patrol sweep", MessageCatalog.Default.FormatSummary(offshoreZoneClears.Single(e => e.TargetEntityId == "TURBINE-FIELD")), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlantEmergencyPhase.STEP_8_READY_FOR_RESET, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
 
         // Offshore crew enters RETURNING to BAY-001 upon Zone 7 clear while SYS ARM is already unlocked, then completes bay return cleanly.

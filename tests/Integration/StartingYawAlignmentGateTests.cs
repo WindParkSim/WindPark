@@ -188,8 +188,7 @@ public sealed class StartingYawAlignmentGateTests
         var (world, engine) = CreateSetup(windDirectionDeg: 192.0, initialYawDeg: 180.0);
         (world, var events) = await StepAsync(engine, world, 1, RestartCmd(0));
         // On a 1-tick brake-release model, Tick 1 enters STARTING_BRAKE_RELEASE and advances directly to STARTING_GRID_SYNC.
-        Assert.Contains(events, e => e.EventType == "TURBINE_STARTUP_INITIATED"
-            && e.Summary.Contains("Releasing holding brake", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(events, e => e.EventType == "TURBINE_STARTUP_INITIATED" && e.Channel == EventChannel.NOTICE);
         Assert.NotEqual(TurbineTransitionPhase.STARTING_YAW_ALIGNMENT, world.TurbineFleet.Turbines[0].TransitionPhase);
         Assert.True(world.TurbineFleet.Turbines[0].TransitionPhase is TurbineTransitionPhase.STARTING_BRAKE_RELEASE or TurbineTransitionPhase.STARTING_GRID_SYNC);
     }

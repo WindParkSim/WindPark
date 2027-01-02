@@ -685,6 +685,40 @@ public static class OtControllerPolicy
                 [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
             });
 
+    public static EventEnvelope CreateSubsystemCommsLossAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string moduleId,
+        string faultSummary,
+        IReadOnlyDictionary<string, string>? metadata = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysSubsystemCommsLoss(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            moduleId: moduleId,
+            faultSummary: faultSummary,
+            metadata: metadata);
+
+    public static EventEnvelope CreateSubsystemWatchdogFaultAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string moduleId,
+        string faultSummary,
+        IReadOnlyDictionary<string, string>? metadata = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysSubsystemWatchdogFault(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            moduleId: moduleId,
+            faultSummary: faultSummary,
+            metadata: metadata);
+
     public static bool IsControllerCommand(CommandType commandType) => commandType is
         CommandType.REBOOT_OT_CONTROLLER
         or CommandType.RUN_CONTROLLER_DIAGNOSTIC

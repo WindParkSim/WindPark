@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Core.Orchestrator;
@@ -120,12 +121,12 @@ public sealed class ExpansionWorkOrdersTests
         var p2 = orders.Single(o => o.WorkOrderId == "SUB-UPG-T2-P2");
 
         // Unified WO-100 INFO alarms fire 1:1 for Master + P1 + P2, plus WO-201 WARNING for SUB-001 LOTO hold!
-        var woCreatedT2 = r1.EmittedEvents.Where(e => e.AlarmCode == "WO-100" && e.Severity == AlarmSeverity.INFO && e.Visibility == EventVisibility.PLAYER_SCADA).ToList();
+        var woCreatedT2 = r1.EmittedEvents.Where(e => e.EventType == "WORK_ORDER_CREATED" && e.Channel == EventChannel.NOTICE && e.Visibility == EventVisibility.PLAYER_SCADA).ToList();
         Assert.Equal(3, woCreatedT2.Count);
         Assert.Contains(woCreatedT2, e => e.Metadata?["workOrderId"] == "SUB-UPG-T2");
         Assert.Contains(woCreatedT2, e => e.Metadata?["workOrderId"] == "SUB-UPG-T2-P1");
         Assert.Contains(woCreatedT2, e => e.Metadata?["workOrderId"] == "SUB-UPG-T2-P2");
-        Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "LOTO-200" && e.Severity == AlarmSeverity.WARNING && e.TargetEntityId == "SUB-001");
+        Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "LOTO-200" && e.Channel == EventChannel.MESSAGE && e.Message?.Urgency == MessageUrgency.PRIORITY && e.TargetEntityId == "SUB-001");
         Assert.DoesNotContain(r1.EmittedEvents, e => e.Visibility == EventVisibility.PLAYER_SCADA && e.AlarmCode == "EXP-110");
 
         // Blocked on SUB-001 Electrical LOTO!
@@ -198,14 +199,16 @@ public sealed class ExpansionWorkOrdersTests
 
         // Unified WO-100 INFO alarms MUST fire 1:1 for all 3 created work orders (Master + P1 + P2), with zero duplicate EXP-110!
         var createdAlarms = r1.EmittedEvents
-            .Where(e => e.EventType == "WORK_ORDER_CREATED" && e.AlarmCode == "WO-100" && e.Severity == AlarmSeverity.INFO && e.Visibility == EventVisibility.PLAYER_SCADA)
+            .Where(e => e.EventType == "WORK_ORDER_CREATED" && e.Channel == EventChannel.NOTICE && e.Visibility == EventVisibility.PLAYER_SCADA)
             .ToList();
         Assert.Equal(3, createdAlarms.Count);
         var masterAlarm = Assert.Single(createdAlarms, e => e.Metadata?["workOrderId"] == "SUB-UPG-T1");
         Assert.Single(createdAlarms, e => e.Metadata?["workOrderId"] == "SUB-UPG-T1-P1");
         Assert.Single(createdAlarms, e => e.Metadata?["workOrderId"] == "SUB-UPG-T1-P2");
-        Assert.Contains("no LOTO required", masterAlarm.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Awaiting SUB-001", masterAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        string masterSummary = MessageCatalog.Default.FormatSummary(masterAlarm);
+        Assert.Contains("Status: In progress", masterSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Awaiting SUB-001", masterSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Awaiting LOTO", masterSummary, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(r1.EmittedEvents, e => e.Visibility == EventVisibility.PLAYER_SCADA && e.AlarmCode == "EXP-110");
         Assert.Single(r1.EmittedEvents, e => e.EventType == "SUBSTATION_UPGRADE_CAPEX" && e.Visibility == EventVisibility.INTERNAL_BUS_ONLY);
         Assert.DoesNotContain(r1.EmittedEvents, e => e.AlarmCode == "WO-201");
@@ -248,7 +251,7 @@ public sealed class ExpansionWorkOrdersTests
         for (int i = 0; i < 200; i++)
         {
             var rep = await orch.StepTickAsync();
-            if (rep.EmittedEvents.Any(e => e.AlarmCode == "EXP-111"))
+            if (rep.EmittedEvents.Any(e => e.MessageId == "NTC_WORK_SUBSTATION_COMMISSIONED"))
             {
                 sawCommissionEvent = true;
             }
@@ -358,7 +361,7 @@ public sealed class ExpansionWorkOrdersTests
         Assert.Equal(12, createdOrders.Count);
 
         var woAlarms = rep.EmittedEvents
-            .Where(e => e.EventType == "WORK_ORDER_CREATED" && e.AlarmCode == "WO-100" && e.Severity == AlarmSeverity.INFO && e.Visibility == EventVisibility.PLAYER_SCADA)
+            .Where(e => e.EventType == "WORK_ORDER_CREATED" && e.Channel == EventChannel.NOTICE && e.Visibility == EventVisibility.PLAYER_SCADA)
             .ToList();
         Assert.Equal(createdOrders.Count, woAlarms.Count);
 
