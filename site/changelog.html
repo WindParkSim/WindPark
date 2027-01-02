@@ -100,7 +100,7 @@
       <div class="nav-actions">
         <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
         <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -128,7 +128,7 @@
           <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
-          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.9.0-playtest)</a>
         </div>
       </div>
     </div>
@@ -146,6 +146,7 @@
           Track every public WindPark playtest release alongside the five-day pre-release foundation that built the core simulation, SCADA console, and eight US operating regions.
         </p>
         <div class="jump-bar" aria-label="Jump to release version">
+          <a class="jump-pill" href="#v0-9-0-playtest">v0.9.0</a>
           <a class="jump-pill" href="#v0-8-1-playtest">v0.8.1</a>
           <a class="jump-pill" href="#v0-8-0-playtest">v0.8.0</a>
           <a class="jump-pill" href="#v0-7-3-playtest">v0.7.3</a>
@@ -167,11 +168,80 @@
         </div>
 
         <div class="release-list">
-        <article class="release-entry" id="v0-8-1-playtest" data-changelog-entry>
+        <article class="release-entry" id="v0-9-0-playtest" data-changelog-entry>
           <div class="release-head">
             <div>
               <div class="release-meta">
                 <span class="pill pill--nominal">Latest</span>
+                <span class="release-date">Published 2027-01-02</span>
+              </div>
+              <h2 class="release-title">WindPark <code>v0.9.0-playtest</code></h2>
+            </div>
+            <div class="release-links">
+              <a class="btn btn-primary btn-sm" href="download.html">Download Guide</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/releases/tag/v0.9.0-playtest" target="_blank" rel="noopener noreferrer">GitHub Release</a>
+              <a class="btn btn-sm" href="https://github.com/WindParkSim/WindPark/compare/v0.8.1-playtest...v0.9.0-playtest" target="_blank" rel="noopener noreferrer">Compare Diff</a>
+            </div>
+          </div>
+          <div class="release-group">
+            <h3>ISA-101 / ISA-18.2 Control Room Rebuild &amp; Three-Theme Alignment</h3>
+            <ul class="release-bullets">
+              <li><strong>Full High-Performance HMI Overhaul:</strong> Rebuilt over 40 consoles, mimics, pop-outs, and dialogs around calm ISA-101 neutral surfaces, aligned <strong>Dark</strong>, <strong>Warm</strong>, and <strong>Light</strong> themes, unified neutral button chrome with clear executing and confirmed feedback, centralized iconography, and geometric priority badges (<code>P1</code> through <code>P4</code> plus <code>LOTO</code>).</li>
+              <li><strong>Streamlined Main Console &amp; Three-Channel Event Routing:</strong> Added a fixed centered Plant Emergency Stop, compact <code>911</code> launcher, single canonical status bar, and separate <code>ALERTS</code>, <code>MESSAGES</code>, and filterable unified <code>HISTORY</code> views with unread-driven tab counters and one-click restore.</li>
+              <li><strong>Reports Summary, Standalone Reports Detail &amp; Wind Trends:</strong> Added a compact Left-Rail <code>Reports Summary</code> paired with a non-modal 5-tab <code>Reports Detail</code> window, collapsing BESS controls when no battery yard is built, a 24-hour <code>Wind Spark</code> overlay on the site map, and a 30-day <code>Wind Historian</code> inside Plant Dashboards.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Realistic Wind Turbine Behavior, Cooling &amp; Bearings</h3>
+            <ul class="release-bullets">
+              <li><strong>Physics-Driven Feathering, Coast-Down &amp; Braking:</strong> Overhauled blade pitch feathering, aerodynamic coast-down, and holding-brake engagement so stopping scales authentically with live rotor RPM, rotational inertia, wind speed, and air density from 0.85 MW legacy machines up to 18 MW offshore titans. Curtailed and slow-spinning rotors park promptly without un-feathering, while emergency stops apply 2x braking with real brake pad wear.</li>
+              <li><strong>Completed 9-Tab Turbine Details Console:</strong> Added custom radial yaw and pitch position gauges, an IEC 60073 backlit unit annunciator faceplate, multi-loop <code>Cooling &amp; Thermal</code> controls (gearbox oil, generator, converter glycol, passive CoolerTop radiator, and dual-pump failover), and <code>Drivetrain &amp; Bearings</code> condition monitoring (oil ferrous debris, filter differential pressure, vibration, bearing RTDs, and 30-day pitch bearing exercise).</li>
+              <li><strong>New Sensor Retrofits:</strong> Added Spinner LiDAR and Heated Ultrasonic Anemometer hardware upgrades to strengthen wind forecasting and icing resilience.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Worker Skill Levels, Hiring Pipeline &amp; Workforce Realism</h3>
+            <ul class="release-bullets">
+              <li><strong>Four-Tier Technician Ladder:</strong> Introduced <code>Wind Technician I</code>, <code>Wind Technician II</code>, <code>Wind Technician III</code>, and <code>Sr. Wind Technician</code> with distinct work speeds (<code>0.85x</code> to <code>1.30x</code>), universal hourly payroll, instant on-the-job promotions, and qualitative grade-progress readouts.</li>
+              <li><strong>Escrowed Recruitment &amp; Training Bay:</strong> Added the <strong>Post Open Position</strong> workflow with 3 to 30 day hiring lead times, 100% upfront onboarding escrow (80% refunded if canceled prior to arrival), and an optional <strong>Wind Technician Training &amp; Certification Bay</strong> upgrade to accelerate progression and shorten lead times.</li>
+              <li><strong>Contractor Coverage, Work Quality &amp; Burnout:</strong> Added the global <code>EXT-04</code> Wind Technician Contractor, multi-factor field work quality outcomes influenced by skill, fatigue, and urgency, and a smooth continuous stamina and burnout resignation curve.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Smoother Greenfield Buildout, Regional Balance &amp; Economy</h3>
+            <ul class="release-bullets">
+              <li><strong>Rebalanced Nevada Mojave Greenfield Start:</strong> Adjusted early desert pacing so new greenfield buildouts are not derailed before initial crews arrive, calibrated Mojave rainfall and dust-storm fouling so brand-new transformers and turbines are not ruined within hours, tuned early-life component wear, and realigned wind and layout profiles across five US regions.</li>
+              <li><strong>Financial Rebalance &amp; Contracts Console:</strong> Updated regional economics with authentic 10-year Federal Production Tax Credits (PTC) and state Renewable Energy Certificates (RECs), and added an opt-in <strong>Contracts, Grants &amp; Awards</strong> console letting you pursue up to 3 concurrent milestones for bonus expansion funding.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Fleet Automation, Multi-Model BESS, Compliance &amp; Security</h3>
+            <ul class="release-bullets">
+              <li><strong>Fleet Automation &amp; Dedicated Plant Policies:</strong> Added fixed-priority plant-wide programs (<code>1. Wind</code>, <code>2. Schedule</code> with a midnight-centered 24-hour draggable timeline, and <code>3. Default</code>) with <code>REMOTE</code> overlays and bumpless <code>Local</code> transfers, plus a dedicated <strong>Plant Policies</strong> console replacing legacy Global Feathering.</li>
+              <li><strong>Multi-Model BESS Rack Catalog:</strong> Build and expand battery yards with three containerized LFP options: 1 MWh Generac Industrial Energy, 4 MWh Tesla Megapack 2 XL, and 8 MWh Envision Energy racks.</li>
+              <li><strong>Environmental Compliance &amp; Security Contractor (<code>EXT-05</code>):</strong> Added per-map shadow flicker curtailment windows, residential acoustic noise permits, nocturnal bat-activity curtailment, and licensed unarmed security contractors (<code>EXT-05</code>) for 60-minute perimeter patrols and 3-hour fixed sentry watch.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Other Control-Room &amp; Player Experience Improvements</h3>
+            <ul class="release-bullets">
+              <li><strong>Tier-3 OT Controllers &amp; Switchgear Clarity:</strong> Added a dedicated <strong>Tier-3 OT Controllers</strong> console (<code>PLCs</code>, <code>RTUs</code>, <code>IEDs</code>, and <code>PIDS/PACS</code> panels) with canonical hardware IDs and OEM alert threshold visibility, rendered all seven plant component breakers directly on the Plant &amp; Consumer Grid Mimic, separated green <code>DERATED</code> from amber <code>THERMAL ALERT</code> states, and replaced the manual Sequential Ramp-In button with automatic PPC POI ramp-rate limiting.</li>
+              <li><strong>Expanded Online Guides:</strong> Updated the 17-chapter WindPark Guide, Core Concepts Basics primers, Glossary, and FAQ alongside refreshed 4K screenshots.</li>
+            </ul>
+          </div>
+          <div class="release-group">
+            <h3>Refactoring, Bug Fixes &amp; Performance Improvements</h3>
+            <ul class="release-bullets">
+              <li><strong>Major Performance &amp; Memory Gains:</strong> Eliminated child-window memory leaks (reaching zero retained child windows under 100x stress), cut 48-turbine UI frame times by nearly half (<code>p50</code> down ~47%; steady 1x mimic <code>p95</code> down ~66% to ~8.5 ms), reduced managed heap growth by 64% to 90%, cut plant cycle times by ~35% to 42%, removed hot-path controller-advance overhead, and replaced full table clears with in-place UI updates.</li>
+              <li><strong>Architecture &amp; Copy Cleanup:</strong> Modularized large source files, extracted a standalone persistence layer, consolidated every player-facing alert, notice, and message into one structured message catalog, and scrubbed internal developer jargon across player-facing text.</li>
+              <li><strong>Key Bug Fixes:</strong> Fixed Pause skipping multi-stage turbine shutdowns and transitions, stopped repeated thermal, converter, and vibration alarm spam and threshold chatter, resolved alarm code collisions (<code>AUX-403</code>, <code>GRID-209</code>, <code>YAW-407</code>), fixed ground-fault restart lockouts and duplicate AGC clear notices, kept active work orders visible past 35 tickets, and fixed Windows 11 taskbar icon persistence.</li>
+            </ul>
+          </div>
+        </article>
+        <article class="release-entry" id="v0-8-1-playtest" data-changelog-entry>
+          <div class="release-head">
+            <div>
+              <div class="release-meta">
                 <span class="release-date">Published 2026-12-27</span>
               </div>
               <h2 class="release-title">WindPark <code>v0.8.1-playtest</code></h2>
@@ -631,7 +701,7 @@
             <span class="brand-tag">SCADA SIM</span>
           </a>
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
-          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
         <div class="footer-col"><h3>Explore</h3><ul><li><a href="/">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
         <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="guide/index.html">WindPark Guide</a></li><li><a href="learn.html">Core Concepts</a></li><li><a href="glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="faq.html">FAQ</a></li><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>

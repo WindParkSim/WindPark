@@ -89,7 +89,7 @@
       <div class="nav-actions">
         <a class="btn btn-sm btn-desktop-only" href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit</a>
         <a class="btn btn-sm btn-desktop-only" href="https://github.com/WindParkSim/WindPark" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="header">Download for Windows 11</a>
         <button type="button" class="mobile-menu-toggle" data-mobile-menu-toggle aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
@@ -117,7 +117,7 @@
           <a href="https://www.reddit.com/r/WindParkSim/" target="_blank" rel="noopener noreferrer">Reddit (r/WindParkSim)</a>
         </div>
         <div class="mobile-drawer-cta">
-          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.8.1-playtest)</a>
+          <a class="btn btn-primary" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="mobile-drawer">Download for Windows 11 (v0.9.0-playtest)</a>
         </div>
       </div>
     </div>
@@ -192,15 +192,15 @@
           <h2>Unified SCADA Alarms, Annunciator &amp; Dual-Channel Audio</h2>
           <div class="all-features-cols">
             <div>
-              <h3>Five-Tier Alarm Cards &amp; Workflows</h3>
+              <h3>ISA-18.2 Four-Tier Alarms, Messages &amp; Master History</h3>
               <ul>
-                <li><strong>Consistent Five-Tier Palette:</strong> Unified color coding across Critical Red, Warning Amber, Advisory, Info Sky Blue, and LOTO Grey on every alarm screen.</li>
-                <li><strong>Filterable Counter Pills:</strong> Click any severity counter pill on the left annunciator rail to filter the live alarm queue immediately.</li>
+                <li><strong>Consistent Four-Tier Priority Palette + LOTO:</strong> Unified ISA-18.2 geometric priority badges across <code>P1</code> Critical, <code>P2</code> Warning, <code>P3</code> Advisory, and <code>P4</code> Info alongside persistent <code>LOTO</code> isolation pins on every console.</li>
+                <li><strong>Separate Active Inboxes &amp; Unified History:</strong> Dedicated <code>ALERTS</code> and <code>MESSAGES</code> tabs with unread-driven tab counters feed a filterable unified <code>HISTORY</code> view with one-click restore.</li>
                 <li><strong>Unread-to-Read Accountability:</strong> Compact rows remain bold until inspected, then step down to a calm read state so busy shifts stay scannable.</li>
                 <li><strong>Structured 4-Tier Inspection Drawer:</strong> Displays timestamp, Tier-2 Asset, parent Tier-3 controller, Tier-4 Sensor or Work Order source, live measured reading, and factual operational summary.</li>
                 <li><strong>Clickable Entity Shortcuts:</strong> Jump directly to any Asset (<code>TUR-XXX</code>, <code>SUB-001</code>, <code>BES-001</code>), OT Controller, Sensor ID, or Work Order (<code>WO-XXXX</code>) inside any alarm card.</li>
                 <li><strong>Sticky Shift Notes:</strong> Attach persistent operator memo notes directly to active alarms for cross-shift handoff.</li>
-                <li><strong>Alarms History Archive:</strong> Full-width chronological alarm cards with one-click restoration for ongoing investigation.</li>
+                <li><strong>Master History Archive:</strong> Chronological view covering Alerts, Notices, and Messages with channel filter chips and one-click restoration for ongoing investigation.</li>
               </ul>
             </div>
             <div>
@@ -253,6 +253,7 @@
           <ul>
             <li><strong>Multiple Turbine Archetypes:</strong> Legacy stall-regulated towers, geared DFIG utility units, and mega-class direct-drive onshore and offshore turbines with distinct power curves and wear profiles.</li>
             <li><strong>Seven Pluggable Subsystems Per Tower:</strong> Rotor and blade pitch, drivetrain gearbox or generator, power converter, yaw steering and cable untwist, mechanical holding brake, nacelle cooling and HVAC, and cold-climate blade heating.</li>
+            <li><strong>Realistic Rotor Feathering, Coast-Down, Cooling &amp; Bearings:</strong> Physics-driven stopping scales with live RPM, rotational inertia, wind speed, and air density from legacy units up to 18 MW offshore turbines, with 2x emergency braking and brake pad wear. Multi-loop cooling covers gearbox oil, generator, converter glycol, passive CoolerTop radiators, and dual-pump failover, paired with five bearing assemblies and predictive condition-monitoring indicators.</li>
             <li><strong>Live OEM Power Curve:</strong> Real-time scatter comparison of actual MW output versus expected wind speed to spot blade icing, wake deficits, soiling, or derates immediately.</li>
             <li><strong>High-Wind Ride-Through &amp; Pitch-to-Feather:</strong> Gradual high-wind tapering and automated edge-on blade feathering during cut-out storms.</li>
             <li><strong>Stopped-Rotor Reactive Support:</strong> Capable turbines provide STATCOM reactive power support even while parked in calm winds to stabilize grid voltage.</li>
@@ -260,7 +261,7 @@
             <li><strong>Thermal &amp; Environmental Controls:</strong> Auto/Manual/Off blade anti-icing heaters, fresh-air vs. smoke-recirculation nacelle HVAC, storm yaw backup batteries, and ambient heat derates.</li>
             <li><strong>Predictive Oil Debris Monitoring:</strong> Leading-indicator wear particles in gearbox lubrication alert operators before catastrophic drivetrain failure.</li>
             <li><strong>Unified Control Lockouts:</strong> Realistic interlocks enforce spin-down, incomplete spin-up, zero control voltage, and active mechanical/electrical LOTO boundaries while keeping parked derates settable.</li>
-            <li><strong>Fleet Policies &amp; Blade Pitch Manager:</strong> Eight interlocked fleet-wide commands (derate, park, engage/clear fleet LOTO, restart, PLC reboot, fleet emergency) alongside global prop feathering profiles.</li>
+            <li><strong>Dedicated Plant Policies &amp; Fleet Aux Systems:</strong> Manage manual POI export caps, economic curtailment floors, ice-throw exclusion, wildlife and bat curtailment, shadow flicker status, and fleet auxiliary systems from one focused console.</li>
             <li><strong>Fleet Automation &amp; Operating Policies:</strong> Three-priority plant-wide programs (1. Wind with hysteresis and capability split, 2. Midnight-centered draggable Schedule bar for overnight acoustic and bat-curtailment windows, 3. Default baseline with parked power pre-staging), confirmation-gated immediate transition lockouts, striped <code>REMOTE</code> overlays on controlled turbine buttons, bumpless <code>Local</code> and <code>RUN PROGRAM</code> transfers, Fleet Status exceptions matrix, and transition history log.</li>
           </ul>
           <figure class="all-features-shot">
@@ -285,7 +286,7 @@
                 <li><strong>Buildable Auxiliary Power Assets:</strong> Construct 125 V DC station UPS (<code>UPS-001</code>), Automatic Transfer Switch (<code>ATS-001</code>), and backup diesel generator (<code>GEN-001</code>) on greenfield sites.</li>
                 <li><strong>Diesel Crank-Health &amp; Dark-Blackout Recovery:</strong> Track starter battery voltage, fuel reserve, and 3-mode unit controls; recover from total zero-power blackouts with virtual 0 V LOTO and OEM diesel service.</li>
                 <li><strong>Two-Step Electrical LOTO:</strong> Isolate 138 kV POI, main step-up transformer, BESS yard, <code>BES-AUX</code> isolator, and collector feeders (<code>FDR-001</code> through <code>FDR-008</code>) independently.</li>
-                <li><strong>Sequential Ramp-In &amp; Export Caps:</strong> Resynchronize feeders smoothly after grid trips, dial in exact MW export ceilings, and configure automatic $/MWh economic curtailment floors.</li>
+                <li><strong>Automatic PPC Ramp-Rate Limiting &amp; Export Caps:</strong> Automatic Power Plant Controller (PPC) ramp-rate limits smooth feeder restarts after grid trips alongside exact MW export ceilings and automatic $/MWh economic curtailment floors.</li>
               </ul>
             </div>
             <div>
@@ -295,6 +296,7 @@
                 <li><strong>Automated $/MWh Arbitrage Rules:</strong> Configure wholesale charge ceilings (including negative overnight pricing) and peak discharge floors while preserving a minimum reserve State-of-Charge.</li>
                 <li><strong>Automatic Charge-Source Selection:</strong> Draws internal charge energy from the energized Substation first and falls back cleanly to backup diesel when the substation is isolated.</li>
                 <li><strong>Modular LFP Rack Telemetry:</strong> Per-rack State-of-Charge, State-of-Health, cell delta voltage, HVAC cooling loop temperature, and H2/CO off-gas safety probes.</li>
+                <li><strong>Multi-Model Containerized BESS Catalog:</strong> Build and expand storage yards with three data-driven LFP rack models: 1 MWh Generac Industrial Energy, 4 MWh Tesla Megapack 2 XL, and 8 MWh Envision Energy racks.</li>
               </ul>
             </div>
           </div>
@@ -324,7 +326,7 @@
           <h2>CMMS Dispatch, Field Crews, Work Orders &amp; Logistics</h2>
           <ul>
             <li><strong>Unified CMMS Dispatch Console (<code>Ctrl+D</code>):</strong> 4-tier asset targeting, standardized repair and inspection job templates, live ticket preview (cost, stamina, LOTO, weather gates), and crew pinning.</li>
-            <li><strong>Three Responder Pools &amp; Tiered Hiring:</strong> Manage four-grade salaried Plant Field Crews (Wind Technician I through Sr. Wind Technician) with 100% escrow hiring lead times, on-the-job promotions, and hourly shift payroll alongside External Specialist Contractors (including global <code>EXT-04</code> Wind Technician Contractor with best-fit role auto-selection) and Emergency Services (Fire, Police, EMS, Search &amp; Rescue, USCG).</li>
+            <li><strong>Three Responder Pools &amp; Tiered Hiring:</strong> Manage four-grade salaried Plant Field Crews (Wind Technician I through Sr. Wind Technician) with 100% escrow hiring lead times, on-the-job promotions, and hourly shift payroll alongside External Specialist Contractors (including global <code>EXT-04</code> Wind Technician Contractor and licensed unarmed <code>EXT-05</code> Security Services Contractor for 60-minute perimeter patrols and 3-hour sentry watch) and Emergency Services (Fire, Police, EMS, Search &amp; Rescue, USCG).</li>
             <li><strong>Workforce Roster &amp; Crew Detail:</strong> 4-tile KPI strip, 7-day crew load sparklines, qualitative Grade Progress stages, stamina and burnout monitoring, <code>CREW-208</code> time-off advisories, 50-job career history, and inline 24-hour rest controls.</li>
             <li><strong>Work Order Detail &amp; Linked Tickets:</strong> Clear lifecycle states, safety/LOTO/weather/parts holds, editable operator shift notes, and reciprocal parent/child ticket linking.</li>
             <li><strong>Logistics, Cranes &amp; Spares Console:</strong> Spare component inventory, lead times, heavy crane bookings, offshore vessel availability, and active shipment tracking.</li>
@@ -362,7 +364,7 @@
             <li><strong>Security &amp; Police Investigation:</strong> Perimeter intrusion and gate-contact alerts for curious public visitors, nighttime trespass, and local law enforcement response and investigation.</li>
             <li><strong>High-Angle Rescue (SAR):</strong> Rope-access emergencies involving technicians trapped at height in harnesses requiring specialized Search and Rescue extraction and EMS care.</li>
             <li><strong>Grid Disturbances &amp; Outages:</strong> Utility safety shutoffs, nuclear or thermal generation trips, negative pricing waves, SF6 breaker leaks, transformer cooling creep, and regional blackouts.</li>
-            <li><strong>Environmental &amp; Offshore Marine:</strong> Spring migratory raptor windows, acoustic noise limits, FAA lighting audits, spring road weight bans, flash-flood culvert washouts, Atlantic nor'easters, subsea cable anchor drags, and vessel exclusion breaches.</li>
+            <li><strong>Environmental &amp; Offshore Marine:</strong> Per-map shadow flicker curtailment windows, residential acoustic noise permits, nocturnal bat-activity curtailment, spring migratory raptor windows, FAA lighting audits, spring road weight bans, flash-flood culvert washouts, Atlantic nor'easters, subsea cable anchor drags, and vessel exclusion breaches.</li>
           </ul>
         </section>
 
@@ -392,6 +394,7 @@
         <section id="f-platform">
           <h2>Customization, Platform &amp; Verified Offline Security</h2>
           <ul>
+            <li><strong>Three Aligned ISA-101 Themes (<code>Dark</code>, <code>Warm</code>, <code>Light</code>):</strong> Switch instantly across calm, neutral palettes tuned for overnight control rooms, low-glare day shifts, or bright desks across every window, mimic, and gauge.</li>
             <li><strong>Walkthroughs, Tooltips &amp; Plant Naming:</strong> Optional interactive first-shift tours, configurable hover tooltip delays, and custom station naming.</li>
             <li><strong>Offline Diagnostic Bundler:</strong> Export sanitized local session logs and system summaries on demand when filing bug reports, with zero background network calls.</li>
             <li><strong>100% Offline Windows 11 Executable:</strong> Self-contained 64-bit portable ZIP requiring no .NET SDK, no account, and no telemetry; local saves stay contained under <code>%LOCALAPPDATA%\WindPark\</code>.</li>
@@ -402,10 +405,10 @@
         <div class="cta-banner" style="margin-top: 28px;">
           <div>
             <h2>Ready to Step Into the Control Room?</h2>
-            <p>Download WindPark for Windows 11 (<code>v0.8.1-playtest</code>, portable ZIP). Free, offline, and open source.</p>
+            <p>Download WindPark for Windows 11 (<code>v0.9.0-playtest</code>, portable ZIP). Free, offline, and open source.</p>
           </div>
           <div class="cta-actions">
-            <a class="btn btn-primary btn-lg" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="all-features-cta">Download for Windows 11</a>
+            <a class="btn btn-primary btn-lg" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="all-features-cta">Download for Windows 11</a>
             <a class="btn btn-lg" href="download.html">Install &amp; Verify Guide</a>
           </div>
         </div>
@@ -419,7 +422,7 @@
         <div class="footer-brand">
           <a class="brand" href="/"><img class="brand-icon" src="assets/images/apple-touch-icon.png" alt="" width="28" height="28"><span class="brand-title">WINDPARK</span><span class="brand-tag">SCADA SIM</span></a>
           <p>An open-source Windows 11 utility-scale wind power plant SCADA simulation built for hands-on systems learning and play.</p>
-          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.8.1-playtest/WindPark-v0.8.1-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
+          <a class="btn btn-primary btn-sm" href="https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip" data-download-zip data-download-location="footer">Download for Windows 11</a>
         </div>
         <div class="footer-col"><h3>Explore</h3><ul><li><a href="/">Home Overview</a></li><li><a href="systems.html">Systems Detail</a></li><li><a href="operations.html">Resource Management</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="more.html">Control Room &amp; More</a></li></ul></div>
         <div class="footer-col"><h3>Learn &amp; Specs</h3><ul><li><a href="guide/index.html">WindPark Guide</a></li><li><a href="learn.html">Core Concepts</a></li><li><a href="glossary.html">Utility &amp; SCADA Glossary</a></li><li><a href="faq.html">FAQ</a></li><li><a href="regions.html">8 US Operating Regions</a></li><li><a href="features.html">All Features</a></li><li><a href="download.html">Install &amp; Quick Start</a></li><li><a href="changelog.html">Changelog &amp; Release Notes</a></li></ul></div>
