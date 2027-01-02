@@ -727,7 +727,7 @@ public sealed class SimulationLifecycleInvariantTests
 
         Assert.False(cur.PlantBessGrid.UtilityBlackoutActive);
         Assert.Null(cur.PlantBessGrid.AgcCurtailmentCapMw);
-        Assert.Contains(events, e => e.AlarmCode == "GRID-112");
+        Assert.Contains(events, e => e.Channel == EventChannel.NOTICE && e.EventType == "UTILITY_GRID_RESTORED");
         Assert.Contains(events, e => e.AlarmCode == "GRID-114");
 
         // Debug FORCE_GRID_BLACKOUT stays indefinite (timer = 0).
@@ -1053,7 +1053,7 @@ public sealed class SimulationLifecycleInvariantTests
             var step = await orchRefresh.StepTickAsync();
             refreshEvents.AddRange(step.EmittedEvents);
         }
-        Assert.Equal(1, refreshEvents.Count(e => e.AlarmCode == "BESS-108"));
+        Assert.Equal(1, refreshEvents.Count(e => e.Channel == EventChannel.NOTICE && e.EventType == "BESS_RACK_CELLS_RESTORED"));
         var finalRacks = orchRefresh.CurrentState.PlantBessGrid.SafeSubstationTelemetry.SafeRacks;
         Assert.Equal(1, finalRacks.Count(rk => rk.CellHealthPct >= 99.9));
     }

@@ -163,7 +163,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Contains(step1Tick.EmittedEvents, e =>
             e.AlarmCode == "EMERG-400"
             && e.Severity == AlarmSeverity.EMERGENCY
-            && e.Summary == "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.");
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e) == "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.");
 
         // Next tick (Steps 2 & 3 execute first in WorkFleetEmergencyEngine):
         // Dispatched Plant Crew immediately shows RETURNING to maintenance bay,
@@ -204,11 +204,11 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(step6Ev.Tick < step7Ev.Tick, "Step 7 (Normalize Controls) must wait for all breakers to open.");
         Assert.True(step7Ev.Tick < step8Ev.Tick, "Step 8 (Safety Inspection Required) must follow Step 7.");
 
-        Assert.Equal("BESS set to idle due to GENERAL ALARM.", step4Ev.Summary);
-        Assert.Equal("All turbines set to Spin-Down / Park due to GENERAL ALARM.", step5Ev.Summary);
-        Assert.Equal("Isolate all electrical stations due to GENERAL ALARM.", step6Ev.Summary);
-        Assert.Equal("Normalizing all turbine controls.", step7Ev.Summary);
-        Assert.Equal("Plant-wide safety inspection required.", step8Ev.Summary);
+        Assert.Equal("BESS set to idle due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step4Ev));
+        Assert.Equal("All turbines set to Spin-Down / Park due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step5Ev));
+        Assert.Equal("Isolate all electrical stations due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step6Ev));
+        Assert.Equal("Normalizing all turbine controls.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step7Ev));
+        Assert.Equal("Plant-wide safety inspection required.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step8Ev));
 
         var stateAfterIso = orch.CurrentState;
         Assert.True(stateAfterIso.PlantBessGrid.PlantEmergencyActive);
@@ -586,7 +586,7 @@ public sealed class PlantEmergencyShutdownTests
 
         var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
         Assert.Equal(AlarmSeverity.EMERGENCY, immediateAlarm.Severity);
-        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", immediateAlarm.Summary);
+        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(immediateAlarm));
         Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
         // Stepping tick 1 processes the engine command without inserting a duplicate EMERG-400 alarm.
@@ -628,7 +628,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
         Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "SUB-001").BreakerClosed);
         Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
-        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "BES-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_ASSET_RESTORED" && e.TargetEntityId == "BES-001");
         Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
         Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "FDR-001");
 
@@ -781,7 +781,7 @@ public sealed class PlantEmergencyShutdownTests
             CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
         var t3 = await orch.StepTickAsync();
         Assert.Equal(2, t3.WorldState.PlantBessGrid.DieselSpoolUpTicksRemaining);
-        Assert.DoesNotContain(t3.EmittedEvents, e => e.AlarmCode == "AUX-103");
+        Assert.DoesNotContain(t3.EmittedEvents, e => e.EventType == "DIESEL_GEN_STARTING");
 
         // Restore grid mid-spool-up on a fresh ATS-auto-started run to confirm clean auto-cancel.
         await using var cancelOrch = new SimulationOrchestrator(76140UL, 1, world, engines, enforceWallClockWatchdog: false);

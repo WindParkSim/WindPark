@@ -379,7 +379,7 @@ public sealed class DieselGenBreakerAndLotoTests
         await orchA.StepTickAsync();
         await orchA.StepTickAsync();
         var rRmLoto = await orchA.StepTickAsync();
-        Assert.Contains(rRmLoto.EmittedEvents, e => e.AlarmCode == "LOTO-104" && e.TargetEntityId == "GEN-001");
+        Assert.Contains(rRmLoto.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_LOTO_REMOVED" && e.TargetEntityId == "GEN-001");
         var genA = orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "GEN-001");
         Assert.False(genA.LotoLocked);
         Assert.False(genA.BreakerClosed);
@@ -401,7 +401,7 @@ public sealed class DieselGenBreakerAndLotoTests
             CommandType.RESTORE_ELECTRICAL_ASSET, new Dictionary<string, string>()));
         var rCloseGen = await orchA.StepTickAsync();
         startEvents.AddRange(rCloseGen.EmittedEvents);
-        Assert.Contains(rCloseGen.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "GEN-001");
+        Assert.Contains(rCloseGen.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_ASSET_RESTORED" && e.TargetEntityId == "GEN-001");
         Assert.True(orchA.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "GEN-001").BreakerClosed);
 
         // 4. Confirm Station Aux Bus energized via BACKUP_DIESEL_GENERATOR (AUX-102), recharging UPS.
@@ -414,7 +414,7 @@ public sealed class DieselGenBreakerAndLotoTests
             startEvents.AddRange(r.EmittedEvents);
         }
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orchA.CurrentState.PlantBessGrid.AuxBusSource);
-        Assert.Contains(startEvents, e => e.AlarmCode == "AUX-102");
+        Assert.Contains(startEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "STATION_AUX_RESTORED");
         Assert.True(orchA.CurrentState.PlantBessGrid.UpsChargePct > 0.0);
 
         // Scenario B: 0 plant crews, 0% UPS, 0% fuel, depleted 24 V battery (19.5 V) + start lockout active.
@@ -485,7 +485,7 @@ public sealed class DieselGenBreakerAndLotoTests
 
         Assert.Contains(eventsB, e => e.AlarmCode == "AUX-108");
         Assert.Contains(eventsB, e => e.AlarmCode == "AUX-106");
-        Assert.Contains(eventsB, e => e.AlarmCode == "AUX-102");
+        Assert.Contains(eventsB, e => e.Channel == EventChannel.NOTICE && e.EventType == "STATION_AUX_RESTORED");
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orchB.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.True(orchB.CurrentState.PlantBessGrid.DieselFuelReservePct >= 99.0);
         Assert.False(orchB.CurrentState.PlantBessGrid.DieselFailedToStartLocked);

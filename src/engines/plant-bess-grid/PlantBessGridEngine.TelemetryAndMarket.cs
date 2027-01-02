@@ -154,17 +154,15 @@ public sealed partial class PlantBessGridEngine
             if (gIdx >= 0)
             {
                 plantSensors[gIdx] = plantSensors[gIdx] with { SoftGlitchActive = true };
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plt-sens-glitch-{plantSensors[gIdx].SensorId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: plantSensors[gIdx].HostEntityId,
-                    EventType: "PLANT_SENSOR_SOFT_GLITCH",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-202",
-                    Summary: $"{plantSensors[gIdx].HostEntityId}: {plantSensors[gIdx].DisplayName} telemetry glitch or polling timeout detected.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSensorSoftGlitch(
+                    eventId: $"plt-sens-glitch-{plantSensors[gIdx].SensorId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: plantSensors[gIdx].HostEntityId,
+                    hostId: plantSensors[gIdx].HostEntityId,
+                    sensorName: plantSensors[gIdx].DisplayName,
+                    sensorId: plantSensors[gIdx].SensorId,
+                    controllerModuleId: plantSensors[gIdx].ControllerModuleId,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorId"] = plantSensors[gIdx].SensorId,
                         ["controllerModuleId"] = plantSensors[gIdx].ControllerModuleId,
@@ -418,17 +416,21 @@ public sealed partial class PlantBessGridEngine
             if (!warnRaised && nextCellHealthPct <= BessRackTelemetry.CellHealthWarningThresholdPct)
             {
                 warnRaised = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-208-{r.RackId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: r.RackId,
-                    EventType: "BESS_RACK_CELL_HEALTH_LOW",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-208",
-                    Summary: $"{r.RackId}: LFP cell health degraded to {nextCellHealthPct:F1}% ({nextCycles:F0} eq. cycles, usable capacity {nextEffCapKwh:N0}/{r.NominalCapacityKwh:N0} kWh). Approaching End-of-Life isolation threshold.",
-                    Metadata: OtMetadata.ForSensor(BessRackSensorIds.For(r.RackId).CellHlth, PlantControllerIds.BessRackCellIo(r.RackId))));
+                string cellSensorId = BessRackSensorIds.For(r.RackId).CellHlth;
+                string cellCtrlId = PlantControllerIds.BessRackCellIo(r.RackId);
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessRackCellHealthLow(
+                    eventId: $"bess-208-{r.RackId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: r.RackId,
+                    rackId: r.RackId,
+                    cellHealthPct: nextCellHealthPct,
+                    cycles: nextCycles,
+                    effCapKwh: nextEffCapKwh,
+                    nomCapKwh: r.NominalCapacityKwh,
+                    sensorId: cellSensorId,
+                    controllerModuleId: cellCtrlId,
+                    readingValue: nextCellHealthPct,
+                    metadata: OtMetadata.ForSensor(cellSensorId, cellCtrlId)));
             }
 
             bool eolRaised = r.CellHealthEolRaised;
@@ -437,17 +439,18 @@ public sealed partial class PlantBessGridEngine
             {
                 nextEolIsolated = true;
                 eolRaised = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-408-{r.RackId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: r.RackId,
-                    EventType: "BESS_RACK_EOL_ISOLATED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-408",
-                    Summary: $"{r.RackId}: LFP cells reached 0% End-of-Life ({nextCycles:F0} eq. cycles). Rack automatically isolated offline until BESS Rack Cell Refresh (50% CapEx) completes.",
-                    Metadata: OtMetadata.ForSensor(BessRackSensorIds.For(r.RackId).CellHlth, PlantControllerIds.BessRackCellIo(r.RackId))));
+                string cellSensorId = BessRackSensorIds.For(r.RackId).CellHlth;
+                string cellCtrlId = PlantControllerIds.BessRackCellIo(r.RackId);
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessRackEolIsolated(
+                    eventId: $"bess-408-{r.RackId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: r.RackId,
+                    rackId: r.RackId,
+                    cycles: nextCycles,
+                    sensorId: cellSensorId,
+                    controllerModuleId: cellCtrlId,
+                    readingValue: 0.0,
+                    metadata: OtMetadata.ForSensor(cellSensorId, cellCtrlId)));
             }
 
             double baseCellMv = 3160.0 + (rackSocPct * 2.4);
@@ -567,17 +570,16 @@ public sealed partial class PlantBessGridEngine
             if (!subDeEnergized
                 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrOilWarn, nextXfmrOilC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC, PlantAndBessSensorDescriptors.MainXfmrTopOilWarningC - 5.0))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"xfmr-201-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_XFMR_OIL_TEMP_HIGH",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "XFMR-201",
-                    Summary: $"SUB-001: Main 138 kV XFMR top-oil temperature exceeded threshold ({nextXfmrOilC:F1} °C, limit: 82.0 °C; radiator fouling {nextXfmrFoulingPct:F0}%).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrOil, PlantControllerIds.SubRtuXfmr)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantXfmrOilTempHigh(
+                    eventId: $"xfmr-201-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    oilTempC: nextXfmrOilC,
+                    foulingPct: nextXfmrFoulingPct,
+                    sensorId: PlantSensorIds.SubXfmrOil,
+                    controllerModuleId: PlantControllerIds.SubRtuXfmr,
+                    readingValue: nextXfmrOilC,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrOil, PlantControllerIds.SubRtuXfmr)));
             }
             else if (subDeEnergized || substationCoolingServiced)
             {
@@ -587,17 +589,15 @@ public sealed partial class PlantBessGridEngine
             if (!subDeEnergized
                 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.XfmrDgaWarn, nextDgaPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm, PlantAndBessSensorDescriptors.MainXfmrDgaWarningPpm - 15.0))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"xfmr-202-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_XFMR_DGA_HIGH",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "XFMR-202",
-                    Summary: $"SUB-001: Main 138 kV XFMR dissolved H₂ gas exceeded threshold ({nextDgaPpm:F1} ppm, limit: 120 ppm).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrDga, PlantControllerIds.SubRtuXfmr)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantXfmrDgaHigh(
+                    eventId: $"xfmr-202-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    dgaPpm: nextDgaPpm,
+                    sensorId: PlantSensorIds.SubXfmrDga,
+                    controllerModuleId: PlantControllerIds.SubRtuXfmr,
+                    readingValue: nextDgaPpm,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrDga, PlantControllerIds.SubRtuXfmr)));
             }
             else if (subDeEnergized || substationCoolingServiced)
             {
@@ -620,31 +620,27 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (xfmrOilTripped)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"xfmr-401-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "SUBSTATION_XFMR_THERMAL_TRIP",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "XFMR-401",
-                        Summary: $"Main 138 kV transformer top-oil temperature at {nextXfmrOilC:F1} C (critical limit >= 105.0 C). POI breaker automatically opened to isolate substation.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrOil, PlantControllerIds.SubRtuXfmr, readingDisplay: $"{nextXfmrOilC:F1} C (crit >= 105.0 C)")));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantXfmrThermalTrip(
+                        eventId: $"xfmr-401-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        oilTempC: nextXfmrOilC,
+                        sensorId: PlantSensorIds.SubXfmrOil,
+                        controllerModuleId: PlantControllerIds.SubRtuXfmr,
+                        readingValue: nextXfmrOilC,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrOil, PlantControllerIds.SubRtuXfmr, readingDisplay: $"{nextXfmrOilC:F1} C (crit >= 105.0 C)")));
                 }
                 if (xfmrDgaTripped)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"xfmr-402-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "SUBSTATION_XFMR_DGA_TRIP",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "XFMR-402",
-                        Summary: $"Main 138 kV transformer dissolved gas (H2) at {nextDgaPpm:F0} ppm (critical limit >= 350 ppm). POI breaker automatically opened to isolate substation.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrDga, PlantControllerIds.SubRtuXfmr, readingDisplay: $"{nextDgaPpm:F0} ppm H2 (crit >= 350)")));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantXfmrDgaTrip(
+                        eventId: $"xfmr-402-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        dgaPpm: nextDgaPpm,
+                        sensorId: PlantSensorIds.SubXfmrDga,
+                        controllerModuleId: PlantControllerIds.SubRtuXfmr,
+                        readingValue: nextDgaPpm,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubXfmrDga, PlantControllerIds.SubRtuXfmr, readingDisplay: $"{nextDgaPpm:F0} ppm H2 (crit >= 350)")));
                 }
             }
         }
@@ -730,31 +726,27 @@ public sealed partial class PlantBessGridEngine
         {
             if (nextSubCamTempC < 95.0 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.SubThermalCamWarn, nextSubCamTempC, 78.0, 72.0))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"thrm-201-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_THERMAL_CAM_HOTSPOT",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THRM-201",
-                    Summary: $"SUB-001: HV switchyard thermal camera hot-spot detected ({nextSubCamTempC:F1} °C, limit: 78.0 °C).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubThrmCam, PlantControllerIds.SubRtuAux)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubThermalCamHotspot(
+                    eventId: $"thrm-201-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    tempC: nextSubCamTempC,
+                    sensorId: PlantSensorIds.SubThrmCam,
+                    controllerModuleId: PlantControllerIds.SubRtuAux,
+                    readingValue: nextSubCamTempC,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.SubThrmCam, PlantControllerIds.SubRtuAux)));
             }
             else if (prevSubTel.SubstationThermalCamMaxTempC < 95.0 && nextSubCamTempC >= 95.0)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"thrm-401-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SUBSTATION_THERMAL_CAM_CRITICAL",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THRM-401",
-                    Summary: $"SUB-001: HV switchyard thermal camera severe thermal excursion ({nextSubCamTempC:F1} °C, limit: 95.0 °C).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubThrmCam, PlantControllerIds.SubRtuAux)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubThermalCamCritical(
+                    eventId: $"thrm-401-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    tempC: nextSubCamTempC,
+                    sensorId: PlantSensorIds.SubThrmCam,
+                    controllerModuleId: PlantControllerIds.SubRtuAux,
+                    readingValue: nextSubCamTempC,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.SubThrmCam, PlantControllerIds.SubRtuAux)));
             }
         }
 
@@ -762,31 +754,27 @@ public sealed partial class PlantBessGridEngine
         {
             if (nextBessCamTempC < 68.0 && AlarmHysteresis.EvaluateRising(ref plantHystMask, (uint)PlantAlarmHysteresisFlags.BessThermalCamWarn, nextBessCamTempC, 50.0, 45.0))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"thrm-202-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_THERMAL_CAM_HOTSPOT",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THRM-202",
-                    Summary: $"BES-001: BESS yard thermal camera enclosure/PCS hot-spot detected ({nextBessCamTempC:F1} °C, limit: 50.0 °C).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessThermalCamHotspot(
+                    eventId: $"thrm-202-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    tempC: nextBessCamTempC,
+                    sensorId: PlantSensorIds.BesThrmCam,
+                    controllerModuleId: PlantControllerIds.BesRtuSafe,
+                    readingValue: nextBessCamTempC,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe)));
             }
             else if (prevSubTel.BessThermalCamMaxTempC < 68.0 && nextBessCamTempC >= 68.0)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"thrm-402-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_THERMAL_CAM_CRITICAL",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "THRM-402",
-                    Summary: $"BES-001: BESS yard thermal camera thermal runaway signature ({nextBessCamTempC:F1} °C, limit: 68.0 °C).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessThermalCamCritical(
+                    eventId: $"thrm-402-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    tempC: nextBessCamTempC,
+                    sensorId: PlantSensorIds.BesThrmCam,
+                    controllerModuleId: PlantControllerIds.BesRtuSafe,
+                    readingValue: nextBessCamTempC,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.BesThrmCam, PlantControllerIds.BesRtuSafe)));
             }
         }
         else if (nextRacks.Count == 0)
@@ -832,17 +820,13 @@ public sealed partial class PlantBessGridEngine
                 nextSubSec = heldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : (crewExit ? SecuritySensorStatus.ARMED : SecuritySensorStatus.ACCESS_GRANTED);
                 if (heldOpen && IsPlantSensorOnline(PlantSensorIds.SubDoorPacs))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-206-held-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "SUBSTATION_DOOR_HELD_OPEN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEC-206",
-                        Summary: "SUB-001: Control house door unlatched / held open.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubDoorPacs, PlantControllerIds.SubRtuAux)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubDoorHeldOpen(
+                        eventId: $"sec-206-held-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sensorId: PlantSensorIds.SubDoorPacs,
+                        controllerModuleId: PlantControllerIds.SubRtuAux,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubDoorPacs, PlantControllerIds.SubRtuAux)));
                 }
             }
             else if (string.Equals(ev.TargetEntityId, "BES-001", StringComparison.OrdinalIgnoreCase))
@@ -850,17 +834,13 @@ public sealed partial class PlantBessGridEngine
                 nextBessSec = heldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : (crewExit ? SecuritySensorStatus.ARMED : SecuritySensorStatus.ACCESS_GRANTED);
                 if (heldOpen && IsPlantSensorOnline(PlantSensorIds.BesCabTmpr))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-207-held-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "BES-001",
-                        EventType: "BESS_CABINET_HELD_OPEN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEC-207",
-                        Summary: "BES-001: Container / inverter cabinet door unlatched / held open.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.BesCabTmpr, PlantControllerIds.BesRtuSafe)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessCabinetHeldOpen(
+                        eventId: $"sec-207-held-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "BES-001",
+                        sensorId: PlantSensorIds.BesCabTmpr,
+                        controllerModuleId: PlantControllerIds.BesRtuSafe,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.BesCabTmpr, PlantControllerIds.BesRtuSafe)));
                 }
             }
         }
@@ -895,31 +875,23 @@ public sealed partial class PlantBessGridEngine
                 nextBessIds = SecuritySensorStatus.MOTION_ALERT;
                 if (IsPlantSensorOnline(PlantSensorIds.SubOtIds))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"cyb-202-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "SUBSTATION_OT_LATERAL_SCAN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CYB-202",
-                        Summary: "SUB-001: OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 scan on collector fiber ring.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubOtIds, PlantControllerIds.SubIdsGw)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubOtLateralScan(
+                        eventId: $"cyb-202-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sensorId: PlantSensorIds.SubOtIds,
+                        controllerModuleId: PlantControllerIds.SubIdsGw,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubOtIds, PlantControllerIds.SubIdsGw)));
                 }
                 if (IsPlantSensorOnline(PlantSensorIds.BesOtIds))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"cyb-203-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "BES-001",
-                        EventType: "BESS_OT_LATERAL_SCAN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CYB-203",
-                        Summary: "BES-001: OT-IDS TAP detected anomalous lateral network probe targeting BMS/PCS VLAN.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.BesOtIds, PlantControllerIds.SubIdsGw)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessOtLateralScan(
+                        eventId: $"cyb-203-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "BES-001",
+                        sensorId: PlantSensorIds.BesOtIds,
+                        controllerModuleId: PlantControllerIds.SubIdsGw,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.BesOtIds, PlantControllerIds.SubIdsGw)));
                 }
             }
             else if (string.Equals(tgt, "SUB-001", StringComparison.OrdinalIgnoreCase)
@@ -945,33 +917,25 @@ public sealed partial class PlantBessGridEngine
                         nextSubIds = SecuritySensorStatus.TAMPER;
                         if (IsPlantSensorOnline(PlantSensorIds.SubOtIds))
                         {
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"cyb-402-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.PLANT_BESS_GRID,
-                                TargetEntityId: "SUB-001",
-                                EventType: "SUBSTATION_OT_CYBER_INTRUSION",
-                                Severity: AlarmSeverity.CRITICAL,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "CYB-402",
-                                Summary: "SUB-001: OT-IDS blocked unauthorized lateral breaker/relay injection targeting 138 kV substation.",
-                                Metadata: OtMetadata.ForSensor(PlantSensorIds.SubOtIds, PlantControllerIds.SubIdsGw)));
+                            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubOtCyberIntrusion(
+                                eventId: $"cyb-402-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: "SUB-001",
+                                sensorId: PlantSensorIds.SubOtIds,
+                                controllerModuleId: PlantControllerIds.SubIdsGw,
+                                metadata: OtMetadata.ForSensor(PlantSensorIds.SubOtIds, PlantControllerIds.SubIdsGw)));
                         }
                     }
                 }
                 if (IsPlantSensorOnline(PlantSensorIds.SubMotCam))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-411-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "SUBSTATION_MOTION_CAM_INTRUSION",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEC-411",
-                        Summary: "SUB-001: HV switchyard perimeter motion detector confirmed unauthorized intruder inside switchyard.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubMotCam, PlantControllerIds.SubRtuAux)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubMotionIntrusion(
+                        eventId: $"sec-411-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sensorId: PlantSensorIds.SubMotCam,
+                        controllerModuleId: PlantControllerIds.SubRtuAux,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubMotCam, PlantControllerIds.SubRtuAux)));
                 }
 
                 int idx = assets.FindIndex(a => string.Equals(a.AssetId, tgt, StringComparison.OrdinalIgnoreCase));
@@ -1012,33 +976,25 @@ public sealed partial class PlantBessGridEngine
                         nextBessIds = SecuritySensorStatus.TAMPER;
                         if (IsPlantSensorOnline(PlantSensorIds.BesOtIds))
                         {
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"cyb-403-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.PLANT_BESS_GRID,
-                                TargetEntityId: "BES-001",
-                                EventType: "BESS_OT_CYBER_INTRUSION",
-                                Severity: AlarmSeverity.CRITICAL,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "CYB-403",
-                                Summary: "BES-001: OT-IDS detected unauthorized lateral PCS/BMS command injection on BESS VLAN.",
-                                Metadata: OtMetadata.ForSensor(PlantSensorIds.BesOtIds, PlantControllerIds.SubIdsGw)));
+                            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessOtCyberIntrusion(
+                                eventId: $"cyb-403-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: "BES-001",
+                                sensorId: PlantSensorIds.BesOtIds,
+                                controllerModuleId: PlantControllerIds.SubIdsGw,
+                                metadata: OtMetadata.ForSensor(PlantSensorIds.BesOtIds, PlantControllerIds.SubIdsGw)));
                         }
                     }
                 }
                 if (IsPlantSensorOnline(PlantSensorIds.BesMotCam))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-412-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "BES-001",
-                        EventType: "BESS_MOTION_CAM_INTRUSION",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEC-412",
-                        Summary: "BES-001: BESS yard perimeter motion detector confirmed unauthorized person at battery containers.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.BesMotCam, PlantControllerIds.BesRtuSafe)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessMotionIntrusion(
+                        eventId: $"sec-412-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "BES-001",
+                        sensorId: PlantSensorIds.BesMotCam,
+                        controllerModuleId: PlantControllerIds.BesRtuSafe,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.BesMotCam, PlantControllerIds.BesRtuSafe)));
                 }
 
                 int idx = assets.FindIndex(a => string.Equals(a.AssetId, "BES-001", StringComparison.OrdinalIgnoreCase));
@@ -1352,16 +1308,11 @@ public sealed partial class PlantBessGridEngine
 
     private static void EmitBessFullChargeAutoIdleAlarm(List<EventEnvelope> emitted, long tick, BessPcsMode previousMode)
     {
-        emitted.Add(new EventEnvelope(
-            EventId: $"bess-full-idle-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "BES-001",
-            EventType: "BESS_CHARGE_COMPLETE_AUTO_IDLE",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "BESS-104",
-            Summary: $"BES-001: Fully charged (100.0% SoC). PCS mode switched from {previousMode} to IDLE.",
-            Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs, extra: [new("previousMode", previousMode.ToString()), new("newMode", nameof(BessPcsMode.IDLE))])));
+        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantBessChargeCompleteIdle(
+            eventId: $"bess-full-idle-t{tick}",
+            tick: tick,
+            targetEntityId: "BES-001",
+            prevModeKey: ResolveBessPcsModeLocaleKey(previousMode),
+            metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs, extra: [new("previousMode", previousMode.ToString()), new("newMode", nameof(BessPcsMode.IDLE))])));
     }
 }

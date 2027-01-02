@@ -297,17 +297,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
         {
             if (prev.BaseloadEventTicksRemaining > 0)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-baseload-end-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_BASELOAD_CAPACITY_CALL_ENDED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-113",
-                    Summary: $"SYSOP: Regional ISO capacity call ({prev.ActiveBaseloadEventLabel ?? "Baseload Outage"}) concluded. Grid demand and spot LMP returning to seasonal curve.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoBaseloadCallEnded(
+                    eventId: $"grid-baseload-end-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    callLabel: prev.ActiveBaseloadEventLabel ?? "Baseload Outage",
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             nextBaseloadBoostMw = 0.0;
             nextBaseloadPriceMult = 1.0;
@@ -471,17 +466,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 bool anyAuxAssetBuilt = nextSubstationTier >= 1 || nextIsAtsBuilt || nextIsUpsBuilt || nextIsDieselBuilt;
                 if (anyAuxAssetBuilt)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"aux-blackout-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: nextIsAtsBuilt ? "ATS-001" : "SUB-001",
-                        EventType: "STATION_AUX_BLACKOUT",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "AUX-403",
-                        Summary: "Station auxiliary bus de-energized (0 V). Remote SCADA switching disabled.",
-                        Metadata: OtMetadata.ForSensor(nextIsAtsBuilt ? PlantSensorIds.AtsBusV : PlantSensorIds.SubAuxBusV, nextIsAtsBuilt ? PlantControllerIds.AtsPlc : PlantControllerIds.SubRtuAux, readingDisplay: "0 V (de-energized)")));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantStationAuxBlackout(
+                        eventId: $"aux-blackout-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: nextIsAtsBuilt ? "ATS-001" : "SUB-001",
+                        sensorId: nextIsAtsBuilt ? PlantSensorIds.AtsBusV : PlantSensorIds.SubAuxBusV,
+                        controllerModuleId: nextIsAtsBuilt ? PlantControllerIds.AtsPlc : PlantControllerIds.SubRtuAux,
+                        metadata: OtMetadata.ForSensor(nextIsAtsBuilt ? PlantSensorIds.AtsBusV : PlantSensorIds.SubAuxBusV, nextIsAtsBuilt ? PlantControllerIds.AtsPlc : PlantControllerIds.SubRtuAux, readingDisplay: "0 V (de-energized)")));
                 }
             }
         }
@@ -510,17 +501,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             if (nextUpsEnergizeTicks == 0 && nextIsUpsBuilt && nextUpsMode != AuxUnitOperatingMode.IDLE_OFF && nextUpsChargePct > 0.1)
             {
                 nextUpsOutputV = 125.0;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ups-energized-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "UPS-001",
-                    EventType: "UPS_OUTPUT_ENERGIZED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "UPS-102",
-                    Summary: $"UPS-001: 125 V DC output stabilized and energized ({PlantSensorIds.UpsOutV}: 125.0 V DC).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.UpsOutV, PlantControllerIds.UpsPlc)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantUpsOutputEnergized(
+                    eventId: $"ups-energized-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "UPS-001",
+                    sensorId: PlantSensorIds.UpsOutV,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.UpsOutV, PlantControllerIds.UpsPlc)));
             }
         }
 
@@ -612,17 +598,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && !isGenLocalBlackStartBreakerClose
                 && !isBessLocalBlackStartMode)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-blk-cmd-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: cmd.TargetEntityId ?? "SUB-001",
-                    EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-208",
-                    Summary: "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
-                    Metadata: nextSubstationTier >= 1
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantStationBlackoutCmdBlocked(
+                    eventId: $"aux-blk-cmd-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: cmd.TargetEntityId ?? "SUB-001",
+                    controllerModuleId: nextSubstationTier >= 1 ? PlantControllerIds.SubRtuAux : null,
+                    metadata: nextSubstationTier >= 1
                         ? OtMetadata.ForController(PlantControllerIds.SubRtuAux)
                         : new Dictionary<string, string> { ["sensorSource"] = "Plant Control Room Interlock" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
@@ -649,17 +630,14 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             if (subIdsIsolatedNow && isRemoteSubSwitching && targetsProtectedSubSegment && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
             {
                 string targetLabel = cmd.TargetEntityId ?? "SUB-001";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ids-iso-blk-{targetLabel}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: targetLabel,
-                    EventType: "OT_IDS_ISOLATED_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CYB-216",
-                    Summary: $"{targetLabel}: Remote SCADA command blocked while {PlantControllerIds.SubIdsGw} segment is isolated. Restore segment first.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIdsGw)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantOtIdsCmdBlocked(
+                    eventId: $"ids-iso-blk-{targetLabel}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: targetLabel,
+                    targetId: targetLabel,
+                    gatewayId: PlantControllerIds.SubIdsGw,
+                    controllerModuleId: PlantControllerIds.SubIdsGw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIdsGw)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
@@ -755,17 +733,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                         int remTicks = bessDemobBlock
                             ? we.ActiveBessConstructionProject!.TicksRemaining
                             : we.ActiveSubstationUpgrade!.TicksRemaining;
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"elec-loto-demob-blk-{cmd.TargetEntityId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: cmd.TargetEntityId,
-                            EventType: "LOTO_COMMAND_BLOCKED",
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LOTO-203",
-                            Summary: $"{cmd.TargetEntityId}: LOTO removal held: construction crew still demobilizing ({remTicks} min remaining).",
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantLotoRemovalDemobHeld(
+                            eventId: $"elec-loto-demob-blk-{cmd.TargetEntityId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: cmd.TargetEntityId,
+                            assetId: cmd.TargetEntityId,
+                            remMinutes: remTicks,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Switchyard Safety Interlock ({cmd.TargetEntityId})",
                                 ["isLoto"] = "true"
@@ -835,23 +809,26 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             string scope = a.AssetId.ToUpperInvariant();
             string tag = targetLocked ? "ACTION_BTN:SWITCHYARD:LOTO:ON" : "ACTION_BTN:SWITCHYARD:LOTO:OFF";
             var cmdType = targetLocked ? CommandType.ENGAGE_ELECTRICAL_LOTO : CommandType.REMOVE_ELECTRICAL_LOTO;
-            emitted.Add(new EventEnvelope(
-                EventId: targetLocked ? $"elec-loto-on-{a.AssetId}-t{input.Tick}" : $"elec-loto-off-{a.AssetId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: a.AssetId,
-                EventType: targetLocked ? "ELECTRICAL_LOTO_ENGAGED" : "ELECTRICAL_LOTO_REMOVED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: targetLocked ? "LOTO-101" : "LOTO-104",
-                Summary: targetLocked
-                    ? $"{a.AssetId}: Electrical LOTO engaged on {a.DisplayName}."
-                    : $"{a.AssetId}: Electrical LOTO removed from {a.DisplayName}. Asset remains isolated.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = $"Switchyard Safety Interlock ({a.AssetId})",
-                    ["isLoto"] = "true"
-                }));
+            var lotoMeta = new Dictionary<string, string>
+            {
+                ["sensorSource"] = $"Switchyard Safety Interlock ({a.AssetId})",
+                ["isLoto"] = "true"
+            };
+            emitted.Add(targetLocked
+                ? ScadaEventEmitter.PlantBessGrid.EmitNtcPlantElectricalLotoEngaged(
+                    eventId: $"elec-loto-on-{a.AssetId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: a.AssetId,
+                    assetId: a.AssetId,
+                    displayName: a.DisplayName,
+                    metadata: lotoMeta)
+                : ScadaEventEmitter.PlantBessGrid.EmitNtcPlantElectricalLotoRemoved(
+                    eventId: $"elec-loto-off-{a.AssetId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: a.AssetId,
+                    assetId: a.AssetId,
+                    displayName: a.DisplayName,
+                    metadata: lotoMeta));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick,
                 EngineId.PLANT_BESS_GRID,
@@ -872,16 +849,12 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 posture = targetPosture.Value;
                 targetPosture = null;
                 postureTicksRemaining = 0;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"posture-applied-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "plant-ppc",
-                    EventType: "PLANT_POSTURE_APPLIED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: $"SUB-001: PPC dispatch ramp complete. Global plant posture active: {posture}."));
+                emitted.Add(EventEnvelope.CreateInternal(
+                    eventId: $"posture-applied-t{input.Tick}",
+                    tick: input.Tick,
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    targetEntityId: "plant-ppc",
+                    eventType: "PLANT_POSTURE_APPLIED"));
             }
         }
 
@@ -1060,48 +1033,36 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             if ((prev.SpotPriceUsdPerMwh >= 5.0 && nextSpotPrice < 5.0)
                 || (prev.SpotPriceUsdPerMwh >= 0.0 && nextSpotPrice < 0.0))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-110-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_DEMAND_TROUGH_ENTERED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-110",
-                    Summary: nextSpotPrice < 0.0
-                        ? $"SYSOP: ISO negative-price trough active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW)."
-                        : $"SYSOP: ISO low-demand trough active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoDemandTrough(
+                    eventId: $"grid-110-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    troughKindKey: nextSpotPrice < 0.0 ? "plant_iso_trough.negative" : "plant_iso_trough.low_demand",
+                    spotPrice: nextSpotPrice,
+                    demandMw: nextDemandMw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             else if (prev.SpotPriceUsdPerMwh < peakAlertThreshold && nextSpotPrice >= peakAlertThreshold)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-111-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_PEAK_DEMAND_RAMP_ENTERED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-111",
-                    Summary: $"SYSOP: ISO peak demand window active. Spot LMP ${nextSpotPrice:F1}/MWh (Demand {nextDemandMw:F1} MW).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoPeakDemand(
+                    eventId: $"grid-111-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    spotPrice: nextSpotPrice,
+                    demandMw: nextDemandMw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
             if (agcActivelyConstraining && !prevAgcActivelyConstraining)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-206-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_AGC_CURTAILMENT_ENGAGED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-206",
-                    Summary: $"Utility AGC active-power curtailment limiting live output ({availableTurbineMw:F1} MW available, capped at {maxExportMw:F1} MW).",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIsoAgcCurtailmentEngaged(
+                    eventId: $"grid-206-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    availMw: availableTurbineMw,
+                    capMw: maxExportMw,
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Utility AGC Dispatch"
@@ -1109,47 +1070,35 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             }
             else if (!prev.AgcCurtailmentCapMw.HasValue && isoAgcCap.HasValue && !agcActivelyConstraining)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-115-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: EventTypes.IsoAgcCurtailmentNotice,
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-115",
-                    Summary: $"SYSOP: Utility AGC export ceiling posted at {isoAgcCap.Value:F1} MW (current output {availableTurbineMw:F1} MW not constrained).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantIsoAgcCeilingPosted(
+                    eventId: $"grid-115-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    capMw: isoAgcCap.Value,
+                    availMw: availableTurbineMw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
             else if (prev.ActiveCurtailmentCause == CurtailmentCause.AGC_GRID_ORDER
                 && activeCurtailmentCause != CurtailmentCause.AGC_GRID_ORDER)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-112-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_AGC_CURTAILMENT_CLEARED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-117",
-                    Summary: $"SYSOP: Utility AGC curtailment order cleared. POI export ceiling restored to {maxExportMw:F1} MW.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoAgcCurtailmentCleared(
+                    eventId: $"grid-112-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    capMw: maxExportMw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
 
             if (txActivelyConstraining && !prevTxActivelyConstraining)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-207-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "TRANSMISSION_CONGESTION_ENGAGED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-207",
-                    Summary: $"Local 138 kV transmission congestion limiting live output ({availableTurbineMw:F1} MW available, capped at {maxExportMw:F1} MW).",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantTxCongestionEngaged(
+                    eventId: $"grid-207-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    availMw: availableTurbineMw,
+                    capMw: maxExportMw,
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                         ["sensorSource"] = "Transmission Congestion"
@@ -1159,17 +1108,13 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 && activeCurtailmentCause == CurtailmentCause.TRANSMISSION_CONGESTION
                 && !txActivelyConstraining)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-116-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: EventTypes.TransmissionCongestionNotice,
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-116",
-                    Summary: $"SYSOP: Local 138 kV transmission ceiling lowered to {effectiveTxCap:F1} MW (current output {availableTurbineMw:F1} MW not constrained).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantTxCeilingLowered(
+                    eventId: $"grid-116-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    capMw: effectiveTxCap,
+                    availMw: availableTurbineMw,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
         }
 
@@ -1183,16 +1128,10 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
             if (nextRampInTicks == 0)
             {
                 nextRampInActive = false;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ramp-done-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SEQUENTIAL_RAMP_IN_COMPLETED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-104",
-                    Summary: "SUB-001: Sequential Ramp-In complete. Plant export synchronized with 138 kV POI."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantSequentialRampInCompleted(
+                    eventId: $"ramp-done-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001"));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     tick: input.Tick,
                     sourceEngine: EngineId.PLANT_BESS_GRID,
@@ -1433,24 +1372,29 @@ public sealed partial class PlantBessGridEngine : ISimulationEngine
                 : uncappedTargetPoiMw;
             nextRampViolations++;
             rampViolationPenaltyUsd = 500.0;
-            emitted.Add(new EventEnvelope(
-                EventId: $"poi-ramp-viol-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "POI_RAMP_RATE_VIOLATION",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-208",
-                Summary: uncappedTargetPoiMw > prev.PoiExportMw
-                    ? $"POI ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. PPC automatically clamped plant export to {totalMw:F2} MW ($500 utility penalty)."
-                    : $"POI downward ramp-rate limit ({rampLimitMwPerMin:F1} MW/min) exceeded. Plant export dropped to {totalMw:F2} MW ($500 utility penalty).",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
-                    ["sensorSource"] = "Plant Power Controller",
-                    ["costUsd"] = "500"
-                }));
+            var rampMeta = new Dictionary<string, string>
+            {
+                ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
+                ["sensorSource"] = "Plant Power Controller",
+                ["costUsd"] = "500"
+            };
+            emitted.Add(uncappedTargetPoiMw > prev.PoiExportMw
+                ? ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiRampViolationUp(
+                    eventId: $"poi-ramp-viol-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    rampLimitMwPerMin: rampLimitMwPerMin,
+                    exportMw: totalMw,
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: rampMeta)
+                : ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiRampViolationDown(
+                    eventId: $"poi-ramp-viol-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    rampLimitMwPerMin: rampLimitMwPerMin,
+                    exportMw: totalMw,
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: rampMeta));
         }
 
         // Plant-level unstored excess generation (spilled/curtailed above maxExportMw or above consumer demand).

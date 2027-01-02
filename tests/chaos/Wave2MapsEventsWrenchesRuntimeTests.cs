@@ -49,8 +49,13 @@ public sealed class Wave2MapsEventsWrenchesRuntimeTests
             if (orch.CurrentState.WeatherSite.SafeSiteSecurity.ShelterInPlaceActive) break;
         }
 
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         Assert.True(orch.CurrentState.WeatherSite.SafeSiteSecurity.ShelterInPlaceActive, "Expected precautionary shelter-in-place on Michigan hunter sighting");
-        Assert.Contains(allEvents, e => e.AlarmCode == "SEC-210" && e.Summary.Contains("camouflage", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(allEvents, e =>
+            e.AlarmCode == "SEC-210"
+            && e.Channel == EventChannel.MESSAGE
+            && e.Message?.Urgency == MessageUrgency.URGENT
+            && catalog.FormatSummary(e).Contains("camouflage", StringComparison.OrdinalIgnoreCase));
 
         // Dispatch Police Squad -> zero false-alarm fine, POL-102 relieved deer-hunter all-clear, +2 sentiment!
         double sentimentBefore = orch.CurrentState.ChaosInternal.PublicSentimentScore;
@@ -74,7 +79,10 @@ public sealed class Wave2MapsEventsWrenchesRuntimeTests
 
         Assert.False(orch.CurrentState.WeatherSite.SafeSiteSecurity.ShelterInPlaceActive);
         Assert.Null(orch.CurrentState.WorkEmergency.PendingAuthorityFine);
-        Assert.Contains(allEvents, e => e.AlarmCode == "POL-102" && e.Summary.Contains("deer hunter", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(allEvents, e =>
+            e.AlarmCode == "POL-102"
+            && e.Channel == EventChannel.MESSAGE
+            && catalog.FormatSummary(e).Contains("deer hunter", StringComparison.OrdinalIgnoreCase));
         Assert.True(orch.CurrentState.ChaosInternal.PublicSentimentScore > sentimentBefore);
     }
 
@@ -133,7 +141,10 @@ public sealed class Wave2MapsEventsWrenchesRuntimeTests
         }
 
         Assert.Null(orch.CurrentState.WorkEmergency.PendingAuthorityFine);
-        Assert.Contains(allEvents, e => e.AlarmCode == "SAR-102" && e.Summary.Contains("hiker", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(allEvents, e =>
+            e.AlarmCode == "SAR-102"
+            && e.Channel == EventChannel.MESSAGE
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e).Contains("hiker", StringComparison.OrdinalIgnoreCase));
         Assert.True(orch.CurrentState.ChaosInternal.PublicSentimentScore >= sentimentBefore + 8.0, "Expected +10 goodwill boost after lost hiker rescue");
     }
 

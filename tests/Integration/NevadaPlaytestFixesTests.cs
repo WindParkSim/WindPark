@@ -73,7 +73,7 @@ public sealed class NevadaPlaytestFixesTests
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE, new Dictionary<string, string> { ["action"] = "SET_AGC_CURTAILMENT_CAP", ["value"] = "2.0" }));
         var tick1 = await orch.StepTickAsync();
         Assert.DoesNotContain(tick1.EmittedEvents, e => e.AlarmCode == "GRID-206");
-        Assert.Contains(tick1.EmittedEvents, e => e.AlarmCode == "GRID-115" && e.Severity == AlarmSeverity.INFO);
+        Assert.Contains(tick1.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == EventTypes.IsoAgcCurtailmentNotice);
 
         // Now verify constraining live output on Texas fires WARNING (never CRITICAL).
         var (tx, txWorld) = LoadMap("texas-high-plains", windMps: 11.0);
@@ -145,7 +145,7 @@ public sealed class NevadaPlaytestFixesTests
         Assert.True(r3.WorldState.TurbineFleet.Turbines[0].LotoLocked);
         Assert.True(r3.WorldState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").LotoLocked);
         Assert.Contains(r3.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == tid);
-        Assert.Contains(r3.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == "FDR-001");
+        Assert.Contains(r3.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_LOTO_ENGAGED" && e.TargetEntityId == "FDR-001");
     }
 
     [Fact]

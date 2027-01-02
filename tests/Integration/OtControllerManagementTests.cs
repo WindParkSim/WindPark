@@ -240,7 +240,9 @@ public sealed class OtControllerManagementTests
         var s1 = await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.CLOSE_ELECTRICAL_BREAKER, "FDR-001"));
         Assert.False(orchestrator.CurrentState.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "FDR-001").BreakerClosed);
-        Assert.Contains(s1.EmittedEvents, e => e.AlarmCode == "ELEC-208" && e.Summary.Contains("FDR-001-IED", StringComparison.Ordinal));
+        Assert.Contains(s1.EmittedEvents, e =>
+            e.AlarmCode == "ELEC-208"
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e).Contains("FDR-001-IED", StringComparison.Ordinal));
 
         // 2. Permanent fault blocks ANSI 86 reset on FDR-002-IED.
         var s2 = await StepWithAsync(orchestrator,
@@ -252,7 +254,7 @@ public sealed class OtControllerManagementTests
         var s3 = await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.RESET_IED_86_LOCKOUT, "FDR-001", payload: new() { ["controllerModuleId"] = "FDR-001-IED" }));
         Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.PlantBessGrid.SafeControllerStates, "FDR-001-IED")!.Ansi86LockoutLatched);
-        Assert.Contains(s3.EmittedEvents, e => e.AlarmCode == "ELEC-118");
+        Assert.Contains(s3.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "IED_86_LOCKOUT_RESET");
 
         await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.CLOSE_ELECTRICAL_BREAKER, "FDR-001"));

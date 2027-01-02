@@ -193,17 +193,13 @@ public sealed partial class WeatherSiteEngine
                     {
                         string bulletin = NwsWeatherBulletinFormatter.FormatSevereBulletin(
                             prev.MapId, entry, NwsAlertTier.WARNING, input.Tick, nextDay, nextMinuteOfDay, baselineTempC);
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"wx-nws-warn-{entry.EntryId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.WEATHER_SITE,
-                            TargetEntityId: "MET-001",
-                            EventType: "NWS_WEATHER_WARNING",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "WX-410",
-                            Summary: bulletin,
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxNwsWeatherWarning(
+                            eventId: $"wx-nws-warn-{entry.EntryId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "MET-001",
+                            bulletinText: bulletin,
+                            controllerModuleId: WeatherControllerIds.Met1Rtu,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"{agencyTag} / AWIPS Severe Weather Feed",
                                 ["nwsAlertTier"] = nameof(NwsAlertTier.WARNING),
@@ -221,17 +217,13 @@ public sealed partial class WeatherSiteEngine
                     {
                         string bulletin = NwsWeatherBulletinFormatter.FormatSevereBulletin(
                             prev.MapId, entry, NwsAlertTier.ADVISORY, input.Tick, nextDay, nextMinuteOfDay, baselineTempC);
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"wx-nws-adv-{entry.EntryId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.WEATHER_SITE,
-                            TargetEntityId: "MET-001",
-                            EventType: "NWS_WEATHER_ADVISORY",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "WX-211",
-                            Summary: bulletin,
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxNwsWeatherAdvisory(
+                            eventId: $"wx-nws-adv-{entry.EntryId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "MET-001",
+                            bulletinText: bulletin,
+                            controllerModuleId: WeatherControllerIds.Met1Rtu,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"{agencyTag} / AWIPS Severe Weather Feed",
                                 ["nwsAlertTier"] = nameof(NwsAlertTier.ADVISORY),
@@ -249,17 +241,13 @@ public sealed partial class WeatherSiteEngine
                     {
                         string bulletin = NwsWeatherBulletinFormatter.FormatSevereBulletin(
                             prev.MapId, entry, NwsAlertTier.WATCH, input.Tick, nextDay, nextMinuteOfDay, baselineTempC);
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"wx-nws-watch-{entry.EntryId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.WEATHER_SITE,
-                            TargetEntityId: "MET-001",
-                            EventType: "NWS_WEATHER_WATCH",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "WX-210",
-                            Summary: bulletin,
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxNwsWeatherWatch(
+                            eventId: $"wx-nws-watch-{entry.EntryId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "MET-001",
+                            bulletinText: bulletin,
+                            controllerModuleId: WeatherControllerIds.Met1Rtu,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"{agencyTag} / AWIPS Severe Weather Feed",
                                 ["nwsAlertTier"] = nameof(NwsAlertTier.WATCH),
@@ -277,17 +265,14 @@ public sealed partial class WeatherSiteEngine
                 && input.Tick < entry.EndTick
                 && !entry.WarningIssued)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wx-pulse-q-{entry.EntryId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "WEATHER_PULSE_DETECTED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "MET-201",
-                    Summary: $"MET-001: Weather pulse active ({entry.SourceEventOrWrenchId}): {entry.PeakWindMps:F1} m/s wind / {entry.PeakPrecipMmph:F1} mm/h precip.",
-                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu, extra: [new("queueEntryId", entry.EntryId)])));
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxWeatherPulseQueued(
+                    eventId: $"wx-pulse-q-{entry.EntryId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    peakWindMps: entry.PeakWindMps,
+                    peakPrecipMmph: entry.PeakPrecipMmph,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu, extra: [new("queueEntryId", entry.EntryId)])));
                 entry = entry with { WarningIssued = true };
                 queue[i] = entry;
             }

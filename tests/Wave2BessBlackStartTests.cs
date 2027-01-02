@@ -257,12 +257,12 @@ public sealed class Wave2BessBlackStartTests
         Assert.Equal(BessPcsMode.IDLE, orch.CurrentState.PlantBessGrid.BessPcsMode);
 
         var fullChargeAlarm = Assert.Single(allEvents, e => e.EventType == "BESS_CHARGE_COMPLETE_AUTO_IDLE");
-        Assert.Equal(AlarmSeverity.INFO, fullChargeAlarm.Severity);
+        Assert.Equal(EventChannel.NOTICE, fullChargeAlarm.Channel);
         Assert.Equal(EventVisibility.PLAYER_SCADA, fullChargeAlarm.Visibility);
-        Assert.Equal("BESS-104", fullChargeAlarm.AlarmCode);
         Assert.Equal("BES-001", fullChargeAlarm.TargetEntityId);
-        Assert.Contains("Fully charged", fullChargeAlarm.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("IDLE", fullChargeAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        string fullChargeText = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(fullChargeAlarm);
+        Assert.Contains("Fully charged", fullChargeText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Idle", fullChargeText, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("BES-001-PLC-PCS", fullChargeAlarm.Metadata?["controllerModuleId"]);
     }
 }

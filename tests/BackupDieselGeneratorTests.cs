@@ -192,7 +192,7 @@ public sealed class BackupDieselGeneratorTests
         {
             var r = await orch.StepTickAsync();
             if (r.EmittedEvents.Any(e => e.AlarmCode == "AUX-108")) sawRefuel = true;
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "AUX-102")) sawRestored = true;
+            if (r.EmittedEvents.Any(e => e.Channel == EventChannel.NOTICE && e.EventType == "STATION_AUX_RESTORED")) sawRestored = true;
             if (sawRefuel && sawRestored) break;
         }
         Assert.True(sawRefuel, "Expected AUX-108 bulk diesel delivery confirmation.");
@@ -224,9 +224,10 @@ public sealed class BackupDieselGeneratorTests
             if (inspReport is not null) break;
         }
         Assert.NotNull(inspReport);
-        Assert.Contains("Health:", inspReport!.Summary);
-        Assert.Contains("Service Interval:", inspReport.Summary);
-        Assert.Contains("Last Test:", inspReport.Summary);
+        string inspSummary = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(inspReport!);
+        Assert.Contains("Health", inspSummary);
+        Assert.Contains("Service", inspSummary);
+        Assert.Contains("Last Test", inspSummary);
 
         double fuelBeforeTest = orch.CurrentState.PlantBessGrid.DieselFuelReservePct;
         double hoursBeforeTest = orch.CurrentState.PlantBessGrid.DieselTotalRuntimeHours;

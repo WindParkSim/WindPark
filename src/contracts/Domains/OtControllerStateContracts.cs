@@ -574,6 +574,117 @@ public static class OtControllerPolicy
         return null;
     }
 
+    public static EventEnvelope CreateCommsLossAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string controllerModuleId,
+        string detailText,
+        string? eventTypeOverride = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlCommsLoss(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            controllerModuleId: controllerModuleId,
+            detailText: detailText,
+            eventTypeOverride: eventTypeOverride ?? EventTypes.OtControllerCommsLoss,
+            metadata: new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
+
+    public static EventEnvelope CreateHardwareFaultAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string controllerModuleId,
+        string detailText,
+        string? eventTypeOverride = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlHwFailure(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            controllerModuleId: controllerModuleId,
+            detailText: detailText,
+            eventTypeOverride: eventTypeOverride ?? EventTypes.OtControllerHardwareFault,
+            metadata: new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
+
+    public static EventEnvelope CreateBufferStallAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string controllerModuleId,
+        string detailText,
+        string? eventTypeOverride = null,
+        IReadOnlyDictionary<string, string>? metadataOverride = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlBufferStall(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            controllerModuleId: controllerModuleId,
+            detailText: detailText,
+            eventTypeOverride: eventTypeOverride ?? EventTypes.OtControllerBufferStall,
+            metadata: metadataOverride ?? new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
+
+    public static EventEnvelope CreateDcBusBrownoutAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string prefixId,
+        string controllerModuleId,
+        string detailText,
+        IReadOnlyDictionary<string, string>? metadataOverride = null) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlDcBrownout(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            prefixId: prefixId,
+            controllerModuleId: controllerModuleId,
+            detailText: detailText,
+            metadata: metadataOverride ?? new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
+
+    public static EventEnvelope CreateRebootSafeStopAlarm(
+        EngineId sourceEngine,
+        string eventId,
+        long tick,
+        string targetEntityId,
+        string controllerModuleId,
+        string detailText) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlRebootSafestop(
+            sourceEngine: sourceEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: targetEntityId,
+            controllerModuleId: controllerModuleId,
+            detailText: detailText,
+            eventTypeOverride: EventTypes.OtControllerRebootSafeStop,
+            metadata: new Dictionary<string, string>
+            {
+                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+            });
+
     public static bool IsControllerCommand(CommandType commandType) => commandType is
         CommandType.REBOOT_OT_CONTROLLER
         or CommandType.RUN_CONTROLLER_DIAGNOSTIC

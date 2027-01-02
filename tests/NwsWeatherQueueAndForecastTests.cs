@@ -110,10 +110,10 @@ public sealed class NwsWeatherQueueAndForecastTests
         var watchAlarm = Assert.Single(outWatch.EmittedEvents, e => e.AlarmCode == "WX-210");
         Assert.Equal(AlarmSeverity.WARNING, watchAlarm.Severity);
         Assert.Equal(EventVisibility.PLAYER_SCADA, watchAlarm.Visibility);
-        Assert.NotNull(watchAlarm.Summary);
-        Assert.Contains("TORNADO WATCH", watchAlarm.Summary!, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("OAX", watchAlarm.Summary!, StringComparison.Ordinal);
-        Assert.True(watchAlarm.Summary!.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
+        string watchText = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(watchAlarm);
+        Assert.Contains("TORNADO WATCH", watchText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("OAX", watchText, StringComparison.Ordinal);
+        Assert.True(watchText.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
         Assert.DoesNotContain(outWatch.EmittedEvents, e => e.AlarmCode is "WX-211" or "WX-410");
 
         // 2. T-24h (tick 2881, StartTick - tick == 1440): MUST auto-raise WX-211 WARNING with ADVISORY!
@@ -125,9 +125,9 @@ public sealed class NwsWeatherQueueAndForecastTests
         var advAlarm = Assert.Single(outAdv.EmittedEvents, e => e.AlarmCode == "WX-211");
         Assert.Equal(AlarmSeverity.WARNING, advAlarm.Severity);
         Assert.Equal(EventVisibility.PLAYER_SCADA, advAlarm.Visibility);
-        Assert.NotNull(advAlarm.Summary);
-        Assert.Contains("ADVISORY", advAlarm.Summary!, StringComparison.OrdinalIgnoreCase);
-        Assert.True(advAlarm.Summary!.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
+        string advText = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(advAlarm);
+        Assert.Contains("ADVISORY", advText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(advText.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
         Assert.DoesNotContain(outAdv.EmittedEvents, e => e.AlarmCode is "WX-210" or "WX-410");
 
         // 3. T-0h Arrival (tick 4321 == StartTick): MUST auto-raise WX-410 CRITICAL with WARNING and apply storm conditions!
@@ -139,9 +139,9 @@ public sealed class NwsWeatherQueueAndForecastTests
         var warnAlarm = Assert.Single(outWarn.EmittedEvents, e => e.AlarmCode == "WX-410");
         Assert.Equal(AlarmSeverity.CRITICAL, warnAlarm.Severity);
         Assert.Equal(EventVisibility.PLAYER_SCADA, warnAlarm.Visibility);
-        Assert.NotNull(warnAlarm.Summary);
-        Assert.Contains("TORNADO WARNING", warnAlarm.Summary!, StringComparison.OrdinalIgnoreCase);
-        Assert.True(warnAlarm.Summary!.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
+        string warnText = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(warnAlarm);
+        Assert.Contains("TORNADO WARNING", warnText, StringComparison.OrdinalIgnoreCase);
+        Assert.True(warnText.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength);
         Assert.False(world.WeatherSite.CraneMobilizationAllowed);
         Assert.True(world.WeatherSite.GustWindSpeedMps >= 34.0);
     }
@@ -304,16 +304,16 @@ public sealed class NwsWeatherQueueAndForecastTests
         }
 
         Assert.NotNull(forecastAlarm);
-        Assert.Equal(AlarmSeverity.INFO, forecastAlarm!.Severity);
+        Assert.Equal(EventChannel.MESSAGE, forecastAlarm!.Channel);
         Assert.Equal(EventVisibility.PLAYER_SCADA, forecastAlarm.Visibility);
         Assert.Equal("NWS_72HR_FORECAST_BRIEFING", forecastAlarm.EventType);
-        Assert.NotNull(forecastAlarm.Summary);
-        Assert.True(forecastAlarm.Summary!.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength,
-            $"72h forecast exceeded 360 chars ({forecastAlarm.Summary.Length}): {forecastAlarm.Summary}");
-        Assert.Contains("NWS OAX 72-HR BRIEFING", forecastAlarm.Summary, StringComparison.Ordinal);
-        Assert.Contains("SEVERE T-STORM/QLCS", forecastAlarm.Summary, StringComparison.Ordinal);
+        string fcstText = WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(forecastAlarm);
+        Assert.True(fcstText.Length <= NwsWeatherBulletinFormatter.MaxBulletinLength,
+            $"72h forecast exceeded 360 chars ({fcstText.Length}): {fcstText}");
+        Assert.Contains("NWS OAX 72-HR BRIEFING", fcstText, StringComparison.Ordinal);
+        Assert.Contains("SEVERE T-STORM/QLCS", fcstText, StringComparison.Ordinal);
         // Day-6 Tornado is outside the 72h horizon and MUST NOT be leaked!
-        Assert.DoesNotContain("TORNADO", forecastAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("TORNADO", fcstText, StringComparison.OrdinalIgnoreCase);
 
         // Must execute as a single SITE-WIDE ticket (zero child spam).
         var orders = latestWorld.WorkEmergency.WorkOrders;

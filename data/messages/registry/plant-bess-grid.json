@@ -4,7 +4,59 @@
   "csharpClassSuffix": "PlantBessGrid",
   "ownerEngines": ["PLANT_BESS_GRID"],
   "allowedPrefixes": ["PLANT"],
-  "localeTerms": {},
+  "localeTerms": {
+    "plant_iso_trough.negative": "negative-price",
+    "plant_iso_trough.low_demand": "low-demand",
+    "plant_otc.comms_fault": "Controller communications fault active (child telemetry blind).",
+    "plant_otc.bms_heartbeat": "BESS BMS PLC heartbeat timeout; PCS forced IDLE.",
+    "plant_ansi_trip.permanent": "permanent fault protective trip",
+    "plant_ansi_trip.transient": "transient protective trip",
+    "plant_ansi_followup.field_repair": "Field repair required before ANSI 86 reset.",
+    "plant_ansi_followup.remote_reset": "Remote ANSI 86 reset available.",
+    "plant_ansi_followup.remote_reclose": "Remote ANSI 86 reset available before reclosing.",
+    "plant_emerg_blk.breaker_close": "Breaker close command",
+    "plant_emerg_blk.ramp_in": "Sequential ramp-in command",
+    "plant_emerg_blk.pcs_energize": "PCS energize command",
+    "plant_aux_restore.grid_138kv": "Utility 138 kV station service restored. Station auxiliary bus re-energized.",
+    "plant_aux_restore.bess_islanded": "BESS Islanded PCS energized station auxiliary bus (ATS AUTO priority #2).",
+    "plant_aux_restore.diesel_sync": "Backup diesel generator synchronized and online. Station auxiliary bus re-energized.",
+    "plant_aux_restore.diesel_post_service": "Backup diesel generator started after service. Station auxiliary bus re-energized.",
+    "plant_aux_restore.diesel_post_refuel": "Backup diesel generator started after bulk refueling. Station auxiliary bus re-energized.",
+    "plant_bess_blk.breaker_or_loto": "BESS breaker open, faulted, or in electrical LOTO.",
+    "plant_bess_blk.thermal_lockout": "BMS thermal lockout active.",
+    "plant_bess_blk.ats_manual_bess": "ATS-001 is locked to Manual BESS.",
+    "plant_aux_bess_blk.low_soc": "BESS SoC <= 10.0%.",
+    "plant_aux_bess_blk.unavailable": "BESS unavailable, fault interlock engaged, or SoC <= 10.0%.",
+    "plant_aux_grid_blk.line_deenergized": "138 kV transmission line de-energized.",
+    "plant_aux_grid_blk.breaker_open": "Main substation breaker open or isolated.",
+    "plant_pcs_mode.idle": "Idle",
+    "plant_pcs_mode.charge_curtailment": "Charge (Curtailment)",
+    "plant_pcs_mode.charge_arbitrage": "Charge (Arbitrage)",
+    "plant_pcs_mode.discharge_firm": "Discharge (Firm)",
+    "plant_pcs_mode.discharge_arbitrage": "Discharge (Arbitrage)",
+    "plant_pcs_mode.auto_plant_balance": "Auto Plant Balance",
+    "plant_pcs_mode.islanded_black_start": "Islanded Black-Start",
+    "plant_pcs_mode.fault_isolated": "Fault Isolated",
+    "plant_toggle.on": "ON",
+    "plant_toggle.off": "OFF",
+    "plant_charge_prio.plant_wind_first": "Plant Wind First",
+    "plant_charge_prio.grid_override": "Grid Override",
+    "plant_charge_prio.wind_only": "Wind Only",
+    "plant_thermal_loop.idle_off": "Idle / Off",
+    "plant_thermal_loop.standard": "Standard",
+    "plant_thermal_loop.maximum": "Maximum",
+    "plant_aux_source.grid_station_service": "Utility Grid Station Service",
+    "plant_aux_source.bess_islanded_pcs": "BESS Islanded PCS",
+    "plant_aux_source.backup_diesel": "Backup Diesel Generator",
+    "plant_aux_source.ups_battery": "Station 125 V UPS",
+    "plant_aux_source.de_energized": "De-Energized",
+    "plant_dsl_iso.loto": "Electrical LOTO is active on GEN-001.",
+    "plant_dsl_iso.breaker_open": "GEN-001 tie breaker is open/isolated.",
+    "plant_dsl_iso.fault_fire": "GEN-001 fault/fire lockout is active.",
+    "plant_dsl_status.ready": "READY",
+    "plant_dsl_status.locked_overhaul": "LOCKED OUT (major overhaul required)",
+    "plant_dsl_status.locked_service": "LOCKED OUT (service required)"
+  },
   "entries": [
     {
       "messageId": "ALT_PLANT_EMERGENCY_SHUTDOWN_INITIATED",
@@ -21,6 +73,2054 @@
       ],
       "template": "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
       "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_BESS_IDLE",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_BESS_IDLE",
+      "alertDefaults": {
+        "alarmCode": "EMERG-102",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BESS set to idle due to GENERAL ALARM.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_TURBINES_PARKED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_TURBINES_PARKED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-101",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "template": "All turbines set to Spin-Down / Park due to GENERAL ALARM.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_ELECTRICAL_ISOLATED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_ELECTRICAL_ISOLATED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-103",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "Isolate all electrical stations due to GENERAL ALARM.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_FLEET_NORMALIZED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_FLEET_NORMALIZED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-104",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "template": "Normalizing all turbine controls.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_SAFETY_INSP_REQUIRED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_SAFETY_INSPECTION_REQUIRED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-105",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "Plant-wide safety inspection required.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_SYSTEM_RESET",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_SYSTEM_RESET",
+      "alertDefaults": {
+        "alarmCode": "EMERG-100",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "PLANT: Plant Emergency System armed and verified across substations, BESS, and fleet interlocks. Global emergency posture cleared; electrical breakers and turbines remain isolated/parked.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_RESET_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_RESET_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "PLANT: SYS ARM blocked. Plant-wide safety inspection required before arming.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-203",
+        "defaultSeverity": "INFO",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: {@actionKey} failed. Plant Emergency isolation is active.",
+      "sampleArgs": { "assetId": "SUB-001", "actionKey": "plant_emerg_blk.breaker_close" }
+    },
+    {
+      "messageId": "MSG_PLANT_ISO_BASELOAD_CALL_ENDED",
+      "channel": "MESSAGE",
+      "defaultEventType": "ISO_BASELOAD_CAPACITY_CALL_ENDED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "ISO_GRID_DISPATCH",
+        "defaultSenderId": "ISO SYSOP",
+        "referenceCode": "GRID-113"
+      },
+      "requiredParams": [{ "name": "callLabel", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: Regional ISO capacity call ({callLabel}) concluded. Grid demand and spot LMP returning to seasonal curve.",
+      "sampleArgs": { "callLabel": "Nuclear Baseload Outage Capacity Request" }
+    },
+    {
+      "messageId": "MSG_PLANT_ISO_DEMAND_TROUGH",
+      "channel": "MESSAGE",
+      "defaultEventType": "ISO_DEMAND_TROUGH_ENTERED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "ISO_GRID_DISPATCH",
+        "defaultSenderId": "ISO SYSOP",
+        "referenceCode": "GRID-110"
+      },
+      "requiredParams": [
+        { "name": "troughKindKey", "kind": "LOCALE_KEY" },
+        { "name": "spotPrice", "kind": "NUMBER", "format": "usd1" },
+        { "name": "demandMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO {@troughKindKey} trough active. Spot LMP {spotPrice:usd1}/MWh (Demand {demandMw:1} MW).",
+      "sampleArgs": { "troughKindKey": "plant_iso_trough.negative", "spotPrice": -6.5, "demandMw": 12.4 }
+    },
+    {
+      "messageId": "MSG_PLANT_ISO_PEAK_DEMAND",
+      "channel": "MESSAGE",
+      "defaultEventType": "ISO_PEAK_DEMAND_RAMP_ENTERED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "ISO_GRID_DISPATCH",
+        "defaultSenderId": "ISO SYSOP",
+        "referenceCode": "GRID-111"
+      },
+      "requiredParams": [
+        { "name": "spotPrice", "kind": "NUMBER", "format": "usd1" },
+        { "name": "demandMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO peak demand window active. Spot LMP {spotPrice:usd1}/MWh (Demand {demandMw:1} MW).",
+      "sampleArgs": { "spotPrice": 84.5, "demandMw": 36.2 }
+    },
+    {
+      "messageId": "ALT_PLANT_ISO_AGC_CURTAILMENT_ENGAGED",
+      "channel": "ALERT",
+      "defaultEventType": "ISO_AGC_CURTAILMENT_ENGAGED",
+      "alertDefaults": {
+        "alarmCode": "GRID-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "availMw", "kind": "NUMBER", "format": "1" },
+        { "name": "capMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Utility AGC active-power curtailment limiting live output ({availMw:1} MW available, capped at {capMw:1} MW).",
+      "sampleArgs": { "availMw": 18.4, "capMw": 10.0 }
+    },
+    {
+      "messageId": "NTC_PLANT_ISO_AGC_CEILING_POSTED",
+      "channel": "NOTICE",
+      "defaultEventType": "ISO_AGC_CURTAILMENT_NOTICE",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "capMw", "kind": "NUMBER", "format": "1" },
+        { "name": "availMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: Utility AGC export ceiling posted at {capMw:1} MW (current output {availMw:1} MW not constrained).",
+      "sampleArgs": { "capMw": 16.0, "availMw": 12.2 }
+    },
+    {
+      "messageId": "MSG_PLANT_ISO_AGC_CURTAILMENT_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "ISO_AGC_CURTAILMENT_CLEARED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "ISO_GRID_DISPATCH",
+        "defaultSenderId": "ISO SYSOP",
+        "referenceCode": "GRID-117"
+      },
+      "requiredParams": [
+        { "name": "capMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: Utility AGC curtailment order cleared. POI export ceiling restored to {capMw:1} MW.",
+      "sampleArgs": { "capMw": 48.0 }
+    },
+    {
+      "messageId": "MSG_PLANT_ISO_AGC_CURTAILMENT_ENDED",
+      "channel": "MESSAGE",
+      "defaultEventType": "ISO_AGC_CURTAILMENT_ENDED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "ISO_GRID_DISPATCH",
+        "defaultSenderId": "ISO SYSOP",
+        "referenceCode": "GRID-114"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: Utility ISO curtailment order lifted. Full 138 kV export capacity restored.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_TX_CONGESTION_ENGAGED",
+      "channel": "ALERT",
+      "defaultEventType": "TRANSMISSION_CONGESTION_ENGAGED",
+      "alertDefaults": {
+        "alarmCode": "GRID-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "availMw", "kind": "NUMBER", "format": "1" },
+        { "name": "capMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Local 138 kV transmission congestion limiting live output ({availMw:1} MW available, capped at {capMw:1} MW).",
+      "sampleArgs": { "availMw": 22.0, "capMw": 15.0 }
+    },
+    {
+      "messageId": "NTC_PLANT_TX_CEILING_LOWERED",
+      "channel": "NOTICE",
+      "defaultEventType": "TRANSMISSION_CONGESTION_NOTICE",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "capMw", "kind": "NUMBER", "format": "1" },
+        { "name": "availMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: Local 138 kV transmission ceiling lowered to {capMw:1} MW (current output {availMw:1} MW not constrained).",
+      "sampleArgs": { "capMw": 20.0, "availMw": 14.5 }
+    },
+    {
+      "messageId": "ALT_PLANT_ISO_CAPACITY_CALL_NUCLEAR",
+      "channel": "ALERT",
+      "defaultEventType": "ISO_BASELOAD_CAPACITY_REQUEST",
+      "alertDefaults": {
+        "alarmCode": "GRID-209",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO capacity call active. Regional nuclear unit outage (+18.0 MW demand, 1.45x spot LMP for 24h).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_ISO_CAPACITY_CALL_HYDRO",
+      "channel": "ALERT",
+      "defaultEventType": "ISO_BASELOAD_CAPACITY_REQUEST",
+      "alertDefaults": {
+        "alarmCode": "GRID-209",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO capacity call active. Regional hydroelectric spillway maintenance (+12.0 MW demand, 1.35x spot LMP for 18h).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_ISO_CAPACITY_CALL_THERMAL",
+      "channel": "ALERT",
+      "defaultEventType": "ISO_BASELOAD_CAPACITY_REQUEST",
+      "alertDefaults": {
+        "alarmCode": "GRID-209",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO capacity call active. Coal/gas peaker forced trip (+15.0 MW demand, 1.55x spot LMP for 12h).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_ISO_CAPACITY_CALL_CUSTOM",
+      "channel": "ALERT",
+      "defaultEventType": "ISO_BASELOAD_CAPACITY_REQUEST",
+      "alertDefaults": {
+        "alarmCode": "GRID-209",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "callLabel", "kind": "STRING" },
+        { "name": "boostMw", "kind": "NUMBER", "format": "1" },
+        { "name": "priceMult", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SYSOP: ISO capacity call active. {callLabel} (+{boostMw:1} MW demand, {priceMult:2}x spot LMP).",
+      "sampleArgs": { "callLabel": "Regional Baseload Outage Capacity Request", "boostMw": 14.0, "priceMult": 1.45 }
+    },
+    {
+      "messageId": "ALT_PLANT_POI_RAMP_VIOLATION_UP",
+      "channel": "ALERT",
+      "defaultEventType": "POI_RAMP_RATE_VIOLATION",
+      "alertDefaults": {
+        "alarmCode": "GRID-208",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "rampLimitMwPerMin", "kind": "NUMBER", "format": "1" },
+        { "name": "exportMw", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: POI ramp-rate limit ({rampLimitMwPerMin:1} MW/min) exceeded. PPC automatically clamped plant export to {exportMw:2} MW ($500 utility penalty).",
+      "sampleArgs": { "rampLimitMwPerMin": 4.0, "exportMw": 12.50 }
+    },
+    {
+      "messageId": "ALT_PLANT_POI_RAMP_VIOLATION_DOWN",
+      "channel": "ALERT",
+      "defaultEventType": "POI_RAMP_RATE_VIOLATION",
+      "alertDefaults": {
+        "alarmCode": "GRID-208",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "rampLimitMwPerMin", "kind": "NUMBER", "format": "1" },
+        { "name": "exportMw", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: POI downward ramp-rate limit ({rampLimitMwPerMin:1} MW/min) exceeded. Plant export dropped to {exportMw:2} MW ($500 utility penalty).",
+      "sampleArgs": { "rampLimitMwPerMin": 4.0, "exportMw": 2.00 }
+    },
+    {
+      "messageId": "ALT_PLANT_POI_VOLTAGE_DEVIATION",
+      "channel": "ALERT",
+      "defaultEventType": "POI_VOLTAGE_DEVIATION_PENALTY",
+      "alertDefaults": {
+        "alarmCode": "GRID-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "poiVoltagePu", "kind": "NUMBER", "format": "3" },
+        { "name": "unmetMvar", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: 138 kV POI bus voltage at {poiVoltagePu:3} p.u. (nominal band 0.950 to 1.050 p.u.; reactive deficit {unmetMvar:1} MVAr).",
+      "sampleArgs": { "poiVoltagePu": 0.942, "unmetMvar": 5.2 }
+    },
+    {
+      "messageId": "ALT_PLANT_SEQUENTIAL_RAMP_IN_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "SEQUENTIAL_RAMP_IN_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "GRID-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Sequential Ramp-In rejected. Utility 138 kV line de-energized or POI breaker open.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_SEQUENTIAL_RAMP_IN_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "SEQUENTIAL_RAMP_IN_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Sequential Ramp-In initiated. Staging plant export to 138 kV POI over 10 min.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_SEQUENTIAL_RAMP_IN_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "SEQUENTIAL_RAMP_IN_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Sequential Ramp-In complete. Plant export synchronized with 138 kV POI.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_ECON_CURTAIL_ENABLED",
+      "channel": "NOTICE",
+      "defaultEventType": "ECONOMIC_CURTAILMENT_RULE_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "floorUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: PPC Economic Curtailment enabled (floor: {floorUsd:usd0}/MWh).",
+      "sampleArgs": { "floorUsd": 5 }
+    },
+    {
+      "messageId": "NTC_PLANT_ECON_CURTAIL_DISABLED",
+      "channel": "NOTICE",
+      "defaultEventType": "ECONOMIC_CURTAILMENT_RULE_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: PPC Economic Curtailment disabled.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_MANUAL_POI_CAP_SET",
+      "channel": "NOTICE",
+      "defaultEventType": "MANUAL_POI_CAP_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "capMw", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Manual POI export ceiling set to {capMw:1} MW.",
+      "sampleArgs": { "capMw": 20.0 }
+    },
+    {
+      "messageId": "NTC_PLANT_MANUAL_POI_CAP_CLEARED",
+      "channel": "NOTICE",
+      "defaultEventType": "MANUAL_POI_CAP_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Manual POI export ceiling cleared.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_UTILITY_GRID_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "UTILITY_GRID_RESTORED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: 138 kV utility transmission voltage restored. Substation POI breaker ready for synchronization and reclose.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_UTILITY_PSPS_BLACKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "UTILITY_PSPS_BLACKOUT",
+      "alertDefaults": {
+        "alarmCode": "PSPS-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Utility Public Safety Power Shutoff (PSPS) active on 138 kV transmission line. Line de-energized; POI breaker automatically opened to isolate substation.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_REGIONAL_GRID_BLACKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "REGIONAL_GRID_BLACKOUT",
+      "alertDefaults": {
+        "alarmCode": "GRID-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: 138 kV utility transmission voltage lost (0.0 kV). POI breaker automatically opened to isolate substation.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DEBUG_GRID_BLACKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "GRID_POI_BLACKOUT_DEBUG",
+      "alertDefaults": {
+        "alarmCode": "GRID-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: 138 kV utility grid blackout active. POI breaker opened, station aux bus on 125 V UPS.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_STATION_AUX_BLACKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "STATION_AUX_BLACKOUT",
+      "alertDefaults": {
+        "alarmCode": "AUX-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "Station auxiliary bus de-energized (0 V). Remote SCADA switching disabled.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_STATION_BLACKOUT_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "STATION_BLACKOUT_CONTROL_LOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Remote switching command blocked. Station auxiliary bus de-energized (Station Blackout).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BREAKER_CLOSE_SENSOR_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "BREAKER_CONTROL_SENSOR_FAULT",
+      "alertDefaults": {
+        "alarmCode": "SENS-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "reasonText", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Breaker close blocked. {reasonText}",
+      "sampleArgs": { "assetId": "SUB-001", "reasonText": "Control power sensor offline." }
+    },
+    {
+      "messageId": "ALT_PLANT_BREAKER_CLOSE_NO_CONTROL_POWER",
+      "channel": "ALERT",
+      "defaultEventType": "STATION_BLACKOUT_CONTROL_LOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "reasonText", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Breaker close blocked. {reasonText}",
+      "sampleArgs": { "assetId": "SUB-001", "reasonText": "Auxiliary bus voltage 0 V." }
+    },
+    {
+      "messageId": "ALT_PLANT_OT_IDS_CMD_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "OT_IDS_ISOLATED_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "CYB-216",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "gatewayId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "gatewayId", "role": "CONTROLLER" }
+      ],
+      "template": "{targetId}: Remote SCADA command blocked while {gatewayId} segment is isolated.",
+      "sampleArgs": { "targetId": "SUB-001", "gatewayId": "SUB-001-IDS-GW" }
+    },
+    {
+      "messageId": "ALT_PLANT_IED_86_RESET_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "IED_86_RESET_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "ELEC-209",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostEntityId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostEntityId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostEntityId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: ANSI 86 reset blocked. Permanent fault active on {hostEntityId}; field repair required.",
+      "sampleArgs": { "controllerModuleId": "FDR-002-IED", "hostEntityId": "FDR-002" }
+    },
+    {
+      "messageId": "NTC_PLANT_IED_86_LOCKOUT_RESET",
+      "channel": "NOTICE",
+      "defaultEventType": "IED_86_LOCKOUT_RESET",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostEntityId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostEntityId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostEntityId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: ANSI 86 lockout reset complete. {hostEntityId} breaker eligible to close.",
+      "sampleArgs": { "controllerModuleId": "FDR-001-IED", "hostEntityId": "FDR-001" }
+    },
+    {
+      "messageId": "ALT_PLANT_OT_CTRL_COMMS_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_COMMS_LOSS",
+      "alertDefaults": {
+        "alarmCode": "SYS-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {@detailKey}",
+      "sampleArgs": { "controllerModuleId": "BES-001-PLC-BMS", "detailKey": "plant_otc.bms_heartbeat" }
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_RTU_POLLING_TIMEOUT",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_BUFFER_STALL",
+      "alertDefaults": {
+        "alarmCode": "SYS-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Substation auxiliary RTU polling timeout; buffer stalled.",
+      "sampleArgs": { "controllerModuleId": "SUB-001-RTU-AUX" }
+    },
+    {
+      "messageId": "ALT_PLANT_IED_86_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "IED_86_TRIP",
+      "alertDefaults": {
+        "alarmCode": "FDR-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostEntityId", "kind": "ENTITY_ID" },
+        { "name": "ansiCode", "kind": "STRING" },
+        { "name": "tripKindKey", "kind": "LOCALE_KEY" },
+        { "name": "followupKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostEntityId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostEntityId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {hostEntityId} {@tripKindKey} (ANSI {ansiCode}). {@followupKey}",
+      "sampleArgs": {
+        "controllerModuleId": "FDR-001-IED",
+        "hostEntityId": "FDR-001",
+        "ansiCode": "50/51",
+        "tripKindKey": "plant_ansi_trip.transient",
+        "followupKey": "plant_ansi_followup.remote_reclose"
+      }
+    },
+    {
+      "messageId": "NTC_PLANT_ELECTRICAL_LOTO_ENGAGED",
+      "channel": "NOTICE",
+      "defaultEventType": "ELECTRICAL_LOTO_ENGAGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Electrical LOTO engaged on {displayName}.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "NTC_PLANT_ELECTRICAL_LOTO_REMOVED",
+      "channel": "NOTICE",
+      "defaultEventType": "ELECTRICAL_LOTO_REMOVED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Electrical LOTO removed from {displayName}. Asset remains isolated.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "NTC_PLANT_ELECTRICAL_ASSET_ISOLATED",
+      "channel": "NOTICE",
+      "defaultEventType": "ELECTRICAL_ASSET_ISOLATED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: {displayName} breaker opened and isolated.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "NTC_PLANT_ELECTRICAL_ASSET_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "ELECTRICAL_ASSET_RESTORED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: {displayName} breaker closed and re-energized.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "ALT_PLANT_LOTO_REMOVAL_DEMOB_HELD",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOTO-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "remMinutes", "kind": "INT" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: LOTO removal held: construction crew still demobilizing ({remMinutes} min remaining).",
+      "sampleArgs": { "assetId": "SUB-001", "remMinutes": 15 }
+    },
+    {
+      "messageId": "ALT_PLANT_LOTO_REJECTED_BREAKER_CLOSED",
+      "channel": "ALERT",
+      "defaultEventType": "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+      "alertDefaults": {
+        "alarmCode": "LOTO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Electrical LOTO rejected. {displayName} breaker closed.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "ALT_PLANT_LOTO_REJECTED_DIESEL_RUNNING",
+      "channel": "ALERT",
+      "defaultEventType": "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+      "alertDefaults": {
+        "alarmCode": "LOTO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GEN-001: Electrical LOTO rejected. Backup diesel generator is currently running/energized.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_LOTO_REJECTED_UPS_ENERGIZED",
+      "channel": "ALERT",
+      "defaultEventType": "ELECTRICAL_LOTO_REQUIRES_ISOLATION",
+      "alertDefaults": {
+        "alarmCode": "LOTO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "UPS-001: Electrical LOTO rejected. Station UPS is energized or carrying the auxiliary bus.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BREAKER_CLOSE_LOTO_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOTO-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Breaker close rejected. Electrical LOTO active on {displayName}.",
+      "sampleArgs": { "assetId": "FDR-001", "displayName": "MV Collector Feeder FDR-001 (34.5 kV)" }
+    },
+    {
+      "messageId": "ALT_PLANT_BES_AUX_BACKFEED_LOTO_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "LOTO-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-AUX: Breaker close blocked while BES-001 is in Electrical LOTO (prevents ATS back-feed).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BREAKER_CLOSE_FAULT_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "ELECTRICAL_RESTORE_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "ELEC-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "displayName", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" }],
+      "template": "{assetId}: Breaker close rejected. Fault/fire lockout active on {displayName}.",
+      "sampleArgs": { "assetId": "BES-001", "displayName": "BESS Main Power Breaker" }
+    },
+    {
+      "messageId": "ALT_PLANT_BREAKER_CLOSE_ANSI86_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "ELECTRICAL_RESTORE_BLOCKED_ANSI86",
+      "alertDefaults": {
+        "alarmCode": "ELEC-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "assetId", "kind": "ENTITY_ID" },
+        { "name": "iedId", "kind": "ENTITY_ID" },
+        { "name": "tripCode", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "assetId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "iedId", "parentSourceParam": "assetId", "role": "CONTROLLER" }
+      ],
+      "template": "{assetId}: Breaker close rejected. ANSI 86 lockout latched on {iedId} ({tripCode}).",
+      "sampleArgs": { "assetId": "FDR-001", "iedId": "FDR-001-IED", "tripCode": "50/51" }
+    },
+    {
+      "messageId": "NTC_PLANT_UPS_OUTPUT_ENERGIZED",
+      "channel": "NOTICE",
+      "defaultEventType": "UPS_OUTPUT_ENERGIZED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "$target", "role": "SOURCE" }
+      ],
+      "template": "UPS-001: 125 V DC output stabilized and energized ({sensorId}: 125.0 V DC).",
+      "sampleArgs": { "sensorId": "UPS-001-OUT-V" }
+    },
+    {
+      "messageId": "NTC_PLANT_UPS_OVERHAUL_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "UPS_OVERHAUL_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "UPS-001: Station UPS inverter and 125 V DC bank overhaul complete. Battery restored to 100.0%.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_UPS_SERVICE_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "UPS_SERVICE_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "UPS-001: Station UPS battery bank service complete. Charger and inverter faults cleared.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_AUX_STANDBY_UNREADY",
+      "channel": "ALERT",
+      "defaultEventType": "AUX_STANDBY_PREREQUISITES_UNREADY",
+      "alertDefaults": {
+        "alarmCode": "AUX-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "unreadyText", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: Auto-Standby selected with unready prerequisites ({unreadyText}). Auto-start unavailable until prerequisites clear.",
+      "sampleArgs": { "unitId": "UPS-001", "unreadyText": "tie breaker open" }
+    },
+    {
+      "messageId": "NTC_PLANT_STATION_AUX_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "STATION_AUX_RESTORED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "restoreReasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: {@restoreReasonKey}",
+      "sampleArgs": { "unitId": "SUB-001", "restoreReasonKey": "plant_aux_restore.grid_138kv" }
+    },
+    {
+      "messageId": "NTC_PLANT_ATS_AUTO_GRID_RESTORE",
+      "channel": "NOTICE",
+      "defaultEventType": "AUX_BUS_ATS_AUTO_GRID_RESTORE",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Utility 138 kV station service stabilized. Substation ATS retransferred auxiliary bus to Utility Grid Station Service and shut down backup diesel generator.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_ATS_BESS_TRANSFER",
+      "channel": "NOTICE",
+      "defaultEventType": "AUX_BUS_SOURCE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: ATS transferred auxiliary bus to BESS Islanded PCS (priority #2).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_AUX_BUS_SWITCHED_DIESEL_STOP",
+      "channel": "NOTICE",
+      "defaultEventType": "AUX_BUS_SOURCE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "sourceKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Station auxiliary bus transferred to {@sourceKey}. Backup diesel generator shut down.",
+      "sampleArgs": { "sourceKey": "plant_aux_source.grid_station_service" }
+    },
+    {
+      "messageId": "NTC_PLANT_AUX_BUS_SWITCHED",
+      "channel": "NOTICE",
+      "defaultEventType": "AUX_BUS_SOURCE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "sourceKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Station auxiliary black-start bus transferred to {@sourceKey}.",
+      "sampleArgs": { "sourceKey": "plant_aux_source.bess_islanded_pcs" }
+    },
+    {
+      "messageId": "ALT_PLANT_AUX_BESS_TRANSFER_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "AUX_BUS_SWITCH_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Aux Bus transfer to BESS Islanded PCS blocked. {@reasonKey}",
+      "sampleArgs": { "reasonKey": "plant_aux_bess_blk.low_soc" }
+    },
+    {
+      "messageId": "ALT_PLANT_AUX_GRID_TRANSFER_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "AUX_BUS_SWITCH_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Aux Bus transfer to utility grid blocked. {@reasonKey}",
+      "sampleArgs": { "reasonKey": "plant_aux_grid_blk.line_deenergized" }
+    },
+    {
+      "messageId": "ALT_PLANT_ATS_AUTO_STARTED_DIESEL",
+      "channel": "ALERT",
+      "defaultEventType": "AUX_BUS_ATS_AUTO_DIESEL",
+      "alertDefaults": {
+        "alarmCode": "GRID-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS confirmation window; engine cranking and synchronizing.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_DIESEL_GEN_STARTING",
+      "channel": "NOTICE",
+      "defaultEventType": "DIESEL_GEN_STARTING",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator start initiated. Engine cranking and synchronizing to station auxiliary bus.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_DIESEL_SYNC_TRANSFERRED",
+      "channel": "NOTICE",
+      "defaultEventType": "AUX_BUS_SOURCE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator synchronized and online. Station auxiliary bus transferred to Backup Diesel Generator.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_DIESEL_ONLINE_STANDBY",
+      "channel": "NOTICE",
+      "defaultEventType": "DIESEL_GEN_ONLINE_STANDBY",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GEN-001: Backup diesel generator synchronized and energized at 480 V AC (standby feed ready).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_BLOCKED_ISOLATED",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_START_BLOCKED_ISOLATED",
+      "alertDefaults": {
+        "alarmCode": "AUX-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "contextLabel", "kind": "STRING" },
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GEN-001: Backup diesel generator start blocked during {contextLabel}. {@reasonKey}",
+      "sampleArgs": { "contextLabel": "ATS transfer", "reasonKey": "plant_dsl_iso.breaker_open" }
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_FUEL_EMPTY",
+      "channel": "ALERT",
+      "defaultEventType": "AUX_BUS_SWITCH_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "AUX-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator start failed. Fuel tank empty.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_FUEL_DEPLETED",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_FUEL_DEPLETED",
+      "alertDefaults": {
+        "alarmCode": "AUX-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
+      "sampleArgs": { "unitId": "SUB-001" }
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_LOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_START_FAILED",
+      "alertDefaults": {
+        "alarmCode": "AUX-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator start failed. Mechanical/start lockout active.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_LOW_BATTERY",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_START_FAILED",
+      "alertDefaults": {
+        "alarmCode": "AUX-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "battV", "kind": "NUMBER", "format": "1" },
+        { "name": "contextLabel", "kind": "STRING" },
+        { "name": "minCrankV", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GEN-001: Starting battery voltage at {battV:1} V DC during {contextLabel} (minimum {minCrankV:1} V DC). Automated start sequence aborted; start fault interlock engaged.",
+      "sampleArgs": { "battV": 19.8, "contextLabel": "ATS transfer", "minCrankV": 21.0 }
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_NEGLECT_FAIL",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_START_FAILED",
+      "alertDefaults": {
+        "alarmCode": "AUX-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "contextLabel", "kind": "STRING" },
+        { "name": "daysSinceTest", "kind": "INT" },
+        { "name": "serviceHours", "kind": "NUMBER", "format": "0" },
+        { "name": "battV", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator failed to start during {contextLabel} ({daysSinceTest} days since last test, {serviceHours:0}/720 service hr, starter battery {battV:1} V DC). Start fault interlock engaged.",
+      "sampleArgs": { "contextLabel": "ATS transfer", "daysSinceTest": 120, "serviceHours": 420, "battV": 22.4 }
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_LIFESPAN_EXHAUSTED",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_OVERHAUL_REQUIRED",
+      "alertDefaults": {
+        "alarmCode": "AUX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator start failed. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_START_SERVICE_LIMIT",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_SERVICE_LOCKOUT",
+      "alertDefaults": {
+        "alarmCode": "AUX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator start failed. 720-hour (30-day) continuous service limit exceeded.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_SHUTDOWN_LIFESPAN",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_OVERHAUL_REQUIRED",
+      "alertDefaults": {
+        "alarmCode": "AUX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: Backup diesel generator shut down. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
+      "sampleArgs": { "unitId": "SUB-001" }
+    },
+    {
+      "messageId": "ALT_PLANT_DIESEL_SHUTDOWN_SERVICE_LIMIT",
+      "channel": "ALERT",
+      "defaultEventType": "DIESEL_GEN_SERVICE_LOCKOUT",
+      "alertDefaults": {
+        "alarmCode": "AUX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: Backup diesel generator shut down after exceeding 720-hour (30-day) continuous service limit.",
+      "sampleArgs": { "unitId": "SUB-001" }
+    },
+    {
+      "messageId": "MSG_PLANT_DIESEL_INSPECTION_REPORT",
+      "channel": "MESSAGE",
+      "defaultEventType": "DIESEL_GEN_INSPECTION_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "AUX-105"
+      },
+      "requiredParams": [
+        { "name": "healthPct", "kind": "NUMBER", "format": "1" },
+        { "name": "lifespanPct", "kind": "NUMBER", "format": "1" },
+        { "name": "battV", "kind": "NUMBER", "format": "1" },
+        { "name": "serviceHours", "kind": "NUMBER", "format": "1" },
+        { "name": "serviceIntervalHrs", "kind": "NUMBER", "format": "0" },
+        { "name": "serviceRemHrs", "kind": "NUMBER", "format": "1" },
+        { "name": "totalHours", "kind": "NUMBER", "format": "1" },
+        { "name": "fuelPct", "kind": "NUMBER", "format": "1" },
+        { "name": "gallonsRem", "kind": "NUMBER", "format": "N0" },
+        { "name": "daysFuelRem", "kind": "NUMBER", "format": "1" },
+        { "name": "testTimeStr", "kind": "STRING" },
+        { "name": "statusKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel inspection report: Health {healthPct:1}%, Lifespan {lifespanPct:1}%, Battery {battV:1} V DC, Service {serviceHours:1}/{serviceIntervalHrs:0} hr ({serviceRemHrs:1} hr rem), Total {totalHours:1} hr, Fuel {fuelPct:1}% ({gallonsRem:N0} gal, ~{daysFuelRem:1}d), Last Test {testTimeStr}, Status {@statusKey}.",
+      "sampleArgs": {
+        "healthPct": 98.5,
+        "lifespanPct": 99.2,
+        "battV": 24.4,
+        "serviceHours": 10.5,
+        "serviceIntervalHrs": 720,
+        "serviceRemHrs": 709.5,
+        "totalHours": 42.0,
+        "fuelPct": 88.0,
+        "gallonsRem": 2640,
+        "daysFuelRem": 3.5,
+        "testTimeStr": "Day 5 09:30",
+        "statusKey": "plant_dsl_status.ready"
+      }
+    },
+    {
+      "messageId": "MSG_PLANT_DIESEL_SERVICED",
+      "channel": "MESSAGE",
+      "defaultEventType": "DIESEL_GEN_SERVICED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "AUX-106"
+      },
+      "requiredParams": [
+        { "name": "battV", "kind": "NUMBER", "format": "1" },
+        { "name": "lifespanPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator service complete. Oil and filters changed, 30-day service interval reset (0.0/720 hr), health 100.0%, starting battery restored to {battV:1} V DC, remaining engine lifespan {lifespanPct:1}%, start lockout cleared.",
+      "sampleArgs": { "battV": 24.2, "lifespanPct": 94.0 }
+    },
+    {
+      "messageId": "MSG_PLANT_DIESEL_OVERHAUL_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "DIESEL_GEN_OVERHAUL_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "AUX-106"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "battV", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }],
+      "template": "{unitId}: Backup diesel generator major overhaul complete. Cumulative engine lifespan restored to 100.0%, service interval reset (0.0/720 hr), health 100.0%, starting battery restored to {battV:1} V DC, lockouts cleared.",
+      "sampleArgs": { "unitId": "GEN-001", "battV": 24.2 }
+    },
+    {
+      "messageId": "MSG_PLANT_DIESEL_TEST_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "DIESEL_GEN_TEST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "AUX-107"
+      },
+      "requiredParams": [
+        { "name": "burnedGal", "kind": "NUMBER", "format": "N0" },
+        { "name": "fuelPct", "kind": "NUMBER", "format": "1" },
+        { "name": "totalHours", "kind": "NUMBER", "format": "1" },
+        { "name": "battV", "kind": "NUMBER", "format": "1" },
+        { "name": "testDay", "kind": "INT" },
+        { "name": "clockText", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Backup diesel generator load test passed ({burnedGal:N0} gal consumed; fuel {fuelPct:1}%, runtime {totalHours:1} hr, starter battery {battV:1} V DC, tested Day {testDay} {clockText}).",
+      "sampleArgs": { "burnedGal": 25, "fuelPct": 98.5, "totalHours": 12.5, "battV": 24.8, "testDay": 10, "clockText": "14:00" }
+    },
+    {
+      "messageId": "MSG_PLANT_DIESEL_REFUELED",
+      "channel": "MESSAGE",
+      "defaultEventType": "DIESEL_GEN_REFUELED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EXTERNAL_CONTRACTOR",
+        "defaultSenderId": "FUEL CONTRACTOR",
+        "referenceCode": "AUX-108"
+      },
+      "requiredParams": [
+        { "name": "gallonsAdded", "kind": "NUMBER", "format": "N0" },
+        { "name": "tankCapGal", "kind": "NUMBER", "format": "N0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Bulk diesel delivery completed ({gallonsAdded:N0} gal delivered; tank 100.0% / {tankCapGal:N0} gal).",
+      "sampleArgs": { "gallonsAdded": 1800, "tankCapGal": 3000 }
+    },
+    {
+      "messageId": "NTC_PLANT_BESS_RACK_CELLS_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_RACK_CELLS_RESTORED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "rackId", "kind": "ENTITY_ID" },
+        { "name": "storageSocPct", "kind": "NUMBER", "format": "0" },
+        { "name": "effectiveCapKwh", "kind": "NUMBER", "format": "N0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "rackId", "role": "PRIMARY" }],
+      "template": "{rackId}: Replacement rack commissioned via standard storage profile (100.0% health, 0 cycles, {storageSocPct:0}% SoC, {effectiveCapKwh:N0} kWh). Entire bank equalized to {storageSocPct:0}% SoC.",
+      "sampleArgs": { "rackId": "BES-101", "storageSocPct": 30, "effectiveCapKwh": 4000 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_POST_FIRE_OVERHAUL_REQ",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_POST_FIRE_OVERHAUL_REQUIRED",
+      "alertDefaults": {
+        "alarmCode": "BESS-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Routine OEM service completed HVAC and cooling checks, but severe post-fire cell and enclosure damage remains. BESS Rack Cell Refresh overhaul required to restore BES-001.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_HVAC_DEGRADATION",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_HVAC_DEGRADATION",
+      "alertDefaults": {
+        "alarmCode": "BESS-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Container HVAC chiller loop fault detected. Rack cell temperatures rising.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_PLANT_BESS_HVAC_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_HVAC_STATE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DEBUG_TOOLS"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Container HVAC chiller restored to nominal.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_EXPANSION_DEPRECATED",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_EXPANSION_DEPRECATED",
+      "alertDefaults": {
+        "alarmCode": "BESS-203",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Legacy instant BESS expansion command deprecated. Sequential 3-day BESS rack construction active.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_COMMAND_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_COMMAND_BLOCKED",
+      "alertDefaults": {
+        "alarmCode": "BESS-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: PCS mode change blocked. {@reasonKey}",
+      "sampleArgs": { "reasonKey": "plant_bess_blk.breaker_or_loto" }
+    },
+    {
+      "messageId": "NTC_PLANT_BESS_PCS_MODE_CHANGED",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_PCS_MODE_CHANGED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "modeKey", "kind": "LOCALE_KEY" },
+        { "name": "socPct", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: PCS operating mode switched to {@modeKey} (SoC {socPct:1}%).",
+      "sampleArgs": { "modeKey": "plant_pcs_mode.auto_plant_balance", "socPct": 52.4 }
+    },
+    {
+      "messageId": "NTC_PLANT_BESS_EMS_RULES_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_EMS_RULES_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "arbKey", "kind": "LOCALE_KEY" },
+        { "name": "prioKey", "kind": "LOCALE_KEY" },
+        { "name": "minSoc", "kind": "NUMBER", "format": "0" },
+        { "name": "maxSoc", "kind": "NUMBER", "format": "0" },
+        { "name": "chgUsd", "kind": "NUMBER", "format": "usd0" },
+        { "name": "disUsd", "kind": "NUMBER", "format": "usd0" },
+        { "name": "tmKey", "kind": "LOCALE_KEY" },
+        { "name": "maxChgPct", "kind": "NUMBER", "format": "0" },
+        { "name": "maxDisPct", "kind": "NUMBER", "format": "0" },
+        { "name": "pauseTempC", "kind": "NUMBER", "format": "0" },
+        { "name": "loopKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Rules updated (Arbitrage {@arbKey}, {@prioKey}, SoC {minSoc:0}%-{maxSoc:0}%, {chgUsd:usd0}/{disUsd:usd0}, Thermal {@tmKey} {maxChgPct:0}%/{maxDisPct:0}% Pause {pauseTempC:0} °C, Loop {@loopKey}).",
+      "sampleArgs": {
+        "arbKey": "plant_toggle.on",
+        "prioKey": "plant_charge_prio.plant_wind_first",
+        "minSoc": 15,
+        "maxSoc": 95,
+        "chgUsd": 20,
+        "disUsd": 55,
+        "tmKey": "plant_toggle.on",
+        "maxChgPct": 100,
+        "maxDisPct": 100,
+        "pauseTempC": 42,
+        "loopKey": "plant_thermal_loop.standard"
+      }
+    },
+    {
+      "messageId": "NTC_PLANT_BESS_CHARGE_COMPLETE_IDLE",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_CHARGE_COMPLETE_AUTO_IDLE",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "prevModeKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Fully charged (100.0% SoC). PCS mode switched from {@prevModeKey} to Idle.",
+      "sampleArgs": { "prevModeKey": "plant_pcs_mode.charge_arbitrage" }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_THERMAL_LOCKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_THERMAL_LOCKOUT",
+      "alertDefaults": {
+        "alarmCode": "BESS-301",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: BMS thermal lockout engaged at {tempC:1} °C. PCS forced IDLE.",
+      "sampleArgs": { "tempC": 55.4 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_OFFGAS_DETECTED",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_OFFGAS_DETECTED",
+      "alertDefaults": {
+        "alarmCode": "BESS-401",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: LFP battery off-gas (H2/CO) detected at {tempC:1} °C.",
+      "sampleArgs": { "tempC": 65.8 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_THERMAL_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_THERMAL_FIRE",
+      "alertDefaults": {
+        "alarmCode": "FIRE-402",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Fire detected. Call 911 and dispatch fire response teams.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_RACK_CELL_HEALTH_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_RACK_CELL_HEALTH_LOW",
+      "alertDefaults": {
+        "alarmCode": "BESS-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "rackId", "kind": "ENTITY_ID" },
+        { "name": "cellHealthPct", "kind": "NUMBER", "format": "1" },
+        { "name": "cycles", "kind": "NUMBER", "format": "0" },
+        { "name": "effCapKwh", "kind": "NUMBER", "format": "N0" },
+        { "name": "nomCapKwh", "kind": "NUMBER", "format": "N0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "rackId", "role": "PRIMARY" }],
+      "template": "{rackId}: LFP cell health degraded to {cellHealthPct:1}% ({cycles:0} eq. cycles, usable capacity {effCapKwh:N0}/{nomCapKwh:N0} kWh). Approaching End-of-Life isolation threshold.",
+      "sampleArgs": { "rackId": "BES-101", "cellHealthPct": 19.8, "cycles": 3210, "effCapKwh": 3350, "nomCapKwh": 4000 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_RACK_EOL_ISOLATED",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_RACK_EOL_ISOLATED",
+      "alertDefaults": {
+        "alarmCode": "BESS-408",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "rackId", "kind": "ENTITY_ID" },
+        { "name": "cycles", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "rackId", "role": "PRIMARY" }],
+      "template": "{rackId}: LFP cells reached 0% End-of-Life ({cycles:0} eq. cycles). Rack automatically isolated offline until BESS Rack Cell Refresh (50% CapEx) completes.",
+      "sampleArgs": { "rackId": "BES-101", "cycles": 4000 }
+    },
+    {
+      "messageId": "ALT_PLANT_SUBSEA_CABLE_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSEA_CABLE_ANCHOR_FAULT",
+      "alertDefaults": {
+        "alarmCode": "MAR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FDR-001: Subsea 66 kV collector cable ground fault detected. Feeder breaker automatically opened to isolate feeder; remote reclose disabled.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_SUBSTATION_SF6_GAS_LEAK",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_SF6_GAS_LEAK",
+      "alertDefaults": {
+        "alarmCode": "SUB-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: 138 kV main breaker SF6 dielectric gas pressure trending low (5.3 bar).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_SENSOR_SOFT_GLITCH",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_SENSOR_SOFT_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} telemetry glitch or polling timeout detected.",
+      "sampleArgs": { "hostId": "SUB-001", "sensorName": "PTP Time-Sync Offset", "sensorId": "SUB-001-PTP-CLK" }
+    },
+    {
+      "messageId": "ALT_PLANT_XFMR_OIL_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_XFMR_OIL_TEMP_HIGH",
+      "alertDefaults": {
+        "alarmCode": "XFMR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "oilTempC", "kind": "NUMBER", "format": "1" },
+        { "name": "foulingPct", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Main 138 kV XFMR top-oil temperature exceeded threshold ({oilTempC:1} °C, limit: 82.0 °C; radiator fouling {foulingPct:0}%).",
+      "sampleArgs": { "oilTempC": 83.4, "foulingPct": 58 }
+    },
+    {
+      "messageId": "ALT_PLANT_XFMR_DGA_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_XFMR_DGA_HIGH",
+      "alertDefaults": {
+        "alarmCode": "XFMR-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "dgaPpm", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Main 138 kV XFMR dissolved H2 gas exceeded threshold ({dgaPpm:1} ppm, limit: 120 ppm).",
+      "sampleArgs": { "dgaPpm": 132.5 }
+    },
+    {
+      "messageId": "ALT_PLANT_XFMR_THERMAL_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_XFMR_THERMAL_TRIP",
+      "alertDefaults": {
+        "alarmCode": "XFMR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "oilTempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Main 138 kV transformer top-oil temperature at {oilTempC:1} °C (critical limit >= 105.0 °C). POI breaker automatically opened to isolate substation.",
+      "sampleArgs": { "oilTempC": 106.2 }
+    },
+    {
+      "messageId": "ALT_PLANT_XFMR_DGA_TRIP",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_XFMR_DGA_TRIP",
+      "alertDefaults": {
+        "alarmCode": "XFMR-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "dgaPpm", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Main 138 kV transformer dissolved gas (H2) at {dgaPpm:0} ppm (critical limit >= 350 ppm). POI breaker automatically opened to isolate substation.",
+      "sampleArgs": { "dgaPpm": 362 }
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_THERMAL_CAM_HOTSPOT",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_THERMAL_CAM_HOTSPOT",
+      "alertDefaults": {
+        "alarmCode": "THRM-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: HV switchyard thermal camera hot-spot detected ({tempC:1} °C, limit: 78.0 °C).",
+      "sampleArgs": { "tempC": 81.2 }
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_THERMAL_CAM_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_THERMAL_CAM_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "THRM-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: HV switchyard thermal camera severe thermal excursion ({tempC:1} °C, limit: 95.0 °C).",
+      "sampleArgs": { "tempC": 97.5 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_THERMAL_CAM_HOTSPOT",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_THERMAL_CAM_HOTSPOT",
+      "alertDefaults": {
+        "alarmCode": "THRM-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: BESS yard thermal camera enclosure/PCS hot-spot detected ({tempC:1} °C, limit: 50.0 °C).",
+      "sampleArgs": { "tempC": 52.4 }
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_THERMAL_CAM_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_THERMAL_CAM_CRITICAL",
+      "alertDefaults": {
+        "alarmCode": "THRM-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: BESS yard thermal camera thermal runaway signature ({tempC:1} °C, limit: 68.0 °C).",
+      "sampleArgs": { "tempC": 71.0 }
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_DOOR_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_DOOR_HELD_OPEN",
+      "alertDefaults": {
+        "alarmCode": "SEC-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: Control house door unlatched / held open.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_CABINET_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_CABINET_HELD_OPEN",
+      "alertDefaults": {
+        "alarmCode": "SEC-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: Container / inverter cabinet door unlatched / held open.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_OT_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_OT_LATERAL_SCAN",
+      "alertDefaults": {
+        "alarmCode": "CYB-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 scan on collector fiber ring.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_OT_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_OT_LATERAL_SCAN",
+      "alertDefaults": {
+        "alarmCode": "CYB-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: OT-IDS TAP detected anomalous lateral network probe targeting BMS/PCS VLAN.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_OT_CYBER_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_OT_CYBER_INTRUSION",
+      "alertDefaults": {
+        "alarmCode": "CYB-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: OT-IDS blocked unauthorized lateral breaker/relay injection targeting 138 kV substation.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_SUB_MOTION_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSTATION_MOTION_CAM_INTRUSION",
+      "alertDefaults": {
+        "alarmCode": "SEC-411",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SUB-001: HV switchyard perimeter motion detector confirmed unauthorized intruder inside switchyard.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_OT_CYBER_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_OT_CYBER_INTRUSION",
+      "alertDefaults": {
+        "alarmCode": "CYB-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: OT-IDS detected unauthorized lateral PCS/BMS command injection on BESS VLAN.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_PLANT_BESS_MOTION_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "BESS_MOTION_CAM_INTRUSION",
+      "alertDefaults": {
+        "alarmCode": "SEC-412",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "BES-001: BESS yard perimeter motion detector confirmed unauthorized person at battery containers.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "MSG_PLANT_CONTRACT_STREAK_RESET",
+      "channel": "MESSAGE",
+      "defaultEventType": "CONTRACT_STREAK_RESET",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "HQ_CONTRACTS",
+        "defaultSenderId": "CONTRACTS",
+        "referenceCode": "CONT-201"
+      },
+      "requiredParams": [
+        { "name": "contractTitle", "kind": "STRING" },
+        { "name": "resetReason", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{contractTitle}: {resetReason}",
+      "sampleArgs": { "contractTitle": "OSHA 30-Day Safety Streak", "resetReason": "LOTO citation or breach reset streak." }
+    },
+    {
+      "messageId": "MSG_PLANT_CONTRACT_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CONTRACT_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "HQ_CONTRACTS",
+        "defaultSenderId": "CONTRACTS",
+        "referenceCode": "CONT-101"
+      },
+      "requiredParams": [
+        { "name": "contractId", "kind": "ENTITY_ID" },
+        { "name": "contractTitle", "kind": "STRING" },
+        { "name": "payoutSummary", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "CONTRACT", "sourceParam": "contractId", "role": "PRIMARY" }
+      ],
+      "template": "{contractTitle} completed. Payout credited: {payoutSummary}.",
+      "sampleArgs": { "contractId": "FED_OSHA_SAFETY_30D", "contractTitle": "OSHA 30-Day Safety Streak", "payoutSummary": "$45,000" }
+    },
+    {
+      "messageId": "MSG_PLANT_CONTRACT_ENROLLED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CONTRACT_ENROLLED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "HQ_CONTRACTS",
+        "defaultSenderId": "CONTRACTS",
+        "referenceCode": "CONT-102"
+      },
+      "requiredParams": [
+        { "name": "contractId", "kind": "ENTITY_ID" },
+        { "name": "contractTitle", "kind": "STRING" },
+        { "name": "activeCount", "kind": "INT" },
+        { "name": "maxSlots", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "CONTRACT", "sourceParam": "contractId", "role": "PRIMARY" }
+      ],
+      "template": "Enrolled in contract: {contractTitle} ({activeCount}/{maxSlots} slots).",
+      "sampleArgs": { "contractId": "FED_OSHA_SAFETY_30D", "contractTitle": "OSHA 30-Day Safety Streak", "activeCount": 1, "maxSlots": 3 }
+    },
+    {
+      "messageId": "MSG_PLANT_CONTRACT_ABANDONED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CONTRACT_ABANDONED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "HQ_CONTRACTS",
+        "defaultSenderId": "CONTRACTS",
+        "referenceCode": "CONT-201"
+      },
+      "requiredParams": [
+        { "name": "contractId", "kind": "ENTITY_ID" },
+        { "name": "contractTitle", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "CONTRACT", "sourceParam": "contractId", "role": "PRIMARY" }
+      ],
+      "template": "Abandoned contract: {contractTitle}. Progress forfeited; 7-day re-enrollment cooldown active.",
+      "sampleArgs": { "contractId": "FED_OSHA_SAFETY_30D", "contractTitle": "OSHA 30-Day Safety Streak" }
     }
   ]
 }

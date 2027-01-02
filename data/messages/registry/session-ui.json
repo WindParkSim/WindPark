@@ -259,6 +259,107 @@
       "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH", "reasonText": "TUR-001-PLC-PTCH: PLC offline or rebooting." }
     },
     {
+      "messageId": "ALT_SYS_OT_CTRL_COMMS_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_COMMS_LOSS",
+      "alertDefaults": {
+        "alarmCode": "SYS-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "TUR-001-IO-NENV", "detailText": "Controller communications fault active (child telemetry blind)." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_HW_FAILURE",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_HARDWARE_FAULT",
+      "alertDefaults": {
+        "alarmCode": "SYS-410",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "TUR-001-IO-DRVT", "detailText": "Hardware card failure detected." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_BUFFER_STALL",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_BUFFER_STALL",
+      "alertDefaults": {
+        "alarmCode": "SYS-214",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "MET-001-RTU", "detailText": "Telemetry polling buffer stalled." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_DC_BROWNOUT",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_DC_BUS_BROWNOUT",
+      "alertDefaults": {
+        "alarmCode": "SYS-310",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "prefixId", "kind": "ENTITY_ID" },
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{prefixId}: {detailText}",
+      "sampleArgs": { "prefixId": "SUB-001", "controllerModuleId": "SUB-001-RTU-AUX", "detailText": "OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX telemetry buffer." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_REBOOT_SAFESTOP",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_REBOOT_SAFE_STOP",
+      "alertDefaults": {
+        "alarmCode": "SYS-210",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "BES-001-PLC-PCS", "detailText": "Live reboot of control-critical PLC forced BESS PCS to IDLE." }
+    },
+    {
       "messageId": "NTC_SYS_OT_PLC_SELFTEST_PASSED",
       "channel": "NOTICE",
       "defaultEventType": "OT_CONTROLLER_SELF_TEST",

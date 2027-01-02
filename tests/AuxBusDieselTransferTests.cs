@@ -43,7 +43,7 @@ public sealed class AuxBusDieselTransferTests
             Payload: new Dictionary<string, string> { ["source"] = AuxBusSource.BACKUP_DIESEL_GENERATOR.ToString() }));
 
         var tick1 = await orch.StepTickAsync();
-        Assert.Contains(tick1.EmittedEvents, e => e.AlarmCode == "AUX-103" && e.EventType == "DIESEL_GEN_STARTING");
+        Assert.Contains(tick1.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "DIESEL_GEN_STARTING");
         Assert.Equal(3, tick1.WorldState.PlantBessGrid.DieselSpoolUpTicksRemaining);
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, tick1.WorldState.PlantBessGrid.AuxBusSource);
         Assert.Equal(1, tick1.WorldState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
@@ -62,7 +62,7 @@ public sealed class AuxBusDieselTransferTests
         var syncTick = await orch.StepTickAsync();
         Assert.Equal(0, syncTick.WorldState.PlantBessGrid.DieselSpoolUpTicksRemaining);
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, syncTick.WorldState.PlantBessGrid.AuxBusSource);
-        Assert.Contains(syncTick.EmittedEvents, e => e.AlarmCode == "AUX-101" && e.EventType == "AUX_BUS_SOURCE_CHANGED");
+        Assert.Contains(syncTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "AUX_BUS_SOURCE_CHANGED");
         Assert.Contains(syncTick.EmittedEvents, e =>
             e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
             && e.Metadata is not null
@@ -148,8 +148,9 @@ public sealed class AuxBusDieselTransferTests
         Assert.Equal(0, returnTick.WorldState.PlantBessGrid.DieselSpoolUpTicksRemaining);
         Assert.Equal(0, returnTick.WorldState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
         Assert.Contains(returnTick.EmittedEvents, e =>
-            e.AlarmCode == "AUX-101"
-            && e.Summary.Contains("Backup diesel generator shut down", StringComparison.OrdinalIgnoreCase));
+            e.Channel == EventChannel.NOTICE
+            && e.EventType == "AUX_BUS_SOURCE_CHANGED"
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e).Contains("Backup diesel generator shut down", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -220,8 +221,9 @@ public sealed class AuxBusDieselTransferTests
         Assert.Equal(0, bessAuxTick.WorldState.PlantBessGrid.DieselTestRunTicksRemaining);
         Assert.Equal(0, bessAuxTick.WorldState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
         Assert.Contains(bessAuxTick.EmittedEvents, e =>
-            e.AlarmCode == "AUX-101"
-            && e.Summary.Contains("Backup diesel generator shut down", StringComparison.OrdinalIgnoreCase));
+            e.Channel == EventChannel.NOTICE
+            && e.EventType == "AUX_BUS_SOURCE_CHANGED"
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e).Contains("Backup diesel generator shut down", StringComparison.OrdinalIgnoreCase));
 
         // 3. Attempting to switch BESS to CHARGE_ARBITRAGE while energizing the aux bus MUST be rejected (no self-charging).
         double socBeforeBlockedCharge = bessAuxTick.WorldState.PlantBessGrid.BessSocPct;
@@ -329,7 +331,7 @@ public sealed class AuxBusDieselTransferTests
         Assert.True(startTick.WorldState.PlantBessGrid.SequentialRampInActive);
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, startTick.WorldState.PlantBessGrid.AuxBusSource);
         Assert.Equal(0, startTick.WorldState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
-        Assert.Contains(startTick.EmittedEvents, e => e.AlarmCode == "GRID-103");
+        Assert.Contains(startTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "SEQUENTIAL_RAMP_IN_STARTED");
 
         var activeSnap = ScadaSnapshotProjector.Project(startTick.WorldState, startTick.EmittedEvents, startTick.SupervisionRecords);
         Assert.Contains(activeSnap.ActiveActuators ?? [], a =>
@@ -343,7 +345,7 @@ public sealed class AuxBusDieselTransferTests
             doneTick = await orch.StepTickAsync();
         }
         Assert.False(doneTick.WorldState.PlantBessGrid.SequentialRampInActive);
-        Assert.Contains(doneTick.EmittedEvents, e => e.AlarmCode == "GRID-104");
+        Assert.Contains(doneTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "SEQUENTIAL_RAMP_IN_COMPLETED");
         Assert.Contains(doneTick.EmittedEvents, e =>
             e.EventType == ActionButtonCatalog.ActuatorReceiptEventType
             && e.TargetEntityId == "SUB-001"

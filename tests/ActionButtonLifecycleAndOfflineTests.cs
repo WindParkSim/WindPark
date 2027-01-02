@@ -344,7 +344,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
         Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").LotoLocked);
         Assert.True(orch.CurrentState.PlantBessGrid.DieselSpoolUpTicksRemaining > 0
             || orch.CurrentState.PlantBessGrid.AuxBusSource == AuxBusSource.BACKUP_DIESEL_GENERATOR);
-        Assert.Contains(rAllowed.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == "FDR-001");
+        Assert.Contains(rAllowed.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_LOTO_ENGAGED" && e.TargetEntityId == "FDR-001");
     }
 
     [Fact]

@@ -258,6 +258,13 @@ public static class MessageTemplateRenderer
                 : $"${val.ToString("N0", CultureInfo.InvariantCulture)}";
         }
 
+        if (fmt.Equals("usd1", StringComparison.OrdinalIgnoreCase))
+        {
+            return val < 0
+                ? $"-${Math.Abs(val).ToString("F1", CultureInfo.InvariantCulture)}"
+                : $"${val.ToString("F1", CultureInfo.InvariantCulture)}";
+        }
+
         if (fmt.Equals("usd2", StringComparison.OrdinalIgnoreCase))
         {
             return val < 0
