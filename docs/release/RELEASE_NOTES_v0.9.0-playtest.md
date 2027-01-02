@@ -1,6 +1,6 @@
 ## Quick Install (Windows 11 / Windows 10 x64, No .NET Install Required)
 
-1. Download [**`WindPark-v0.9.0-playtest-win-x64.zip`** (71.11 MB)](https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip) (or select it under **Assets** at the bottom of this page; do **not** download `Source code (zip)`, which only contains developer source code and has no `WindPark.exe`).
+1. Download [**`WindPark-v0.9.0-playtest-win-x64.zip`** (71.33 MB)](https://github.com/WindParkSim/WindPark/releases/download/v0.9.0-playtest/WindPark-v0.9.0-playtest-win-x64.zip) (or select it under **Assets** at the bottom of this page; do **not** download `Source code (zip)`, which only contains developer source code and has no `WindPark.exe`).
 2. Right-click the ZIP file and select **Extract All...** to any folder (for example `C:\Games\WindPark\`). Do not run directly from inside the ZIP preview window.
 3. Open the extracted folder and double-click **`WindPark.exe`** to launch.
 4. *(Optional)* Double-click **`Create-Desktop-Shortcut.cmd`** once after extracting to place a **WindPark** shortcut with icon on your Desktop.
@@ -16,13 +16,13 @@ To test specific events, weather fronts, faults, or inspect `[WP-...]` UI elemen
 - Manage the **Debug...** panel and **Debug Tags** overlay tooltips directly in the lower-right corner of the main window.
 
 ### Security & Build Verification
-- **Microsoft Defender Scan (`MpCmdRun`):** Populated automatically by the release workflow on a clean GitHub `windows-latest` runner before publication.
-- **Public CI Build & Scan Log:** Populated automatically when the `v0.9.0-playtest` release workflow runs on GitHub Actions.
+- **Microsoft Defender Scan (`MpCmdRun`):** **PASSED (0 threats found)** (scanned both `WindPark.exe` and `WindPark-v0.9.0-playtest-win-x64.zip` on a clean GitHub `windows-latest` runner; Antivirus Signatures `1.469.85.0`, Engine `1.1.26110.12`, scanned `2027-01-02 11:21:13 UTC`).
+- **Public CI Build & Scan Log:** [View GitHub Actions run](https://github.com/WindParkSim/WindPark/actions/runs/53289335281) (built from commit `96fc54eaf906`, passing schema validation, CodeQL SAST, and all unit/fuzz tests).
 - **SLSA Build Provenance & Immutable Release:** Cryptographically attested in CI and locked immutable on GitHub Releases. Verify online with `gh attestation verify WindPark-v0.9.0-playtest-win-x64.zip -R WindParkSim/WindPark` or offline with the attached `WindPark-v0.9.0-playtest-win-x64.zip.sigstore.json` bundle.
 - **Manifest:** 120 files (plus RELEASE-MANIFEST.txt). Inspect **`RELEASE-MANIFEST.txt`** in the release assets below for the complete per-file SHA-256 inventory before downloading.
-- **Archive SHA-256 (`WindPark-v0.9.0-playtest-win-x64.zip`, local pre-release smoke test pending CI backfill):**
+- **Archive SHA-256 (`WindPark-v0.9.0-playtest-win-x64.zip`):**
   ```text
-  793689cc0db6d93b4980ca118fa440c20f8fc0eab7dcadcd2105d22624840bd1
+  c0b62f79259635268b88caeb7c089eb84893b4b7c4160bb53c494c2d73cbf579
   ```
 - WindPark is 100% offline with zero telemetry. Career saves and settings are stored locally under `%LOCALAPPDATA%\WindPark\` so upgrading to a newer release ZIP keeps your existing careers intact.
 
