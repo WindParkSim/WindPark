@@ -83,6 +83,7 @@ class BacklogConfig:
     archive_rel: str = "docs/BACKLOG_ARCHIVE.md"
     max_complete: int = DEFAULT_MAX_COMPLETE
     cli_hint: str = "uv run tools/backlog/backlog.py"
+    require_cartmen_says: bool = False
 
     @property
     def index_path(self) -> Path:
@@ -188,6 +189,7 @@ def load_config(repo_root: Path) -> BacklogConfig:
         cfg.archive_rel = str(raw.get("archivePath", cfg.archive_rel))
         cfg.max_complete = int(raw.get("maxComplete", cfg.max_complete))
         cfg.cli_hint = str(raw.get("cliHint", cfg.cli_hint))
+        cfg.require_cartmen_says = bool(raw.get("requireCartmenSays", cfg.require_cartmen_says))
 
     return cfg
 
@@ -807,8 +809,17 @@ def validate_backlog(repo_root: Path, max_complete_override: int | None = None) 
             errors.append(f"{rel}: missing non-empty ## Details section")
         if item.hold and not item.hold_reason:
             errors.append(f"{rel}: hold=true requires non-empty holdReason")
+        if cfg.require_cartmen_says and not item.cartmen_says:
+            errors.append(f"{rel}: missing required non-empty cartmenSays frontmatter field")
 
         raw_text = spec_path.read_text(encoding="utf-8")
+        if item.cartmen_says:
+            expected_callout = format_cartmen_callout(item.cartmen_says, "../images")
+            if expected_callout not in raw_text.replace("\r\n", "\n"):
+                errors.append(
+                    f"{rel}: rendered Cartmen Says callout is missing or out of sync with cartmenSays frontmatter "
+                    f"(re-save via: {cfg.cli_hint} update {item.id} --cartmen-says \"...\")"
+                )
         if WINDOWS_USER_PATH_RE.search(raw_text):
             errors.append(f"{rel}: contains local Windows user path (privacy violation)")
 
@@ -1189,6 +1200,9 @@ def cmd_add(cfg: BacklogConfig, args: argparse.Namespace) -> int:
 
     if args.hold and not (args.hold_reason or "").strip():
         print("ERROR: --hold requires --hold-reason.", file=sys.stderr)
+        return 1
+    if cfg.require_cartmen_says and not (args.cartmen_says or "").strip():
+        print("ERROR: --cartmen-says is required for this repository (see .backlog.json requireCartmenSays).", file=sys.stderr)
         return 1
 
     details = (args.details or "TBD.").strip()
