@@ -472,6 +472,81 @@ def render_core_cs(shards: dict[str, dict[str, Any]]) -> str:
         "        return builder.ToImmutable();",
         "    }",
         "",
+        "    internal static EventEnvelope CreateAlertEnvelope(",
+        "        EngineId sourceEngine,",
+        "        string eventId,",
+        "        long tick,",
+        "        string? targetEntityId,",
+        "        string eventType,",
+        "        string messageId,",
+        "        ImmutableArray<MessageArg> args,",
+        "        ImmutableArray<EventEntityLink> links,",
+        "        ImmutableArray<EventAttribute> attributes,",
+        "        AlertFacet alert,",
+        "        string? conditionKey,",
+        "        string? groupKey,",
+        "        int occurrenceCount,",
+        "        IReadOnlyDictionary<string, string>? metadata)",
+        "    {",
+        "        if (sourceEngine == EngineId.CHAOS_ENGINE)",
+        "        {",
+        '            throw new InvalidOperationException("Chaos Visibility Firewall: CHAOS_ENGINE cannot emit PLAYER_SCADA events.");',
+        "        }",
+        "        return new EventEnvelope(eventId, tick, sourceEngine, targetEntityId, eventType, EventVisibility.PLAYER_SCADA,",
+        "            EventChannel.ALERT, messageId, args, occurrenceCount: occurrenceCount, conditionKey: conditionKey, groupKey: groupKey,",
+        "            inboxState: EventInboxState.ACTIVE, isRead: false, links: links, attributes: attributes, alert: alert, metadata: metadata);",
+        "    }",
+        "",
+        "    internal static EventEnvelope CreateMessageEnvelope(",
+        "        EngineId sourceEngine,",
+        "        string eventId,",
+        "        long tick,",
+        "        string? targetEntityId,",
+        "        string eventType,",
+        "        string messageId,",
+        "        ImmutableArray<MessageArg> args,",
+        "        ImmutableArray<EventEntityLink> links,",
+        "        ImmutableArray<EventAttribute> attributes,",
+        "        MessageFacet message,",
+        "        string? conditionKey,",
+        "        string? groupKey,",
+        "        int occurrenceCount,",
+        "        IReadOnlyDictionary<string, string>? metadata)",
+        "    {",
+        "        if (sourceEngine == EngineId.CHAOS_ENGINE)",
+        "        {",
+        '            throw new InvalidOperationException("Chaos Visibility Firewall: CHAOS_ENGINE cannot emit PLAYER_SCADA events.");',
+        "        }",
+        "        return new EventEnvelope(eventId, tick, sourceEngine, targetEntityId, eventType, EventVisibility.PLAYER_SCADA,",
+        "            EventChannel.MESSAGE, messageId, args, occurrenceCount: occurrenceCount, conditionKey: conditionKey, groupKey: groupKey,",
+        "            inboxState: EventInboxState.ACTIVE, isRead: false, links: links, attributes: attributes, message: message, metadata: metadata);",
+        "    }",
+        "",
+        "    internal static EventEnvelope CreateNoticeEnvelope(",
+        "        EngineId sourceEngine,",
+        "        string eventId,",
+        "        long tick,",
+        "        string? targetEntityId,",
+        "        string eventType,",
+        "        string messageId,",
+        "        ImmutableArray<MessageArg> args,",
+        "        ImmutableArray<EventEntityLink> links,",
+        "        ImmutableArray<EventAttribute> attributes,",
+        "        NoticeFacet notice,",
+        "        string? conditionKey,",
+        "        string? groupKey,",
+        "        int occurrenceCount,",
+        "        IReadOnlyDictionary<string, string>? metadata)",
+        "    {",
+        "        if (sourceEngine == EngineId.CHAOS_ENGINE)",
+        "        {",
+        '            throw new InvalidOperationException("Chaos Visibility Firewall: CHAOS_ENGINE cannot emit PLAYER_SCADA events.");',
+        "        }",
+        "        return new EventEnvelope(eventId, tick, sourceEngine, targetEntityId, eventType, EventVisibility.PLAYER_SCADA,",
+        "            EventChannel.NOTICE, messageId, args, occurrenceCount: occurrenceCount, conditionKey: conditionKey, groupKey: groupKey,",
+        "            inboxState: EventInboxState.LOG_ONLY, isRead: true, links: links, attributes: attributes, notice: notice, metadata: metadata);",
+        "    }",
+        "",
         "    /// <summary>",
         "    /// Sanctioned runtime dispatcher exclusively for owning non-Chaos engines executing validated Chaos playerOutputs[] directives.",
         "    /// </summary>",
@@ -573,7 +648,10 @@ def render_links_builder(action_links: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
-def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
+MAX_ENTRIES_PER_GENERATED_FILE = 38
+
+
+def render_shard_cs_chunk(shard_name: str, entries_slice: list[dict[str, Any]]) -> str:
     spec = SHARD_SPECS[shard_name]
     suffix = spec["class_suffix"]
     owners = spec["owners"]
@@ -589,20 +667,19 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
         "",
         "public static partial class ScadaEventEmitter",
         "{",
-        f"    public static class {suffix}",
+        f"    public static partial class {suffix}",
         "    {",
     ]
 
-    entries = doc.get("entries", [])
-    for entry in entries:
+    for entry in entries_slice:
         mid = entry["messageId"]
         const_name = to_pascal(mid)
         lines.append(f'        public const string {const_name} = "{mid}";')
 
-    if entries:
+    if entries_slice:
         lines.append("")
 
-    for entry in entries:
+    for entry in entries_slice:
         mid = entry["messageId"]
         const_name = to_pascal(mid)
         method_name = f"Emit{const_name}"
@@ -613,15 +690,10 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
         default_attrs = entry.get("defaultAttributes") or []
         default_attrs_expr = render_default_attributes_expr(default_attrs)
 
-        # Typed Emit* method signature
         sig_params: list[str] = []
         if default_engine is None:
             sig_params.append("EngineId sourceEngine")
-        sig_params.extend([
-            "string eventId",
-            "long tick",
-            "string? targetEntityId",
-        ])
+        sig_params.extend(["string eventId", "long tick", "string? targetEntityId"])
 
         used_vars: set[str] = {"sourceEngine", "eventId", "tick", "targetEntityId"}
         for p in req_params:
@@ -630,7 +702,6 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
             sig_params.append(f"{ptype} {pvar}")
             used_vars.add(pvar)
 
-        # Optional channel-specific overrides & common optional params (deduped against requiredParams)
         if channel == "ALERT":
             ad = entry["alertDefaults"]
             if ad.get("allowConditionalSeverity") and "severity" not in used_vars:
@@ -680,12 +751,8 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
             "IReadOnlyDictionary<string, string>? metadata = null",
         ])
 
-        lines.append(f"        public static EventEnvelope {method_name}(")
-        for i, sp in enumerate(sig_params):
-            comma = "," if i < len(sig_params) - 1 else ")"
-            lines.append(f"            {sp}{comma}")
+        lines.append(f"        public static EventEnvelope {method_name}({', '.join(sig_params)})")
         lines.append("        {")
-
         if not req_params:
             lines.append("            var immArgs = ImmutableArray<MessageArg>.Empty;")
         else:
@@ -693,18 +760,10 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
             lines.append(f"            var immArgs = ImmutableArray.Create({', '.join(arg_exprs)});")
 
         eng_expr = default_engine if default_engine is not None else "sourceEngine"
-        if default_engine is None:
-            lines.append("            if (sourceEngine == EngineId.CHAOS_ENGINE)")
-            lines.append("            {")
-            lines.append('                throw new InvalidOperationException("Chaos Visibility Firewall: CHAOS_ENGINE cannot emit PLAYER_SCADA events.");')
-            lines.append("            }")
-
         lines.extend(render_links_builder(action_links))
         lines.append(f"            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, {default_attrs_expr});")
 
-        inbox_state = "EventInboxState.LOG_ONLY" if channel == "NOTICE" else "EventInboxState.ACTIVE"
-        is_read_lit = "true" if channel == "NOTICE" else "false"
-
+        ev_type_expr = f'eventTypeOverride ?? "{cs_escape(default_ev_type)}"'
         if channel == "ALERT":
             ad = entry["alertDefaults"]
             sev_expr = "severity" if ad.get("allowConditionalSeverity") else f'AlarmSeverity.{ad["defaultSeverity"]}'
@@ -715,145 +774,96 @@ def render_shard_cs(shard_name: str, doc: dict[str, Any]) -> str:
             auto_clr = "true" if ad.get("autoClearOnNormal") else "false"
             unit_lit = f'"{cs_escape(ad["readingUnitKey"])}"' if ad.get("readingUnitKey") else "null"
             lines.append(
-                f"            var facet = new AlertFacet({code_expr}, {sev_expr}, "
-                f'AlertOriginKind.{ad["originKind"]}, IsLoto: {is_loto_expr}, AutoClearOnNormal: {auto_clr}, '
-                f"SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: {unit_lit});"
+                f"            var facet = new AlertFacet({code_expr}, {sev_expr}, AlertOriginKind.{ad['originKind']}, "
+                f"IsLoto: {is_loto_expr}, AutoClearOnNormal: {auto_clr}, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: {unit_lit});"
             )
-            facet_args = "alert: facet"
+            lines.append(
+                f"            return ScadaEventEmitter.CreateAlertEnvelope({eng_expr}, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);"
+            )
         elif channel == "MESSAGE":
             md = entry["messageDefaults"]
             urg_expr = "urgency" if md.get("allowUrgencyOverride") else f'MessageUrgency.{md["defaultUrgency"]}'
             dsender = md["defaultSenderId"]
-            if dsender.startswith("{") and dsender.endswith("}"):
-                sender_default_expr = to_camel(dsender[1:-1])
-            else:
-                sender_default_expr = f'"{cs_escape(dsender)}"'
+            sender_default_expr = to_camel(dsender[1:-1]) if (dsender.startswith("{") and dsender.endswith("}")) else f'"{cs_escape(dsender)}"'
             ref_code_lit = f'"{cs_escape(md["referenceCode"])}"' if md.get("referenceCode") else "null"
             ref_code_expr = f"string.IsNullOrWhiteSpace(referenceCodeOverride) ? {ref_code_lit} : referenceCodeOverride!.Trim().ToUpperInvariant()"
             req_act = "true" if md.get("requiresAction") else "false"
+            lines.append(f"            string resolvedSender = string.IsNullOrWhiteSpace(senderIdOverride) ? {sender_default_expr} : senderIdOverride!;")
             lines.append(
-                f"            string resolvedSender = string.IsNullOrWhiteSpace(senderIdOverride) ? {sender_default_expr} : senderIdOverride!;"
+                f"            var facet = new MessageFacet({urg_expr}, MessageSenderKind.{md['senderKind']}, resolvedSender, ReferenceCode: {ref_code_expr}, RequiresAction: {req_act}, ThreadKey: threadKey, ExpiresAtTick: expiresAtTick);"
             )
             lines.append(
-                f"            var facet = new MessageFacet({urg_expr}, MessageSenderKind.{md['senderKind']}, "
-                f"resolvedSender, ReferenceCode: {ref_code_expr}, RequiresAction: {req_act}, ThreadKey: threadKey, ExpiresAtTick: expiresAtTick);"
+                f"            return ScadaEventEmitter.CreateMessageEnvelope({eng_expr}, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);"
             )
-            facet_args = "message: facet"
         else:
             nd = entry["noticeDefaults"]
             tag_expr = "noticeTag" if nd.get("allowDynamicClassification") else f'NoticeTag.{nd["noticeTag"]}'
             prio_expr = "noticePriority" if nd.get("allowDynamicClassification") else f'NoticePriority.{nd["noticePriority"]}'
+            lines.append(f"            var facet = new NoticeFacet({tag_expr}, {prio_expr}, actorKind, actorId);")
             lines.append(
-                f"            var facet = new NoticeFacet({tag_expr}, {prio_expr}, actorKind, actorId);"
+                f"            return ScadaEventEmitter.CreateNoticeEnvelope({eng_expr}, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);"
             )
-            facet_args = "notice: facet"
+        lines.append("        }")
+        lines.append("")
 
-        lines.extend([
-            "            return new EventEnvelope(",
-            "                eventId: eventId,",
-            "                tick: tick,",
-            f"                sourceEngine: {eng_expr},",
-            "                targetEntityId: targetEntityId,",
-            f'                eventType: eventTypeOverride ?? "{cs_escape(default_ev_type)}",',
-            "                visibility: EventVisibility.PLAYER_SCADA,",
-            f"                channel: EventChannel.{channel},",
-            f"                messageId: {const_name},",
-            "                args: immArgs,",
-            "                occurrenceCount: occurrenceCount,",
-            "                conditionKey: conditionKey,",
-            "                groupKey: groupKey,",
-            f"                inboxState: {inbox_state},",
-            f"                isRead: {is_read_lit},",
-            "                links: resolvedLinks,",
-            "                attributes: mergedAttrs,",
-            f"                {facet_args},",
-            "                metadata: metadata);",
-            "        }",
-            "",
-        ])
-
-        # Internal BuildFromArgs_* helper for EmitFromDirective
-        lines.extend([
-            f"        internal static EventEnvelope BuildFromArgs_{const_name}(",
-            "            EngineId sourceEngine,",
-            "            string eventId,",
-            "            long tick,",
-            "            string? targetEntityId,",
-            "            ImmutableArray<MessageArg> immArgs,",
-            "            string? eventTypeOverride,",
-            "            string? conditionKey,",
-            "            string? groupKey,",
-            "            IReadOnlyList<EventAttribute>? attributes,",
-            "            IReadOnlyDictionary<string, string>? metadata)",
-            "        {",
-            "            IReadOnlyList<EventEntityLink>? extraLinks = null;",
-        ])
+        lines.append(
+            f"        internal static EventEnvelope BuildFromArgs_{const_name}(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)"
+        )
+        lines.append("        {")
+        lines.append("            IReadOnlyList<EventEntityLink>? extraLinks = null;")
         lines.extend(render_links_builder(action_links))
         lines.append(f"            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, {default_attrs_expr});")
-
         if channel == "ALERT":
             ad = entry["alertDefaults"]
             is_loto = "true" if ad.get("isLoto") else "false"
             auto_clr = "true" if ad.get("autoClearOnNormal") else "false"
             unit_lit = f'"{cs_escape(ad["readingUnitKey"])}"' if ad.get("readingUnitKey") else "null"
             lines.append(
-                f'            var facet = new AlertFacet("{cs_escape(ad["alarmCode"])}", AlarmSeverity.{ad["defaultSeverity"]}, '
-                f'AlertOriginKind.{ad["originKind"]}, IsLoto: {is_loto}, AutoClearOnNormal: {auto_clr}, ReadingUnitKey: {unit_lit});'
+                f'            var facet = new AlertFacet("{cs_escape(ad["alarmCode"])}", AlarmSeverity.{ad["defaultSeverity"]}, AlertOriginKind.{ad["originKind"]}, IsLoto: {is_loto}, AutoClearOnNormal: {auto_clr}, ReadingUnitKey: {unit_lit});'
             )
-            dir_facet = "alert: facet"
+            lines.append(
+                f"            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);"
+            )
         elif channel == "MESSAGE":
             md = entry["messageDefaults"]
             dsender = md["defaultSenderId"]
             if dsender.startswith("{") and dsender.endswith("}"):
-                lines.append(
-                    f'            string resolvedSender = ScadaEventEmitter.ResolveLinkSource("{cs_escape(dsender[1:-1])}", targetEntityId, immArgs);'
-                )
+                lines.append(f'            string resolvedSender = ScadaEventEmitter.ResolveLinkSource("{cs_escape(dsender[1:-1])}", targetEntityId, immArgs);')
                 lines.append('            if (string.IsNullOrEmpty(resolvedSender)) resolvedSender = "FIELD";')
             else:
                 lines.append(f'            string resolvedSender = "{cs_escape(dsender)}";')
             ref_code = f'"{cs_escape(md["referenceCode"])}"' if md.get("referenceCode") else "null"
             req_act = "true" if md.get("requiresAction") else "false"
             lines.append(
-                f"            var facet = new MessageFacet(MessageUrgency.{md['defaultUrgency']}, MessageSenderKind.{md['senderKind']}, "
-                f"resolvedSender, ReferenceCode: {ref_code}, RequiresAction: {req_act});"
+                f"            var facet = new MessageFacet(MessageUrgency.{md['defaultUrgency']}, MessageSenderKind.{md['senderKind']}, resolvedSender, ReferenceCode: {ref_code}, RequiresAction: {req_act});"
             )
-            dir_facet = "message: facet"
+            lines.append(
+                f"            return ScadaEventEmitter.CreateMessageEnvelope(sourceEngine, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);"
+            )
         else:
             nd = entry["noticeDefaults"]
+            lines.append(f"            var facet = new NoticeFacet(NoticeTag.{nd['noticeTag']}, NoticePriority.{nd['noticePriority']}, NoticeActorKind.{nd['defaultActorKind']});")
             lines.append(
-                f"            var facet = new NoticeFacet(NoticeTag.{nd['noticeTag']}, NoticePriority.{nd['noticePriority']}, NoticeActorKind.{nd['defaultActorKind']});"
+                f"            return ScadaEventEmitter.CreateNoticeEnvelope(sourceEngine, eventId, tick, targetEntityId, {ev_type_expr}, {const_name}, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);"
             )
-            dir_facet = "notice: facet"
+        lines.append("        }")
+        lines.append("")
 
-        lines.extend([
-            "            return new EventEnvelope(",
-            "                eventId: eventId,",
-            "                tick: tick,",
-            "                sourceEngine: sourceEngine,",
-            "                targetEntityId: targetEntityId,",
-            f'                eventType: eventTypeOverride ?? "{cs_escape(default_ev_type)}",',
-            "                visibility: EventVisibility.PLAYER_SCADA,",
-            f"                channel: EventChannel.{channel},",
-            f"                messageId: {const_name},",
-            "                args: immArgs,",
-            "                conditionKey: conditionKey,",
-            "                groupKey: groupKey,",
-            f"                inboxState: {inbox_state},",
-            f"                isRead: {is_read_lit},",
-            "                links: resolvedLinks,",
-            "                attributes: mergedAttrs,",
-            f"                {dir_facet},",
-            "                metadata: metadata);",
-            "        }",
-            "",
-        ])
-
-    lines.extend([
-        "    }",
-        "}",
-        "",
-    ])
+    lines.extend(["    }", "}", ""])
     return "\n".join(lines)
+
+
+def render_shard_cs_files(shard_name: str, doc: dict[str, Any]) -> dict[str, str]:
+    suffix = SHARD_SPECS[shard_name]["class_suffix"]
+    entries = doc.get("entries", [])
+    if len(entries) <= MAX_ENTRIES_PER_GENERATED_FILE:
+        return {f"ScadaEventEmitter.{suffix}.g.cs": render_shard_cs_chunk(shard_name, entries)}
+    out: dict[str, str] = {}
+    chunks = [entries[i:i + MAX_ENTRIES_PER_GENERATED_FILE] for i in range(0, len(entries), MAX_ENTRIES_PER_GENERATED_FILE)]
+    for idx, chunk in enumerate(chunks, start=1):
+        fname = f"ScadaEventEmitter.{suffix}.g.cs" if idx == 1 else f"ScadaEventEmitter.{suffix}.Part{idx}.g.cs"
+        out[fname] = render_shard_cs_chunk(shard_name, chunk)
+    return out
 
 
 def template_preview(tpl: Any) -> str:
@@ -916,9 +926,9 @@ def generate_outputs(check_only: bool = False) -> tuple[bool, list[str]]:
         GENERATED_CS_DIR / "ScadaEventEmitter.Core.g.cs": render_core_cs(shards),
         INDEX_MD_PATH: render_index_md(shards),
     }
-    for shard_name, spec in SHARD_SPECS.items():
-        cs_name = f"ScadaEventEmitter.{spec['class_suffix']}.g.cs"
-        expected_files[GENERATED_CS_DIR / cs_name] = render_shard_cs(shard_name, shards[shard_name])
+    for shard_name in SHARD_SPECS:
+        for cs_name, cs_content in render_shard_cs_files(shard_name, shards[shard_name]).items():
+            expected_files[GENERATED_CS_DIR / cs_name] = cs_content
 
     drift: list[str] = []
     if check_only:

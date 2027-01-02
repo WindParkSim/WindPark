@@ -254,286 +254,303 @@ public sealed partial class SimulationSessionHost
         }
     }
 
-    private void AppendOperationalLogLocked(
+    /// <summary>
+    /// Builds a typed OP_LOG Notice for commands that mutate physical simulation world state.
+    /// Returns null for UI/dialog acknowledgment clicks, LOTO commands (logged once via authoritative
+    /// engine LOTO-101/LOTO-104 notices), and hidden Chaos scenario/wrench debug triggers.
+    /// </summary>
+    private static EventEnvelope? TryBuildDispatchedCommandOpLogNotice(
+        CommandEnvelope cmd,
         long tick,
-        int dayNumber,
-        int minuteOfDay,
-        OperationalLogCategory category,
-        string actor,
-        string targetEntityId,
-        string summary)
+        long sequence)
     {
-        _ = dayNumber;
-        _ = minuteOfDay;
-        string target = string.IsNullOrWhiteSpace(targetEntityId) ? "PLANT-WIDE" : targetEntityId;
-        var actorKind = actor.Contains("DEBUG", StringComparison.OrdinalIgnoreCase)
-            ? NoticeActorKind.DEBUG_TOOLS
-            : (actor.Contains("Operator", StringComparison.OrdinalIgnoreCase)
-                ? NoticeActorKind.OPERATOR
-                : NoticeActorKind.SCADA_SYSTEM);
-
-        var (tag, prio) = category switch
+        if (CommandMetadataCatalog.IsSessionInterceptedCommand(cmd.CommandType)
+            || cmd.CommandType is CommandType.ENGAGE_TURBINE_LOTO
+                or CommandType.REMOVE_TURBINE_LOTO
+                or CommandType.ENGAGE_ELECTRICAL_LOTO
+                or CommandType.REMOVE_ELECTRICAL_LOTO
+                or CommandType.ACKNOWLEDGE_AUTHORITY_FINE
+                or CommandType.ACKNOWLEDGE_CREW_RESIGNATION
+                or CommandType.DEBUG_TRIGGER_EVENT
+                or CommandType.DEBUG_TRIGGER_WRENCH)
         {
-            OperationalLogCategory.OPERATOR_NOTE => (NoticeTag.OPERATOR_NOTE, NoticePriority.MILESTONE_NOTE),
-            OperationalLogCategory.SYSTEM_MILESTONE => (NoticeTag.SYSTEM, NoticePriority.MILESTONE_NOTE),
-            OperationalLogCategory.EMERGENCY => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG),
-            OperationalLogCategory.WORK_ORDER => (NoticeTag.WORK_ORDER, NoticePriority.OP_LOG),
-            OperationalLogCategory.ADJUSTMENT => (NoticeTag.ADJUSTMENT, NoticePriority.OP_LOG),
-            OperationalLogCategory.PLANT_POSTURE => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG),
-            _ => (NoticeTag.COMMAND, NoticePriority.OP_LOG)
+            return null;
+        }
+
+        EngineId safeEngine = cmd.TargetEngine == EngineId.CHAOS_ENGINE
+            ? EngineId.PLANT_BESS_GRID
+            : cmd.TargetEngine;
+        string target = string.IsNullOrWhiteSpace(cmd.TargetEntityId) ? "PLANT-WIDE" : cmd.TargetEntityId.Trim();
+        string eventId = $"oplog-{sequence}";
+        NoticeActorKind actorKind = cmd.Issuer switch
+        {
+            CommandIssuer.PLAYER_OPERATOR => NoticeActorKind.OPERATOR,
+            CommandIssuer.AUTOMATION_PPC => NoticeActorKind.PPC_AUTO,
+            CommandIssuer.AUTOMATION_EMS => NoticeActorKind.FLEET_AUTOMATION,
+            CommandIssuer.DEBUG_TOOLS => NoticeActorKind.DEBUG_TOOLS,
+            _ => NoticeActorKind.SCADA_SYSTEM
         };
 
-        var ev = category == OperationalLogCategory.OPERATOR_NOTE
-            ? ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
-                sourceEngine: EngineId.PLANT_BESS_GRID,
-                eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
-                tick: tick,
-                targetEntityId: target,
-                noteText: summary,
-                actorKind: actorKind)
-            : ScadaEventEmitter.SessionUi.EmitNtcSysLegacyMigrated(
-                sourceEngine: EngineId.PLANT_BESS_GRID,
-                eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
-                tick: tick,
-                targetEntityId: target,
-                rawText: summary,
-                noticeTag: tag,
-                noticePriority: prio,
-                actorKind: actorKind,
-                eventTypeOverride: "OPERATOR_COMMAND_DISPATCHED");
+        switch (cmd.CommandType)
+        {
+            case CommandType.COMMAND_TURBINE_RESTART:
+                return ScadaEventEmitter.SessionUi.EmitNtcUiCmdTurbineSpinUp(
+                    safeEngine, eventId, tick, target, target, actorKind: actorKind);
 
-        IngestPlayerEventLocked(ev, out _);
+            case CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK:
+                return ScadaEventEmitter.SessionUi.EmitNtcUiCmdTurbineSpinDownPark(
+                    safeEngine, eventId, tick, target, target, actorKind: actorKind);
+
+            case CommandType.SET_TURBINE_DERATE_CAP:
+                return ScadaEventEmitter.SessionUi.EmitNtcUiCmdTurbineDerateCap(
+                    safeEngine,
+                    eventId,
+                    tick,
+                    target,
+                    target,
+                    CommandPayloadKeys.ReadDerateCapPct(cmd.Payload) ?? "?",
+                    actorKind: actorKind);
+
+            case CommandType.ISOLATE_ELECTRICAL_ASSET:
+            case CommandType.OPEN_ELECTRICAL_BREAKER:
+                return ScadaEventEmitter.SessionUi.EmitNtcUiCmdBreakerIsolate(
+                    safeEngine, eventId, tick, target, target, actorKind: actorKind);
+
+            case CommandType.RESTORE_ELECTRICAL_ASSET:
+            case CommandType.CLOSE_ELECTRICAL_BREAKER:
+                return ScadaEventEmitter.SessionUi.EmitNtcUiCmdBreakerRestore(
+                    safeEngine, eventId, tick, target, target, actorKind: actorKind);
+        }
+
+        var (tag, actionSummary) = DescribeStateMutatingCommand(cmd, target);
+        return ScadaEventEmitter.SessionUi.EmitNtcUiCmdStateMutation(
+            sourceEngine: safeEngine,
+            eventId: eventId,
+            tick: tick,
+            targetEntityId: target,
+            targetId: target,
+            actionSummary: actionSummary,
+            noticeTag: tag,
+            noticePriority: NoticePriority.OP_LOG,
+            actorKind: actorKind);
     }
 
-    private static (OperationalLogCategory Category, string Summary) DescribeDispatchedCommand(CommandEnvelope cmd)
+    private static (NoticeTag Tag, string ActionSummary) DescribeStateMutatingCommand(CommandEnvelope cmd, string target)
     {
-        string target = string.IsNullOrWhiteSpace(cmd.TargetEntityId) ? "ALL UNITS" : cmd.TargetEntityId;
         return cmd.CommandType switch
         {
             CommandType.SET_PLANT_POSTURE => (
-                OperationalLogCategory.PLANT_POSTURE,
+                NoticeTag.PLANT_STATE,
                 $"Global posture ordered: {CommandPayloadKeys.ReadPosture(cmd.Payload) ?? "UNKNOWN"}."),
             CommandType.SET_BESS_PCS_MODE => (
-                OperationalLogCategory.COMMAND,
+                NoticeTag.COMMAND,
                 $"BESS PCS operating mode ordered: {CommandPayloadKeys.ReadBessMode(cmd.Payload) ?? "UNKNOWN"}."),
+            CommandType.SET_BESS_EMS_RULES => (
+                NoticeTag.ADJUSTMENT,
+                "BESS EMS arbitrage and thermal rules updated."),
             CommandType.SET_AUX_BLACK_START_SOURCE => (
-                OperationalLogCategory.COMMAND,
+                NoticeTag.COMMAND,
                 $"Station auxiliary power source ordered: {CommandPayloadKeys.ReadAuxSource(cmd.Payload) ?? "UNKNOWN"}."),
+            CommandType.SET_AUX_UNIT_MODE => (
+                NoticeTag.COMMAND,
+                $"Auxiliary unit mode updated ({(cmd.Payload.TryGetValue("mode", out var auxM) ? auxM : "UPDATED")})."),
+            CommandType.SET_ATS_TRANSFER_MODE => (
+                NoticeTag.COMMAND,
+                $"ATS transfer mode set to {(cmd.Payload.TryGetValue("mode", out var atsM) ? atsM : "AUTO")}."),
+            CommandType.START_SEQUENTIAL_RAMP_IN => (
+                NoticeTag.COMMAND,
+                "Sequential feeder and turbine ramp-in initiated."),
             CommandType.SET_MANUAL_POI_CAP => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"Ordered manual POI export cap {CommandPayloadKeys.ReadManualPoiCapMw(cmd.Payload) ?? "CLEAR"} MW on {target}."),
-            CommandType.SET_TURBINE_DERATE_CAP => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"Ordered output derate cap {CommandPayloadKeys.ReadDerateCapPct(cmd.Payload) ?? "?"}% on {target} (ramping)."),
+                NoticeTag.ADJUSTMENT,
+                $"Manual POI export cap set to {CommandPayloadKeys.ReadManualPoiCapMw(cmd.Payload) ?? "CLEAR"} MW."),
+            CommandType.SET_ECONOMIC_CURTAILMENT_RULE => (
+                NoticeTag.ADJUSTMENT,
+                "Economic curtailment price floor rule updated."),
+            CommandType.SET_CURTAILMENT_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Site wildlife curtailment policy updated."),
+            CommandType.ENFORCE_EXCLUSION_LOCKOUT => (
+                NoticeTag.PLANT_STATE,
+                "Site ice-throw exclusion zone posture updated."),
             CommandType.SET_TURBINE_PITCH_ALGORITHM => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"Ordered prop feathering algorithm '{CommandPayloadKeys.ReadPitchAlgorithm(cmd.Payload) ?? "?"}' on {target} (slewing)."),
-            CommandType.COMMAND_TURBINE_SPIN_DOWN_PARK => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered safe spin-down & park on {target} (pitching blades, unloading breaker, engaging brake)."),
-            CommandType.ENGAGE_TURBINE_LOTO => (
-                OperationalLogCategory.COMMAND,
-                $"Engaged Lock-Out / Tag-Out (LOTO) on {target}."),
-            CommandType.REMOVE_TURBINE_LOTO => (
-                OperationalLogCategory.COMMAND,
-                $"Removed Lock-Out / Tag-Out (LOTO) on {target}."),
-            CommandType.ISOLATE_ELECTRICAL_ASSET => (
-                OperationalLogCategory.COMMAND,
-                $"Opened breaker & electrically isolated {target}."),
-            CommandType.RESTORE_ELECTRICAL_ASSET => (
-                OperationalLogCategory.COMMAND,
-                $"Closed breaker & re-energized {target}."),
-            CommandType.ENGAGE_ELECTRICAL_LOTO => (
-                OperationalLogCategory.COMMAND,
-                $"Engaged Electrical Lock-Out / Tag-Out (LOTO) on {target}."),
-            CommandType.REMOVE_ELECTRICAL_LOTO => (
-                OperationalLogCategory.COMMAND,
-                $"Removed Electrical Lock-Out / Tag-Out (LOTO) on {target}."),
+                NoticeTag.ADJUSTMENT,
+                $"Blade pitch algorithm set to '{CommandPayloadKeys.ReadPitchAlgorithm(cmd.Payload) ?? "?"}'."),
+            CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER => (
+                NoticeTag.COMMAND,
+                "Manual blade feather setpoint updated."),
+            CommandType.COMMAND_TURBINE_PITCH_EXERCISE => (
+                NoticeTag.COMMAND,
+                "Blade pitch actuator exercise cycle activated."),
+            CommandType.SET_TURBINE_ROTOR_LOCK_PIN => (
+                NoticeTag.COMMAND,
+                "Mechanical rotor lock pin command issued."),
+            CommandType.COMMAND_TURBINE_ROTOR_INDEX => (
+                NoticeTag.COMMAND,
+                "Rotor indexing turn command activated."),
+            CommandType.SET_TURBINE_BLADE_HEATER_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Blade anti-ice heater mode updated."),
+            CommandType.SET_TURBINE_HVAC_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Nacelle HVAC damper mode updated."),
+            CommandType.SET_TURBINE_HVAC_COOLING_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Nacelle active chiller mode updated."),
+            CommandType.SET_COOLING_LOOP_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Thermal cooling loop mode updated."),
+            CommandType.SWITCH_COOLING_STANDBY_PUMP => (
+                NoticeTag.COMMAND,
+                "Standby cooling pump switchover activated."),
+            CommandType.SET_TURBINE_HIGH_WIND_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "High-wind ride-through mode updated."),
+            CommandType.SET_TURBINE_REACTIVE_MODE => (
+                NoticeTag.ADJUSTMENT,
+                "Converter reactive power mode updated."),
+            CommandType.SET_TURBINE_ENV_OVERRIDES => (
+                NoticeTag.ADJUSTMENT,
+                "Unit environmental control overrides updated."),
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => (
+                NoticeTag.AUTOMATION,
+                "Fleet automation program configuration updated."),
+            CommandType.SET_TURBINE_REMOTE_CONTROL => (
+                NoticeTag.AUTOMATION,
+                "Unit remote/local control authority updated."),
+            CommandType.COMMAND_YAW_UNTWIST => (
+                NoticeTag.COMMAND,
+                "Nacelle yaw cable untwist cycle activated."),
+            CommandType.SET_WAKE_STEERING_OFFSET => (
+                NoticeTag.ADJUSTMENT,
+                "Wake-steering yaw offset setpoint updated."),
             CommandType.DISPATCH_EMERGENCY_SERVICE => (
-                OperationalLogCategory.EMERGENCY,
-                $"Dispatched Emergency Services ({(cmd.Payload.TryGetValue("emergencyAgency", out var ag) ? ag : "911")} / {(cmd.Payload.TryGetValue("emergencyRole", out var rl) ? rl : "UNIT")}) to {target}."),
-            CommandType.COMMAND_TURBINE_RESTART => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered staged startup & grid sync on {target}."),
+                NoticeTag.PLANT_STATE,
+                $"Emergency Services ({(cmd.Payload.TryGetValue("emergencyAgency", out var ag) ? ag : "911")} / {(cmd.Payload.TryGetValue("emergencyRole", out var rl) ? rl : "UNIT")}) dispatched."),
             CommandType.REBOOT_TURBINE_CONTROLLER => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered local PLC controller reboot on {target}."),
+                NoticeTag.COMMAND,
+                "Local PLC controller reboot activated."),
             CommandType.REBOOT_OT_CONTROLLER => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered Tier-3 controller reboot on {(cmd.Payload.TryGetValue("controllerModuleId", out var rbc) ? rbc : target)}."),
+                NoticeTag.COMMAND,
+                $"Tier-3 controller reboot activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var rbc) ? rbc : target)}."),
             CommandType.RUN_CONTROLLER_DIAGNOSTIC => (
-                OperationalLogCategory.COMMAND,
-                $"Ran PLC logic/calibration self-test on {(cmd.Payload.TryGetValue("controllerModuleId", out var dgc) ? dgc : target)}."),
+                NoticeTag.COMMAND,
+                $"PLC self-test diagnostic activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var dgc) ? dgc : target)}."),
             CommandType.FORCE_POLL_RTU => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered force poll & buffer flush on RTU {(cmd.Payload.TryGetValue("controllerModuleId", out var prc) ? prc : target)}."),
+                NoticeTag.COMMAND,
+                $"RTU force poll and buffer flush activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var prc) ? prc : target)}."),
             CommandType.RESET_IED_86_LOCKOUT => (
-                OperationalLogCategory.COMMAND,
-                $"Ordered ANSI 86 lockout reset on IED {(cmd.Payload.TryGetValue("controllerModuleId", out var r86) ? r86 : target)}."),
+                NoticeTag.COMMAND,
+                $"ANSI 86 lockout reset ordered on {(cmd.Payload.TryGetValue("controllerModuleId", out var r86) ? r86 : target)}."),
             CommandType.SET_PIDS_ZONE_BYPASS => (
-                OperationalLogCategory.COMMAND,
-                $"Set PIDS zone bypass={(cmd.Payload.TryGetValue("bypassed", out var pbp) ? pbp : "?")} on {(cmd.Payload.TryGetValue("controllerModuleId", out var pidsc) ? pidsc : target)}."),
+                NoticeTag.COMMAND,
+                $"PIDS zone bypass={(cmd.Payload.TryGetValue("bypassed", out var pbp) ? pbp : "?")} set on {(cmd.Payload.TryGetValue("controllerModuleId", out var pidsc) ? pidsc : target)}."),
             CommandType.SET_PACS_ACCESS_CONTROL => (
-                OperationalLogCategory.COMMAND,
-                $"Issued PACS access control '{(cmd.Payload.TryGetValue("action", out var pact) ? pact : "UPDATE")}' on {(cmd.Payload.TryGetValue("controllerModuleId", out var pacsc) ? pacsc : target)}."),
+                NoticeTag.COMMAND,
+                $"PACS access control '{(cmd.Payload.TryGetValue("action", out var pact) ? pact : "UPDATE")}' issued on {(cmd.Payload.TryGetValue("controllerModuleId", out var pacsc) ? pacsc : target)}."),
             CommandType.SET_OT_IDS_ISOLATION => (
-                OperationalLogCategory.COMMAND,
-                $"Set OT-IDS segment isolation={(cmd.Payload.TryGetValue("isolated", out var idsi) ? idsi : "?")} on {(cmd.Payload.TryGetValue("controllerModuleId", out var idsc) ? idsc : target)}."),
+                NoticeTag.COMMAND,
+                $"OT-IDS segment isolation={(cmd.Payload.TryGetValue("isolated", out var idsi) ? idsi : "?")} set on {(cmd.Payload.TryGetValue("controllerModuleId", out var idsc) ? idsc : target)}."),
             CommandType.EMERGENCY_STOP_TURBINE => (
-                OperationalLogCategory.EMERGENCY,
-                $"Unit Emergency Stop triggered on {target}. Mechanical brake engaged and unit locked out."),
+                NoticeTag.PLANT_STATE,
+                "Unit Emergency Stop activated."),
             CommandType.ARM_TURBINE_EMERGENCY => (
-                OperationalLogCategory.EMERGENCY,
-                $"Unit Emergency SYS ARM ordered on {target}."),
+                NoticeTag.PLANT_STATE,
+                "Unit Emergency SYS ARM ordered."),
             CommandType.PLANT_EMERGENCY_STOP => (
-                OperationalLogCategory.EMERGENCY,
-                "GENERAL ALARM: Plant Emergency Shutdown initiated by operator. Sequential isolation and safety inspection required."),
+                NoticeTag.PLANT_STATE,
+                "Plant Emergency Shutdown activated."),
             CommandType.RESET_PLANT_EMERGENCY => (
-                OperationalLogCategory.EMERGENCY,
-                "Plant Emergency SYS ARM ordered by operator."),
+                NoticeTag.PLANT_STATE,
+                "Plant Emergency SYS ARM ordered."),
             CommandType.CREATE_WORK_ORDER => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Dispatched {(cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK")} crew on {target} ({(cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT")}, {(cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED")})."),
+                NoticeTag.WORK_ORDER,
+                $"Work order submitted ({(cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK")}, {(cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT")}, {(cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED")})."),
             CommandType.BOOK_INSPECTION_SERVICE => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Booked field inspection crew on {target} ({(cmd.Payload.TryGetValue("targetSubsystem", out var isub) ? isub : "NACELLE")})."),
+                NoticeTag.WORK_ORDER,
+                $"Field inspection booked ({(cmd.Payload.TryGetValue("targetSubsystem", out var isub) ? isub : "NACELLE")})."),
             CommandType.UPDATE_WORK_ORDER_PRIORITY => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Updated work order {(cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target)} priority to {(cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?")}"),
+                NoticeTag.WORK_ORDER,
+                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target)} priority updated to {(cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?")}."),
+            CommandType.UPDATE_WORK_ORDER_METADATA => (
+                NoticeTag.WORK_ORDER,
+                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var mwo) ? mwo : target)} ticket details updated."),
+            CommandType.EXPEDITE_WORK_ORDER => (
+                NoticeTag.WORK_ORDER,
+                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var ewo) ? ewo : target)} expedited."),
             CommandType.APPROVE_WORK_ORDER => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Approved and dispatched work order {(cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target)}."),
+                NoticeTag.WORK_ORDER,
+                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target)} approved and dispatched."),
             CommandType.CANCEL_WORK_ORDER => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Cancelled / stood down work order {(cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target)}."),
+                NoticeTag.WORK_ORDER,
+                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target)} cancelled."),
             CommandType.REBOOT_SENSOR => (
-                OperationalLogCategory.COMMAND,
-                $"Sent remote SCADA reboot command to sensor {(cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target)}."),
+                NoticeTag.COMMAND,
+                $"Remote SCADA reboot activated on sensor {(cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target)}."),
             CommandType.HIRE_PLANT_CREW => (
-                OperationalLogCategory.WORK_ORDER,
-                "Ordered hiring of an additional on-site Plant Field Crew."),
+                NoticeTag.WORK_ORDER,
+                "Additional on-site plant crew hire ordered."),
             CommandType.POST_OPEN_POSITION => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Posted open position for {(cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier) ? CrewExperiencePolicy.GetDisplayTitle(parsedTier) : "Plant Field Crew")} (100% onboarding escrow)."),
+                NoticeTag.WORK_ORDER,
+                $"Open position posted for {(cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier) ? CrewExperiencePolicy.GetDisplayTitle(parsedTier) : "Plant Field Crew")}."),
             CommandType.CANCEL_OPEN_POSITION => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Cancelled open position posting {(cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target)} (80% escrow refund)."),
+                NoticeTag.WORK_ORDER,
+                $"Open position posting {(cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target)} cancelled."),
             CommandType.DISMISS_PLANT_CREW => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Ordered dismissal of idle on-site Plant Field Crew ({target})."),
+                NoticeTag.WORK_ORDER,
+                "Idle on-site plant crew dismissal ordered."),
             CommandType.ORDER_CREW_REST => (
-                OperationalLogCategory.WORK_ORDER,
-                $"Ordered mandatory 24-hour CREW REST for {target} (unavailable for 24h; 5x fatigue recovery)."),
+                NoticeTag.WORK_ORDER,
+                "Mandatory 24-hour crew rest ordered."),
+            CommandType.RENAME_PLANT_CREW => (
+                NoticeTag.WORK_ORDER,
+                "Plant crew callsign updated."),
+            CommandType.RENAME_TURBINE => (
+                NoticeTag.SYSTEM,
+                "Turbine display alias updated."),
+            CommandType.ORDER_NEW_TURBINE or CommandType.ORDER_TURBINE_REPOWER or CommandType.ORDER_TURBINE_RETROFIT
+                or CommandType.ORDER_TURBINE_BEARING_REPLACEMENT or CommandType.ORDER_SUBSTATION_UPGRADE
+                or CommandType.ORDER_NEW_BESS_RACK or CommandType.ORDER_BESS_RACK_REPOWER
+                or CommandType.ORDER_PLANT_UPGRADE or CommandType.EXPAND_BESS_BLOCK => (
+                NoticeTag.CONSTRUCTION,
+                $"Capital project order submitted ({cmd.CommandType})."),
+            CommandType.ACCEPT_CONTRACT => (
+                NoticeTag.PLANT_STATE,
+                "Power delivery contract accepted."),
+            CommandType.ABANDON_CONTRACT => (
+                NoticeTag.PLANT_STATE,
+                "Power delivery contract terminated."),
             CommandType.DEBUG_SET_WEATHER => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Weather preset '{(cmd.Payload.TryGetValue("preset", out var wx) ? wx : "?")}' triggered."),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Weather preset '{(cmd.Payload.TryGetValue("preset", out var wx) ? wx : "?")}' activated."),
+            CommandType.DEBUG_SET_WIND_STYLE => (
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Wind regime override '{(cmd.Payload.TryGetValue("style", out var ws) ? ws : "?")}' activated."),
             CommandType.DEBUG_INJECT_TURBINE_FAULT => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Injected '{(cmd.Payload.TryGetValue("faultType", out var ft) ? ft : "?")}' on {target}."),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Fault '{(cmd.Payload.TryGetValue("faultType", out var ft) ? ft : "?")}' injected."),
             CommandType.DEBUG_CLEAR_TURBINE_FAULTS => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Cleared faults & restored nominal state on {target}."),
+                NoticeTag.ADJUSTMENT,
+                "[DEBUG] Unit faults cleared and nominal state restored."),
             CommandType.DEBUG_SET_SENSOR_STATE => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Sensor '{(cmd.Payload.TryGetValue("sensorId", out var dsid) ? dsid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dsact) ? dsact : "?")}"),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Sensor '{(cmd.Payload.TryGetValue("sensorId", out var dsid) ? dsid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dsact) ? dsact : "?")}."),
             CommandType.DEBUG_SET_CONTROLLER_STATE => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Controller '{(cmd.Payload.TryGetValue("controllerModuleId", out var dcid) ? dcid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dcact) ? dcact : "?")}"),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Controller '{(cmd.Payload.TryGetValue("controllerModuleId", out var dcid) ? dcid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dcact) ? dcact : "?")}."),
             CommandType.DEBUG_WORKFORCE_OVERRIDE => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Workforce override: {(cmd.Payload.TryGetValue("action", out var wfAct) ? wfAct : "?")}"),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Workforce override: {(cmd.Payload.TryGetValue("action", out var wfAct) ? wfAct : "?")}."),
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Grid/Economy override: {(cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?")}"),
-            CommandType.DEBUG_TRIGGER_EVENT => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Triggered scenario '{(cmd.Payload.TryGetValue("eventId", out var dbgEvId) ? dbgEvId : "?")}' targeting {target}."),
-            CommandType.DEBUG_TRIGGER_WRENCH => (
-                OperationalLogCategory.ADJUSTMENT,
-                $"[DEBUG] Triggered wrench '{(cmd.Payload.TryGetValue("wrenchId", out var dbgWrId) ? dbgWrId : "?")}' targeting {target}."),
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Grid/economy override: {(cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?")}."),
+            CommandType.DEBUG_SECURITY_OVERRIDE => (
+                NoticeTag.ADJUSTMENT,
+                $"[DEBUG] Security override: {(cmd.Payload.TryGetValue("action", out var secAct) ? secAct : "?")}."),
             _ => (
-                OperationalLogCategory.COMMAND,
-                $"Dispatched {cmd.CommandType} targeting {target}.")
+                NoticeTag.COMMAND,
+                $"Command {cmd.CommandType} activated.")
         };
     }
-
-    private static bool ShouldRecordEventInOperationalLog(EventEnvelope ev) => ev.EventType is
-        "TURBINE_PARK_INITIATED" or
-        "TURBINE_BREAKER_OPENED_PARK" or
-        "TURBINE_PARK_COMPLETED" or
-        "TURBINE_LOTO_ENGAGED" or
-        "TURBINE_LOTO_REMOVED" or
-        "CREW_LOTO_REQUESTED" or
-        "WORK_ORDER_CREW_ENTERED" or
-        "WORK_ORDER_CREW_CLEAR" or
-        "LOTO_BREACH_EMERGENCY" or
-        "OSHA_LOTO_PROCEDURAL_VIOLATION" or
-        "EMERGENCY_RESCUE_COMPLETED" or
-        "EMERGENCY_UNIT_ON_SCENE" or
-        "SCHEDULED_DISPATCH_HEADS_UP" or
-        "WORK_ORDER_ABORTED_PENALTY" or
-        "CREW_FATIGUED_LOCKOUT" or
-        "CREW_COOLDOWN_COMPLETE" or
-        "PLANT_CREW_HIRED" or
-        "CREW_POSITION_POSTED" or
-        "CREW_POSITION_CANCELLED" or
-        "CREW_PROMOTED" or
-        "PLANT_CREW_DISMISSED" or
-        "PLANT_CREW_RENAMED" or
-        "AUTHORITY_FALSE_DISPATCH_WARNING" or
-        "AUTHORITY_FALSE_DISPATCH_FINE" or
-        "ELECTRICAL_ASSET_ISOLATED" or
-        "ELECTRICAL_ASSET_RESTORED" or
-        "ELECTRICAL_LOTO_ENGAGED" or
-        "ELECTRICAL_LOTO_REMOVED" or
-        "BESS_PCS_MODE_CHANGED" or
-        "TURBINE_STARTUP_INITIATED" or
-        "TURBINE_STARTUP_COMPLETED" or
-        "TURBINE_DERATE_APPLIED" or
-        "TURBINE_PITCH_ALGORITHM_APPLIED" or
-        "TURBINE_CONTROLLER_REBOOTED" or
-        "PLANT_POSTURE_APPLIED" or
-        "WORK_ORDER_CREATED" or
-        "WORK_ORDER_APPROVED" or
-        "WORK_ORDER_PENDING_APPROVAL" or
-        "POST_INCIDENT_INSPECTION_REPORT" or
-        "FIRE_OVERHAUL_COMPLETE" or
-        "FIRE_SCENE_RELEASED" or
-        "WORK_ORDER_COMPLETED" or
-        "TURBINE_COMMISSIONED" or
-        "TURBINE_REPOWERED" or
-        "BESS_RACK_COMMISSIONED" or
-        "SUBSTATION_UPGRADED" or
-        "PLANT_UPGRADE_COMMISSIONED" or
-        "CONSTRUCTION_STAGE_ADVANCED" or
-        "CRANE_RELEASED" or
-        "AUTHORIZED_CREW_PACS_ENTRY" or
-        "AUTHORIZED_CREW_PACS_EXIT" or
-        "CREW_PACS_ACCESS" or
-        "PIDS_ZONE_REARMED" or
-        "PACS_REMOTE_RELOCK" or
-        "PACS_ACCESS_LOCKDOWN_CLEARED" or
-        "AVIAN_CURTAILMENT_POLICY_UPDATED" or
-        "BAT_CURTAILMENT_POLICY_UPDATED" or
-        "ISO_AGC_CURTAILMENT_NOTICE" or
-        "TRANSMISSION_CONGESTION_NOTICE" or
-        "WORK_ORDER_PRIORITY_UPDATED" or
-        "WORK_ORDER_CANCELLED" or
-        "SENSOR_REBOOT_INITIATED" or
-        "SENSOR_REBOOT_COMPLETED" or
-        "SENSOR_REBOOT_HARDWARE_FAULT_PERSISTS" or
-        "SENSOR_HEALTH_DEGRADED" or
-        "SENSOR_SOFT_GLITCH" or
-        "SENSOR_HARDWARE_FAILED" or
-        "SENSOR_SERVICED_REPLACED" or
-        "ROUTINE_INSPECTION_STARTED" or
-        "ROUTINE_INSPECTION_CANCELLED_WEATHER" or
-        "ROUTINE_COMPLIANCE_PASSED" or
-        "EMERGENCY_LOCKOUT_CLEARED" or
-        "EMERGENCY_STOP_NACELLE_FIRE" or
-        "TURBINE_NACELLE_FIRE" or
-        "TURBINE_CATASTROPHIC_FAILURE" or
-        "COMPLIANCE_FINE_LEVIED";
 
     private bool TryAutoResetCustomInspectionTrackersLocked(
         IReadOnlyList<EventEnvelope> emittedEvents,

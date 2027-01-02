@@ -5,5 +5,22 @@
   "ownerEngines": ["PLANT_BESS_GRID"],
   "allowedPrefixes": ["PLANT"],
   "localeTerms": {},
-  "entries": []
+  "entries": [
+    {
+      "messageId": "ALT_PLANT_EMERGENCY_SHUTDOWN_INITIATED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
+      "alertDefaults": {
+        "alarmCode": "EMERG-400",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+      ],
+      "template": "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
+      "sampleArgs": {}
+    }
+  ]
 }

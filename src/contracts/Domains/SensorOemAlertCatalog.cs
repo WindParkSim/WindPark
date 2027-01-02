@@ -7,9 +7,8 @@ public sealed record SensorOemAlertDefinition(
     string SensorId,
     string AlarmCode,
     AlarmSeverity Severity,
-    string AlertName,
     string ConditionDisplay,
-    string Description);
+    string MessageId);
 
 /// <summary>
 /// Canonical registry of pre-defined OEM SCADA alerts per sensor and strict allow-list gating

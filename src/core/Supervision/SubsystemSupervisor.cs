@@ -190,26 +190,50 @@ public sealed class SupervisedWorkerHost<TInput, TOutput> : IAsyncDisposable
         _lastFaultSummary = summary.Length > 240 ? summary[..240] : summary;
 
         // Chaos Visibility Firewall: CHAOS_ENGINE faults are DEV_DIAGNOSTIC_ONLY, never PLAYER_SCADA.
-        EventVisibility visibility = _ownerEngine == EngineId.CHAOS_ENGINE
-            ? EventVisibility.DEV_DIAGNOSTIC_ONLY
-            : EventVisibility.PLAYER_SCADA;
+        string evId = $"fault-{_moduleId}-t{tick}";
+        var meta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = $"SCADA Kernel Watchdog Supervisor ({_moduleId})"
+        };
 
-        var faultEvent = new EventEnvelope(
-            EventId: $"fault-{_moduleId}-t{tick}",
-            Tick: tick,
-            SourceEngine: _ownerEngine,
-            TargetEntityId: _moduleId,
-            EventType: faultState == SupervisionHealthState.COMMS_LOSS
-                ? "SUBSYSTEM_COMMS_LOSS"
-                : "SUBSYSTEM_WATCHDOG_FAULT",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: visibility,
-            AlarmCode: alarmCode,
-            Summary: $"{_moduleId}: {_lastFaultSummary}",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = $"SCADA Kernel Watchdog Supervisor ({_moduleId})"
-            });
+        EventEnvelope faultEvent;
+        if (_ownerEngine == EngineId.CHAOS_ENGINE)
+        {
+            faultEvent = EventEnvelope.CreateInternal(
+                eventId: evId,
+                tick: tick,
+                sourceEngine: _ownerEngine,
+                targetEntityId: _moduleId,
+                eventType: faultState == SupervisionHealthState.COMMS_LOSS
+                    ? "SUBSYSTEM_COMMS_LOSS"
+                    : "SUBSYSTEM_WATCHDOG_FAULT",
+                metadata: meta,
+                visibility: EventVisibility.DEV_DIAGNOSTIC_ONLY);
+        }
+        else if (faultState == SupervisionHealthState.COMMS_LOSS)
+        {
+            faultEvent = ScadaEventEmitter.SessionUi.EmitAltSysSubsystemCommsLoss(
+                sourceEngine: _ownerEngine,
+                eventId: evId,
+                tick: tick,
+                targetEntityId: _moduleId,
+                moduleId: _moduleId,
+                faultSummary: _lastFaultSummary,
+                controllerModuleId: _moduleId,
+                metadata: meta);
+        }
+        else
+        {
+            faultEvent = ScadaEventEmitter.SessionUi.EmitAltSysSubsystemWatchdogFault(
+                sourceEngine: _ownerEngine,
+                eventId: evId,
+                tick: tick,
+                targetEntityId: _moduleId,
+                moduleId: _moduleId,
+                faultSummary: _lastFaultSummary,
+                controllerModuleId: _moduleId,
+                metadata: meta);
+        }
 
         return new SupervisedExecutionResult<TOutput>(false, default, CurrentRecord, faultEvent);
     }

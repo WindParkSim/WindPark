@@ -67,8 +67,7 @@ public sealed class EventTaxonomyAndMasterHistoryTests
                 sourceEngine: EngineId.PLANT_BESS_GRID,
                 eventId: "welcome-scada-100",
                 tick: 0,
-                targetEntityId: "PLANT-WIDE",
-                plantName: "Texas High Plains"));
+                targetEntityId: "PLANT-WIDE"));
         Assert.NotNull(injectedAlert);
 
         // 3. Flood 650 simulation-state-mutating commands (Lane 5: NoticePriority.OP_LOG, cap 300)

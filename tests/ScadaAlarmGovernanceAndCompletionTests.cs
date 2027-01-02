@@ -87,15 +87,18 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
         var snap = ScadaSnapshotProjector.Project(world, [], []);
         var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap);
 
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         foreach (var sensor in allSensors)
         {
             foreach (var oem in SensorOemAlertCatalog.GetPredefinedAlertsForSensor(sensor.SensorId))
             {
-                Assert.DoesNotContain("\u2014", oem.Description);
-                Assert.False(Regex.IsMatch(oem.Description, @"wind\s+farm|wind\s+park", RegexOptions.IgnoreCase),
-                    $"Non-IEEE naming in {oem.AlarmCode}: {oem.Description}");
-                Assert.False(Regex.IsMatch(oem.Description, @"\blatched\b|locked\s+out|locked\s+offline", RegexOptions.IgnoreCase),
-                    $"Prohibited phrasing in {oem.AlarmCode}: {oem.Description}");
+                string desc = catalog.FormatDetail(oem.MessageId) ?? string.Empty;
+                Assert.False(string.IsNullOrWhiteSpace(desc), $"Missing detailTemplate for {oem.MessageId}");
+                Assert.DoesNotContain("\u2014", desc);
+                Assert.False(Regex.IsMatch(desc, @"wind\s+farm|wind\s+park", RegexOptions.IgnoreCase),
+                    $"Non-IEEE naming in {oem.AlarmCode}: {desc}");
+                Assert.False(Regex.IsMatch(desc, @"\blatched\b|locked\s+out|locked\s+offline", RegexOptions.IgnoreCase),
+                    $"Prohibited phrasing in {oem.AlarmCode}: {desc}");
             }
         }
     }

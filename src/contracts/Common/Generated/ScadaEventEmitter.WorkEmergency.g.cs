@@ -7,7 +7,49 @@ namespace WindPark.Contracts.Common;
 
 public static partial class ScadaEventEmitter
 {
-    public static class WorkEmergency
+    public static partial class WorkEmergency
     {
+        public const string MsgWorkOpenPositionPosted = "MSG_WORK_OPEN_POSITION_POSTED";
+
+        public static EventEnvelope EmitMsgWorkOpenPositionPosted(string eventId, long tick, string? targetEntityId, string tierTitle, string unitCode, double escrowUsd, string leadDaysText, double hourlyPayrollUsd, string? senderIdOverride = null, string? referenceCodeOverride = null, string? threadKey = null, long? expiresAtTick = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.String("tierTitle", tierTitle), MessageArg.EntityId("unitCode", unitCode), MessageArg.Number("escrowUsd", escrowUsd), MessageArg.String("leadDaysText", leadDaysText), MessageArg.Number("hourlyPayrollUsd", hourlyPayrollUsd));
+            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(1 + (extraLinks?.Count ?? 0));
+            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("unitCode", targetEntityId, immArgs);
+            if (!string.IsNullOrEmpty(lnkId0))
+            {
+                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.CREW, lnkId0, null, "PRIMARY", null));
+            }
+            if (extraLinks is not null)
+            {
+                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
+            }
+            var resolvedLinks = linkBuilder.ToImmutable();
+            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            string resolvedSender = string.IsNullOrWhiteSpace(senderIdOverride) ? "SITE HR" : senderIdOverride!;
+            var facet = new MessageFacet(MessageUrgency.ROUTINE, MessageSenderKind.SITE_HR, resolvedSender, ReferenceCode: string.IsNullOrWhiteSpace(referenceCodeOverride) ? "CREW-107" : referenceCodeOverride!.Trim().ToUpperInvariant(), RequiresAction: false, ThreadKey: threadKey, ExpiresAtTick: expiresAtTick);
+            return ScadaEventEmitter.CreateMessageEnvelope(EngineId.WORK_FLEET_EMERGENCY, eventId, tick, targetEntityId, eventTypeOverride ?? "CREW_POSITION_POSTED", MsgWorkOpenPositionPosted, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        internal static EventEnvelope BuildFromArgs_MsgWorkOpenPositionPosted(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
+        {
+            IReadOnlyList<EventEntityLink>? extraLinks = null;
+            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(1 + (extraLinks?.Count ?? 0));
+            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("unitCode", targetEntityId, immArgs);
+            if (!string.IsNullOrEmpty(lnkId0))
+            {
+                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.CREW, lnkId0, null, "PRIMARY", null));
+            }
+            if (extraLinks is not null)
+            {
+                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
+            }
+            var resolvedLinks = linkBuilder.ToImmutable();
+            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            string resolvedSender = "SITE HR";
+            var facet = new MessageFacet(MessageUrgency.ROUTINE, MessageSenderKind.SITE_HR, resolvedSender, ReferenceCode: "CREW-107", RequiresAction: false);
+            return ScadaEventEmitter.CreateMessageEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "CREW_POSITION_POSTED", MsgWorkOpenPositionPosted, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
+        }
+
     }
 }

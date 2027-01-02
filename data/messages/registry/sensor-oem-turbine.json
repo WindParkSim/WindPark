@@ -2,8 +2,2488 @@
   "schemaVersion": "0.1.0",
   "domainShard": "sensor-oem-turbine",
   "csharpClassSuffix": "SensorOemTurbine",
-  "ownerEngines": ["TURBINE_SUBSYSTEMS"],
-  "allowedPrefixes": ["OEM"],
+  "ownerEngines": [
+    "TURBINE_SUBSYSTEMS"
+  ],
+  "allowedPrefixes": [
+    "OEM"
+  ],
   "localeTerms": {},
-  "entries": []
+  "entries": [
+    {
+      "messageId": "ALT_OEM_ROTOR_501_ROTOR_OVERSPEED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_ROTOR_501",
+      "alertDefaults": {
+        "alarmCode": "ROTOR-501",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Rotor Overspeed",
+      "template": "{hostId}: Rotor overspeed detected; automated protective shutdown in progress ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Rotor overspeed detected; automated protective shutdown in progress",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_NOISE_201_NIGHT_ACOUSTIC",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_NOISE_201",
+      "alertDefaults": {
+        "alarmCode": "NOISE-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Night Acoustic",
+      "template": "{hostId}: Nighttime rotor acoustic reading exceeded residential permit limit ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nighttime rotor acoustic reading exceeded residential permit limit",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_VIB_201_VIBRATION_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_VIB_201",
+      "alertDefaults": {
+        "alarmCode": "VIB-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Vibration Warn",
+      "template": "{hostId}: Drivetrain CMS vibration amplitude elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Drivetrain CMS vibration amplitude elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEAR_501_VIBRATION_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEAR_501",
+      "alertDefaults": {
+        "alarmCode": "GEAR-501",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Vibration Crit",
+      "template": "{hostId}: Drivetrain CMS vibration critical limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Drivetrain CMS vibration critical limit exceeded",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BRAKE_202_BRAKE_PAD_WEAR",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BRAKE_202",
+      "alertDefaults": {
+        "alarmCode": "BRAKE-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Brake Pad Wear",
+      "template": "{hostId}: Rotor holding brake pad wear threshold exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Rotor holding brake pad wear threshold exceeded.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEAR_201_LOW_LUBE_LEVEL",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEAR_201",
+      "alertDefaults": {
+        "alarmCode": "GEAR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Low Lube Level",
+      "template": "{hostId}: Low gearbox oil / main bearing lubrication level warning ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Low gearbox oil / main bearing lubrication level warning",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEAR_401_CRIT_LUBE_LEVEL",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEAR_401",
+      "alertDefaults": {
+        "alarmCode": "GEAR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Crit Lube Level",
+      "template": "{hostId}: Critical lubrication level. Seizure and thermal rise risk ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Critical lubrication level. Seizure and thermal rise risk.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GBX_204_OIL_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GBX_204",
+      "alertDefaults": {
+        "alarmCode": "GBX-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Oil Temp High",
+      "template": "{hostId}: Gearbox sump oil temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Gearbox sump oil temperature elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_202_CABLE_TWIST_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_202",
+      "alertDefaults": {
+        "alarmCode": "YAW-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cable Twist Warn",
+      "template": "{hostId}: Yaw cable twist warning. Approaching ±3.0 turn untwist limit ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw cable twist warning. Approaching ±3.0 turn untwist limit.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_401_CABLE_TWIST_LIMIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_401",
+      "alertDefaults": {
+        "alarmCode": "YAW-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cable Twist Limit",
+      "template": "{hostId}: Maximum yaw cable twist limit reached. Protective untwist hold active ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Maximum yaw cable twist limit reached. Protective untwist hold active.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_ELEC_402_GROUND_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_ELEC_402",
+      "alertDefaults": {
+        "alarmCode": "ELEC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Ground Fault",
+      "template": "{hostId}: Electrical ground fault detected; breaker automatically opened ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Electrical ground fault detected; breaker automatically opened",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THERM_201_STATOR_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THERM_201",
+      "alertDefaults": {
+        "alarmCode": "THERM-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Stator Temp High",
+      "template": "{hostId}: Generator stator winding temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Generator stator winding temperature elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THERM_202_STATOR_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THERM_202",
+      "alertDefaults": {
+        "alarmCode": "THERM-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Stator Thermal Derate",
+      "template": "{hostId}: Generator stator winding temperature exceeded thermal derate threshold. Protective output derate active ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Generator stator winding temperature exceeded thermal derate threshold. Protective output derate active.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THERM_401_STATOR_TEMP_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THERM_401",
+      "alertDefaults": {
+        "alarmCode": "THERM-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Stator Temp Crit",
+      "template": "{hostId}: Generator stator winding temperature critical limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Generator stator winding temperature critical limit exceeded",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_201_IGBT_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_201",
+      "alertDefaults": {
+        "alarmCode": "CONV-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "IGBT Temp High",
+      "template": "{hostId}: Converter IGBT junction temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter IGBT junction temperature elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_203_IGBT_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_203",
+      "alertDefaults": {
+        "alarmCode": "CONV-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "IGBT Thermal Derate",
+      "template": "{hostId}: Converter IGBT junction temperature exceeded thermal derate threshold. Protective output derate active ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter IGBT junction temperature exceeded thermal derate threshold. Protective output derate active.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_401_IGBT_TEMP_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_401",
+      "alertDefaults": {
+        "alarmCode": "CONV-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "IGBT Temp Crit",
+      "template": "{hostId}: Converter IGBT junction temperature critical limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter IGBT junction temperature critical limit exceeded",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_FIRE_901_SMOKE_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_FIRE_901",
+      "alertDefaults": {
+        "alarmCode": "FIRE-901",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Smoke / Fire",
+      "template": "{hostId}: Nacelle optical smoke or flame detected ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle optical smoke or flame detected",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_FIRE_902_E_STOP_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_FIRE_902",
+      "alertDefaults": {
+        "alarmCode": "FIRE-902",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "E-Stop Fire",
+      "template": "{hostId}: Nacelle fire detected following emergency stop ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle fire detected following emergency stop",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_MOIST_201_NACELLE_MOISTURE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_MOIST_201",
+      "alertDefaults": {
+        "alarmCode": "MOIST-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Nacelle Moisture",
+      "template": "{hostId}: Nacelle moisture ingress detected. Enclosure condensation risk ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle moisture ingress detected. Enclosure condensation risk.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_201_NACELLE_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_201",
+      "alertDefaults": {
+        "alarmCode": "YAW-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Nacelle Temp High",
+      "template": "{hostId}: Elevated nacelle ambient thermal load & yaw-bay heat rise ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Elevated nacelle ambient thermal load & yaw-bay heat rise",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THERM_203_AMBIENT_THERMAL_DERATE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THERM_203",
+      "alertDefaults": {
+        "alarmCode": "THERM-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Ambient Thermal Derate",
+      "template": "{hostId}: Ambient temperature exceeded OEM thermal derate threshold. Protective output derate active ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Ambient temperature exceeded OEM thermal derate threshold. Protective output derate active.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_208_DOOR_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_208",
+      "alertDefaults": {
+        "alarmCode": "SEC-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Door Held Open",
+      "template": "{hostId}: Turbine tower base door left unlatched or held open ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Turbine tower base door left unlatched or held open",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_408_DOOR_FORCED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_408",
+      "alertDefaults": {
+        "alarmCode": "SEC-408",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Door Forced",
+      "template": "{hostId}: Turbine tower base door forced open without authorization ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Turbine tower base door forced open without authorization",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_409_HATCH_TAMPER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_409",
+      "alertDefaults": {
+        "alarmCode": "SEC-409",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Hatch Tamper",
+      "template": "{hostId}: Turbine nacelle roof maintenance hatch tamper switch tripped ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Turbine nacelle roof maintenance hatch tamper switch tripped",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_209_LADDER_MOTION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_209",
+      "alertDefaults": {
+        "alarmCode": "SEC-209",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Ladder Motion",
+      "template": "{hostId}: Turbine tower interior ladder PIR motion sensor triggered ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Turbine tower interior ladder PIR motion sensor triggered",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_219_NACELLE_MOTION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_219",
+      "alertDefaults": {
+        "alarmCode": "SEC-219",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Nacelle Motion",
+      "template": "{hostId}: Turbine nacelle interior PIR motion sensor triggered ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Turbine nacelle interior PIR motion sensor triggered",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_HTR_401_CONTACTOR_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_HTR_401",
+      "alertDefaults": {
+        "alarmCode": "HTR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Contactor Fault",
+      "template": "{hostId}: Blade anti-ice heater contactor failed to engage (output 0 kW) ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Blade anti-ice heater contactor failed to engage (output 0 kW)",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_LIDAR_201_INFLOW_GUST_FRONT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_LIDAR_201",
+      "alertDefaults": {
+        "alarmCode": "LIDAR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Inflow Gust Front",
+      "template": "{hostId}: Spinner inflow LiDAR detected high-wind gust front ahead of rotor ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Spinner inflow LiDAR detected high-wind gust front ahead of rotor",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_TURB_201_HIGH_TURBULENCE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_TURB_201",
+      "alertDefaults": {
+        "alarmCode": "TURB-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "High Turbulence",
+      "template": "{hostId}: Local rotor turbulence intensity elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Local rotor turbulence intensity elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEAR_205_OIL_WEAR_DEBRIS",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEAR_205",
+      "alertDefaults": {
+        "alarmCode": "GEAR-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Oil Wear Debris",
+      "template": "{hostId}: Gearbox oil ferrous wear debris concentration elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Gearbox oil ferrous wear debris concentration elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_PITCH_402_PITCH_ASYMMETRY",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_PITCH_402",
+      "alertDefaults": {
+        "alarmCode": "PITCH-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Pitch Asymmetry",
+      "template": "{hostId}: Blade pitch asymmetry limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Blade pitch asymmetry limit exceeded",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_PITCH_201_PITCH_RESERVE_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_PITCH_201",
+      "alertDefaults": {
+        "alarmCode": "PITCH-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Pitch Reserve Low",
+      "template": "{hostId}: Pitch backup accumulator reserve low ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Pitch backup accumulator reserve low",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_PITCH_401_PITCH_RESERVE_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_PITCH_401",
+      "alertDefaults": {
+        "alarmCode": "PITCH-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Pitch Reserve Crit",
+      "template": "{hostId}: Pitch backup accumulator reserve critical limit reached ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Pitch backup accumulator reserve critical limit reached",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_AVIA_201_STROBE_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_AVIA_201",
+      "alertDefaults": {
+        "alarmCode": "AVIA-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Strobe Fault",
+      "template": "{hostId}: FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window) ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "FAA/ICAO aviation obstruction beacon strobe burned out (48-hour FAA repair grace window)",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_COOL_201_FILTER_DELTA_P",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_COOL_201",
+      "alertDefaults": {
+        "alarmCode": "COOL-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Filter Delta-P",
+      "template": "{hostId}: Nacelle intake air filter differential pressure elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle intake air filter differential pressure elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_HVAC_402_DAMPER_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_HVAC_402",
+      "alertDefaults": {
+        "alarmCode": "HVAC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Damper Fault",
+      "template": "{hostId}: Nacelle intake louver damper actuator failed to reach commanded position ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle intake louver damper actuator failed to reach commanded position",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_HVAC_401_CHILLER_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_HVAC_401",
+      "alertDefaults": {
+        "alarmCode": "HVAC-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Chiller Fault",
+      "template": "{hostId}: Nacelle HVAC chiller failed to run (status OFF, output 0 kW) ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Nacelle HVAC chiller failed to run (status OFF, output 0 kW)",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_ICE_201_BLADE_ICE_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_ICE_201",
+      "alertDefaults": {
+        "alarmCode": "ICE-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Blade Ice Warn",
+      "template": "{hostId}: Blade ice accretion warning threshold reached ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Blade ice accretion warning threshold reached",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_ICE_401_BLADE_ICE_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_ICE_401",
+      "alertDefaults": {
+        "alarmCode": "ICE-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Blade Ice Crit",
+      "template": "{hostId}: Blade ice accretion critical threshold reached ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Blade ice accretion critical threshold reached",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_405_YAW_ALIGNMENT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_405",
+      "alertDefaults": {
+        "alarmCode": "YAW-405",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Alignment",
+      "template": "{hostId}: Yaw heading alignment fault; yaw setting cannot be maintained ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw heading alignment fault; yaw setting cannot be maintained",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_205_YAW_BATTERY_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_205",
+      "alertDefaults": {
+        "alarmCode": "YAW-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Battery Low",
+      "template": "{hostId}: Yaw storm backup battery state of charge low ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw storm backup battery state of charge low",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_206_YAW_PAD_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_206",
+      "alertDefaults": {
+        "alarmCode": "YAW-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Pad Low",
+      "template": "{hostId}: Yaw brake caliper pad depth low; service due ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw brake caliper pad depth low; service due",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_406_YAW_PAD_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_406",
+      "alertDefaults": {
+        "alarmCode": "YAW-406",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Pad Critical",
+      "template": "{hostId}: Yaw brake pad depth critical; high-wind yaw holding loss risk ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw brake pad depth critical; high-wind yaw holding loss risk",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_207_YAW_MOTOR_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_207",
+      "alertDefaults": {
+        "alarmCode": "YAW-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Motor High",
+      "template": "{hostId}: Yaw drive motor winding temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw drive motor winding temperature elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_YAW_407_YAW_MOTOR_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_YAW_407",
+      "alertDefaults": {
+        "alarmCode": "YAW-407",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yaw Motor Crit",
+      "template": "{hostId}: Yaw drive motor over-temperature; yaw tracking paused or locked ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Yaw drive motor over-temperature; yaw tracking paused or locked",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_COOL_203_OIL_FLOW_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_COOL_203",
+      "alertDefaults": {
+        "alarmCode": "COOL-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Oil Flow Low",
+      "template": "{hostId}: Gearbox oil cooler flow degraded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Gearbox oil cooler flow degraded",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_COOL_403_OIL_FLOW_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_COOL_403",
+      "alertDefaults": {
+        "alarmCode": "COOL-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Oil Flow Crit",
+      "template": "{hostId}: Gearbox oil cooler circulation flow critical ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Gearbox oil cooler circulation flow critical",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_COOL_404_FAN_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_COOL_404",
+      "alertDefaults": {
+        "alarmCode": "COOL-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Fan Fault",
+      "template": "{hostId}: Gearbox oil cooler fan motor or contactor fault ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Gearbox oil cooler fan motor or contactor fault",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_202_GLYCOL_PRESS_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_202",
+      "alertDefaults": {
+        "alarmCode": "CONV-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Glycol Press Low",
+      "template": "{hostId}: Converter glycol cooling loop pressure low ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter glycol cooling loop pressure low",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_402_GLYCOL_PRESS_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_402",
+      "alertDefaults": {
+        "alarmCode": "CONV-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Glycol Press Crit",
+      "template": "{hostId}: Converter glycol cooling loop pressure critical; coolant loss ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter glycol cooling loop pressure critical; coolant loss",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CONV_403_PUMP_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CONV_403",
+      "alertDefaults": {
+        "alarmCode": "CONV-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Pump Fault",
+      "template": "{hostId}: Converter primary glycol circulation pump faulted ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Converter primary glycol circulation pump faulted",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_COOL_204_COOLERTOP_LOW_T",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_COOL_204",
+      "alertDefaults": {
+        "alarmCode": "COOL-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "CoolerTop Low ΔT",
+      "template": "{hostId}: External CoolerTop radiator heat rejection degraded; fin fouling suspected ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "External CoolerTop radiator heat rejection degraded; fin fouling suspected",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEN_205_GEN_BEARING_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEN_205",
+      "alertDefaults": {
+        "alarmCode": "GEN-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Gen Bearing High",
+      "template": "{hostId}: Generator bearing temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Generator bearing temperature elevated",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GEN_405_GEN_BEARING_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GEN_405",
+      "alertDefaults": {
+        "alarmCode": "GEN-405",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Gen Bearing Crit",
+      "template": "{hostId}: Generator bearing temperature critical; protective shutdown risk ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Generator bearing temperature critical; protective shutdown risk",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    }
+  ]
 }

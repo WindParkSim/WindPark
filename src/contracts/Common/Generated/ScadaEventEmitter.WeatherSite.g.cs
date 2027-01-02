@@ -7,7 +7,7 @@ namespace WindPark.Contracts.Common;
 
 public static partial class ScadaEventEmitter
 {
-    public static class WeatherSite
+    public static partial class WeatherSite
     {
     }
 }

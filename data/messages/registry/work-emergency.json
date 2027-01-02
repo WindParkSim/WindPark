@@ -5,5 +5,35 @@
   "ownerEngines": ["WORK_FLEET_EMERGENCY"],
   "allowedPrefixes": ["WORK"],
   "localeTerms": {},
-  "entries": []
+  "entries": [
+    {
+      "messageId": "MSG_WORK_OPEN_POSITION_POSTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_POSITION_POSTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-107"
+      },
+      "requiredParams": [
+        { "name": "tierTitle", "kind": "STRING" },
+        { "name": "unitCode", "kind": "ENTITY_ID" },
+        { "name": "escrowUsd", "kind": "NUMBER", "format": "usd0" },
+        { "name": "leadDaysText", "kind": "STRING" },
+        { "name": "hourlyPayrollUsd", "kind": "NUMBER", "format": "0" }
+      ],
+      "actionLinks": [
+        { "kind": "CREW", "sourceParam": "unitCode", "role": "PRIMARY" }
+      ],
+      "template": "Open position posted for {tierTitle} ({unitCode}). Escrow: {escrowUsd:usd0}. Estimated arrival: {leadDaysText} days. Payroll on arrival: ${hourlyPayrollUsd:0}/hr.",
+      "sampleArgs": {
+        "tierTitle": "Wind Technician II",
+        "unitCode": "PLT-03",
+        "escrowUsd": 14500,
+        "leadDaysText": "3-5",
+        "hourlyPayrollUsd": 65
+      }
+    }
+  ]
 }

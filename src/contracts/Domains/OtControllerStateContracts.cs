@@ -206,19 +206,29 @@ public static class OtControllerPolicy
                     ? st.ControllerModuleId
                     : defs[i].HostEntityId;
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"{eventIdPrefix}-ctrl-rbdone-{st.ControllerModuleId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: sourceEngine,
-                    TargetEntityId: targetEntityId,
-                    EventType: hwPersists ? EventTypes.OtControllerHwFaultPersists : EventTypes.OtControllerRebootCompleted,
-                    Severity: hwPersists ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: hwPersists ? "SYS-211" : "SYS-110",
-                    Summary: hwPersists
-                        ? $"{st.ControllerModuleId}: Remote reboot completed, but hardware fault persists. Dispatch field controller service."
-                        : $"{st.ControllerModuleId}: Remote reboot completed. Controller online.",
-                    Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+                string rbEventId = $"{eventIdPrefix}-ctrl-rbdone-{st.ControllerModuleId}-t{tick}";
+                var rbMeta = new Dictionary<string, string>
+                {
+                    [EventMetadataKeys.ControllerModuleId] = st.ControllerModuleId,
+                    [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})"
+                };
+                emitted.Add(hwPersists
+                    ? ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlHwFaultPersists(
+                        sourceEngine: sourceEngine,
+                        eventId: rbEventId,
+                        tick: tick,
+                        targetEntityId: targetEntityId,
+                        controllerModuleId: st.ControllerModuleId,
+                        eventTypeOverride: EventTypes.OtControllerHwFaultPersists,
+                        metadata: rbMeta)
+                    : ScadaEventEmitter.SessionUi.EmitNtcSysOtCtrlRebootCompleted(
+                        sourceEngine: sourceEngine,
+                        eventId: rbEventId,
+                        tick: tick,
+                        targetEntityId: targetEntityId,
+                        controllerModuleId: st.ControllerModuleId,
+                        eventTypeOverride: EventTypes.OtControllerRebootCompleted,
+                        metadata: rbMeta));
 
                 var doneCmd = new CommandEnvelope(
                     $"rbdone-{st.ControllerModuleId}-t{tick}",
@@ -367,17 +377,15 @@ public static class OtControllerPolicy
         string controllerModuleId,
         string reason)
     {
-        emitted.Add(new EventEnvelope(
-            EventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
-            Tick: tick,
-            SourceEngine: sourceEngine,
-            TargetEntityId: targetEntityId,
-            EventType: EventTypes.OtControllerCommandRejected,
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "SYS-213",
-            Summary: reason,
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlOfflineRejected(
+            sourceEngine: sourceEngine,
+            eventId: $"otc-offline-rej-{controllerModuleId}-{cmd.CommandType}-t{tick}",
+            tick: tick,
+            targetEntityId: targetEntityId,
+            controllerModuleId: controllerModuleId,
+            reasonText: reason,
+            eventTypeOverride: EventTypes.OtControllerCommandRejected,
+            metadata: new Dictionary<string, string>
             {
                 [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
                 [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
@@ -434,17 +442,32 @@ public static class OtControllerPolicy
             : $"Self-test PASSED on {def.ControllerModuleId} ({childCount} channel(s) nominal).";
         states[idx] = (st with { LastSelfTestTick = tick, LastSelfTestSummary = summary })
             .WithAppendedEvent(new OtControllerEventRecord(tick, hasAnomaly ? "SELF-TEST-WARN" : "SELF-TEST-OK", "DIAGNOSTIC", summary));
-        emitted.Add(new EventEnvelope(
-            EventId: $"{eventIdPrefix}-ctrl-diag-{def.ControllerModuleId}-t{tick}",
-            Tick: tick,
-            SourceEngine: sourceEngine,
-            TargetEntityId: targetEntityId,
-            EventType: EventTypes.OtControllerSelfTest,
-            Severity: hasAnomaly ? AlarmSeverity.ADVISORY : AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: hasAnomaly ? "SYS-212" : "SYS-112",
-            Summary: summary,
-            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"PLC Self-Test ({def.ControllerModuleId})" }));
+        string diagEventId = $"{eventIdPrefix}-ctrl-diag-{def.ControllerModuleId}-t{tick}";
+        var diagMeta = new Dictionary<string, string>
+        {
+            [EventMetadataKeys.ControllerModuleId] = def.ControllerModuleId,
+            [EventMetadataKeys.SensorSource] = $"PLC Self-Test ({def.ControllerModuleId})"
+        };
+        emitted.Add(hasAnomaly
+            ? ScadaEventEmitter.SessionUi.EmitAltSysOtPlcSelftestAnomaly(
+                sourceEngine: sourceEngine,
+                eventId: diagEventId,
+                tick: tick,
+                targetEntityId: targetEntityId,
+                controllerModuleId: def.ControllerModuleId,
+                anomalyCount: anomalies,
+                softFaultPrefix: st.SoftFaultActive ? "soft logic fault, " : string.Empty,
+                eventTypeOverride: EventTypes.OtControllerSelfTest,
+                metadata: diagMeta)
+            : ScadaEventEmitter.SessionUi.EmitNtcSysOtPlcSelftestPassed(
+                sourceEngine: sourceEngine,
+                eventId: diagEventId,
+                tick: tick,
+                targetEntityId: targetEntityId,
+                controllerModuleId: def.ControllerModuleId,
+                channelCount: childCount,
+                eventTypeOverride: EventTypes.OtControllerSelfTest,
+                metadata: diagMeta));
         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.COMPLETED, summary));
     }
 
@@ -508,19 +531,31 @@ public static class OtControllerPolicy
                 isolated ? "IDS-ISOLATE" : "IDS-RESTORE",
                 "CYBER_ISOLATION",
                 isolated ? isolatedLogText : $"{segmentLabel} OT segment restored online."));
-        emitted.Add(new EventEnvelope(
-            EventId: $"ids-iso-{st.ControllerModuleId}-t{tick}",
-            Tick: tick,
-            SourceEngine: sourceEngine,
-            TargetEntityId: def.HostEntityId,
-            EventType: isolated ? EventTypes.OtIdsSegmentIsolated : EventTypes.OtIdsSegmentRestored,
-            Severity: isolated ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: isolated ? "CYB-215" : "CYB-115",
-            Summary: isolated
-                ? $"{st.ControllerModuleId}: {isolatedAlarmText}"
-                : $"{st.ControllerModuleId}: {segmentLabel} OT segment restored online.",
-            Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"OT-IDS Gateway ({st.ControllerModuleId})" }));
+        string idsEventId = $"ids-iso-{st.ControllerModuleId}-t{tick}";
+        var idsMeta = new Dictionary<string, string>
+        {
+            [EventMetadataKeys.ControllerModuleId] = st.ControllerModuleId,
+            [EventMetadataKeys.SensorSource] = $"OT-IDS Gateway ({st.ControllerModuleId})"
+        };
+        emitted.Add(isolated
+            ? ScadaEventEmitter.SessionUi.EmitAltSysOtIdsSegmentIsolated(
+                sourceEngine: sourceEngine,
+                eventId: idsEventId,
+                tick: tick,
+                targetEntityId: def.HostEntityId,
+                controllerModuleId: st.ControllerModuleId,
+                isolationDetail: isolatedAlarmText,
+                eventTypeOverride: EventTypes.OtIdsSegmentIsolated,
+                metadata: idsMeta)
+            : ScadaEventEmitter.SessionUi.EmitNtcSysOtIdsSegmentRestored(
+                sourceEngine: sourceEngine,
+                eventId: idsEventId,
+                tick: tick,
+                targetEntityId: def.HostEntityId,
+                controllerModuleId: st.ControllerModuleId,
+                segmentLabel: segmentLabel,
+                eventTypeOverride: EventTypes.OtIdsSegmentRestored,
+                metadata: idsMeta));
         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.COMPLETED, isolated ? $"{st.ControllerModuleId}: Segment isolated." : $"{st.ControllerModuleId}: Segment restored."));
     }
 

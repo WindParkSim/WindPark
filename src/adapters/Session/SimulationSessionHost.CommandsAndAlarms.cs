@@ -120,46 +120,32 @@ public sealed partial class SimulationSessionHost
             return new CommandValidationResult(true);
         }
 
-        // Record every operator/automation command in the Operational Log immediately when dispatched!
-        // For PLANT_EMERGENCY_STOP and EMERGENCY_STOP_TURBINE, also raise the canonical EMERG-400 / EMERG-401
-        // alarm immediately at t = 0 ms so SCADA Alarms and audible alert cues fire simultaneously (even while paused),
-        // and deduplicate the engine's matching event on the next tick.
+        // Record simulation-state-mutating commands in the OP_LOG Notice queue immediately when dispatched
+        // (excluding LOTO commands which log via authoritative engine LOTO-101/104 notices, UI ack/dismiss clicks,
+        // and hidden Chaos debug triggers).
         EventEnvelope? immediateEmergencyAlarm = null;
         bool slowedTo1xImmediate = false;
         lock (_bufferLock)
         {
-            // Deduplicate LOTO-101/LOTO-104 against the authoritative engine completion event so LOTO logs once (Playtest #6/#22).
-            if (command.CommandType is not (CommandType.ENGAGE_TURBINE_LOTO
-                or CommandType.REMOVE_TURBINE_LOTO
-                or CommandType.ENGAGE_ELECTRICAL_LOTO
-                or CommandType.REMOVE_ELECTRICAL_LOTO))
+            var opLogNotice = TryBuildDispatchedCommandOpLogNotice(
+                command,
+                _currentSnapshot.Tick,
+                Interlocked.Increment(ref _logSequence));
+            if (opLogNotice is not null)
             {
-                var (cat, summary) = DescribeDispatchedCommand(command);
-                AppendOperationalLogLocked(
-                    tick: _currentSnapshot.Tick,
-                    dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                    minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                    category: cat,
-                    actor: command.Issuer == CommandIssuer.PLAYER_OPERATOR ? "Operator" : command.Issuer.ToString(),
-                    targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
-                    summary: summary);
+                IngestPlayerEventLocked(opLogNotice, out _);
             }
 
             if (command.CommandType == CommandType.PLANT_EMERGENCY_STOP
                 && !_currentSnapshot.PlantBessGrid.PlantEmergencyActive
                 && !_pendingImmediatePlantEmergencyAlarm)
             {
-                var rawEmerg = new EventEnvelope(
-                    EventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
-                    Tick: _currentSnapshot.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-400",
-                    Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi));
+                var rawEmerg = ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyShutdownInitiated(
+                    eventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
+                    tick: _currentSnapshot.Tick,
+                    targetEntityId: "SUB-001",
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi));
                 immediateEmergencyAlarm = IngestPlayerEventLocked(rawEmerg, out _);
                 _sensorAlertHistory.RecordEvent(
                     immediateEmergencyAlarm,
@@ -189,17 +175,12 @@ public sealed partial class SimulationSessionHost
                     && !targetUnit.NacelleFireActive
                     && !_pendingImmediateUnitEmergencyAlarms.Contains(targetUnit.TurbineId))
                 {
-                    var rawUnitEmerg = new EventEnvelope(
-                        EventId: $"emerg-401-init-{targetUnit.TurbineId}-t{_currentSnapshot.Tick}",
-                        Tick: _currentSnapshot.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: targetUnit.TurbineId,
-                        EventType: "TURBINE_EMERGENCY_STOP_LOCKOUT",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EMERG-401",
-                        Summary: "Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
-                        Metadata: new Dictionary<string, string>
+                    var rawUnitEmerg = ScadaEventEmitter.Turbine.EmitAltTurbEmergencyStopLockout(
+                        eventId: $"emerg-401-init-{targetUnit.TurbineId}-t{_currentSnapshot.Tick}",
+                        tick: _currentSnapshot.Tick,
+                        targetEntityId: targetUnit.TurbineId,
+                        unitId: targetUnit.TurbineId,
+                        metadata: new Dictionary<string, string>
                         {
                             ["commandSource"] = "UNIT EMERGENCY",
                             ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({targetUnit.TurbineId})"
@@ -249,17 +230,16 @@ public sealed partial class SimulationSessionHost
                         ? $"{Math.Max(1.0, minD * leadScale):F1}-{Math.Max(Math.Max(1.0, minD * leadScale), maxD * leadScale):F1}"
                         : $"{minD}-{maxD}";
 
-                    var rawPosted = new EventEnvelope(
-                        EventId: $"crew-posted-init-{unitCode}-t{snap.Tick}",
-                        Tick: snap.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: unitCode,
-                        EventType: "CREW_POSITION_POSTED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CREW-107",
-                        Summary: $"OPS: Open position posted for {tierTitle} ({unitCode}). Escrow: ${escrowedUsd:N0}. Estimated arrival: {leadText} days. Payroll on arrival: ${hourlyPayrollUsd:F0}/hr.",
-                        Metadata: new Dictionary<string, string>
+                    var rawPosted = ScadaEventEmitter.WorkEmergency.EmitMsgWorkOpenPositionPosted(
+                        eventId: $"crew-posted-init-{unitCode}-t{snap.Tick}",
+                        tick: snap.Tick,
+                        targetEntityId: unitCode,
+                        tierTitle: tierTitle,
+                        unitCode: unitCode,
+                        escrowUsd: escrowedUsd,
+                        leadDaysText: leadText,
+                        hourlyPayrollUsd: hourlyPayrollUsd,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Site Operations HR & Shift Desk",
                             ["unitCode"] = unitCode,
@@ -267,10 +247,6 @@ public sealed partial class SimulationSessionHost
                             ["costUsd"] = escrowedUsd.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         });
                     immediateEmergencyAlarm = IngestPlayerEventLocked(rawPosted, out _);
-                    _sensorAlertHistory.RecordEvent(
-                        immediateEmergencyAlarm,
-                        snap.WeatherSite.DayNumber,
-                        snap.WeatherSite.MinuteOfDay);
                     _pendingImmediateOpenPositionUnitCodes.Add(unitCode);
                     _pendingImmediateOpenPositionEventIds[unitCode] = immediateEmergencyAlarm.EventId;
                 }
@@ -523,14 +499,15 @@ public sealed partial class SimulationSessionHost
 
             lock (_bufferLock)
             {
-                AppendOperationalLogLocked(
-                    tick: projected.Tick,
-                    dayNumber: projected.WeatherSite.DayNumber,
-                    minuteOfDay: projected.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.ADJUSTMENT,
-                    actor: "DEBUG_TOOLS",
-                    targetEntityId: "SIM-CLOCK",
-                    summary: $"[DEBUG] Fast-forwarded simulation clock by +{clamped} ticks ({clamped / 60.0:F1} game hours) to Day {projected.WeatherSite.DayNumber}.");
+                IngestPlayerEventLocked(
+                    ScadaEventEmitter.SessionUi.EmitNtcUiDebugClockJump(
+                        sourceEngine: EngineId.WEATHER_SITE,
+                        eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
+                        tick: projected.Tick,
+                        targetEntityId: "SIM-CLOCK",
+                        hoursDelta: clamped / 60.0,
+                        dayNumber: projected.WeatherSite.DayNumber),
+                    out _);
                 projected = ApplyCachedEventQueuesToSnapshotLocked(projected);
                 _currentSnapshot = projected;
             }

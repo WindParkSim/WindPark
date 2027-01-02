@@ -5,5 +5,24 @@
   "ownerEngines": ["TURBINE_SUBSYSTEMS"],
   "allowedPrefixes": ["TURB"],
   "localeTerms": {},
-  "entries": []
+  "entries": [
+    {
+      "messageId": "ALT_TURB_EMERGENCY_STOP_LOCKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "TURBINE_EMERGENCY_STOP_LOCKOUT",
+      "alertDefaults": {
+        "alarmCode": "EMERG-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        { "name": "unitId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
+      ],
+      "template": "{unitId}: Unit Emergency Stop safety lockout active.",
+      "sampleArgs": { "unitId": "TUR-001" }
+    }
+  ]
 }

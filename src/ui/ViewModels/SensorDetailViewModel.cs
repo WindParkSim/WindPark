@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -479,6 +480,7 @@ public sealed class SensorDetailViewModel : ObservableBase
 
     public void RefreshOemAlarmMonitors()
     {
+        var catalog = MessageCatalog.ForLocale(_session.ActiveLocale);
         var definitions = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(_canonicalSensorId);
         var rows = new List<OemSensorAlertRowItem>(definitions.Count);
 
@@ -486,16 +488,18 @@ public sealed class SensorDetailViewModel : ObservableBase
         {
             bool silenced = _session.IsOemSensorAlertSilenced(_canonicalSensorId, def.AlarmCode);
             Brush sevBrush = ScadaAlarmPalette.ResolveAccentBrush(def.Severity);
+            string alertName = catalog.FormatTitle(def.MessageId) ?? def.MessageId;
+            string description = catalog.FormatDetail(def.MessageId) ?? string.Empty;
 
             rows.Add(new OemSensorAlertRowItem(
                 MonitorKey: def.MonitorKey,
                 AlarmCode: def.AlarmCode,
-                AlertName: def.AlertName,
+                AlertName: alertName,
                 Severity: def.Severity,
                 SeverityDisplay: def.Severity.ToString(),
                 SeverityBrush: silenced ? MutedBrush : sevBrush,
                 ConditionDisplay: def.ConditionDisplay,
-                Description: def.Description,
+                Description: description,
                 IsSilenced: silenced,
                 StateDisplay: silenced ? "SILENCED" : "ACTIVE",
                 StateBrush: silenced ? WarningBrush : NominalBrush,

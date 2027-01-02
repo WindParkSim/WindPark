@@ -487,12 +487,18 @@ public sealed class GoldenSensorAndCommsLossParityTests
 
     private static string ComputeFullParitySignature(IReadOnlyList<ScadaSensorStatusItem> sensors)
     {
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         var sb = new StringBuilder();
         foreach (var s in sensors.OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}:{o.Description}");
+                .Select(o =>
+                {
+                    string alertName = catalog.FormatTitle(o.MessageId) ?? string.Empty;
+                    string desc = catalog.FormatDetail(o.MessageId) ?? string.Empty;
+                    return $"{o.AlarmCode}:{o.Severity}:{alertName}:{o.ConditionDisplay}:{desc}";
+                });
             sb.Append(s.SensorId).Append('|')
               .Append(s.HostEntityId).Append('|')
               .Append(s.ComponentKey).Append('|')
@@ -527,12 +533,13 @@ public sealed class GoldenSensorAndCommsLossParityTests
 
     private static string ComputeStructuralSignature(ScadaSnapshot snap)
     {
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         var sb = new StringBuilder();
         foreach (var s in ScadaSensorStatusBuilder.BuildAllSensors(snap).OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}");
+                .Select(o => $"{o.AlarmCode}:{o.Severity}:{catalog.FormatTitle(o.MessageId) ?? string.Empty}:{o.ConditionDisplay}");
             sb.AppendLine($"{s.SensorId}|{s.HostEntityId}|{s.ComponentKey}|{s.ControllerModuleId}|{s.Category}|{s.SensorName}|{s.Unit}|{s.WarningThreshold:G17}|{s.CriticalThreshold:G17}|{s.ThresholdIsLowerBound}|{s.HealthLevel}|{s.StatusLabel}|{s.CurrentValueDisplay}|{string.Join(",", oems)}");
         }
 
@@ -551,21 +558,26 @@ public sealed class GoldenSensorAndCommsLossParityTests
             .Concat(WeatherAndSecuritySensorDescriptors.All)
             .ToList();
 
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         int alertCount = 0;
         foreach (var desc in allDescriptors)
         {
             foreach (var oem in desc.OemAlerts)
             {
                 alertCount++;
-                Assert.False(string.IsNullOrWhiteSpace(oem.AlertName), $"[{desc.Key}/{oem.AlarmCode}] Missing AlertName.");
+                Assert.False(string.IsNullOrWhiteSpace(oem.MessageId), $"[{desc.Key}/{oem.AlarmCode}] Missing MessageId.");
+                string? alertName = catalog.FormatTitle(oem.MessageId);
+                string? alertDesc = catalog.FormatDetail(oem.MessageId);
+                Assert.False(string.IsNullOrWhiteSpace(alertName), $"[{desc.Key}/{oem.AlarmCode}] Missing catalog titleTemplate for {oem.MessageId}.");
+                Assert.False(string.IsNullOrWhiteSpace(alertDesc), $"[{desc.Key}/{oem.AlarmCode}] Missing catalog detailTemplate for {oem.MessageId}.");
                 Assert.False(
-                    oem.AlertName.StartsWith(">=", StringComparison.Ordinal)
-                    || oem.AlertName.StartsWith("<=", StringComparison.Ordinal)
-                    || oem.AlertName.StartsWith('>')
-                    || oem.AlertName.StartsWith('<')
-                    || oem.AlertName.StartsWith('='),
-                    $"[{desc.Key}/{oem.AlarmCode}] AlertName '{oem.AlertName}' should not start with a comparison operator.");
-                Assert.False(oem.AlertName.Contains('—'), $"[{desc.Key}/{oem.AlarmCode}] AlertName must not contain em-dashes.");
+                    alertName!.StartsWith(">=", StringComparison.Ordinal)
+                    || alertName.StartsWith("<=", StringComparison.Ordinal)
+                    || alertName.StartsWith('>')
+                    || alertName.StartsWith('<')
+                    || alertName.StartsWith('='),
+                    $"[{desc.Key}/{oem.AlarmCode}] AlertName '{alertName}' should not start with a comparison operator.");
+                Assert.False(alertName.Contains('—'), $"[{desc.Key}/{oem.AlarmCode}] AlertName must not contain em-dashes.");
                 Assert.True(
                     validPrefixes.Any(p => oem.ConditionDisplay.StartsWith(p, StringComparison.Ordinal)),
                     $"[{desc.Key}/{oem.AlarmCode}] ConditionDisplay '{oem.ConditionDisplay}' must start with a standard comparison operator (>=, <=, >, <, =).");
