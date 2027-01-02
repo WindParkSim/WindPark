@@ -20,7 +20,7 @@ public static class ScadaAlarmAudioClassifier
 
         // BL-184 first-class Message channel audio routing:
         // URGENT -> distinct P6 radio/dispatch cue; LOTO-200 hold -> P5 warning tone; PRIORITY/ROUTINE -> P4 inbox chime.
-        if (!string.IsNullOrWhiteSpace(ev.MessageId) && ev.Channel == EventChannel.MESSAGE)
+        if (ev.Channel == EventChannel.MESSAGE)
         {
             if (ev.Message?.Urgency == MessageUrgency.URGENT)
             {

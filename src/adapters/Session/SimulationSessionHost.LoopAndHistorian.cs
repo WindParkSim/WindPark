@@ -322,233 +322,267 @@ public sealed partial class SimulationSessionHost
                     safeEngine, eventId, tick, target, target, actorKind: actorKind);
         }
 
-        var (tag, actionSummary) = DescribeStateMutatingCommand(cmd, target);
-        return ScadaEventEmitter.SessionUi.EmitNtcUiCmdStateMutation(
-            sourceEngine: safeEngine,
-            eventId: eventId,
-            tick: tick,
-            targetEntityId: target,
-            targetId: target,
-            actionSummary: actionSummary,
-            noticeTag: tag,
-            noticePriority: NoticePriority.OP_LOG,
-            actorKind: actorKind);
-    }
-
-    private static (NoticeTag Tag, string ActionSummary) DescribeStateMutatingCommand(CommandEnvelope cmd, string target)
-    {
         return cmd.CommandType switch
         {
-            CommandType.SET_PLANT_POSTURE => (
-                NoticeTag.PLANT_STATE,
-                $"Global posture ordered: {CommandPayloadKeys.ReadPosture(cmd.Payload) ?? "UNKNOWN"}."),
-            CommandType.SET_BESS_PCS_MODE => (
-                NoticeTag.COMMAND,
-                $"BESS PCS operating mode ordered: {CommandPayloadKeys.ReadBessMode(cmd.Payload) ?? "UNKNOWN"}."),
-            CommandType.SET_BESS_EMS_RULES => (
-                NoticeTag.ADJUSTMENT,
-                "BESS EMS arbitrage and thermal rules updated."),
-            CommandType.SET_AUX_BLACK_START_SOURCE => (
-                NoticeTag.COMMAND,
-                $"Station auxiliary power source ordered: {CommandPayloadKeys.ReadAuxSource(cmd.Payload) ?? "UNKNOWN"}."),
-            CommandType.SET_AUX_UNIT_MODE => (
-                NoticeTag.COMMAND,
-                $"Auxiliary unit mode updated ({(cmd.Payload.TryGetValue("mode", out var auxM) ? auxM : "UPDATED")})."),
-            CommandType.SET_ATS_TRANSFER_MODE => (
-                NoticeTag.COMMAND,
-                $"ATS transfer mode set to {(cmd.Payload.TryGetValue("mode", out var atsM) ? atsM : "AUTO")}."),
-            CommandType.START_SEQUENTIAL_RAMP_IN => (
-                NoticeTag.COMMAND,
-                "Sequential feeder and turbine ramp-in initiated."),
-            CommandType.SET_MANUAL_POI_CAP => (
-                NoticeTag.ADJUSTMENT,
-                $"Manual POI export cap set to {CommandPayloadKeys.ReadManualPoiCapMw(cmd.Payload) ?? "CLEAR"} MW."),
-            CommandType.SET_ECONOMIC_CURTAILMENT_RULE => (
-                NoticeTag.ADJUSTMENT,
-                "Economic curtailment price floor rule updated."),
-            CommandType.SET_CURTAILMENT_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Site wildlife curtailment policy updated."),
-            CommandType.ENFORCE_EXCLUSION_LOCKOUT => (
-                NoticeTag.PLANT_STATE,
-                "Site ice-throw exclusion zone posture updated."),
-            CommandType.SET_TURBINE_PITCH_ALGORITHM => (
-                NoticeTag.ADJUSTMENT,
-                $"Blade pitch algorithm set to '{CommandPayloadKeys.ReadPitchAlgorithm(cmd.Payload) ?? "?"}'."),
-            CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER => (
-                NoticeTag.COMMAND,
-                "Manual blade feather setpoint updated."),
-            CommandType.COMMAND_TURBINE_PITCH_EXERCISE => (
-                NoticeTag.COMMAND,
-                "Blade pitch actuator exercise cycle activated."),
-            CommandType.SET_TURBINE_ROTOR_LOCK_PIN => (
-                NoticeTag.COMMAND,
-                "Mechanical rotor lock pin command issued."),
-            CommandType.COMMAND_TURBINE_ROTOR_INDEX => (
-                NoticeTag.COMMAND,
-                "Rotor indexing turn command activated."),
-            CommandType.SET_TURBINE_BLADE_HEATER_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Blade anti-ice heater mode updated."),
-            CommandType.SET_TURBINE_HVAC_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Nacelle HVAC damper mode updated."),
-            CommandType.SET_TURBINE_HVAC_COOLING_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Nacelle active chiller mode updated."),
-            CommandType.SET_COOLING_LOOP_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Thermal cooling loop mode updated."),
-            CommandType.SWITCH_COOLING_STANDBY_PUMP => (
-                NoticeTag.COMMAND,
-                "Standby cooling pump switchover activated."),
-            CommandType.SET_TURBINE_HIGH_WIND_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "High-wind ride-through mode updated."),
-            CommandType.SET_TURBINE_REACTIVE_MODE => (
-                NoticeTag.ADJUSTMENT,
-                "Converter reactive power mode updated."),
-            CommandType.SET_TURBINE_ENV_OVERRIDES => (
-                NoticeTag.ADJUSTMENT,
-                "Unit environmental control overrides updated."),
-            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => (
-                NoticeTag.AUTOMATION,
-                "Fleet automation program configuration updated."),
-            CommandType.SET_TURBINE_REMOTE_CONTROL => (
-                NoticeTag.AUTOMATION,
-                "Unit remote/local control authority updated."),
-            CommandType.COMMAND_YAW_UNTWIST => (
-                NoticeTag.COMMAND,
-                "Nacelle yaw cable untwist cycle activated."),
-            CommandType.SET_WAKE_STEERING_OFFSET => (
-                NoticeTag.ADJUSTMENT,
-                "Wake-steering yaw offset setpoint updated."),
-            CommandType.DISPATCH_EMERGENCY_SERVICE => (
-                NoticeTag.PLANT_STATE,
-                $"Emergency Services ({(cmd.Payload.TryGetValue("emergencyAgency", out var ag) ? ag : "911")} / {(cmd.Payload.TryGetValue("emergencyRole", out var rl) ? rl : "UNIT")}) dispatched."),
-            CommandType.REBOOT_TURBINE_CONTROLLER => (
-                NoticeTag.COMMAND,
-                "Local PLC controller reboot activated."),
-            CommandType.REBOOT_OT_CONTROLLER => (
-                NoticeTag.COMMAND,
-                $"Tier-3 controller reboot activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var rbc) ? rbc : target)}."),
-            CommandType.RUN_CONTROLLER_DIAGNOSTIC => (
-                NoticeTag.COMMAND,
-                $"PLC self-test diagnostic activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var dgc) ? dgc : target)}."),
-            CommandType.FORCE_POLL_RTU => (
-                NoticeTag.COMMAND,
-                $"RTU force poll and buffer flush activated on {(cmd.Payload.TryGetValue("controllerModuleId", out var prc) ? prc : target)}."),
-            CommandType.RESET_IED_86_LOCKOUT => (
-                NoticeTag.COMMAND,
-                $"ANSI 86 lockout reset ordered on {(cmd.Payload.TryGetValue("controllerModuleId", out var r86) ? r86 : target)}."),
-            CommandType.SET_PIDS_ZONE_BYPASS => (
-                NoticeTag.COMMAND,
-                $"PIDS zone bypass={(cmd.Payload.TryGetValue("bypassed", out var pbp) ? pbp : "?")} set on {(cmd.Payload.TryGetValue("controllerModuleId", out var pidsc) ? pidsc : target)}."),
-            CommandType.SET_PACS_ACCESS_CONTROL => (
-                NoticeTag.COMMAND,
-                $"PACS access control '{(cmd.Payload.TryGetValue("action", out var pact) ? pact : "UPDATE")}' issued on {(cmd.Payload.TryGetValue("controllerModuleId", out var pacsc) ? pacsc : target)}."),
-            CommandType.SET_OT_IDS_ISOLATION => (
-                NoticeTag.COMMAND,
-                $"OT-IDS segment isolation={(cmd.Payload.TryGetValue("isolated", out var idsi) ? idsi : "?")} set on {(cmd.Payload.TryGetValue("controllerModuleId", out var idsc) ? idsc : target)}."),
-            CommandType.EMERGENCY_STOP_TURBINE => (
-                NoticeTag.PLANT_STATE,
-                "Unit Emergency Stop activated."),
-            CommandType.ARM_TURBINE_EMERGENCY => (
-                NoticeTag.PLANT_STATE,
-                "Unit Emergency SYS ARM ordered."),
-            CommandType.PLANT_EMERGENCY_STOP => (
-                NoticeTag.PLANT_STATE,
-                "Plant Emergency Shutdown activated."),
-            CommandType.RESET_PLANT_EMERGENCY => (
-                NoticeTag.PLANT_STATE,
-                "Plant Emergency SYS ARM ordered."),
-            CommandType.CREATE_WORK_ORDER => (
-                NoticeTag.WORK_ORDER,
-                $"Work order submitted ({(cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK")}, {(cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT")}, {(cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED")})."),
-            CommandType.BOOK_INSPECTION_SERVICE => (
-                NoticeTag.WORK_ORDER,
-                $"Field inspection booked ({(cmd.Payload.TryGetValue("targetSubsystem", out var isub) ? isub : "NACELLE")})."),
-            CommandType.UPDATE_WORK_ORDER_PRIORITY => (
-                NoticeTag.WORK_ORDER,
-                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target)} priority updated to {(cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?")}."),
-            CommandType.UPDATE_WORK_ORDER_METADATA => (
-                NoticeTag.WORK_ORDER,
-                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var mwo) ? mwo : target)} ticket details updated."),
-            CommandType.EXPEDITE_WORK_ORDER => (
-                NoticeTag.WORK_ORDER,
-                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var ewo) ? ewo : target)} expedited."),
-            CommandType.APPROVE_WORK_ORDER => (
-                NoticeTag.WORK_ORDER,
-                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target)} approved and dispatched."),
-            CommandType.CANCEL_WORK_ORDER => (
-                NoticeTag.WORK_ORDER,
-                $"Work order {(cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target)} cancelled."),
-            CommandType.REBOOT_SENSOR => (
-                NoticeTag.COMMAND,
-                $"Remote SCADA reboot activated on sensor {(cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target)}."),
-            CommandType.HIRE_PLANT_CREW => (
-                NoticeTag.WORK_ORDER,
-                "Additional on-site plant crew hire ordered."),
-            CommandType.POST_OPEN_POSITION => (
-                NoticeTag.WORK_ORDER,
-                $"Open position posted for {(cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier) ? CrewExperiencePolicy.GetDisplayTitle(parsedTier) : "Plant Field Crew")}."),
-            CommandType.CANCEL_OPEN_POSITION => (
-                NoticeTag.WORK_ORDER,
-                $"Open position posting {(cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target)} cancelled."),
-            CommandType.DISMISS_PLANT_CREW => (
-                NoticeTag.WORK_ORDER,
-                "Idle on-site plant crew dismissal ordered."),
-            CommandType.ORDER_CREW_REST => (
-                NoticeTag.WORK_ORDER,
-                "Mandatory 24-hour crew rest ordered."),
-            CommandType.RENAME_PLANT_CREW => (
-                NoticeTag.WORK_ORDER,
-                "Plant crew callsign updated."),
-            CommandType.RENAME_TURBINE => (
-                NoticeTag.SYSTEM,
-                "Turbine display alias updated."),
+            // Parameterized setting / value commands
+            CommandType.SET_PLANT_POSTURE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.posture",
+                CommandPayloadKeys.ReadPosture(cmd.Payload) ?? "UNKNOWN",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_BESS_PCS_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.bess_pcs_mode",
+                CommandPayloadKeys.ReadBessMode(cmd.Payload) ?? "UNKNOWN",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_AUX_BLACK_START_SOURCE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.aux_source",
+                CommandPayloadKeys.ReadAuxSource(cmd.Payload) ?? "UNKNOWN",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_AUX_UNIT_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.aux_unit_mode",
+                cmd.Payload.TryGetValue("mode", out var auxM) ? auxM : "UPDATED",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_ATS_TRANSFER_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.ats_mode",
+                cmd.Payload.TryGetValue("mode", out var atsM) ? atsM : "AUTO",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_MANUAL_POI_CAP => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.poi_cap",
+                CommandPayloadKeys.ReadManualPoiCapMw(cmd.Payload) ?? "CLEAR",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_PITCH_ALGORITHM => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.pitch_algo",
+                CommandPayloadKeys.ReadPitchAlgorithm(cmd.Payload) ?? "?",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.POST_OPEN_POSITION => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.open_pos",
+                cmd.Payload.TryGetValue("targetTier", out var pt) && CrewExperiencePolicy.TryParseTier(pt, out var parsedTier)
+                    ? CrewExperiencePolicy.GetDisplayTitle(parsedTier)
+                    : "Plant Field Crew",
+                noticeTag: NoticeTag.WORK_ORDER, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
             CommandType.ORDER_NEW_TURBINE or CommandType.ORDER_TURBINE_REPOWER or CommandType.ORDER_TURBINE_RETROFIT
                 or CommandType.ORDER_TURBINE_BEARING_REPLACEMENT or CommandType.ORDER_SUBSTATION_UPGRADE
                 or CommandType.ORDER_NEW_BESS_RACK or CommandType.ORDER_BESS_RACK_REPOWER
-                or CommandType.ORDER_PLANT_UPGRADE or CommandType.EXPAND_BESS_BLOCK => (
-                NoticeTag.CONSTRUCTION,
-                $"Capital project order submitted ({cmd.CommandType})."),
-            CommandType.ACCEPT_CONTRACT => (
-                NoticeTag.PLANT_STATE,
-                "Power delivery contract accepted."),
-            CommandType.ABANDON_CONTRACT => (
-                NoticeTag.PLANT_STATE,
-                "Power delivery contract terminated."),
-            CommandType.DEBUG_SET_WEATHER => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Weather preset '{(cmd.Payload.TryGetValue("preset", out var wx) ? wx : "?")}' activated."),
-            CommandType.DEBUG_SET_WIND_STYLE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Wind regime override '{(cmd.Payload.TryGetValue("style", out var ws) ? ws : "?")}' activated."),
-            CommandType.DEBUG_INJECT_TURBINE_FAULT => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Fault '{(cmd.Payload.TryGetValue("faultType", out var ft) ? ft : "?")}' injected."),
-            CommandType.DEBUG_CLEAR_TURBINE_FAULTS => (
-                NoticeTag.ADJUSTMENT,
-                "[DEBUG] Unit faults cleared and nominal state restored."),
-            CommandType.DEBUG_SET_SENSOR_STATE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Sensor '{(cmd.Payload.TryGetValue("sensorId", out var dsid) ? dsid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dsact) ? dsact : "?")}."),
-            CommandType.DEBUG_SET_CONTROLLER_STATE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Controller '{(cmd.Payload.TryGetValue("controllerModuleId", out var dcid) ? dcid : target)}' override: {(cmd.Payload.TryGetValue("action", out var dcact) ? dcact : "?")}."),
-            CommandType.DEBUG_WORKFORCE_OVERRIDE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Workforce override: {(cmd.Payload.TryGetValue("action", out var wfAct) ? wfAct : "?")}."),
-            CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Grid/economy override: {(cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?")}."),
-            CommandType.DEBUG_SECURITY_OVERRIDE => (
-                NoticeTag.ADJUSTMENT,
-                $"[DEBUG] Security override: {(cmd.Payload.TryGetValue("action", out var secAct) ? secAct : "?")}."),
-            _ => (
-                NoticeTag.COMMAND,
-                $"Command {cmd.CommandType} activated.")
+                or CommandType.ORDER_PLANT_UPGRADE or CommandType.EXPAND_BESS_BLOCK => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.capital_order",
+                cmd.CommandType.ToString(),
+                noticeTag: NoticeTag.CONSTRUCTION, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+
+            // Static-text commands (localized via session-ui.json localeTerms)
+            CommandType.SET_BESS_EMS_RULES => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.bess_ems_rules",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.START_SEQUENTIAL_RAMP_IN => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.seq_ramp_in",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_ECONOMIC_CURTAILMENT_RULE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.econ_curtail_rule",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_CURTAILMENT_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.wildlife_policy",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.ENFORCE_EXCLUSION_LOCKOUT => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.ice_exclusion",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_PITCH_MANUAL_FEATHER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.pitch_manual_feather",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.COMMAND_TURBINE_PITCH_EXERCISE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.pitch_exercise",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_ROTOR_LOCK_PIN => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.rotor_lock_pin",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.COMMAND_TURBINE_ROTOR_INDEX => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.rotor_index",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_BLADE_HEATER_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.blade_heater_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_HVAC_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.hvac_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_HVAC_COOLING_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.hvac_cooling_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_COOLING_LOOP_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.cooling_loop_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SWITCH_COOLING_STANDBY_PUMP => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.standby_pump_switch",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_HIGH_WIND_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.high_wind_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_REACTIVE_MODE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.reactive_mode",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_ENV_OVERRIDES => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.env_overrides",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.UPDATE_FLEET_AUTOMATION_PROGRAMS => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.fleet_auto_programs",
+                noticeTag: NoticeTag.AUTOMATION, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_TURBINE_REMOTE_CONTROL => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.remote_control",
+                noticeTag: NoticeTag.AUTOMATION, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.COMMAND_YAW_UNTWIST => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.yaw_untwist",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.SET_WAKE_STEERING_OFFSET => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.wake_steering",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.REBOOT_TURBINE_CONTROLLER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.plc_reboot",
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.EMERGENCY_STOP_TURBINE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.unit_estop",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.ARM_TURBINE_EMERGENCY => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.unit_sys_arm",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.PLANT_EMERGENCY_STOP => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.plant_estop",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.RESET_PLANT_EMERGENCY => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.plant_sys_arm",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.HIRE_PLANT_CREW => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.hire_crew",
+                noticeTag: NoticeTag.WORK_ORDER, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.DISMISS_PLANT_CREW => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.dismiss_crew",
+                noticeTag: NoticeTag.WORK_ORDER, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.ORDER_CREW_REST => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.crew_rest",
+                noticeTag: NoticeTag.WORK_ORDER, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.RENAME_PLANT_CREW => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.rename_crew",
+                noticeTag: NoticeTag.WORK_ORDER, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.RENAME_TURBINE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.rename_turbine",
+                noticeTag: NoticeTag.SYSTEM, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.ACCEPT_CONTRACT => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.accept_contract",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.ABANDON_CONTRACT => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.abandon_contract",
+                noticeTag: NoticeTag.PLANT_STATE, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+            CommandType.DEBUG_CLEAR_TURBINE_FAULTS => ScadaEventEmitter.SessionUi.EmitNtcUiCmdSimpleAction(
+                safeEngine, eventId, tick, target, target, "op_cmd.debug_clear_faults",
+                noticeTag: NoticeTag.ADJUSTMENT, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind),
+
+            // Controller & sensor commands
+            CommandType.REBOOT_OT_CONTROLLER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlAction(
+                safeEngine, eventId, tick, target, target, "op_ctrl.reboot",
+                cmd.Payload.TryGetValue("controllerModuleId", out var rbc) ? rbc : target,
+                actorKind: actorKind),
+            CommandType.RUN_CONTROLLER_DIAGNOSTIC => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlAction(
+                safeEngine, eventId, tick, target, target, "op_ctrl.diag",
+                cmd.Payload.TryGetValue("controllerModuleId", out var dgc) ? dgc : target,
+                actorKind: actorKind),
+            CommandType.FORCE_POLL_RTU => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlAction(
+                safeEngine, eventId, tick, target, target, "op_ctrl.poll",
+                cmd.Payload.TryGetValue("controllerModuleId", out var prc) ? prc : target,
+                actorKind: actorKind),
+            CommandType.RESET_IED_86_LOCKOUT => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlAction(
+                safeEngine, eventId, tick, target, target, "op_ctrl.reset_86",
+                cmd.Payload.TryGetValue("controllerModuleId", out var r86) ? r86 : target,
+                actorKind: actorKind),
+            CommandType.REBOOT_SENSOR => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlAction(
+                safeEngine, eventId, tick, target, target, "op_ctrl.reboot_sensor",
+                cmd.Payload.TryGetValue("sensorId", out var rsid) ? rsid : target,
+                actorKind: actorKind),
+            CommandType.SET_PIDS_ZONE_BYPASS => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlParam(
+                safeEngine, eventId, tick, target, target, "op_ctrl_p.pids_bypass",
+                cmd.Payload.TryGetValue("bypassed", out var pbp) ? pbp : "?",
+                cmd.Payload.TryGetValue("controllerModuleId", out var pidsc) ? pidsc : target,
+                actorKind: actorKind),
+            CommandType.SET_PACS_ACCESS_CONTROL => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlParam(
+                safeEngine, eventId, tick, target, target, "op_ctrl_p.pacs_access",
+                cmd.Payload.TryGetValue("action", out var pact) ? pact : "UPDATE",
+                cmd.Payload.TryGetValue("controllerModuleId", out var pacsc) ? pacsc : target,
+                actorKind: actorKind),
+            CommandType.SET_OT_IDS_ISOLATION => ScadaEventEmitter.SessionUi.EmitNtcUiCmdCtrlParam(
+                safeEngine, eventId, tick, target, target, "op_ctrl_p.ot_ids_iso",
+                cmd.Payload.TryGetValue("isolated", out var idsi) ? idsi : "?",
+                cmd.Payload.TryGetValue("controllerModuleId", out var idsc) ? idsc : target,
+                actorKind: actorKind),
+
+            // Work order & emergency dispatch commands
+            CommandType.DISPATCH_EMERGENCY_SERVICE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdEmergencyDispatched(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("emergencyAgency", out var ag) ? ag : "911",
+                cmd.Payload.TryGetValue("emergencyRole", out var rl) ? rl : "UNIT",
+                actorKind: actorKind),
+            CommandType.CREATE_WORK_ORDER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderCreated(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workType", out var wt) ? wt : "WORK",
+                cmd.Payload.TryGetValue("targetSubsystem", out var sub) ? sub : "UNIT",
+                cmd.Payload.TryGetValue("schedulingMode", out var sm) ? sm : "PLANNED",
+                actorKind: actorKind),
+            CommandType.BOOK_INSPECTION_SERVICE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdInspectionBooked(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("targetSubsystem", out var isub) ? isub : "NACELLE",
+                actorKind: actorKind),
+            CommandType.UPDATE_WORK_ORDER_PRIORITY => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderPriority(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workOrderId", out var uwo) ? uwo : target,
+                cmd.Payload.TryGetValue("dispatchPriority", out var upri) ? upri : "?",
+                actorKind: actorKind),
+            CommandType.UPDATE_WORK_ORDER_METADATA => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderAction(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workOrderId", out var mwo) ? mwo : target,
+                "op_wo.update_meta", actorKind: actorKind),
+            CommandType.EXPEDITE_WORK_ORDER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderAction(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workOrderId", out var ewo) ? ewo : target,
+                "op_wo.expedite", actorKind: actorKind),
+            CommandType.APPROVE_WORK_ORDER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderAction(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workOrderId", out var awo) ? awo : target,
+                "op_wo.approve", actorKind: actorKind),
+            CommandType.CANCEL_WORK_ORDER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderAction(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("workOrderId", out var cwo) ? cwo : target,
+                "op_wo.cancel", actorKind: actorKind),
+            CommandType.CANCEL_OPEN_POSITION => ScadaEventEmitter.SessionUi.EmitNtcUiCmdWorkOrderAction(
+                safeEngine, eventId, tick, target, target,
+                cmd.Payload.TryGetValue("postingId", out var pid) ? pid : target,
+                "op_wo.cancel_posting", actorKind: actorKind),
+
+            // Debug override commands
+            CommandType.DEBUG_SET_WEATHER => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.weather",
+                cmd.Payload.TryGetValue("preset", out var wx) ? wx : "?", actorKind: actorKind),
+            CommandType.DEBUG_SET_WIND_STYLE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.wind_style",
+                cmd.Payload.TryGetValue("style", out var ws) ? ws : "?", actorKind: actorKind),
+            CommandType.DEBUG_INJECT_TURBINE_FAULT => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.inject_fault",
+                cmd.Payload.TryGetValue("faultType", out var ft) ? ft : "?", actorKind: actorKind),
+            CommandType.DEBUG_SET_SENSOR_STATE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugTargetOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg_t.sensor",
+                cmd.Payload.TryGetValue("sensorId", out var dsid) ? dsid : target,
+                cmd.Payload.TryGetValue("action", out var dsact) ? dsact : "?", actorKind: actorKind),
+            CommandType.DEBUG_SET_CONTROLLER_STATE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugTargetOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg_t.controller",
+                cmd.Payload.TryGetValue("controllerModuleId", out var dcid) ? dcid : target,
+                cmd.Payload.TryGetValue("action", out var dcact) ? dcact : "?", actorKind: actorKind),
+            CommandType.DEBUG_WORKFORCE_OVERRIDE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.workforce",
+                cmd.Payload.TryGetValue("action", out var wfAct) ? wfAct : "?", actorKind: actorKind),
+            CommandType.DEBUG_GRID_ECONOMY_OVERRIDE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.grid_economy",
+                cmd.Payload.TryGetValue("action", out var geAct) ? geAct : "?", actorKind: actorKind),
+            CommandType.DEBUG_SECURITY_OVERRIDE => ScadaEventEmitter.SessionUi.EmitNtcUiCmdDebugOverride(
+                safeEngine, eventId, tick, target, target, "op_dbg.security",
+                cmd.Payload.TryGetValue("action", out var secAct) ? secAct : "?", actorKind: actorKind),
+
+            // Generic fallback
+            _ => ScadaEventEmitter.SessionUi.EmitNtcUiCmdValueSet(
+                safeEngine, eventId, tick, target, target, "op_set.generic_cmd",
+                cmd.CommandType.ToString(),
+                noticeTag: NoticeTag.COMMAND, noticePriority: NoticePriority.OP_LOG, actorKind: actorKind)
         };
     }
 

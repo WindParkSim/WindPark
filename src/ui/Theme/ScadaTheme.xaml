@@ -1230,6 +1230,23 @@
         <Setter Property="FontSize" Value="11" />
     </Style>
 
+    <!-- Shared Master History channel filter chip (MainWindow HISTORY & ReportsDetailWindow History) -->
+    <Style x:Key="ScadaHistoryFilterChipButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
+        <Setter Property="MinHeight" Value="21" />
+        <Setter Property="Padding" Value="8,1" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Style.Triggers>
+            <Trigger Property="Tag">
+                <Trigger.Value>
+                    <sys:Boolean>True</sys:Boolean>
+                </Trigger.Value>
+                <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
+                <Setter Property="FontWeight" Value="Bold" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Prominent Primary Console Launcher (MainWindow right-rail console launchers) -->
     <Style x:Key="ScadaDispatchButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaButtonStyle}">
         <Setter Property="theme:ActionButton.Role" Value="PrimaryLauncher" />

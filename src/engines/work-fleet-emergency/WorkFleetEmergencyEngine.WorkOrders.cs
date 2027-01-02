@@ -200,8 +200,7 @@ public sealed partial class WorkFleetEmergencyEngine
                 emitted,
                 input.Tick,
                 masterWo,
-                sourceLabel: "CMMS Hierarchy Dispatch Console",
-                detailSuffix: $" Linked child tickets ({childTargets.Count}): {string.Join(", ", childTargets.Take(6))}{(childTargets.Count > 6 ? ", ..." : string.Empty)}.");
+                sourceLabel: "CMMS Hierarchy Dispatch Console");
 
             for (int ci = 0; ci < childTargets.Count; ci++)
             {
@@ -878,8 +877,7 @@ public sealed partial class WorkFleetEmergencyEngine
             emitted,
             input.Tick,
             created,
-            sourceLabel: "Modular Dispatch Console (Operator Command)",
-            detailSuffix: string.IsNullOrEmpty(costNote) ? statusHint : $" ({costNote.TrimStart(',', ' ')}).{statusHint}");
+            sourceLabel: "Modular Dispatch Console (Operator Command)");
 
         if (upfrontFunded)
         {
@@ -947,10 +945,8 @@ public sealed partial class WorkFleetEmergencyEngine
         long tick,
         WorkOrderRecord workOrder,
         string sourceLabel,
-        string? detailSuffix = null,
         IReadOnlyDictionary<string, string>? extraMetadata = null)
     {
-        _ = detailSuffix;
         orders.Add(workOrder);
 
         string title = string.IsNullOrWhiteSpace(workOrder.DisplayTitle)

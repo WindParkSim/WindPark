@@ -375,7 +375,8 @@ public static class OtControllerPolicy
         string targetEntityId,
         CommandEnvelope cmd,
         string controllerModuleId,
-        string reason)
+        string reasonKey,
+        string receiptReason)
     {
         emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysOtCtrlOfflineRejected(
             sourceEngine: sourceEngine,
@@ -383,14 +384,14 @@ public static class OtControllerPolicy
             tick: tick,
             targetEntityId: targetEntityId,
             controllerModuleId: controllerModuleId,
-            reasonText: reason,
+            reasonKey: reasonKey,
             eventTypeOverride: EventTypes.OtControllerCommandRejected,
             metadata: new Dictionary<string, string>
             {
                 [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
                 [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
             }));
-        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, reason));
+        emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, sourceEngine, cmd, ActuatorProgressState.REJECTED, receiptReason));
     }
 
     public static void ExecutePlcDiagnostic(
@@ -413,7 +414,7 @@ public static class OtControllerPolicy
         }
         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
         {
-            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: PLC offline or rebooting.");
+            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, "ot_ctrl_offline.plc", $"{def.ControllerModuleId}: PLC offline or rebooting.");
             return;
         }
 
@@ -489,7 +490,7 @@ public static class OtControllerPolicy
         }
         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
         {
-            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, $"{def.ControllerModuleId}: RTU offline or rebooting.");
+            EmitOfflineRejection(emitted, tick, sourceEngine, targetEntityId, cmd, def.ControllerModuleId, "ot_ctrl_offline.rtu", $"{def.ControllerModuleId}: RTU offline or rebooting.");
             return;
         }
 
@@ -518,7 +519,7 @@ public static class OtControllerPolicy
         }
         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
         {
-            EmitOfflineRejection(emitted, tick, sourceEngine, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
+            EmitOfflineRejection(emitted, tick, sourceEngine, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.ot_ids", $"{st.ControllerModuleId}: OT-IDS gateway offline or rebooting.");
             return;
         }
 

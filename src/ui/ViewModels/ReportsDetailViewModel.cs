@@ -143,11 +143,7 @@ public sealed class ReportsDetailViewModel : ObservableBase, IDisposable
         ResetSensorsFiltersCommand = new RelayCommand(_ => ResetAllSensorFilters());
         SelectHistoryChannelFilterCommand = new RelayCommand(p =>
         {
-            if (p is MasterHistoryChannelFilter cf)
-            {
-                HistoryChannelFilter = cf;
-            }
-            else if (p is string raw && Enum.TryParse<MasterHistoryChannelFilter>(raw, ignoreCase: true, out var parsed))
+            if (MasterHistoryRowBuilder.TryParseChannelFilter(p, out var parsed))
             {
                 HistoryChannelFilter = parsed;
             }

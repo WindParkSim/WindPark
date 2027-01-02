@@ -157,7 +157,7 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (st.HardwareFaultActive || st.SoftFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    OtControllerPolicy.EmitOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: IED offline or rebooting.");
+                    OtControllerPolicy.EmitOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.ied", $"{st.ControllerModuleId}: IED offline or rebooting.");
                     return true;
                 }
                 if (!st.Ansi86LockoutLatched)

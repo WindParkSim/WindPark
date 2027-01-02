@@ -144,7 +144,7 @@ public sealed partial class WeatherSiteEngine
                     }
                     if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                     {
-                        OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: PIDS panel offline or rebooting.");
+                        OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.pids", $"{st.ControllerModuleId}: PIDS panel offline or rebooting.");
                         break;
                     }
                     bool bypassed = cmd.Payload.TryGetValue(CommandPayloadKeys.Bypassed, out var rawBp)
@@ -187,7 +187,7 @@ public sealed partial class WeatherSiteEngine
                     {
                         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                         {
-                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
+                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.pacs", $"{st.ControllerModuleId}: Panel faulted or rebooting.");
                             break;
                         }
                         relockedPacsHosts.Add(def.HostEntityId);
@@ -210,7 +210,7 @@ public sealed partial class WeatherSiteEngine
                     {
                         if (st.HardwareFaultActive || st.RebootTicksRemaining > 0)
                         {
-                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: Panel faulted or rebooting.");
+                            OtControllerPolicy.EmitOfflineRejection(emitted, input.Tick, EngineId.WEATHER_SITE, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.pacs", $"{st.ControllerModuleId}: Panel faulted or rebooting.");
                             break;
                         }
                         bool locked = cmd.Payload.TryGetValue(CommandPayloadKeys.Locked, out var rawLk)

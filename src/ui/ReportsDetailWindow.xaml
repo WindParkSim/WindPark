@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WindPark.UI.Controls"
         xmlns:debug="clr-namespace:WindPark.UI.Debug"
-        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         Title="Reports Detail - WindPark SCADA"
         Width="1180"
         Height="720"
@@ -14,21 +13,6 @@
         Foreground="{DynamicResource ScadaTextBrush}"
         FontFamily="Segoe UI">
     <Window.Resources>
-        <Style x:Key="ScadaHistoryFilterChipButtonStyle" TargetType="Button" BasedOn="{StaticResource ScadaCompactButtonStyle}">
-            <Setter Property="MinHeight" Value="22" />
-            <Setter Property="Padding" Value="8,2" />
-            <Setter Property="FontSize" Value="10.5" />
-            <Style.Triggers>
-                <Trigger Property="Tag">
-                    <Trigger.Value>
-                        <sys:Boolean>True</sys:Boolean>
-                    </Trigger.Value>
-                    <Setter Property="Background" Value="{DynamicResource ScadaRowSelectedBrush}" />
-                    <Setter Property="BorderBrush" Value="{DynamicResource ScadaSteelAccentBrush}" />
-                    <Setter Property="FontWeight" Value="Bold" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </Window.Resources>
     <DockPanel LastChildFill="True">

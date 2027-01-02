@@ -11,11 +11,9 @@ public sealed partial class TurbineSubsystemsEngine
         List<EventEnvelope> events,
         string turbineId,
         TurbineLockoutReason fault,
-        string alarmCode,
         bool isBreakerClose,
         long tick)
     {
-        _ = alarmCode;
         string verbKey = isBreakerClose ? "cmd_block.breaker_close" : "cmd_block.remote_restart";
         string suffix = isBreakerClose ? "brk" : "blk";
         if (fault == TurbineLockoutReason.PitchSafetyLockout)

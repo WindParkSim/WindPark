@@ -35,11 +35,14 @@ public sealed class MessageCatalog
         AllowTrailingCommas = true
     };
 
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, MessageCatalog> LocaleCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private static readonly Lazy<MessageCatalog> DefaultEnUsLazy =
         new(() => LoadFromDisk(MessageTemplateRenderer.DefaultLocale), isThreadSafe: true);
 
     private static readonly Lazy<MessageCatalog> PseudoLocaleLazy =
-        new(() => LoadFromDisk(MessageTemplateRenderer.PseudoLocale), isThreadSafe: true);
+        new(() => new MessageCatalog(MessageTemplateRenderer.PseudoLocale, Default._entries, Default._localeTerms), isThreadSafe: true);
 
     private readonly FrozenDictionary<string, MessageCatalogEntry> _entries;
     private readonly FrozenDictionary<string, string> _localeTerms;
@@ -71,7 +74,7 @@ public sealed class MessageCatalog
             return Pseudo;
         }
 
-        return LoadFromDisk(locale.Trim());
+        return LocaleCache.GetOrAdd(locale.Trim(), static loc => LoadFromDisk(loc));
     }
 
     public string Locale { get; }

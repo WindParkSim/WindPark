@@ -1079,7 +1079,7 @@ public sealed partial class TurbineSubsystemsEngine
                         out _,
                         out _))
                     {
-                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, blockingHwFault, hwAlarmCode, isBreakerClose: false, input.Tick);
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, blockingHwFault, isBreakerClose: false, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,
                             EngineId.TURBINE_SUBSYSTEMS,
@@ -1157,8 +1157,6 @@ public sealed partial class TurbineSubsystemsEngine
                                 current.SafeTelemetry.YawAngleDeg,
                                 current.SafeTelemetry.CableTwistTurns,
                                 weather.WindDirectionDeg);
-                            int totalEst = Math.Max(1, alignTicks) + brakeRelTicks + syncTicks;
-                            _ = totalEst;
                             current = current with
                             {
                                 ParkedByOperator = false,
@@ -1218,7 +1216,7 @@ public sealed partial class TurbineSubsystemsEngine
                         break;
                     }
                     // Abort any in-progress turbine actuators cleanly when PLC goes offline for reboot (Offline Systems Rule).
-                    current = AbortInProgressTurbineActuators(current, input.Tick, events, $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
+                    current = AbortInProgressTurbineActuators(current, input.Tick, events, "plc_abort.local_reboot", $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
                     // Staged 2-tick PLC firmware reboot & relay self-test (clears soft electrical trips, NOT physical seizure/fire).
                     current = current with
                     {
@@ -1309,7 +1307,7 @@ public sealed partial class TurbineSubsystemsEngine
                         out _,
                         out _))
                     {
-                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, brkHwCode, isBreakerClose: true, input.Tick);
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, isBreakerClose: true, input.Tick);
                         break;
                     }
                     if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))

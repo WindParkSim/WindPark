@@ -119,6 +119,7 @@ public sealed partial class TurbineSubsystemsEngine
         TurbineUnitState unit,
         long tick,
         List<EventEnvelope> events,
+        string abortReasonKey,
         string reason)
     {
         string scope = unit.TurbineId.ToUpperInvariant();
@@ -200,7 +201,8 @@ public sealed partial class TurbineSubsystemsEngine
             eventId: $"plc-abort-{unit.TurbineId}-t{tick}",
             tick: tick,
             targetEntityId: unit.TurbineId,
-            reasonText: reason,
+            unitId: unit.TurbineId,
+            abortReasonKey: abortReasonKey,
             controllerModuleId: TurbineControllerIds.For(unit.TurbineId).PlcConv,
             metadata: new Dictionary<string, string>
             {

@@ -24,6 +24,12 @@ public sealed partial class ScadaMainViewModel
     private string _masterHistoryMatchCountDisplay = "0 / 0";
     private int _restorableHistoryCount;
     private long _lastRenderedHistoryVersion = -1L;
+    private long _lastRenderedOpLogVersion = -1L;
+    private long _lastTrackedLogArrivalVersion = -1L;
+    private long _lastRenderedInboxVersion = -1L;
+    private IReadOnlyList<EventEnvelope>? _lastRenderedAlertsRef;
+    private IReadOnlyList<EventEnvelope>? _lastRenderedMessagesRef;
+    private IReadOnlyList<EventEnvelope>? _lastRenderedOpLogHistoryRef;
     private bool _forceHistoryRebuild;
     private readonly HashSet<string> _knownSessionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasSeededSessionEvents;
@@ -63,11 +69,7 @@ public sealed partial class ScadaMainViewModel
 
         SelectHistoryChannelFilterCommand = new RelayCommand(p =>
         {
-            if (p is MasterHistoryChannelFilter cf)
-            {
-                HistoryChannelFilter = cf;
-            }
-            else if (p is string raw && Enum.TryParse<MasterHistoryChannelFilter>(raw, ignoreCase: true, out var parsed))
+            if (MasterHistoryRowBuilder.TryParseChannelFilter(p, out var parsed))
             {
                 HistoryChannelFilter = parsed;
             }

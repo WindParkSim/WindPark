@@ -102,6 +102,23 @@ internal static class MasterHistoryRowBuilder
             SequenceId: ev.SequenceId);
     }
 
+    public static bool TryParseChannelFilter(object? param, out MasterHistoryChannelFilter parsed)
+    {
+        if (param is MasterHistoryChannelFilter cf)
+        {
+            parsed = cf;
+            return true;
+        }
+
+        if (param is string raw && Enum.TryParse(raw, ignoreCase: true, out parsed))
+        {
+            return true;
+        }
+
+        parsed = MasterHistoryChannelFilter.All;
+        return false;
+    }
+
     public static bool MatchesFilter(
         AlarmHistoryRowItem row,
         MasterHistoryChannelFilter channelFilter,
@@ -161,13 +178,16 @@ internal static class MasterHistoryRowBuilder
         MessageCatalog catalog)
     {
         var p = ScadaThemeManager.CurrentPalette;
-        var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot, messageCatalog: catalog);
-        int sp = card.ShortTimeDisplay.LastIndexOf(' ');
-        string shortClock = sp >= 0 && sp + 1 < card.ShortTimeDisplay.Length
-            ? card.ShortTimeDisplay[(sp + 1)..]
-            : card.ShortTimeDisplay;
+        var (day, min) = ScadaAlarmPresentation.ResolveEventClock(
+            ev.Tick,
+            snapshot.Tick,
+            snapshot.WeatherSite.DayNumber,
+            snapshot.WeatherSite.MinuteOfDay);
+        string longTime = ScadaAlarmPresentation.FormatLongTimestamp(day, min);
+        string shortClock = $"{Math.Clamp(min, 0, 1439) / 60:D2}:{Math.Clamp(min, 0, 1439) % 60:D2}";
+        string summary = catalog.FormatSummary(ev);
         string categoryLabel = ResolveCategoryLabel(ev);
-        var tier = ResolveHistoryPriorityTier(ev, card.IsLoto);
+        var tier = ResolveHistoryPriorityTier(ev, ev.Alert?.IsLoto == true);
         Brush cardBorderBrush = ResolveCardBorderBrush(ev, tier);
         Brush categoryBrush = (ev.Notice?.NoticeTag) switch
         {
@@ -177,7 +197,7 @@ internal static class MasterHistoryRowBuilder
             _ => p.TextSecondary
         };
         string target = string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId.Trim().ToUpperInvariant();
-        string headerLine = $"{card.LongTimeDisplay}  •  {target}";
+        string headerLine = $"{longTime}  •  {target}";
 
         return new OperationalLogRowItem(
             EntryId: ev.EventId,
@@ -186,7 +206,7 @@ internal static class MasterHistoryRowBuilder
             BadgeBackgroundBrush: p.BgWell,
             CardBorderBrush: cardBorderBrush,
             HeaderLineDisplay: headerLine,
-            Summary: card.Summary,
+            Summary: summary,
             ShowInLeftRailLog: ShouldShowInLeftRailLog(ev),
             ShortClockDisplay: shortClock,
             TargetEntityId: target);

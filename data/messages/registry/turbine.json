@@ -16,6 +16,8 @@
     "cmd_block.remote_restart": "Remote restart blocked",
     "plc_offline.rebooting": "Command failed. Local turbine PLC is rebooting.",
     "plc_offline.heartbeat_lost": "Command failed. Local turbine PLC heartbeat lost (controller offline).",
+    "plc_abort.local_reboot": "In-progress command aborted due to local PLC reboot.",
+    "plc_abort.ctrl_reboot": "Control PLC reboot forced safe stop.",
     "hvac_mode.fresh_air": "fresh-air intake",
     "hvac_mode.smoke_recirc": "closed-loop smoke recirculation",
     "estop_pending.both": "safety inspection and mechanical brake/drivetrain repair",
@@ -1143,13 +1145,14 @@
         "originKind": "CONTROLLER_SUPERVISION"
       },
       "requiredParams": [
-        { "name": "reasonText", "kind": "STRING" }
+        { "name": "unitId", "kind": "ENTITY_ID" },
+        { "name": "abortReasonKey", "kind": "LOCALE_KEY" }
       ],
       "actionLinks": [
-        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+        { "kind": "ASSET", "sourceParam": "unitId", "role": "PRIMARY" }
       ],
-      "template": "{reasonText}",
-      "sampleArgs": { "reasonText": "TUR-001: In-progress command aborted due to local PLC reboot." }
+      "template": "{unitId}: {@abortReasonKey}",
+      "sampleArgs": { "unitId": "TUR-001", "abortReasonKey": "plc_abort.local_reboot" }
     },
     {
       "messageId": "ALT_TURB_PLC_REBOOT_COMPLETED",

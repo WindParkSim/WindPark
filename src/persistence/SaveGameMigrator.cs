@@ -1478,14 +1478,20 @@ public static class SaveGameMigrator
             var stamped = item.Envelope with { SequenceId = seq++ };
             switch (item.Lane)
             {
-                case "activeAlert": activeAlerts.Insert(0, stamped); break;
-                case "histAlert": histAlerts.Insert(0, stamped); break;
-                case "activeMsg": activeMsgs.Insert(0, stamped); break;
-                case "archMsg": archMsgs.Insert(0, stamped); break;
-                case "opLog": opLog.Insert(0, stamped); break;
-                case "operational": operational.Insert(0, stamped); break;
-                case "milestone": milestone.Insert(0, stamped); break;
+                case "activeAlert": activeAlerts.Add(stamped); break;
+                case "histAlert": histAlerts.Add(stamped); break;
+                case "activeMsg": activeMsgs.Add(stamped); break;
+                case "archMsg": archMsgs.Add(stamped); break;
+                case "opLog": opLog.Add(stamped); break;
+                case "operational": operational.Add(stamped); break;
+                case "milestone": milestone.Add(stamped); break;
             }
+        }
+
+        static List<EventEnvelope> ReverseAndCap(List<EventEnvelope> list, int cap)
+        {
+            list.Reverse();
+            return list.Count > cap ? list.GetRange(0, cap) : list;
         }
 
         return buffers with
@@ -1495,13 +1501,13 @@ public static class SaveGameMigrator
             OperationalLog = null,
             EventQueues = new SaveEventQueueBuffers(
                 NextEventSequenceId: seq,
-                ActiveAlerts: activeAlerts.Take(250).ToList(),
-                HistoricalAlerts: histAlerts.Take(200).ToList(),
-                ActiveMessages: activeMsgs.Take(250).ToList(),
-                ArchivedMessages: archMsgs.Take(200).ToList(),
-                NoticeOpLogQueue: opLog.Take(300).ToList(),
-                NoticeOperationalQueue: operational.Take(200).ToList(),
-                NoticeMilestoneQueue: milestone.Take(100).ToList())
+                ActiveAlerts: ReverseAndCap(activeAlerts, 250),
+                HistoricalAlerts: ReverseAndCap(histAlerts, 200),
+                ActiveMessages: ReverseAndCap(activeMsgs, 250),
+                ArchivedMessages: ReverseAndCap(archMsgs, 200),
+                NoticeOpLogQueue: ReverseAndCap(opLog, 300),
+                NoticeOperationalQueue: ReverseAndCap(operational, 200),
+                NoticeMilestoneQueue: ReverseAndCap(milestone, 100))
         };
     }
 

@@ -47,1905 +47,647 @@ public static partial class ScadaEventEmitter
         public const string AltOemWx404ExtremeHeat = "ALT_OEM_WX_404_EXTREME_HEAT";
         public const string AltOemWx205ExtremeCold = "ALT_OEM_WX_205_EXTREME_COLD";
         public const string AltOemWx209SmokePlume = "ALT_OEM_WX_209_SMOKE_PLUME";
+        public const string AltOemWx208DustStorm = "ALT_OEM_WX_208_DUST_STORM";
+        public const string AltOemWild201AvianActivity = "ALT_OEM_WILD_201_AVIAN_ACTIVITY";
+        public const string AltOemWild202BatActivity = "ALT_OEM_WILD_202_BAT_ACTIVITY";
+        public const string AltOemWx102LightRain = "ALT_OEM_WX_102_LIGHT_RAIN";
+        public const string AltOemWx201ModerateRain = "ALT_OEM_WX_201_MODERATE_RAIN";
+        public const string AltOemWx402SevereRain = "ALT_OEM_WX_402_SEVERE_RAIN";
+        public const string AltOemWx403CulvertFlood = "ALT_OEM_WX_403_CULVERT_FLOOD";
+        public const string AltOemSec201MotionFenceVib = "ALT_OEM_SEC_201_MOTION_FENCE_VIB";
+        public const string AltOemSec401FenceCutBreach = "ALT_OEM_SEC_401_FENCE_CUT_BREACH";
+        public const string AltOemSec213RadarTrack = "ALT_OEM_SEC_213_RADAR_TRACK";
+        public const string AltOemSec413ConfirmedIntruder = "ALT_OEM_SEC_413_CONFIRMED_INTRUDER";
+        public const string AltOemSec215GroundVib = "ALT_OEM_SEC_215_GROUND_VIB";
+        public const string AltOemSec415TunnelingAlert = "ALT_OEM_SEC_415_TUNNELING_ALERT";
+        public const string AltOemSec202MotionFenceVib = "ALT_OEM_SEC_202_MOTION_FENCE_VIB";
+        public const string AltOemSec402FenceCutBreach = "ALT_OEM_SEC_402_FENCE_CUT_BREACH";
+        public const string AltOemSec214RadarTrack = "ALT_OEM_SEC_214_RADAR_TRACK";
+        public const string AltOemSec414ConfirmedIntruder = "ALT_OEM_SEC_414_CONFIRMED_INTRUDER";
+        public const string AltOemSec216GroundVib = "ALT_OEM_SEC_216_GROUND_VIB";
+        public const string AltOemSec416TunnelingAlert = "ALT_OEM_SEC_416_TUNNELING_ALERT";
+        public const string AltOemSec203BadgeGateHeld = "ALT_OEM_SEC_203_BADGE_GATE_HELD";
+        public const string AltOemSec403GateForced = "ALT_OEM_SEC_403_GATE_FORCED";
+        public const string AltOemSec204BadgeGateHeld = "ALT_OEM_SEC_204_BADGE_GATE_HELD";
+        public const string AltOemSec404GateForced = "ALT_OEM_SEC_404_GATE_FORCED";
+        public const string AltOemSec205DoorHeldMotion = "ALT_OEM_SEC_205_DOOR_HELD_MOTION";
+        public const string AltOemSec405DoorForced = "ALT_OEM_SEC_405_DOOR_FORCED";
+        public const string AltOemSec217AuthRejected = "ALT_OEM_SEC_217_AUTH_REJECTED";
+        public const string AltOemSec417ReaderTamper = "ALT_OEM_SEC_417_READER_TAMPER";
+        public const string AltOemSec418GlassBreak = "ALT_OEM_SEC_418_GLASS_BREAK";
+        public const string AltOemCyb201LateralScan = "ALT_OEM_CYB_201_LATERAL_SCAN";
+        public const string AltOemCyb401OtIntrusion = "ALT_OEM_CYB_401_OT_INTRUSION";
 
         public static EventEnvelope EmitAltUsrThresholdTriggered(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string sensorId, string sensorName, string readingDisplay, string comparisonKey, string thresholdDisplay, string ruleLabelSuffix, AlarmSeverity severity = AlarmSeverity.WARNING, string? alarmCodeOverride = null, bool isLotoOverride = false, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("sensorId", sensorId), MessageArg.String("sensorName", sensorName), MessageArg.String("readingDisplay", readingDisplay), MessageArg.LocaleKey("comparisonKey", comparisonKey), MessageArg.String("thresholdDisplay", thresholdDisplay), MessageArg.String("ruleLabelSuffix", ruleLabelSuffix));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet(string.IsNullOrWhiteSpace(alarmCodeOverride) ? "USR-000" : alarmCodeOverride!.Trim().ToUpperInvariant(), severity, AlertOriginKind.USER_SENSOR_RULE, IsLoto: (false || isLotoOverride), AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "USER_CUSTOM_SENSOR_ALARM", AltUsrThresholdTriggered, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltUsrThresholdTriggered(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("USR-000", AlarmSeverity.WARNING, AlertOriginKind.USER_SENSOR_RULE, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "USER_CUSTOM_SENSOR_ALARM", AltUsrThresholdTriggered, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemGrid215HighDlrAmpacity(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("GRID-215", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_215", AltOemGrid215HighDlrAmpacity, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemGrid215HighDlrAmpacity(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("GRID-215", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_215", AltOemGrid215HighDlrAmpacity, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemBess301BankOvertemp(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("BESS-301", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_301", AltOemBess301BankOvertemp, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemBess301BankOvertemp(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("BESS-301", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_301", AltOemBess301BankOvertemp, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemBess401HOffGasAlert(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("BESS-401", AlarmSeverity.EMERGENCY, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_401", AltOemBess401HOffGasAlert, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemBess401HOffGasAlert(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("BESS-401", AlarmSeverity.EMERGENCY, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_401", AltOemBess401HOffGasAlert, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemBess201HvacSupplyHigh(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("BESS-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_201", AltOemBess201HvacSupplyHigh, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemBess201HvacSupplyHigh(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("BESS-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_201", AltOemBess201HvacSupplyHigh, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemXfmr201TopOilTempHigh(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("XFMR-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_201", AltOemXfmr201TopOilTempHigh, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemXfmr201TopOilTempHigh(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("XFMR-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_201", AltOemXfmr201TopOilTempHigh, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemXfmr401TopOilTempCrit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("XFMR-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_401", AltOemXfmr401TopOilTempCrit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemXfmr401TopOilTempCrit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("XFMR-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_401", AltOemXfmr401TopOilTempCrit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemXfmr202DgaHElevated(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("XFMR-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_202", AltOemXfmr202DgaHElevated, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemXfmr202DgaHElevated(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("XFMR-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_202", AltOemXfmr202DgaHElevated, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemXfmr402DgaHCritical(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("XFMR-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_402", AltOemXfmr402DgaHCritical, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemXfmr402DgaHCritical(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("XFMR-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_XFMR_402", AltOemXfmr402DgaHCritical, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemGrid401GridLoss(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("GRID-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_401", AltOemGrid401GridLoss, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemGrid401GridLoss(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("GRID-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_401", AltOemGrid401GridLoss, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemGrid210PoiVoltageBand(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("GRID-210", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_210", AltOemGrid210PoiVoltageBand, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemGrid210PoiVoltageBand(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("GRID-210", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_GRID_210", AltOemGrid210PoiVoltageBand, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemAux403AuxBusLoss(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("AUX-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_403", AltOemAux403AuxBusLoss, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemAux403AuxBusLoss(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("AUX-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_403", AltOemAux403AuxBusLoss, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemAux401FuelDepleted(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("AUX-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_401", AltOemAux401FuelDepleted, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemAux401FuelDepleted(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("AUX-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_401", AltOemAux401FuelDepleted, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemAux404ServiceHrLimit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("AUX-404", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_404", AltOemAux404ServiceHrLimit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemAux404ServiceHrLimit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("AUX-404", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_AUX_404", AltOemAux404ServiceHrLimit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec206DoorHeldOpen(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-206", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_206", AltOemSec206DoorHeldOpen, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec206DoorHeldOpen(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-206", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_206", AltOemSec206DoorHeldOpen, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec406ForcedTamper(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-406", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_406", AltOemSec406ForcedTamper, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec406ForcedTamper(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-406", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_406", AltOemSec406ForcedTamper, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemThrm201SwitchyardHotSpot(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("THRM-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_201", AltOemThrm201SwitchyardHotSpot, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemThrm201SwitchyardHotSpot(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("THRM-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_201", AltOemThrm201SwitchyardHotSpot, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemThrm401SwitchyardThermal(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("THRM-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_401", AltOemThrm401SwitchyardThermal, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemThrm401SwitchyardThermal(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("THRM-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_401", AltOemThrm401SwitchyardThermal, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec211YardMotion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-211", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_211", AltOemSec211YardMotion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec211YardMotion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-211", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_211", AltOemSec211YardMotion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec411HvYardIntrusion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-411", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_411", AltOemSec411HvYardIntrusion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec411HvYardIntrusion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-411", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_411", AltOemSec411HvYardIntrusion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec207CabinetHeldOpen(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-207", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_207", AltOemSec207CabinetHeldOpen, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec207CabinetHeldOpen(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-207", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_207", AltOemSec207CabinetHeldOpen, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec407CabinetTamper(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-407", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_407", AltOemSec407CabinetTamper, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec407CabinetTamper(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-407", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_407", AltOemSec407CabinetTamper, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemThrm202BessHotSpot(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("THRM-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_202", AltOemThrm202BessHotSpot, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemThrm202BessHotSpot(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("THRM-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_202", AltOemThrm202BessHotSpot, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemThrm402BessThermalCrit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("THRM-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_402", AltOemThrm402BessThermalCrit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemThrm402BessThermalCrit(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("THRM-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_THRM_402", AltOemThrm402BessThermalCrit, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec212YardMotion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-212", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_212", AltOemSec212YardMotion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec212YardMotion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-212", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_212", AltOemSec212YardMotion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemSec412BessIntrusion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("SEC-412", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_412", AltOemSec412BessIntrusion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemSec412BessIntrusion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("SEC-412", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_412", AltOemSec412BessIntrusion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemCyb202LateralScan(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("CYB-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_202", AltOemCyb202LateralScan, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemCyb202LateralScan(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("CYB-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_202", AltOemCyb202LateralScan, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemCyb402RelayHackAttempt(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("CYB-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_402", AltOemCyb402RelayHackAttempt, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemCyb402RelayHackAttempt(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("CYB-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_402", AltOemCyb402RelayHackAttempt, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemCyb203LateralScan(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("CYB-203", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_203", AltOemCyb203LateralScan, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemCyb203LateralScan(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("CYB-203", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_203", AltOemCyb203LateralScan, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemCyb403PcsHackAttempt(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("CYB-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_403", AltOemCyb403PcsHackAttempt, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemCyb403PcsHackAttempt(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("CYB-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_403", AltOemCyb403PcsHackAttempt, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemBess208CellHealthLow(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("BESS-208", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_208", AltOemBess208CellHealthLow, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemBess208CellHealthLow(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("BESS-208", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_208", AltOemBess208CellHealthLow, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemBess408CellEndOfLife(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("BESS-408", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_408", AltOemBess408CellEndOfLife, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemBess408CellEndOfLife(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("BESS-408", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_BESS_408", AltOemBess408CellEndOfLife, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx202HighWind(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_202", AltOemWx202HighWind, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemWx202HighWind(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_202", AltOemWx202HighWind, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx401SevereGale(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_401", AltOemWx401SevereGale, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemWx401SevereGale(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_401", AltOemWx401SevereGale, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx204HeatWaveWarn(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-204", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_204", AltOemWx204HeatWaveWarn, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemWx204HeatWaveWarn(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-204", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_204", AltOemWx204HeatWaveWarn, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx404ExtremeHeat(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-404", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_404", AltOemWx404ExtremeHeat, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemWx404ExtremeHeat(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-404", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_404", AltOemWx404ExtremeHeat, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx205ExtremeCold(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-205", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_205", AltOemWx205ExtremeCold, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        internal static EventEnvelope BuildFromArgs_AltOemWx205ExtremeCold(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
-        {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-205", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_205", AltOemWx205ExtremeCold, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
         }
 
         public static EventEnvelope EmitAltOemWx209SmokePlume(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("WX-209", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_209", AltOemWx209SmokePlume, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
-        internal static EventEnvelope BuildFromArgs_AltOemWx209SmokePlume(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, ImmutableArray<MessageArg> immArgs, string? eventTypeOverride, string? conditionKey, string? groupKey, IReadOnlyList<EventAttribute>? attributes, IReadOnlyDictionary<string, string>? metadata)
+        public static EventEnvelope EmitAltOemWx208DustStorm(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
-            IReadOnlyList<EventEntityLink>? extraLinks = null;
-            var linkBuilder = ImmutableArray.CreateBuilder<EventEntityLink>(2 + (extraLinks?.Count ?? 0));
-            string lnkId0 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId0))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.ASSET, lnkId0, null, "PRIMARY", null));
-            }
-            string lnkId1 = ScadaEventEmitter.ResolveLinkSource("sensorId", targetEntityId, immArgs);
-            string lnkParent1 = ScadaEventEmitter.ResolveLinkSource("$target", targetEntityId, immArgs);
-            if (!string.IsNullOrEmpty(lnkId1))
-            {
-                linkBuilder.Add(new EventEntityLink(EventEntityLinkKind.SENSOR, lnkId1, string.IsNullOrEmpty(lnkParent1) ? null : lnkParent1, "SOURCE", null));
-            }
-            if (extraLinks is not null)
-            {
-                for (int i = 0; i < extraLinks.Count; i++) linkBuilder.Add(extraLinks[i]);
-            }
-            var resolvedLinks = linkBuilder.ToImmutable();
-            var mergedAttrs = ScadaEventEmitter.MergeAttributes(attributes, Array.Empty<EventAttribute>());
-            var facet = new AlertFacet("WX-209", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_209", AltOemWx209SmokePlume, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, 1, metadata);
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WX-208", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_208", AltOemWx208DustStorm, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWild201AvianActivity(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WILD-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WILD_201", AltOemWild201AvianActivity, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWild202BatActivity(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WILD-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WILD_202", AltOemWild202BatActivity, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWx102LightRain(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WX-102", AlarmSeverity.INFO, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_102", AltOemWx102LightRain, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWx201ModerateRain(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WX-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_201", AltOemWx201ModerateRain, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWx402SevereRain(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WX-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_402", AltOemWx402SevereRain, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemWx403CulvertFlood(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("WX-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_WX_403", AltOemWx403CulvertFlood, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec201MotionFenceVib(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_201", AltOemSec201MotionFenceVib, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec401FenceCutBreach(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_401", AltOemSec401FenceCutBreach, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec213RadarTrack(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-213", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_213", AltOemSec213RadarTrack, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec413ConfirmedIntruder(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-413", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_413", AltOemSec413ConfirmedIntruder, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec215GroundVib(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-215", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_215", AltOemSec215GroundVib, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec415TunnelingAlert(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-415", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_415", AltOemSec415TunnelingAlert, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec202MotionFenceVib(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-202", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_202", AltOemSec202MotionFenceVib, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec402FenceCutBreach(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-402", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_402", AltOemSec402FenceCutBreach, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec214RadarTrack(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-214", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_214", AltOemSec214RadarTrack, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec414ConfirmedIntruder(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-414", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_414", AltOemSec414ConfirmedIntruder, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec216GroundVib(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-216", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_216", AltOemSec216GroundVib, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec416TunnelingAlert(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-416", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_416", AltOemSec416TunnelingAlert, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec203BadgeGateHeld(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-203", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_203", AltOemSec203BadgeGateHeld, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec403GateForced(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-403", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_403", AltOemSec403GateForced, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec204BadgeGateHeld(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-204", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_204", AltOemSec204BadgeGateHeld, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec404GateForced(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-404", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_404", AltOemSec404GateForced, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec205DoorHeldMotion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-205", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_205", AltOemSec205DoorHeldMotion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec405DoorForced(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-405", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_405", AltOemSec405DoorForced, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec217AuthRejected(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-217", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_217", AltOemSec217AuthRejected, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec417ReaderTamper(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-417", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_417", AltOemSec417ReaderTamper, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemSec418GlassBreak(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("SEC-418", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_SEC_418", AltOemSec418GlassBreak, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemCyb201LateralScan(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("CYB-201", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_201", AltOemCyb201LateralScan, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+        }
+
+        public static EventEnvelope EmitAltOemCyb401OtIntrusion(EngineId sourceEngine, string eventId, long tick, string? targetEntityId, string hostId, string sensorId, string readingDisplay, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        {
+            var immArgs = ImmutableArray.Create(MessageArg.EntityId("hostId", hostId), MessageArg.EntityId("sensorId", sensorId), MessageArg.String("readingDisplay", readingDisplay));
+            var resolvedLinks = ScadaEventEmitter.ResolveTwoLinks(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, EventEntityLinkKind.SENSOR, sensorId, targetEntityId, "SOURCE", null, extraLinks);
+            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
+            var facet = new AlertFacet("CYB-401", AlarmSeverity.CRITICAL, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
+            return ScadaEventEmitter.CreateAlertEnvelope(sourceEngine, eventId, tick, targetEntityId, eventTypeOverride ?? "OEM_SENSOR_ALERT_CYB_401", AltOemCyb401OtIntrusion, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
     }

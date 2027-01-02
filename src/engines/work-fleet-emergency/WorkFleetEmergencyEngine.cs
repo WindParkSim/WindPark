@@ -719,10 +719,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                     DisplayTitle: $"Routine {kindLabel}",
                     LotoRequestRaised: !lotoReady,
                     LotoScope: LotoScope.TURBINE),
-                sourceLabel: "On-Site Maintenance Crew Dispatch",
-                detailSuffix: lotoReady
-                    ? " Unit parked and LOTO verified in clear weather; crew queued to start."
-                    : " Awaiting turbine LOTO verification before crew entry.");
+                sourceLabel: "On-Site Maintenance Crew Dispatch");
 
             if (!lotoReady)
             {
@@ -1000,8 +997,7 @@ public sealed partial class WorkFleetEmergencyEngine : ISimulationEngine
                         StatusReasonCode: rescueAgency == EmergencyAgencyType.FIRE
                             ? WorkOrderStatusReason.FIRE_ACTIVE_SUPPRESSION
                             : WorkOrderStatusReason.NONE),
-                    sourceLabel: "Emergency Response Auto-Dispatch",
-                    detailSuffix: $" {rescueAgency} unit dispatched immediately after LOTO breach.");
+                    sourceLabel: "Emergency Response Auto-Dispatch");
                 continue;
             }
 

@@ -276,9 +276,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 CreatedAtTick: input.Tick,
                 ArrivalSequence: orderIndex),
             sourceLabel: "Plant Construction & Upgrades Desk",
-            detailSuffix: gateBlockedReason is null
-                ? $" Duration {spec.DurationLabel}; mobilization started."
-                : $" Held: {gateBlockedReason}",
             extraMetadata: new Dictionary<string, string>
             {
                 ["projectId"] = projectId,
@@ -487,7 +484,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     CreatedAtTick: input.Tick,
                     ArrivalSequence: orderIndex),
                 sourceLabel: "Plant Construction & Upgrades Desk",
-                detailSuffix: $" Linked unit retrofits ({eligibleUnits.Count}): {string.Join(", ", eligibleUnits.Select(static u => u.TurbineId))}.",
                 extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
         }
 
@@ -526,7 +522,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     CreatedAtTick: input.Tick,
                     ArrivalSequence: seq),
                 sourceLabel: "Plant Construction & Upgrades Desk",
-                detailSuffix: " Turbine LOTO required prior to installation.",
                 extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
         }
 

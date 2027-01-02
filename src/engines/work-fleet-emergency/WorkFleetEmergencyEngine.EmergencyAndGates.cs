@@ -1593,7 +1593,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 tick,
                 childOrder,
                 sourceLabel: $"Post-Incident Safety Survey ({wo.WorkOrderId})",
-                detailSuffix: " Queued pending operator approval.",
                 extraMetadata: new Dictionary<string, string>
                 {
                     ["parentWorkOrderId"] = wo.WorkOrderId,

@@ -96,7 +96,7 @@ public sealed partial class TurbineSubsystemsEngine
                 bool inducedSafeStop = isCritical && isLive;
                 if (inducedSafeStop)
                 {
-                    current = AbortInProgressTurbineActuators(current, tick, events, $"{current.TurbineId}: Control PLC reboot ({def.ControllerModuleId}) forced safe stop.");
+                    current = AbortInProgressTurbineActuators(current, tick, events, "plc_abort.ctrl_reboot", $"{current.TurbineId}: Control PLC reboot ({def.ControllerModuleId}) forced safe stop.");
                     if (def.ControllerModuleId.EndsWith("-PLC-CONV", StringComparison.OrdinalIgnoreCase))
                     {
                         current = current with

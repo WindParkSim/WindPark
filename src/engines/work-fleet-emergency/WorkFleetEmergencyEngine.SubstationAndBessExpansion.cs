@@ -103,9 +103,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 PhaseTotalCount: 2,
                 GateBlockedReason: activeUpgrade.GateBlockedReason),
             sourceLabel: "Capital Expansion & Construction Desk",
-            detailSuffix: isGreenfieldBuild
-                ? $" External HV contractor mobilized (~{totalTicks / 60} hr); no LOTO required."
-                : $" Awaiting SUB-001 breaker open + Electrical LOTO (~{totalTicks / 60} hr).",
             extraMetadata: subMeta);
 
         RegisterWorkOrder(

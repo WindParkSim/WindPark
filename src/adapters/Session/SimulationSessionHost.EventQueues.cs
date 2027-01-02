@@ -35,6 +35,10 @@ public sealed partial class SimulationSessionHost
     private IReadOnlyList<EventEnvelope> _cachedActiveAlerts = Array.Empty<EventEnvelope>();
     private IReadOnlyList<EventEnvelope> _cachedActiveMessages = Array.Empty<EventEnvelope>();
     private IReadOnlyList<EventEnvelope> _cachedMasterHistory = Array.Empty<EventEnvelope>();
+    private int _cachedUnreadAlerts;
+    private int _cachedCriticalAlerts;
+    private int _cachedUnreadMessages;
+    private int _cachedUnreadUrgentMessages;
 
     public bool MarkEventRead(string eventId)
     {
@@ -323,6 +327,7 @@ public sealed partial class SimulationSessionHost
         if (restored > 0)
         {
             _activeAlerts.Sort(static (a, b) => b.SequenceId.CompareTo(a.SequenceId));
+            _activeMessages.Sort(static (a, b) => b.SequenceId.CompareTo(a.SequenceId));
             TrimActiveAlertsToCapLocked();
             TrimActiveMessagesToCapLocked();
             BumpHistoryVersionLocked();
@@ -375,31 +380,6 @@ public sealed partial class SimulationSessionHost
         });
         _cachedActiveMessages = sortedMessages;
 
-        int totalHistory = _activeAlerts.Count
-            + _historicalAlerts.Count
-            + _activeMessages.Count
-            + _archivedMessages.Count
-            + _noticeOpLogQueue.Count
-            + _noticeOperationalQueue.Count
-            + _noticeMilestoneQueue.Count;
-
-        var merged = new List<EventEnvelope>(totalHistory);
-        merged.AddRange(_activeAlerts);
-        merged.AddRange(_historicalAlerts);
-        merged.AddRange(_activeMessages);
-        merged.AddRange(_archivedMessages);
-        merged.AddRange(_noticeOpLogQueue);
-        merged.AddRange(_noticeOperationalQueue);
-        merged.AddRange(_noticeMilestoneQueue);
-        merged.Sort(static (a, b) => b.SequenceId.CompareTo(a.SequenceId));
-        _cachedMasterHistory = merged;
-        _cachedProjectionVersion = _historyVersion;
-    }
-
-    private ScadaSnapshot ApplyCachedEventQueuesToSnapshotLocked(ScadaSnapshot baseSnapshot)
-    {
-        EnsureEventProjectionsFreshLocked();
-
         int unreadAlerts = 0;
         int critAlerts = 0;
         for (int i = 0; i < _cachedActiveAlerts.Count; i++)
@@ -424,6 +404,102 @@ public sealed partial class SimulationSessionHost
             }
         }
 
+        _cachedUnreadAlerts = unreadAlerts;
+        _cachedCriticalAlerts = critAlerts;
+        _cachedUnreadMessages = unreadMsgs;
+        _cachedUnreadUrgentMessages = unreadUrgentMsgs;
+
+        _cachedMasterHistory = MergeSevenLanesDescendingBySequenceId(
+            _activeAlerts,
+            _historicalAlerts,
+            _activeMessages,
+            _archivedMessages,
+            _noticeOpLogQueue,
+            _noticeOperationalQueue,
+            _noticeMilestoneQueue);
+        _cachedProjectionVersion = _historyVersion;
+    }
+
+    private static List<EventEnvelope> MergeSevenLanesDescendingBySequenceId(
+        List<EventEnvelope> l0,
+        List<EventEnvelope> l1,
+        List<EventEnvelope> l2,
+        List<EventEnvelope> l3,
+        List<EventEnvelope> l4,
+        List<EventEnvelope> l5,
+        List<EventEnvelope> l6)
+    {
+        int total = l0.Count + l1.Count + l2.Count + l3.Count + l4.Count + l5.Count + l6.Count;
+        var merged = new List<EventEnvelope>(total);
+        if (total == 0)
+        {
+            return merged;
+        }
+
+        if (!IsSortedDescendingBySequenceId(l0)
+            || !IsSortedDescendingBySequenceId(l1)
+            || !IsSortedDescendingBySequenceId(l2)
+            || !IsSortedDescendingBySequenceId(l3)
+            || !IsSortedDescendingBySequenceId(l4)
+            || !IsSortedDescendingBySequenceId(l5)
+            || !IsSortedDescendingBySequenceId(l6))
+        {
+            merged.AddRange(l0);
+            merged.AddRange(l1);
+            merged.AddRange(l2);
+            merged.AddRange(l3);
+            merged.AddRange(l4);
+            merged.AddRange(l5);
+            merged.AddRange(l6);
+            merged.Sort(static (a, b) => b.SequenceId.CompareTo(a.SequenceId));
+            return merged;
+        }
+
+        int i0 = 0, i1 = 0, i2 = 0, i3 = 0, i4 = 0, i5 = 0, i6 = 0;
+        for (int emitted = 0; emitted < total; emitted++)
+        {
+            int bestLane = -1;
+            long bestSeq = long.MinValue;
+
+            if (i0 < l0.Count && l0[i0].SequenceId > bestSeq) { bestSeq = l0[i0].SequenceId; bestLane = 0; }
+            if (i1 < l1.Count && l1[i1].SequenceId > bestSeq) { bestSeq = l1[i1].SequenceId; bestLane = 1; }
+            if (i2 < l2.Count && l2[i2].SequenceId > bestSeq) { bestSeq = l2[i2].SequenceId; bestLane = 2; }
+            if (i3 < l3.Count && l3[i3].SequenceId > bestSeq) { bestSeq = l3[i3].SequenceId; bestLane = 3; }
+            if (i4 < l4.Count && l4[i4].SequenceId > bestSeq) { bestSeq = l4[i4].SequenceId; bestLane = 4; }
+            if (i5 < l5.Count && l5[i5].SequenceId > bestSeq) { bestSeq = l5[i5].SequenceId; bestLane = 5; }
+            if (i6 < l6.Count && l6[i6].SequenceId > bestSeq) { bestLane = 6; }
+
+            merged.Add(bestLane switch
+            {
+                0 => l0[i0++],
+                1 => l1[i1++],
+                2 => l2[i2++],
+                3 => l3[i3++],
+                4 => l4[i4++],
+                5 => l5[i5++],
+                _ => l6[i6++]
+            });
+        }
+
+        return merged;
+    }
+
+    private static bool IsSortedDescendingBySequenceId(List<EventEnvelope> lane)
+    {
+        for (int i = 1; i < lane.Count; i++)
+        {
+            if (lane[i].SequenceId > lane[i - 1].SequenceId)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private ScadaSnapshot ApplyCachedEventQueuesToSnapshotLocked(ScadaSnapshot baseSnapshot)
+    {
+        EnsureEventProjectionsFreshLocked();
+
         return baseSnapshot with
         {
             HistoryVersion = _historyVersion,
@@ -433,11 +509,11 @@ public sealed partial class SimulationSessionHost
             PlantKpis = baseSnapshot.PlantKpis with
             {
                 ActiveAlarmCount = _cachedActiveAlerts.Count,
-                CriticalAlarmCount = critAlerts,
+                CriticalAlarmCount = _cachedCriticalAlerts,
                 ActiveMessageCount = _cachedActiveMessages.Count,
-                UnreadAlertCount = unreadAlerts,
-                UnreadMessageCount = unreadMsgs,
-                UnreadUrgentMessageCount = unreadUrgentMsgs
+                UnreadAlertCount = _cachedUnreadAlerts,
+                UnreadMessageCount = _cachedUnreadMessages,
+                UnreadUrgentMessageCount = _cachedUnreadUrgentMessages
             }
         };
     }
