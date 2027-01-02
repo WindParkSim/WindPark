@@ -44,8 +44,7 @@ public sealed record EventEnvelope
         AlertFacet? alert = null,
         MessageFacet? message = null,
         NoticeFacet? notice = null,
-        IReadOnlyDictionary<string, string>? metadata = null,
-        string? legacyRawSummary = null)
+        IReadOnlyDictionary<string, string>? metadata = null)
     {
         EventId = eventId;
         SequenceId = Math.Max(0L, sequenceId);
@@ -69,62 +68,7 @@ public sealed record EventEnvelope
         Message = message;
         Notice = notice;
         Metadata = metadata;
-        LegacyRawSummary = legacyRawSummary;
-        _fallbackSeverity = alert?.Severity ?? AlarmSeverity.INFO;
-        _fallbackAlarmCode = alert?.AlarmCode ?? message?.ReferenceCode;
     }
-
-    /// <summary>
-    /// Wave 1 strangler-fig compatibility constructor for unmigrated call sites and INTERNAL_BUS_ONLY bus events.
-    /// Player-facing call sites migrate incrementally in Wave 2 to ScadaEventEmitter.&lt;Domain&gt;.
-    /// </summary>
-    public EventEnvelope(
-        string EventId,
-        long Tick,
-        EngineId SourceEngine,
-        string? TargetEntityId,
-        string EventType,
-        AlarmSeverity Severity,
-        EventVisibility Visibility,
-        string? AlarmCode,
-        string Summary,
-        IReadOnlyDictionary<string, string>? Metadata = null)
-        : this(
-            eventId: EventId,
-            tick: Tick,
-            sourceEngine: SourceEngine,
-            targetEntityId: TargetEntityId,
-            eventType: EventType,
-            visibility: Visibility,
-            channel: Visibility == EventVisibility.PLAYER_SCADA ? EventChannel.ALERT : EventChannel.INTERNAL,
-            messageId: null,
-            args: ImmutableArray<MessageArg>.Empty,
-            sequenceId: 0,
-            lastUpdatedTick: null,
-            occurrenceCount: 1,
-            conditionKey: null,
-            groupKey: null,
-            inboxState: Visibility == EventVisibility.PLAYER_SCADA ? EventInboxState.ACTIVE : EventInboxState.LOG_ONLY,
-            isRead: Visibility != EventVisibility.PLAYER_SCADA,
-            links: ImmutableArray<EventEntityLink>.Empty,
-            attributes: ImmutableArray<EventAttribute>.Empty,
-            alert: Visibility == EventVisibility.PLAYER_SCADA && !string.IsNullOrWhiteSpace(AlarmCode)
-                ? new AlertFacet(
-                    AlarmCode: AlarmCode.Trim().ToUpperInvariant(),
-                    Severity: Severity,
-                    OriginKind: AlertOriginKind.NON_SENSOR_OPERATIONAL)
-                : null,
-            message: null,
-            notice: null,
-            metadata: Metadata,
-            legacyRawSummary: Visibility == EventVisibility.PLAYER_SCADA ? Summary : (string.IsNullOrEmpty(Summary) ? null : Summary))
-    {
-        _fallbackSeverity = Severity;
-        _fallbackAlarmCode = AlarmCode;
-    }
-
-    private readonly AlarmSeverity _fallbackSeverity;
-    private readonly string? _fallbackAlarmCode;
 
     public string EventId { get; init; }
     public long SequenceId { get; init; }
@@ -149,22 +93,17 @@ public sealed record EventEnvelope
     public NoticeFacet? Notice { get; init; }
     public IReadOnlyDictionary<string, string>? Metadata { get; init; }
 
-    /// <summary>
-    /// Transitional Wave 1 raw text fallback for unmigrated call sites; null for canonical ScadaEventEmitter events.
-    /// </summary>
-    public string? LegacyRawSummary { get; init; }
+    [JsonIgnore]
+    public AlarmSeverity Severity => Alert?.Severity ?? AlarmSeverity.INFO;
 
     [JsonIgnore]
-    public AlarmSeverity Severity => Alert?.Severity ?? _fallbackSeverity;
-
-    [JsonIgnore]
-    public string? AlarmCode => Alert?.AlarmCode ?? Message?.ReferenceCode ?? _fallbackAlarmCode;
+    public string? AlarmCode => Alert?.AlarmCode ?? Message?.ReferenceCode;
 
     /// <summary>
-    /// Transitional compatibility reader used only by unmigrated Wave 1 call sites; UI edge must render via MessageCatalog.
+    /// Diagnostic identifier or raw-arg fallback; UI edge renders localized prose via MessageCatalog.
     /// </summary>
     [JsonIgnore]
-    public string Summary => LegacyRawSummary ?? TryExtractRawArgFallback() ?? MessageId ?? EventType;
+    public string Summary => TryExtractRawArgFallback() ?? MessageId ?? EventType;
 
     public bool TryGetArg(string key, out MessageArg arg)
     {
@@ -237,6 +176,14 @@ public sealed record EventEnvelope
             {
                 return a.StringValue;
             }
+        }
+
+        if (Channel == EventChannel.INTERNAL
+            && Metadata is not null
+            && Metadata.TryGetValue("statusMessage", out string? statusMsg)
+            && !string.IsNullOrEmpty(statusMsg))
+        {
+            return statusMsg;
         }
 
         return null;

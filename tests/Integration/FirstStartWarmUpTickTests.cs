@@ -59,8 +59,8 @@ public sealed class FirstStartWarmUpTickTests
         Assert.True(tick1.RecentHistorian!.Count >= 2, "Expected baseline + tick-1 historian points after warm-up.");
 
         // Inject SCADA-100 after tick 1 -> sits at index 0 while preserving any tick-1 simulation alarms
-        int preWelcomeCount = session.CurrentSnapshot.ActiveAlarms.Count;
-        var welcome = new EventEnvelope(
+        int preWelcomeCount = session.CurrentSnapshot.ActiveAlerts.Count;
+        var welcome = TestEventFactory.Create(
             EventId: "evt-scada-welcome-001",
             Tick: session.CurrentSnapshot.Tick,
             SourceEngine: EngineId.PLANT_BESS_GRID,
@@ -72,8 +72,8 @@ public sealed class FirstStartWarmUpTickTests
             Summary: "Welcome to WindPark SCADA. All systems online.");
         Assert.NotNull(session.TryInjectStartupWelcomeAlarm(welcome));
 
-        Assert.Equal(preWelcomeCount + 1, session.CurrentSnapshot.ActiveAlarms.Count);
-        Assert.Equal("SCADA-100", session.CurrentSnapshot.ActiveAlarms[0].AlarmCode);
-        Assert.Equal(1, session.CurrentSnapshot.ActiveAlarms[0].Tick);
+        Assert.Equal(preWelcomeCount + 1, session.CurrentSnapshot.ActiveAlerts.Count);
+        Assert.Equal("SCADA-100", session.CurrentSnapshot.ActiveAlerts[0].AlarmCode);
+        Assert.Equal(1, session.CurrentSnapshot.ActiveAlerts[0].Tick);
     }
 }

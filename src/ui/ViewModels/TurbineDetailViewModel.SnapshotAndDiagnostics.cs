@@ -1111,10 +1111,7 @@ public sealed partial class TurbineDetailViewModel
         var seenEventIds = new HashSet<string>(StringComparer.Ordinal);
         int seq = 0;
 
-        var activeAlertsSource = snapshot.ActiveAlerts is { Count: > 0 }
-            ? snapshot.ActiveAlerts
-            : snapshot.ActiveAlarms;
-        foreach (var ev in activeAlertsSource)
+        foreach (var ev in snapshot.SafeActiveAlerts)
         {
             if (ev.Channel != EventChannel.ALERT) continue;
             if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
@@ -1130,31 +1127,13 @@ public sealed partial class TurbineDetailViewModel
 
         if (!_hideAlarmHistory)
         {
-            bool hasSyntheticAck = snapshot.AcknowledgedAlarms is { Count: > 0 }
-                && (snapshot.MasterHistory is null
-                    || !snapshot.MasterHistory.Any(e => string.Equals(e.EventId, snapshot.AcknowledgedAlarms[0].Alarm.EventId, StringComparison.Ordinal)));
-            if (!hasSyntheticAck && snapshot.MasterHistory is { Count: > 0 })
+            foreach (var ev in snapshot.SafeMasterHistory)
             {
-                foreach (var ev in snapshot.MasterHistory)
+                if (ev.Channel != EventChannel.ALERT || ev.InboxState != EventInboxState.SHELVED) continue;
+                if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                if (seenEventIds.Add(ev.EventId))
                 {
-                    if (ev.Channel != EventChannel.ALERT || ev.InboxState != EventInboxState.SHELVED) continue;
-                    if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (seenEventIds.Add(ev.EventId))
-                    {
-                        timelineEntries.Add((ev, seq++));
-                    }
-                }
-            }
-            else if (snapshot.AcknowledgedAlarms is not null)
-            {
-                foreach (var ack in snapshot.AcknowledgedAlarms)
-                {
-                    var ev = ack.Alarm;
-                    if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-                    if (seenEventIds.Add(ev.EventId))
-                    {
-                        timelineEntries.Add((ev, seq++));
-                    }
+                    timelineEntries.Add((ev, seq++));
                 }
             }
         }

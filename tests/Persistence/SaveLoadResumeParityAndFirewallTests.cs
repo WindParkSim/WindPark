@@ -187,7 +187,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 Assert.True(double.IsFinite(snap.PlantBessGrid.CashBalanceUsd), $"[{scenario}] Non-finite CashBalanceUsd after reload.");
                 Assert.True(double.IsFinite(snap.PlantBessGrid.PoiExportMw), $"[{scenario}] Non-finite PoiExportMw after reload.");
                 Assert.InRange(snap.PlantBessGrid.BessSocPct, 0.0, 100.0);
-                Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+                Assert.DoesNotContain(snap.ActiveAlerts, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
                 Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
             }
 
@@ -351,7 +351,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 })
         };
 
-        var chaosEvent = new EventEnvelope(
+        var chaosEvent = TestEventFactory.Create(
             "ev-chaos-sentinel", 1, EngineId.CHAOS_ENGINE, t0.TurbineId, "INTERNAL_CHAOS",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "CHAOS-999", "SENTINEL_CHAOS_ALARM_TEXT");
         var chaosSupervision = new SubsystemSupervisionRecord(

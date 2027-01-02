@@ -118,7 +118,9 @@ public sealed class SensorDetailBl094VisualTests
             TurbineFleet: world.TurbineFleet,
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
-            ActiveAlarms: [],
+            ActiveAlerts: [],
+            ActiveMessages: [],
+            MasterHistory: [],
             SystemHealth: [],
             PlantKpis: new PlantKpis(12.0, 100, 45, 0, 0));
 

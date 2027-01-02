@@ -216,34 +216,6 @@ public sealed partial class ScadaMainViewModel
         }
     }
 
-    private void TrackLeftRailLogArrivals(IReadOnlyList<OperationalLogEntry> source)
-    {
-        bool anyNewLeftRail = false;
-        for (int i = 0; i < source.Count; i++)
-        {
-            var entry = source[i];
-            if (!ScadaEventRouter.ShouldShowInLeftRailLog(entry))
-            {
-                continue;
-            }
-            if (_knownLeftRailLogIds.Add(entry.EntryId))
-            {
-                anyNewLeftRail = true;
-            }
-        }
-
-        if (!_hasSeededLeftRailLog)
-        {
-            _hasSeededLeftRailLog = true;
-            return;
-        }
-
-        if (anyNewLeftRail)
-        {
-            NewLeftRailLogArrived?.Invoke();
-        }
-    }
-
     internal static readonly SolidColorBrush TransparentBrush = Freeze(Colors.Transparent);
 
     internal static (Brush Fill, Brush Stroke) ResolveSensorPipFillAndStroke(ScadaSensorHealthLevel level) =>

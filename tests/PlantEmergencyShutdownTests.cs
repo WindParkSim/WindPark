@@ -570,7 +570,7 @@ public sealed class PlantEmergencyShutdownTests
         await using var session = new SimulationSessionHost("West Texas", orch, MapPresetLoader.DefaultMapId);
         session.SetSpeedMultiplier(10);
 
-        Assert.Empty(session.CurrentSnapshot.ActiveAlarms);
+        Assert.Empty(session.CurrentSnapshot.ActiveAlerts);
 
         // Submitting PLANT_EMERGENCY_STOP must immediately raise EMERG-400 in ActiveAlarms (t = 0 ms, before any tick executes)
         // and immediately return speed to 1X.
@@ -585,7 +585,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(res.IsValid);
         Assert.Equal(1, session.SpeedMultiplier);
 
-        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-400");
         Assert.Equal(AlarmSeverity.EMERGENCY, immediateAlarm.Severity);
         Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(immediateAlarm));
         Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
@@ -593,7 +593,7 @@ public sealed class PlantEmergencyShutdownTests
         // Stepping tick 1 processes the engine command without inserting a duplicate EMERG-400 alarm.
         var tick1 = await session.StepOnceAsync();
         Assert.True(tick1.PlantBessGrid.PlantEmergencyActive);
-        Assert.Single(tick1.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        Assert.Single(tick1.ActiveAlerts, a => a.AlarmCode == "EMERG-400");
     }
 
     [Fact]

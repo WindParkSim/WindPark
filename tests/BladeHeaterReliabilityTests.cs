@@ -196,7 +196,7 @@ public sealed class BladeHeaterReliabilityTests
         Assert.NotNull(faultedUnit);
 
         // Complete pw-blade-heater-service -> clears fault, resets service hours to 0, updates last checked day
-        var svcEvent = new EventEnvelope(
+        var svcEvent = TestEventFactory.Create(
             EventId: "wo-htr-svc-1",
             Tick: 2,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

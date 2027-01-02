@@ -298,7 +298,7 @@ public sealed class Wave2MapsEventsWrenchesRuntimeTests
         // Verify strict Chaos Visibility Firewall: zero PLAYER_SCADA events from CHAOS_ENGINE!
         Assert.DoesNotContain(allEvents, e => e.SourceEngine == EngineId.CHAOS_ENGINE && e.Visibility == EventVisibility.PLAYER_SCADA);
         var projected = ScadaSnapshotProjector.Project(orch.CurrentState, allEvents.Where(e => e.Visibility == EventVisibility.PLAYER_SCADA).ToList(), Array.Empty<SubsystemSupervisionRecord>());
-        Assert.DoesNotContain(projected.ActiveAlarms, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+        Assert.DoesNotContain(projected.ActiveAlerts, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
     }
 
     [Fact]

@@ -411,7 +411,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Empty(nvWorld.TurbineFleet.Turbines);
 
         var engine = new TurbineSubsystemsEngine(turbineModels: nvBundle.TurbineModels);
-        var commissionedEv = new EventEnvelope(
+        var commissionedEv = TestEventFactory.Create(
             EventId: "ev-nv-comm-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

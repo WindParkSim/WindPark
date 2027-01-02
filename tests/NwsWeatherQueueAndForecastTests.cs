@@ -75,7 +75,7 @@ public sealed class NwsWeatherQueueAndForecastTests
         var rootRng = new DeterministicRng(91024UL, "weather-test", 1);
 
         // Tick 1: Push a Tornado major storm 72 hours (4,320 min) ahead onto the hidden queue.
-        var pushEvent = new EventEnvelope(
+        var pushEvent = TestEventFactory.Create(
             EventId: "int-wxq-push-tornado-test",
             Tick: 0,
             SourceEngine: EngineId.CHAOS_ENGINE,

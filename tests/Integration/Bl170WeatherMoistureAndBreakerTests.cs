@@ -117,7 +117,7 @@ public sealed class Bl170WeatherMoistureAndBreakerTests
     public void SensorAlertHistoryStore_MapsNewWeatherAndMoistureAlarmCodes()
     {
         var store = new SensorAlertHistoryStore();
-        EventEnvelope Make(string id, string code, string target) => new(
+        EventEnvelope Make(string id, string code, string target) => TestEventFactory.Create(
             id, 1, EngineId.WEATHER_SITE, target, "TEST", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, code, "Summary");
 
         store.RecordEvent(Make("e1", "WX-204", "MET-001"), 1, 0);

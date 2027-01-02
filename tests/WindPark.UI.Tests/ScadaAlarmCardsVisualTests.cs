@@ -116,7 +116,7 @@ public sealed class ScadaAlarmCardsVisualTests
 
             var sampleAlarms = new List<EventEnvelope>
             {
-                new("ev-crit", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "TURBINE_HIGH_VIBRATION_TRIP",
+                TestEventFactory.Create("ev-crit", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "TURBINE_HIGH_VIBRATION_TRIP",
                     AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "VIB-401",
                     "Drivetrain CMS vibration at 6.8 mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
                     new Dictionary<string, string>
@@ -125,7 +125,7 @@ public sealed class ScadaAlarmCardsVisualTests
                         ["controllerModuleId"] = $"{uid}-IO-DRVT",
                         ["readingDisplay"] = "6.8 mm/s (crit >= 6.0)"
                     }),
-                new("ev-warn", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "TURBINE_EMERGENCY_STOP",
+                TestEventFactory.Create("ev-warn", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "TURBINE_EMERGENCY_STOP",
                     AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BRAKE-201",
                     "E-Stop activated. Emergency braking engaged (disc temp 245.0 C). Breaker automatically opened to isolate unit. E-Stop safety interlock engaged; remote restart disabled.",
                     new Dictionary<string, string>
@@ -133,7 +133,7 @@ public sealed class ScadaAlarmCardsVisualTests
                         ["commandSource"] = "UNIT EMERGENCY",
                         ["readingDisplay"] = "Disc 245.0 C"
                     }),
-                new("ev-adv", baseSnap.Tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_BASELOAD_CAPACITY_REQUEST",
+                TestEventFactory.Create("ev-adv", baseSnap.Tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_BASELOAD_CAPACITY_REQUEST",
                     AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
                     "ISO capacity call active. Regional nuclear unit outage (+18.0 MW demand, 1.45x spot LMP for 24h).",
                     new Dictionary<string, string>
@@ -141,7 +141,7 @@ public sealed class ScadaAlarmCardsVisualTests
                         ["controllerModuleId"] = "SUB-001-IED-POI",
                         ["sensorSource"] = "Regional ISO Telemetry"
                     }),
-                new("ev-wo", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "YAW_BATTERY_TEST_COMPLETED",
+                TestEventFactory.Create("ev-wo", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "YAW_BATTERY_TEST_COMPLETED",
                     AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "YAW-105",
                     $"Yaw storm backup battery load test complete ({uid}-YAW-BATT; SoC 96 %, cell health 91 %; 90-day test window reset).",
                     new Dictionary<string, string>
@@ -149,7 +149,7 @@ public sealed class ScadaAlarmCardsVisualTests
                         ["workOrderId"] = "WO-0018",
                         ["sensorSource"] = "Field Crew Load Test"
                     }),
-                new("ev-loto", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "LOTO_REQUIRES_PARK_FIRST",
+                TestEventFactory.Create("ev-loto", baseSnap.Tick, EngineId.TURBINE_SUBSYSTEMS, uid, "LOTO_REQUIRES_PARK_FIRST",
                     AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
                     "LOTO engagement rejected. Unit not parked.",
                     new Dictionary<string, string>
@@ -159,11 +159,19 @@ public sealed class ScadaAlarmCardsVisualTests
                     })
             };
 
-            var acked = sampleAlarms.Select(a => new AcknowledgedAlarmRecord(a, baseSnap.Tick)).ToList();
+            var acked = sampleAlarms
+                .Select((a, idx) => a with
+                {
+                    SequenceId = 100 + idx,
+                    InboxState = EventInboxState.SHELVED,
+                    IsRead = true
+                })
+                .ToList();
             var richSnap = baseSnap with
             {
-                ActiveAlarms = sampleAlarms,
-                AcknowledgedAlarms = acked
+                HistoryVersion = baseSnap.HistoryVersion + 1,
+                ActiveAlerts = sampleAlarms,
+                MasterHistory = acked
             };
 
             // 1. MainWindow: Short S2 + Info I2 (Critical Sensor, -debug-ui OFF) + Verify Inspect Impacted Unit removed

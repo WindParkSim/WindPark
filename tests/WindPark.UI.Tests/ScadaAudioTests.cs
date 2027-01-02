@@ -47,7 +47,7 @@ public sealed class ScadaAudioTests
     }
 
     private static EventEnvelope MakeAlarm(string eventId, string alarmCode, AlarmSeverity severity, string eventType = "TEST_EVENT") =>
-        new(
+        TestEventFactory.Create(
             EventId: eventId,
             Tick: 100,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,

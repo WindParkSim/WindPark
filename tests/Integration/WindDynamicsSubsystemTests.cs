@@ -82,7 +82,7 @@ public sealed class WindDynamicsSubsystemTests
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 9.5);
         var engine = new WeatherSiteEngine(enableDynamicRainFronts: true);
 
-        var shiftEvent = new EventEnvelope(
+        var shiftEvent = TestEventFactory.Create(
             EventId: "int-wx-shift-test",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

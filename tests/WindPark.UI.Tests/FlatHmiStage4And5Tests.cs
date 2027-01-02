@@ -32,7 +32,7 @@ public sealed class FlatHmiStage4And5Tests
 
     private static List<EventEnvelope> CreateMixedAlarms(long tick, string turbineId) =>
     [
-        new("p2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
+        TestEventFactory.Create("p2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "THRM-201",
             "Main Step-Up Transformer T1 top-oil temperature exceeded 90.0 C high threshold (91.4 C).",
             new Dictionary<string, string>
@@ -41,16 +41,16 @@ public sealed class FlatHmiStage4And5Tests
                 ["sensorId"] = "SUB-001-XFMR-OIL",
                 ["readingDisplay"] = "91.4 C (crit >= 90.0)"
             }),
-        new("p2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
+        TestEventFactory.Create("p2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
             AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BESS-101",
             "BESS Rack 3 thermal delta +6.8 C above fleet mean during discharge."),
-        new("p2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
+        TestEventFactory.Create("p2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
             "Regional ISO advisory active: peak demand forecast +12 MW."),
-        new("p2-info", tick, EngineId.WEATHER_SITE, "SITE", "MET_REFRESH",
+        TestEventFactory.Create("p2-info", tick, EngineId.WEATHER_SITE, "SITE", "MET_REFRESH",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WX-101",
             "Regional meteorological station feed updated."),
-        new("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
+        TestEventFactory.Create("p2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
             "Lock-Out / Tag-Out interlock held prior to scheduled inspection.",
             new Dictionary<string, string> { ["isLoto"] = "true" })
@@ -215,15 +215,17 @@ public sealed class FlatHmiStage4And5Tests
                 var baseSnap = session.CurrentSnapshot;
                 var tur0 = baseSnap.TurbineFleet.Turbines[0];
                 var alarms = CreateMixedAlarms(baseSnap.Tick, tur0.TurbineId);
-                var acked = new List<AcknowledgedAlarmRecord>
+                var activeAlerts = alarms.Where(static e => e.Channel == EventChannel.ALERT).ToList();
+                var acked = new List<EventEnvelope>
                 {
-                    new(alarms[0], baseSnap.Tick),
-                    new(alarms[1], baseSnap.Tick)
+                    alarms[0] with { SequenceId = 9002, InboxState = EventInboxState.SHELVED, LastUpdatedTick = baseSnap.Tick },
+                    alarms[1] with { SequenceId = 9001, InboxState = EventInboxState.SHELVED, LastUpdatedTick = baseSnap.Tick }
                 };
                 var richSnap = baseSnap with
                 {
-                    ActiveAlarms = alarms,
-                    AcknowledgedAlarms = acked
+                    HistoryVersion = baseSnap.HistoryVersion + 1,
+                    ActiveAlerts = activeAlerts,
+                    MasterHistory = acked
                 };
 
                 var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -547,7 +549,9 @@ public sealed class FlatHmiStage4And5Tests
             {
                 var baseSnap = session.CurrentSnapshot;
                 string turId = baseSnap.TurbineFleet.Turbines[0].TurbineId;
-                var alarms = CreateMixedAlarms(baseSnap.Tick, turId);
+                var alarms = CreateMixedAlarms(baseSnap.Tick, turId)
+                    .Where(static e => e.Channel == EventChannel.ALERT)
+                    .ToList();
 
                 int resetCount = 0;
                 vm.ActiveAlarmsView.CollectionChanged += (_, e) =>
@@ -558,9 +562,9 @@ public sealed class FlatHmiStage4And5Tests
                     }
                 };
 
-                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 1, ActiveAlarms = alarms });
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 1, ActiveAlerts = alarms });
                 vm.SelectedAlarm = vm.ActiveAlarms[0];
-                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 2, ActiveAlarms = alarms });
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 2, ActiveAlerts = alarms });
                 Assert.Equal(0, resetCount);
 
                 vm.ToggleAlarmBucketFilter("CRIT");
@@ -572,7 +576,7 @@ public sealed class FlatHmiStage4And5Tests
                 resetCount = 0;
                 var nextAlarms = alarms
                     .Where(a => a.EventId != "p2-crit")
-                    .Append(new EventEnvelope(
+                    .Append(TestEventFactory.Create(
                         "p2-crit-2",
                         baseSnap.Tick + 3,
                         EngineId.PLANT_BESS_GRID,
@@ -583,7 +587,7 @@ public sealed class FlatHmiStage4And5Tests
                         "XFMR-202",
                         "Main Step-Up Transformer T1 Buchholz gas relay trip."))
                     .ToList();
-                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 3, ActiveAlarms = nextAlarms });
+                vm.ApplySnapshot(baseSnap with { Tick = baseSnap.Tick + 3, ActiveAlerts = nextAlarms });
                 Assert.Equal(0, resetCount);
                 var critAfter = vm.ActiveAlarmsView.Cast<AlarmRowItem>().ToList();
                 Assert.Single(critAfter);
@@ -779,9 +783,10 @@ public sealed class FlatHmiStage4And5Tests
                     {
                         var vm = Assert.IsType<ScadaMainViewModel>(mainWin.DataContext);
                         vm.SelectTurbineById(liveSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId);
+                        var mixed = CreateMixedAlarms(liveSession.CurrentSnapshot.Tick, liveSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId);
                         var richSnap = liveSession.CurrentSnapshot with
                         {
-                            ActiveAlarms = CreateMixedAlarms(liveSession.CurrentSnapshot.Tick, liveSession.CurrentSnapshot.TurbineFleet.Turbines[0].TurbineId)
+                            ActiveAlerts = mixed.Where(static e => e.Channel == EventChannel.ALERT).ToList()
                         };
                         var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
                         applyCoalesced.Invoke(mainWin, [richSnap]);
@@ -851,9 +856,11 @@ public sealed class FlatHmiStage4And5Tests
             {
                 var baseSnap = session.CurrentSnapshot;
                 var tur0 = baseSnap.TurbineFleet.Turbines[0];
-                var alarms = CreateMixedAlarms(baseSnap.Tick, tur0.TurbineId);
+                var alarms = CreateMixedAlarms(baseSnap.Tick, tur0.TurbineId)
+                    .Where(static e => e.Channel == EventChannel.ALERT)
+                    .ToList();
                 var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                applyCoalesced.Invoke(win, [baseSnap with { ActiveAlarms = alarms }]);
+                applyCoalesced.Invoke(win, [baseSnap with { ActiveAlerts = alarms }]);
                 win.SelectPlantMimicTab(); // Plant & Grid Mimic tab (zoomed out to fit center viewport)
                 WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("p3-mainwindow-mimic-dark.png"));
 

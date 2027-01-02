@@ -41,14 +41,12 @@ public sealed class Phase3ReportsAndRightRailTests
             ? null
             : new WindPark.Persistence.SaveSessionBuffers(
                 Historian: Array.Empty<HistorianSample>(),
-                ActiveAlarms: initialAlarms,
-                AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-                OperationalLog: Array.Empty<OperationalLogEntry>(),
                 UserAlarmNextSequence: 1,
                 UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
                 WatchlistEntries: Array.Empty<WatchlistEntry>(),
                 SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(),
-                SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>());
+                SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>(),
+                ActiveAlarms: initialAlarms);
         return new SimulationSessionHost(bundle.Map.DisplayName, orch, bundle.Map.MapId, restoredBuffers: buffers, debugUiEnabled: false);
     }
 
@@ -145,8 +143,8 @@ public sealed class Phase3ReportsAndRightRailTests
                 CardBorderBrush: ScadaThemeManager.CurrentPalette.TextMuted,
                 HeaderLineDisplay: "Day 1 06:00",
                 Summary: "Crew PLT-01 arrived",
-                ShowInLeftRailLog: ScadaEventRouter.ShouldShowInLeftRailLog(
-                    new OperationalLogEntry("msg-1", 1, 1, 360, OperationalLogCategory.SYSTEM_MILESTONE, "Field Crew", "PLT-01", "Crew PLT-01 arrived")));
+                ShowInLeftRailLog: MasterHistoryRowBuilder.ShouldShowInLeftRailLog(
+                    TestEventFactory.Create("msg-1", 1, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102", "Crew PLT-01 arrived")));
             Assert.False(fieldMsgRow.ShowInLeftRailLog);
         });
     }
@@ -317,7 +315,7 @@ public sealed class Phase3ReportsAndRightRailTests
     {
         var seedEvents = new List<EventEnvelope>
         {
-            new("dbg-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
+            TestEventFactory.Create("dbg-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
                 AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "GEAR-401",
                 "Gearbox sump oil level at 12.4% (below critical threshold). Active power capped.")
         };
@@ -398,13 +396,13 @@ public sealed class Phase3ReportsAndRightRailTests
             using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
             var seedEvents = new List<EventEnvelope>
             {
-                new("p3-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
+                TestEventFactory.Create("p3-crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_OIL_LEVEL_LOW",
                     AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "GEAR-401",
                     "Gearbox sump oil level at 12.4% (below critical threshold). Active power capped."),
-                new("p3-warn-1", 1, EngineId.PLANT_BESS_GRID, "FDR-002", "FEEDER_BREAKER_OPEN",
+                TestEventFactory.Create("p3-warn-1", 1, EngineId.PLANT_BESS_GRID, "FDR-002", "FEEDER_BREAKER_OPEN",
                     AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "ELEC-204",
                     "Collector breaker FDR-002 is OPEN. Downstream turbines isolated."),
-                new("p3-msg-1", 1, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE",
+                TestEventFactory.Create("p3-msg-1", 1, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_ARRIVED_ON_SITE",
                     AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102",
                     "Crew PLT-01 on site at SUB-001 gate.",
                     new Dictionary<string, string> { ["unitCode"] = "PLT-01" })

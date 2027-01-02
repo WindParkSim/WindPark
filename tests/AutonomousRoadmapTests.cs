@@ -135,8 +135,8 @@ public sealed class AutonomousRoadmapTests
         Assert.Equal("USR-2", r2.AlarmCode);
 
         var snap1 = await host.StepOnceAsync();
-        Assert.Contains(snap1.ActiveAlarms, a => a.AlarmCode == "USR-1" && a.Severity == AlarmSeverity.INFO);
-        Assert.Contains(snap1.ActiveAlarms, a => a.AlarmCode == "USR-2" && a.Severity == AlarmSeverity.WARNING);
+        Assert.Contains(snap1.ActiveAlerts, a => a.AlarmCode == "USR-1" && a.Severity == AlarmSeverity.INFO);
+        Assert.Contains(snap1.ActiveAlerts, a => a.AlarmCode == "USR-2" && a.Severity == AlarmSeverity.WARNING);
         // WARNING user alert must auto-slow speed back to 1X!
         Assert.Equal(1, host.SpeedMultiplier);
 
@@ -146,8 +146,8 @@ public sealed class AutonomousRoadmapTests
 
         // Tick 2: Hysteresis latch prevents duplicate USR-1 / USR-2 spam while still over threshold!
         var snap2 = await host.StepOnceAsync();
-        Assert.Equal(1, snap2.ActiveAlarms.Count(a => a.AlarmCode == "USR-1"));
-        Assert.Equal(1, snap2.ActiveAlarms.Count(a => a.AlarmCode == "USR-2"));
+        Assert.Equal(1, snap2.ActiveAlerts.Count(a => a.AlarmCode == "USR-1"));
+        Assert.Equal(1, snap2.ActiveAlerts.Count(a => a.AlarmCode == "USR-2"));
 
         // Edit & Delete rules
         Assert.True(host.UpdateUserAlarmRule(r1.RuleId, SensorAlarmComparisonOp.GREATER_OR_EQUAL, 80.0, AlarmSeverity.CRITICAL, "Updated", enabled: false));

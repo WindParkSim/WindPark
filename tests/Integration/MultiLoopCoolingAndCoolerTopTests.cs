@@ -223,7 +223,7 @@ public sealed class MultiLoopCoolingAndCoolerTopTests
 
         world = await StepAsync(engine, world, ticks: 1, events:
         [
-            new EventEnvelope(
+            TestEventFactory.Create(
                 EventId: "wo-done-pump",
                 Tick: world.Tick,
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -260,7 +260,7 @@ public sealed class MultiLoopCoolingAndCoolerTopTests
 
         world = await StepAsync(engine, world, ticks: 1, stepMinutes: 1, events:
         [
-            new EventEnvelope(
+            TestEventFactory.Create(
                 EventId: "wo-done-wash",
                 Tick: world.Tick,
                 SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

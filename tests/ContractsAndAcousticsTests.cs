@@ -246,7 +246,7 @@ public sealed class ContractsAndAcousticsTests
         day2World = r2.StatePatch!(day2World);
         Assert.Equal(1, day2World.PlantBessGrid.SafeContractsState.SafeActiveSlots.First(s => s.ContractId == "GOV_OSHA_SAFETY_30D").StreakDaysCompleted);
 
-        var oshaEvent = new EventEnvelope("osha-v1", 3, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+        var oshaEvent = TestEventFactory.Create("osha-v1", 3, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
             EventTypes.OshaLotoProceduralViolation, AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "OSHA-401", "Test violation");
         var r3 = await engine.ExecuteTickAsync(new EngineTickInput(
             3, 60, day2World, Array.Empty<CommandEnvelope>(), [oshaEvent], new DeterministicRng(2, "c", 3), true), CancellationToken.None);
@@ -322,7 +322,7 @@ public sealed class ContractsAndAcousticsTests
             $"FIN_REVENUE_GROWTH_30D must exclude contract awards, got ${growthSlot.WindowOperatingRevenueUsd:N2}");
 
         // Fatigue failure resets FIN_WORKFORCE_EFFICIENCY_14D streak
-        var fatiguedEvent = new EventEnvelope("fat-1", 3, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
+        var fatiguedEvent = TestEventFactory.Create("fat-1", 3, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
             "FAILED_CREW_FATIGUE", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "WO-204", "Fatigue failure");
         var r3 = await engine.ExecuteTickAsync(new EngineTickInput(
             3, 60, withVisitors, Array.Empty<CommandEnvelope>(), [fatiguedEvent], new DeterministicRng(5, "f", 3), true), CancellationToken.None);

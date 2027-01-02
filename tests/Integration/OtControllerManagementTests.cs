@@ -443,10 +443,10 @@ public sealed class OtControllerManagementTests
 
         // 4. Inspect & Test work orders do NOT clear HardwareFaultActive; Service work order DOES.
         await orchestrator.StepTickAsync();
-        var inspectComp = new EventEnvelope($"wo-insp-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var inspectComp = TestEventFactory.Create($"wo-insp-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Inspect done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-inspect", ["targetControllerModuleId"] = drvtId });
-        var testComp = new EventEnvelope($"wo-test-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var testComp = TestEventFactory.Create($"wo-test-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Test done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-test", ["targetControllerModuleId"] = drvtId });
         var turEng = new TurbineSubsystemsEngine();
@@ -456,7 +456,7 @@ public sealed class OtControllerManagementTests
         var afterNonClear = outNonClear.StatePatch!(orchestrator.CurrentState);
         Assert.True(OtControllerPolicy.FindState(afterNonClear.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
 
-        var svcComp = new EventEnvelope($"wo-svc-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var svcComp = TestEventFactory.Create($"wo-svc-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Service done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-service", ["targetControllerModuleId"] = drvtId });
         var outSvc = await turEng.ExecuteTickAsync(new EngineTickInput(

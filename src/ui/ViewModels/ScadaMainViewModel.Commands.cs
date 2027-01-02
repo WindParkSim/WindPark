@@ -175,7 +175,7 @@ public sealed partial class ScadaMainViewModel
             // SimulationSessionHost raises the canonical EMERG-400 SCADA alarm synchronously inside SubmitCommand,
             // so ApplySnapshot updates WP-ALARMS-LIST and triggers the ANSI S3.41 klaxon simultaneously at t = 0 ms.
             var latestSnap = _session.CurrentSnapshot;
-            bool hasLiveEmerg400 = latestSnap.ActiveAlarms.Any(static a =>
+            bool hasLiveEmerg400 = latestSnap.SafeActiveAlerts.Any(static a =>
                 string.Equals(a.AlarmCode, "EMERG-400", StringComparison.OrdinalIgnoreCase));
             if (hasLiveEmerg400)
             {
@@ -598,35 +598,6 @@ public sealed partial class ScadaMainViewModel
             UnifiedTimeDisplay: unifiedTimeDisplay);
     }
 
-    internal static OperationalLogRowItem BuildOperationalLogRow(OperationalLogEntry entry)
-    {
-        var (label, fg, bg, border) = entry.Category switch
-        {
-            OperationalLogCategory.EMERGENCY => ("EMERGENCY", WhiteBrush, CriticalBgBrush, CriticalBrush),
-            OperationalLogCategory.PLANT_POSTURE => ("POSTURE", WarningBrush, WarningBgBrush, WarningBrush),
-            OperationalLogCategory.ADJUSTMENT => ("ADJUST", InfoCodeBrush, InfoBgBrush, InfoBorderBrush),
-            OperationalLogCategory.WORK_ORDER => ("WORK ORDER", InfoAccentBrush, InfoBgBrush, InfoAccentBrush),
-            OperationalLogCategory.OPERATOR_NOTE => ("OP NOTE", NominalBrush, Freeze(Color.FromRgb(12, 42, 44)), NominalBrush),
-            OperationalLogCategory.SYSTEM_MILESTONE => ("MILESTONE", MutedTickBrush, NeutralRowBgBrush, NeutralRowBorderBrush),
-            _ => ("COMMAND", NominalBrush, NeutralRowBgBrush, NeutralRowBorderBrush)
-        };
-
-        int mins = Math.Clamp(entry.MinuteOfDay, 0, 1439);
-        string shortClock = $"{mins / 60:D2}:{mins % 60:D2}";
-        string clock = $"Day {entry.DayNumber} {shortClock} (T+{entry.Tick:D4})";
-        return new OperationalLogRowItem(
-            EntryId: entry.EntryId,
-            CategoryLabel: label,
-            CategoryBrush: fg,
-            BadgeBackgroundBrush: bg,
-            CardBorderBrush: border,
-            HeaderLineDisplay: $"{clock}  •  {entry.Actor}  •  Target: {entry.TargetEntityId}",
-            Summary: entry.Summary,
-            ShowInLeftRailLog: ScadaEventRouter.ShouldShowInLeftRailLog(entry),
-            ShortClockDisplay: shortClock,
-            TargetEntityId: entry.TargetEntityId);
-    }
-
     private void DispatchUnitCommand(CommandType type, Dictionary<string, string> payload, string okText)
     {
         var snap = _session.CurrentSnapshot;
@@ -650,7 +621,7 @@ public sealed partial class ScadaMainViewModel
 
             var latestSnap = _session.CurrentSnapshot;
             if (type == CommandType.EMERGENCY_STOP_TURBINE
-                && latestSnap.ActiveAlarms.Any(a =>
+                && latestSnap.SafeActiveAlerts.Any(a =>
                     string.Equals(a.AlarmCode, "EMERG-401", StringComparison.OrdinalIgnoreCase)
                     && string.Equals(a.TargetEntityId, _selectedTurbineId, StringComparison.OrdinalIgnoreCase))
                 && ActiveAlarms.All(a =>

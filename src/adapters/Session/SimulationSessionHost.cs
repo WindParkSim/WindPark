@@ -223,11 +223,9 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
         EnsureEventProjectionsFreshLocked();
         _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(BindLedgerCashBalance(ScadaSnapshotProjector.Project(
             orchestrator.CurrentState,
-            _cachedLegacyActiveAlarms,
+            Array.Empty<EventEnvelope>(),
             Array.Empty<SubsystemSupervisionRecord>(),
-            _historian.ToList(),
-            _cachedLegacyAcknowledged,
-            _cachedLegacyOperationalLog)));
+            _historian.ToList())));
         if (restoredBuffers is null || restoredBuffers.SensorHistory.Count == 0)
         {
             _sensorHistory.RecordSnapshot(_currentSnapshot);
@@ -1040,9 +1038,6 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             histCount = _historian.Count;
             buffers = new SaveSessionBuffers(
                 Historian: _historian.ToList(),
-                ActiveAlarms: Array.Empty<EventEnvelope>(),
-                AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-                OperationalLog: Array.Empty<OperationalLogEntry>(),
                 UserAlarmNextSequence: nextSeq,
                 UserAlarmRules: userRules,
                 WatchlistEntries: _watchlistEntries.ToList(),

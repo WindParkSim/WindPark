@@ -50,34 +50,34 @@ public sealed class NevadaPlaytestUiTests
     public void ScadaEventRouter_RoutesHumanLotoAndInspectionsToMessages_AndWoLotoSecWildToLog()
     {
         // Human radio LOTO comms -> MESSAGES
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("1", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CREW_LOTO_REQUESTED", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "LOTO-200", "Hold for LOTO")));
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("2", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREW_ENTERED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-103", "Crew entered")));
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("3", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREW_CLEAR", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-102", "Crew clear")));
-        Assert.Equal("FIELD CREW", ScadaEventRouter.ResolveMessageSender(new EventEnvelope("1", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CREW_LOTO_REQUESTED", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "LOTO-200", "Hold")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("1", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CREW_LOTO_REQUESTED", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "LOTO-200", "Hold for LOTO")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("2", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREW_ENTERED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-103", "Crew entered")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("3", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREW_CLEAR", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-102", "Crew clear")));
+        Assert.Equal("FIELD CREW", ScadaEventRouter.ResolveMessageSender(TestEventFactory.Create("1", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CREW_LOTO_REQUESTED", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "LOTO-200", "Hold")));
 
         // Human clear inspection reports -> MESSAGES (previously dropped!)
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("4", 1, EngineId.PLANT_BESS_GRID, "GEN-001", "DIESEL_GEN_INSPECTION_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "AUX-105", "Clear")));
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("5", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "BLADE_DRONE_INSPECTION_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BLD-105", "Clear")));
-        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(new EventEnvelope("6", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "INSPECTION_REPORT_READY", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CMS-100", "Clear")));
-        Assert.Equal("SECURITY TEAM", ScadaEventRouter.ResolveMessageSender(new EventEnvelope("7", 1, EngineId.WORK_FLEET_EMERGENCY, "GAT-001", "SECURITY_PATROL_ALL_CLEAR", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-104", "Clear")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("4", 1, EngineId.PLANT_BESS_GRID, "GEN-001", "DIESEL_GEN_INSPECTION_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "AUX-105", "Clear")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("5", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "BLADE_DRONE_INSPECTION_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "BLD-105", "Clear")));
+        Assert.Equal(ScadaEventRoute.Message, ScadaEventRouter.Classify(TestEventFactory.Create("6", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "INSPECTION_REPORT_READY", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CMS-100", "Clear")));
+        Assert.Equal("SECURITY TEAM", ScadaEventRouter.ResolveMessageSender(TestEventFactory.Create("7", 1, EngineId.WORK_FLEET_EMERGENCY, "GAT-001", "SECURITY_PATROL_ALL_CLEAR", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-104", "Clear")));
 
         // Non-human system notices & WO open/close & LOTO-101/104 -> Log (OpsLogOnly)
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("8", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_ENGAGED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "Engaged")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("9", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_REMOVED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-104", "Removed")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("10", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREATED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-100", "Created")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("11", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Closed")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("12", 1, EngineId.WEATHER_SITE, "GAT-001", "AUTHORIZED_CREW_PACS_ENTRY", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-101", "Entry")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("13", 1, EngineId.WEATHER_SITE, "SUB-001", "PIDS_ZONE_REARMED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-115", "Rearmed")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("14", 1, EngineId.WEATHER_SITE, "PLANT-WIDE", "BAT_CURTAILMENT_POLICY_UPDATED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WILD-103", "Policy")));
-        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(new EventEnvelope("15", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CRANE_RELEASED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOG-105", "Released")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("8", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_ENGAGED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101", "Engaged")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("9", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_LOTO_REMOVED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-104", "Removed")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("10", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREATED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-100", "Created")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("11", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Closed")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("12", 1, EngineId.WEATHER_SITE, "GAT-001", "AUTHORIZED_CREW_PACS_ENTRY", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-101", "Entry")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("13", 1, EngineId.WEATHER_SITE, "SUB-001", "PIDS_ZONE_REARMED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "SEC-115", "Rearmed")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("14", 1, EngineId.WEATHER_SITE, "PLANT-WIDE", "BAT_CURTAILMENT_POLICY_UPDATED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WILD-103", "Policy")));
+        Assert.Equal(ScadaEventRoute.OpsLogOnly, ScadaEventRouter.Classify(TestEventFactory.Create("15", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "CRANE_RELEASED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOG-105", "Released")));
 
         // LOTO interlock rejections / violations stay in ALERTS
-        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(new EventEnvelope("16", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_REQUIRES_PARK_FIRST", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "Blocked")));
-        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(new EventEnvelope("17", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "OSHA_LOTO_PROCEDURAL_VIOLATION", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "LOTO-401", "Violation")));
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(TestEventFactory.Create("16", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_REQUIRES_PARK_FIRST", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "Blocked")));
+        Assert.Equal(ScadaEventRoute.Alert, ScadaEventRouter.Classify(TestEventFactory.Create("17", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "OSHA_LOTO_PROCEDURAL_VIOLATION", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "LOTO-401", "Violation")));
 
-        // Left-rail Log displays WO open/close from Dispatch System while hiding Field Crew chatter
-        Assert.True(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l1", 1, 1, 10, OperationalLogCategory.WORK_ORDER, "Dispatch System", "TUR-001", "WO-200 completed")));
-        Assert.False(ScadaEventRouter.ShouldShowInLeftRailLog(new OperationalLogEntry("l2", 1, 1, 10, OperationalLogCategory.WORK_ORDER, "Field Crew", "TUR-001", "Crew clear")));
+        // Left-rail Log displays operational WO notices from Dispatch System while hiding Field Crew MESSAGES and OP_LOG command chatter
+        Assert.True(MasterHistoryRowBuilder.ShouldShowInLeftRailLog(TestEventFactory.Create("10", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Closed")));
+        Assert.False(MasterHistoryRowBuilder.ShouldShowInLeftRailLog(TestEventFactory.Create("3", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_CREW_CLEAR", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-102", "Crew clear")));
     }
 
     [Fact]

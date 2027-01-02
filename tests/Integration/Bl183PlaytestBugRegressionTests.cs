@@ -385,7 +385,7 @@ public sealed class Bl183PlaytestBugRegressionTests
         var onshoreWorld = MapPresetLoader.CreateInitialWorld(onshoreBundle);
         var offshoreWorld = MapPresetLoader.CreateInitialWorld(offshoreBundle);
 
-        var frictionEvent = new EventEnvelope(
+        var frictionEvent = TestEventFactory.Create(
             EventId: "ev-crew-friction-1",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

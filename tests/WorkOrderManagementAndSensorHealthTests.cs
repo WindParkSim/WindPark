@@ -551,7 +551,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         var alertStore = new SensorAlertHistoryStore();
         for (int i = 0; i < 65; i++)
         {
-            alertStore.RecordEvent(new EventEnvelope(
+            alertStore.RecordEvent(TestEventFactory.Create(
                 EventId: $"ev-sens-{i}",
                 Tick: i + 1,
                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -567,7 +567,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
         }
 
         // Chaos event MUST be ignored even if mislabeled PLAYER_SCADA, and internal bus events MUST be ignored
-        alertStore.RecordEvent(new EventEnvelope(
+        alertStore.RecordEvent(TestEventFactory.Create(
             EventId: "chaos-secret",
             Tick: 99,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -581,7 +581,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
             dayNumber: 1,
             minuteOfDay: 420);
 
-        alertStore.RecordEvent(new EventEnvelope(
+        alertStore.RecordEvent(TestEventFactory.Create(
             EventId: "bus-internal-only",
             Tick: 99,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -596,7 +596,7 @@ public sealed class WorkOrderManagementAndSensorHealthTests
             minuteOfDay: 421);
 
         // Domain alarm attribution (GEAR-201 -> TUR-001-OIL-LVL, WX-201 -> MET-001-RAIN)
-        alertStore.RecordEvent(new EventEnvelope(
+        alertStore.RecordEvent(TestEventFactory.Create(
             EventId: "ev-oil-1",
             Tick: 100,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,

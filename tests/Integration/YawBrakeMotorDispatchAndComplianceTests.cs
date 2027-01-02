@@ -127,7 +127,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorThermalLockout: true,
             motorFailed: true);
 
-        var woEv = new EventEnvelope(
+        var woEv = TestEventFactory.Create(
             EventId: "wo-ybrk-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -177,7 +177,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorThermalLockout: true,
             motorFailed: true);
 
-        var woEv = new EventEnvelope(
+        var woEv = TestEventFactory.Create(
             EventId: "wo-ymot-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -232,7 +232,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorWearPct: 4.0,
             motorThermalLockout: false);
 
-        var complianceEv = new EventEnvelope(
+        var complianceEv = TestEventFactory.Create(
             EventId: "wo-comp-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -270,7 +270,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
         Assert.Contains("31.2", nomReportText);
         AssertNoInternalLeakage(nomEvents);
 
-        var longevityEv = new EventEnvelope(
+        var longevityEv = TestEventFactory.Create(
             EventId: "wo-longev-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

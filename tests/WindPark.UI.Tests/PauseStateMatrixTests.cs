@@ -114,7 +114,7 @@ public sealed class PauseStateMatrixTests
             using var audio = CreateAudioService(root, backend, () => now);
             audio.ProcessSnapshotAlarms([]);
 
-            var alarm = new EventEnvelope(
+            var alarm = TestEventFactory.Create(
                 EventId: $"ev-{alarmCode}-1",
                 Tick: 10,
                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -202,7 +202,7 @@ public sealed class PauseStateMatrixTests
             audio.ProcessSnapshotAlarms([]);
             audio.SetSimulationPaused(true, resumeUnsilencedHorn: false);
 
-            var alarm = new EventEnvelope(
+            var alarm = TestEventFactory.Create(
                 EventId: $"ev-{alarmCode}-paused",
                 Tick: 0,
                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,

@@ -48,7 +48,7 @@ public sealed class SubsystemFaultIsolationTests
         Assert.True(t2.PlcHeartbeatOk);
 
         Assert.Contains(snapshot.SystemHealth, h => h.ModuleId == "TUR-001-IO-DRVT" && h.HealthState == SupervisionHealthState.WATCHDOG_FAULT);
-        Assert.Contains(snapshot.ActiveAlarms, a => a.AlarmCode == "SYS-901" && a.TargetEntityId == "TUR-001");
+        Assert.Contains(snapshot.ActiveAlerts, a => a.AlarmCode == "SYS-901" && a.TargetEntityId == "TUR-001");
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class SubsystemFaultIsolationTests
 
         Assert.Equal(1, snapshot.Tick);
         Assert.Contains(snapshot.SystemHealth, h => h.ModuleId == "engine-work-fleet-emergency" && h.HealthState == SupervisionHealthState.COMMS_LOSS);
-        Assert.Contains(snapshot.ActiveAlarms, a => a.AlarmCode == "SYS-902" && a.SourceEngine == EngineId.WORK_FLEET_EMERGENCY);
+        Assert.Contains(snapshot.ActiveAlerts, a => a.AlarmCode == "SYS-902" && a.SourceEngine == EngineId.WORK_FLEET_EMERGENCY);
     }
 
     [Fact]

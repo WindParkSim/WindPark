@@ -347,37 +347,44 @@
                                         Tag="{Binding IsHistoryFilterAllSelected}"
                                         Command="{Binding SelectHistoryChannelFilterCommand}"
                                         CommandParameter="All"
-                                        Margin="0,0,4,0" />
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-ALL] Filter Master History to All Channels" />
                                 <Button x:Name="WP_REPDET_HIST_ALERTS"
                                         Content="Alerts"
                                         Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
                                         Tag="{Binding IsHistoryFilterAlertsSelected}"
                                         Command="{Binding SelectHistoryChannelFilterCommand}"
                                         CommandParameter="Alerts"
-                                        Margin="0,0,4,0" />
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-ALERTS] Filter Master History to Alerts" />
                                 <Button x:Name="WP_REPDET_HIST_NOTICES"
                                         Content="Notices"
                                         Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
                                         Tag="{Binding IsHistoryFilterNoticesSelected}"
                                         Command="{Binding SelectHistoryChannelFilterCommand}"
                                         CommandParameter="Notices"
-                                        Margin="0,0,4,0" />
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-NOTICES] Filter Master History to Notices" />
                                 <Button x:Name="WP_REPDET_HIST_MESSAGES"
                                         Content="Messages"
                                         Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
                                         Tag="{Binding IsHistoryFilterMessagesSelected}"
                                         Command="{Binding SelectHistoryChannelFilterCommand}"
                                         CommandParameter="Messages"
-                                        Margin="0,0,12,0" />
+                                        Margin="0,0,12,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-MESSAGES] Filter Master History to Messages" />
                                 <CheckBox x:Name="WP_REPDET_HIST_INCLUDE_OPLOG"
                                           Content="Include OpLog"
+                                          Style="{StaticResource ScadaCheckBoxStyle}"
                                           IsChecked="{Binding HistoryIncludeOpLog}"
                                           VerticalAlignment="Center"
                                           Margin="0,0,12,0"
-                                          ToolTip="Include simulation command action receipts (OpLog priority notices)" />
+                                          ToolTip="Include operator and plant control command receipts (OpLog notices)"
+                                          debug:DebugTag.Info="[WP-REPDET-HIST-INCLUDE-OPLOG] Toggle Command Receipt OpLog Notices" />
                                 <TextBox Text="{Binding HistorySearchText, UpdateSourceTrigger=PropertyChanged}"
                                          Width="220" Height="24" VerticalContentAlignment="Center" Padding="5,1" FontFamily="Consolas" FontSize="11"
-                                         Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Margin="0,0,10,0" />
+                                         Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Margin="0,0,10,0"
+                                         debug:DebugTag.Info="[WP-REPDET-HIST-SEARCH] Search Master History" />
                                 <TextBlock Text="{Binding MasterHistoryMatchCountDisplay}"
                                            FontFamily="Consolas" FontSize="11" Typography.NumeralAlignment="Tabular"
                                            Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />

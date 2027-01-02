@@ -657,7 +657,9 @@ public sealed class PlantGridMimicTests
                 EffectivePoiCapMw: 145.0,
                 MaxExportMw: 145.0),
             WorkEmergency: new WorkEmergencyState("0.3.0", 120, 10.0, 2, 0, 0),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(totalMw, 100.0, 83.0, 0, 0));
     }
@@ -669,7 +671,9 @@ public sealed class PlantGridMimicTests
         TurbineFleet: w.TurbineFleet,
         PlantBessGrid: w.PlantBessGrid,
         WorkEmergency: w.WorkEmergency,
-        ActiveAlarms: Array.Empty<EventEnvelope>(),
+        ActiveAlerts: Array.Empty<EventEnvelope>(),
+        ActiveMessages: Array.Empty<EventEnvelope>(),
+        MasterHistory: Array.Empty<EventEnvelope>(),
         SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
         PlantKpis: new PlantKpis(w.PlantBessGrid.PoiExportMw, 100.0, 50.0, 0, 0));
 

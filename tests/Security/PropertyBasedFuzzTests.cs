@@ -196,7 +196,7 @@ public sealed class PropertyBasedFuzzTests
         AlarmSeverity severity)
     {
         var world = TestWorldFactory.Create();
-        var chaosEvent = new EventEnvelope(
+        var chaosEvent = TestEventFactory.Create(
             EventId: eventId.Get,
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -223,7 +223,7 @@ public sealed class PropertyBasedFuzzTests
             LastFaultSummary: "trueRootCause");
 
         var snapshot = ScadaSnapshotProjector.Project(world, [chaosEvent], [chaosSupervision]);
-        return snapshot.ActiveAlarms.All(a => a.SourceEngine != EngineId.CHAOS_ENGINE)
+        return snapshot.ActiveAlerts.All(a => a.SourceEngine != EngineId.CHAOS_ENGINE)
             && snapshot.SystemHealth.All(h => h.OwnerEngine != EngineId.CHAOS_ENGINE);
     }
 

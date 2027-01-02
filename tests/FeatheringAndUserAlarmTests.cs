@@ -109,9 +109,9 @@ public sealed class FeatheringAndUserAlarmTests
             Assert.Equal(SensorAlarmComparisonOp.GREATER_OR_EQUAL, geRuleNotMet.ComparisonOp);
 
             var afterEval = await session.StepOnceAsync();
-            Assert.Contains(afterEval.ActiveAlarms, a => a.AlarmCode == geRule.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
-            Assert.DoesNotContain(afterEval.ActiveAlarms, a => a.AlarmCode == leRuleNotMet.AlarmCode);
-            Assert.DoesNotContain(afterEval.ActiveAlarms, a => a.AlarmCode == geRuleNotMet.AlarmCode);
+            Assert.Contains(afterEval.ActiveAlerts, a => a.AlarmCode == geRule.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
+            Assert.DoesNotContain(afterEval.ActiveAlerts, a => a.AlarmCode == leRuleNotMet.AlarmCode);
+            Assert.DoesNotContain(afterEval.ActiveAlerts, a => a.AlarmCode == geRuleNotMet.AlarmCode);
 
             // 4. Updating LESS_OR_EQUAL -> GREATER_OR_EQUAL must persist GREATER_OR_EQUAL cleanly and evaluate immediately!
             Assert.True(session.UpdateUserAlarmRule(leRuleNotMet.RuleId, SensorAlarmComparisonOp.GREATER_OR_EQUAL, 50.0, AlarmSeverity.WARNING, "Flipped to GE", enabled: true));
@@ -119,7 +119,7 @@ public sealed class FeatheringAndUserAlarmTests
             Assert.Equal(SensorAlarmComparisonOp.GREATER_OR_EQUAL, updated.ComparisonOp);
 
             var afterFlip = await session.StepOnceAsync();
-            Assert.Contains(afterFlip.ActiveAlarms, a => a.AlarmCode == leRuleNotMet.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
+            Assert.Contains(afterFlip.ActiveAlerts, a => a.AlarmCode == leRuleNotMet.AlarmCode && MessageCatalog.Default.FormatSummary(a).Contains(">="));
 
             // 5. Save/Load round-trip strictly preserves GREATER_OR_EQUAL vs LESS_OR_EQUAL
             var leRuleActive = session.AddUserAlarmRule("TUR-001-CONV-TMP", SensorAlarmComparisonOp.LESS_OR_EQUAL, 80.0, AlarmSeverity.INFO, "Cool conv");

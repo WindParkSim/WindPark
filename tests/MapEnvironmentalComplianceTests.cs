@@ -175,7 +175,7 @@ public sealed class MapEnvironmentalComplianceTests
         var chaosEngine = new ChaosEngine(map: utBundle.Map);
         var chaosRes = await chaosEngine.ExecuteTickAsync(
             new EngineTickInput(1, 60, utWorld, Array.Empty<CommandEnvelope>(),
-                [new EventEnvelope("evt-noise-test", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "NIGHTTIME_ACOUSTIC_BREACH", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "NOISE-201", "Test")],
+                [TestEventFactory.Create("evt-noise-test", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "NIGHTTIME_ACOUSTIC_BREACH", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "NOISE-201", "Test")],
                 new DeterministicRng(2002UL, "chaos", 1), true),
             CancellationToken.None);
         var sentimentAfter = chaosRes.StatePatch!(utWorld).ChaosInternal.PublicSentimentScore;

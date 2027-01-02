@@ -23,7 +23,9 @@ public sealed class Bl094SensorHistoryAndProvenanceTests
             TurbineFleet: world.TurbineFleet,
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
-            ActiveAlarms: [],
+            ActiveAlerts: [],
+            ActiveMessages: [],
+            MasterHistory: [],
             SystemHealth: [],
             PlantKpis: new PlantKpis(0, 100, 0, 0, 0));
     }

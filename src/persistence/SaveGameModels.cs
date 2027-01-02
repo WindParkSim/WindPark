@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Runtime;
@@ -7,6 +8,40 @@ namespace WindPark.Persistence;
 public sealed record SaveHistorianSummary(
     int MaxRetainedTicks,
     int RetainedSampleCount);
+
+/// <summary>
+/// Legacy 0.4.0..0.8.0 save deserialization DTO retained strictly for <see cref="SaveGameMigrator"/> forward migration.
+/// </summary>
+public sealed record LegacySaveAcknowledgedAlarm(
+    EventEnvelope Alarm,
+    long AcknowledgedAtTick);
+
+/// <summary>
+/// Legacy 0.4.0..0.8.0 save deserialization enum retained strictly for <see cref="SaveGameMigrator"/> forward migration.
+/// </summary>
+public enum LegacySaveOperationalLogCategory
+{
+    COMMAND,
+    ADJUSTMENT,
+    WORK_ORDER,
+    PLANT_POSTURE,
+    EMERGENCY,
+    SYSTEM_MILESTONE,
+    OPERATOR_NOTE
+}
+
+/// <summary>
+/// Legacy 0.4.0..0.8.0 save deserialization DTO retained strictly for <see cref="SaveGameMigrator"/> forward migration.
+/// </summary>
+public sealed record LegacySaveOperationalLogEntry(
+    string EntryId,
+    long Tick,
+    int DayNumber,
+    int MinuteOfDay,
+    LegacySaveOperationalLogCategory Category,
+    string Actor,
+    string TargetEntityId,
+    string Summary);
 
 /// <summary>
 /// 7-lane priority-isolated event retention queues persisted in save slots (BL-184).
@@ -35,9 +70,6 @@ public sealed record SaveEventQueueBuffers(
 
 public sealed record SaveSessionBuffers(
     IReadOnlyList<HistorianSample> Historian,
-    IReadOnlyList<EventEnvelope> ActiveAlarms,
-    IReadOnlyList<AcknowledgedAlarmRecord> AcknowledgedAlarms,
-    IReadOnlyList<OperationalLogEntry> OperationalLog,
     int UserAlarmNextSequence,
     IReadOnlyList<UserSensorAlarmRule> UserAlarmRules,
     IReadOnlyList<WatchlistEntry> WatchlistEntries,
@@ -55,7 +87,10 @@ public sealed record SaveSessionBuffers(
     IReadOnlyDictionary<string, CrewSpendRecord>? CrewSpendTotals = null,
     double AuthorityFinesTotalUsd = 0.0,
     IReadOnlyDictionary<string, int>? SensorSampleIntervals = null,
-    SaveEventQueueBuffers? EventQueues = null);
+    SaveEventQueueBuffers? EventQueues = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<EventEnvelope>? ActiveAlarms = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LegacySaveAcknowledgedAlarm>? AcknowledgedAlarms = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LegacySaveOperationalLogEntry>? OperationalLog = null);
 
 /// <summary>
 /// Canonical versioned save-slot document aligned with schemas/runtime/save-game.schema.json (0.9.0, BL-184).

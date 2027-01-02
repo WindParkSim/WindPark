@@ -187,7 +187,7 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         Assert.NotNull(jammedUnit);
 
         // Completing pw-cooling-filter-service clears HvacDamperJammed, HvacCoolingFaulted, and HvacHoursSinceLastService!
-        var svcEvent = new EventEnvelope(
+        var svcEvent = TestEventFactory.Create(
             EventId: "wo-hvac-svc-1",
             Tick: 2,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

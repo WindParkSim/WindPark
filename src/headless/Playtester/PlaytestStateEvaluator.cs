@@ -232,18 +232,19 @@ public static class PlaytestStateEvaluator
             ? step.Message!
             : $"{op} {step.Path ?? step.AlarmCode ?? string.Empty}".Trim();
 
+        var activeInbox = snapshot.SafeActiveAlerts.Concat(snapshot.SafeActiveMessages);
         switch (op)
         {
             case "ALARM_ACTIVE":
             {
                 string code = step.AlarmCode ?? ExtractString(step.Value);
-                bool active = snapshot.ActiveAlarms.Any(a => string.Equals(a.AlarmCode, code, StringComparison.OrdinalIgnoreCase));
+                bool active = activeInbox.Any(a => string.Equals(a.AlarmCode, code, StringComparison.OrdinalIgnoreCase));
                 return new PlaytestAssertionResult(active, desc, $"Active alarm '{code}'", active ? "Active" : "Not active");
             }
             case "ALARM_NOT_ACTIVE":
             {
                 string code = step.AlarmCode ?? ExtractString(step.Value);
-                bool active = snapshot.ActiveAlarms.Any(a => string.Equals(a.AlarmCode, code, StringComparison.OrdinalIgnoreCase));
+                bool active = activeInbox.Any(a => string.Equals(a.AlarmCode, code, StringComparison.OrdinalIgnoreCase));
                 return new PlaytestAssertionResult(!active, desc, $"Alarm '{code}' inactive", active ? "Active" : "Inactive");
             }
             case "ALARM_SEEN":
@@ -262,16 +263,16 @@ public static class PlaytestStateEvaluator
             {
                 double threshold = ExtractNumber(step.Value);
                 int count = string.IsNullOrWhiteSpace(step.AlarmCode)
-                    ? snapshot.ActiveAlarms.Count
-                    : snapshot.ActiveAlarms.Count(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
+                    ? snapshot.SafeActiveAlerts.Count
+                    : activeInbox.Count(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
                 return new PlaytestAssertionResult(count >= threshold, desc, $">= {threshold}", count.ToString(CultureInfo.InvariantCulture));
             }
             case "ALARM_COUNT_EQ":
             {
                 double threshold = ExtractNumber(step.Value);
                 int count = string.IsNullOrWhiteSpace(step.AlarmCode)
-                    ? snapshot.ActiveAlarms.Count
-                    : snapshot.ActiveAlarms.Count(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
+                    ? snapshot.SafeActiveAlerts.Count
+                    : activeInbox.Count(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
                 return new PlaytestAssertionResult(Math.Abs(count - threshold) < 1e-6, desc, $"== {threshold}", count.ToString(CultureInfo.InvariantCulture));
             }
         }

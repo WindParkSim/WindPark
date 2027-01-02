@@ -169,7 +169,7 @@ public sealed class CrewStatusAnalyticsAndRenameTests
         };
 
         // Day 1: 60 ticks (Alpha WORKING, Bravo NOMINAL => 50% plant load, 100% Alpha, 0% Bravo; Bravo accrues $145 payroll)
-        var hireEvent = new EventEnvelope(
+        var hireEvent = TestEventFactory.Create(
             EventId: "hire-bravo",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -181,7 +181,7 @@ public sealed class CrewStatusAnalyticsAndRenameTests
             Summary: "Hired Bravo",
             Metadata: new Dictionary<string, string> { ["crewId"] = "plant-crew-2", ["costUsd"] = "35000" });
 
-        var oshaEvent = new EventEnvelope(
+        var oshaEvent = TestEventFactory.Create(
             EventId: "osha-1",
             Tick: 2,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -193,7 +193,7 @@ public sealed class CrewStatusAnalyticsAndRenameTests
             Summary: "OSHA LOTO fine",
             Metadata: new Dictionary<string, string> { ["costUsd"] = "15000" });
 
-        var false911Event = new EventEnvelope(
+        var false911Event = TestEventFactory.Create(
             EventId: "fine-911",
             Tick: 3,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

@@ -1609,11 +1609,12 @@
                                                         debug:DebugTag.Info="[WP-HISTORY-FILTER-MESSAGES] Filter Master History to Messages" />
                                                 <CheckBox x:Name="WP_HISTORY_INCLUDE_OPLOG"
                                                           Content="Include OpLog"
+                                                          Style="{StaticResource ScadaCheckBoxStyle}"
                                                           IsChecked="{Binding HistoryIncludeOpLog}"
                                                           FontSize="10.5"
                                                           VerticalAlignment="Center"
-                                                          ToolTip="Include simulation command action receipts (OpLog priority notices)"
-                                                          debug:DebugTag.Info="[WP-HISTORY-INCLUDE-OPLOG] Toggle Simulation Command OpLog Notices" />
+                                                          ToolTip="Include operator and plant control command receipts (OpLog notices)"
+                                                          debug:DebugTag.Info="[WP-HISTORY-INCLUDE-OPLOG] Toggle Command Receipt OpLog Notices" />
                                             </StackPanel>
                                             <TextBlock Text="{Binding MasterHistoryMatchCountDisplay}"
                                                        FontFamily="Consolas"

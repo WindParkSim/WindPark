@@ -105,7 +105,7 @@ public sealed class StressTestScaleAndBoundsTests
                 turbineCount: lastSnapshot.TurbineFleet.Turbines.Count,
                 sensorCount: sensorCount,
                 controllerCount: lastSnapshot.SystemHealth.Count,
-                activeAlarmCount: lastSnapshot.ActiveAlarms.Count,
+                activeAlarmCount: lastSnapshot.ActiveAlerts.Count,
                 workOrderCount: lastSnapshot.WorkEmergency.ActiveWorkOrderCount,
                 wrenchHistoryCount: lastReport.WorldState.ChaosInternal.WrenchHistory?.Count ?? 0);
         }
@@ -358,7 +358,7 @@ public sealed class StressTestScaleAndBoundsTests
                 turbineCount: latestSnapshot.TurbineFleet.Turbines.Count,
                 sensorCount: 0,
                 controllerCount: latestSnapshot.SystemHealth.Count,
-                activeAlarmCount: latestSnapshot.ActiveAlarms.Count,
+                activeAlarmCount: latestSnapshot.ActiveAlerts.Count,
                 workOrderCount: latestSnapshot.WorkEmergency.ActiveWorkOrderCount,
                 wrenchHistoryCount: report.WorldState.ChaosInternal.WrenchHistory?.Count ?? 0);
         }

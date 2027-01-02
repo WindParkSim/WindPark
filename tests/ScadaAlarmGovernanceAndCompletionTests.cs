@@ -114,7 +114,7 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
         string uid = baseWorld.TurbineFleet.Turbines[0].TurbineId;
 
         // 1. Trigger YAW-301 wrench -> promoted to CRITICAL + emits paired TUR-104 completion INFO!
-        var yawWrench = new EventEnvelope(
+        var yawWrench = TestEventFactory.Create(
             EventId: "w-yaw-301",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

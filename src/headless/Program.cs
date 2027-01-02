@@ -262,7 +262,7 @@ public static class Program
                 turbineCount: snapshot.TurbineFleet.Turbines.Count,
                 sensorCount: cachedSensorCount,
                 controllerCount: snapshot.SystemHealth.Count,
-                activeAlarmCount: snapshot.ActiveAlarms.Count,
+                activeAlarmCount: snapshot.SafeActiveAlerts.Count,
                 workOrderCount: snapshot.WorkEmergency.ActiveWorkOrderCount,
                 wrenchHistoryCount: report.WorldState.ChaosInternal.WrenchHistory?.Count ?? 0);
         }

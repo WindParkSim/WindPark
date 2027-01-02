@@ -126,14 +126,7 @@ public sealed class MessageCatalog
             return MessageTemplateRenderer.Render(entry.Template, ev.Args, _localeTerms, Locale);
         }
 
-        if (!string.IsNullOrWhiteSpace(ev.LegacyRawSummary))
-        {
-            return string.Equals(Locale, MessageTemplateRenderer.PseudoLocale, StringComparison.OrdinalIgnoreCase)
-                ? MessageTemplateRenderer.PseudoLocalizePlainText(ev.LegacyRawSummary)
-                : ev.LegacyRawSummary;
-        }
-
-        return ev.MessageId ?? ev.EventType;
+        return ev.Summary;
     }
 
     public string? FormatTitle(string? messageId, ImmutableArray<MessageArg> args = default)

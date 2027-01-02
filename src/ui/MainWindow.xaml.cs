@@ -377,7 +377,7 @@ public partial class MainWindow : Window
 
     private void TriggerLeftRailLogTabFlash()
     {
-        if (WP_TAB_OPERATIONAL_LOG is null || !SystemParameters.ClientAreaAnimation) return;
+        if (WP_TAB_OPERATIONAL_LOG is null || WP_TAB_OPERATIONAL_LOG.IsSelected || !SystemParameters.ClientAreaAnimation) return;
         var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
         var baseColor = pal.BgTabInactive.Color;
         var flashColor = pal.AccentSteelBg.Color;
@@ -466,7 +466,11 @@ public partial class MainWindow : Window
         }, () => _isClosed);
 
     private void OnThemeChanged(UiThemeMode _) =>
-        UiDispatcher.Marshal(Dispatcher, RedrawVisuals, () => _isClosed);
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            WP_TAB_OPERATIONAL_LOG?.ClearValue(Control.BackgroundProperty);
+            RedrawVisuals();
+        }, () => _isClosed);
 
     private void OnPlaybackStateChanged() =>
         UiDispatcher.Marshal(Dispatcher, () =>

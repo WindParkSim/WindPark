@@ -79,17 +79,13 @@ public static class ActionButtonCatalog
 
         string safeScope = string.IsNullOrWhiteSpace(targetEntityId) ? "PLANT" : targetEntityId;
         string token = ComputeDeterministicReceiptToken(tick, safeScope, actionBtnTag, mutexGroupKey, progressState, statusMessage, correlationId);
-        return new EventEnvelope(
-            EventId: $"act-rcpt-{safeScope}-{commandType}-{progressState}-t{tick}-{token}",
-            Tick: tick,
-            SourceEngine: sourceEngine,
-            TargetEntityId: targetEntityId,
-            EventType: ActuatorReceiptEventType,
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: statusMessage ?? $"{safeScope}: {commandType} -> {progressState}",
-            Metadata: meta);
+        return EventEnvelope.CreateInternal(
+            eventId: $"act-rcpt-{safeScope}-{commandType}-{progressState}-t{tick}-{token}",
+            tick: tick,
+            sourceEngine: sourceEngine,
+            targetEntityId: targetEntityId,
+            eventType: ActuatorReceiptEventType,
+            metadata: meta);
     }
 
     private static string ComputeDeterministicReceiptToken(

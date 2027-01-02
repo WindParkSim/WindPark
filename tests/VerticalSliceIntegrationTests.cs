@@ -64,7 +64,7 @@ public sealed class VerticalSliceIntegrationTests
             "cmd-wx-fcst", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "LIGHT_RAIN_FORECAST" }));
         var sFcst = await session.StepOnceAsync();
-        Assert.Contains(sFcst.ActiveAlarms, a => a.AlarmCode == "WX-101" && a.Severity == AlarmSeverity.INFO);
+        Assert.Contains(sFcst.ActiveMessages, a => a.AlarmCode == "WX-101");
         Assert.Equal(0.0, sFcst.WeatherSite.PrecipitationMmph);
 
         // 2. Step through 12h (720-min) forecast window until light rain arrives -> blue INFO alert WX-102, and TUR-001 does NOT trip immediately!
@@ -74,7 +74,7 @@ public sealed class VerticalSliceIntegrationTests
         {
             var s = await session.StepOnceAsync();
             ticksToRainArrival++;
-            if (s.ActiveAlarms.Any(a => a.AlarmCode == "WX-102" && a.Severity == AlarmSeverity.INFO))
+            if (s.ActiveAlerts.Any(a => a.AlarmCode == "WX-102" && a.Severity == AlarmSeverity.INFO))
             {
                 sawLightRainInfo = true;
                 var t1OnFirstRain = s.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
@@ -95,8 +95,8 @@ public sealed class VerticalSliceIntegrationTests
             {
                 trippedInLightRain = true;
                 Assert.False(t1.NacelleMoistureAlert, "Light rain should not trip the nacelle moisture sensor.");
-                Assert.Contains(s.ActiveAlarms, a => a.AlarmCode == "ELEC-402" && a.TargetEntityId == "TUR-001");
-                Assert.DoesNotContain(s.ActiveAlarms, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+                Assert.Contains(s.ActiveAlerts, a => a.AlarmCode == "ELEC-402" && a.TargetEntityId == "TUR-001");
+                Assert.DoesNotContain(s.ActiveAlerts, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
                 break;
             }
         }

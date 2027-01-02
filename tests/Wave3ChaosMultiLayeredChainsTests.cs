@@ -74,7 +74,7 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         double normalNacelleTempC = wBase.TurbineFleet.Turbines[0].SafeTelemetry.NacelleAmbientTempC;
 
         // 1. Inject yaw-brake-drag-heat-cascade on TUR-001 -> nacelle temp rises sharply without changing ambient!
-        var yawDragEv = new EventEnvelope(
+        var yawDragEv = TestEventFactory.Create(
             "ev-yaw-drag", 2, EngineId.CHAOS_ENGINE, "TUR-001", "INTERNAL_EVENT_EFFECT",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Yaw brake drag",
             new Dictionary<string, string> { ["eventId"] = "yaw-brake-drag-heat-cascade" });
@@ -95,7 +95,7 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
             WeatherSite = wDrag.WeatherSite with { AmbientTempC = -2.5 },
             TurbineFleet = wDrag.TurbineFleet with { Turbines = coldTurbines }
         };
-        var rimeEv = new EventEnvelope(
+        var rimeEv = TestEventFactory.Create(
             "ev-rime-imb", 3, EngineId.CHAOS_ENGINE, "TUR-002", "INTERNAL_EVENT_EFFECT",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Rime icing rotor imbalance",
             new Dictionary<string, string> { ["eventId"] = "rime-icing-rotor-imbalance" });
@@ -122,7 +122,7 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         var restedWorld = world;
         for (int i = 1; i <= 200; i++)
         {
-            var doneEv = new EventEnvelope(
+            var doneEv = TestEventFactory.Create(
                 $"wo-rested-{i}", i, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED",
                 AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Gearbox service done",
                 new Dictionary<string, string>
@@ -142,7 +142,7 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         var fatiguedWorld = world;
         for (int i = 1; i <= 30; i++)
         {
-            var doneEv = new EventEnvelope(
+            var doneEv = TestEventFactory.Create(
                 $"wo-tired-{i}", i, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED",
                 AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Gearbox service done",
                 new Dictionary<string, string>
@@ -160,7 +160,7 @@ public sealed class Wave3ChaosMultiLayeredChainsTests
         Assert.NotEmpty(fatiguedWorld.ChaosInternal.ActiveHiddenRootCauseIds);
 
         // 3. Field inspection on TUR-001 emits non-spoiling INTERNAL_QUALITATIVE_CLUE -> TurbineSubsystems surfaces INSP-105!
-        var inspEv = new EventEnvelope(
+        var inspEv = TestEventFactory.Create(
             "wo-insp-1", 40, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200", "Nacelle inspection done",
             new Dictionary<string, string>

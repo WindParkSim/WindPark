@@ -344,7 +344,7 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
         await session2.StepOnceAsync();
 
-        var activeEmerg = Assert.Single(session2.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+        var activeEmerg = Assert.Single(session2.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
 
         // Complete LOTO + inspection + repair + SYS ARM.
         session2.SubmitCommand(new CommandEnvelope(
@@ -374,14 +374,14 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
 
         var t1Armed = session2.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
         Assert.False(t1Armed.EmergencyStopLockout);
-        Assert.Contains(session2.CurrentSnapshot.ActiveAlarms, a => a.EventId == activeEmerg.EventId);
+        Assert.Contains(session2.CurrentSnapshot.ActiveAlerts, a => a.EventId == activeEmerg.EventId);
 
         // Explicit ACK moves EMERG-401 out of ActiveAlarms into AcknowledgedAlarms.
         session2.SubmitCommand(new CommandEnvelope(
             "s-ack-emerg", session2.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
             CommandType.ACKNOWLEDGE_ALARM, new Dictionary<string, string> { ["eventId"] = activeEmerg.EventId }));
-        Assert.DoesNotContain(session2.CurrentSnapshot.ActiveAlarms, a => a.EventId == activeEmerg.EventId);
-        Assert.Contains(session2.CurrentSnapshot.AcknowledgedAlarms!, h => h.Alarm.EventId == activeEmerg.EventId);
+        Assert.DoesNotContain(session2.CurrentSnapshot.ActiveAlerts, a => a.EventId == activeEmerg.EventId);
+        Assert.Contains(session2.CurrentSnapshot.MasterHistory, h => h.EventId == activeEmerg.EventId && h.InboxState == EventInboxState.SHELVED);
     }
 
     [Fact]
@@ -410,7 +410,7 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
             "imm-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
 
-        var immediateEmerg = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+        var immediateEmerg = Assert.Single(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
         Assert.Equal(AlarmSeverity.CRITICAL, immediateEmerg.Severity);
         Assert.Equal("TURBINE_EMERGENCY_STOP_LOCKOUT", immediateEmerg.EventType);
@@ -421,14 +421,14 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         session.SubmitCommand(new CommandEnvelope(
             "imm-estop-t2", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
             CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
-        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-002");
 
         // Stepping 1 tick deduplicates the engine's EMERG-401 for TUR-001 while surfacing BRAKE-201 normally.
         await session.StepOnceAsync();
-        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.Single(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "BRAKE-201" && a.TargetEntityId == "TUR-001");
     }
 
@@ -453,13 +453,13 @@ public sealed class PropFeatheringAndEmergencyLockoutTests
         session.SubmitCommand(new CommandEnvelope(
             "jump-estop-t1", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
             CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
-        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.Single(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
 
         await session.DebugJumpTicksAsync(3);
-        Assert.Single(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.Single(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, a =>
             a.AlarmCode == "BRAKE-201" && a.TargetEntityId == "TUR-001");
     }
 }

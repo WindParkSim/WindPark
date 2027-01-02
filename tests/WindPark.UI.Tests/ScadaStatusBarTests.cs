@@ -339,9 +339,9 @@ public sealed class ScadaStatusBarTests
         // 2. Active warning alarm must never show ALL PLANT SYSTEMS NOMINAL.
         var warnAlarmSnap = baseSnap with
         {
-            ActiveAlarms =
+            ActiveAlerts =
             [
-                new EventEnvelope("w1", 1, EngineId.WEATHER_SITE, "MET-001", "TEST_WARN", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "WX-204", "Heat warning")
+                TestEventFactory.Create("w1", 1, EngineId.WEATHER_SITE, "MET-001", "TEST_WARN", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "WX-204", "Heat warning")
             ]
         };
         vm.ApplySnapshot(warnAlarmSnap);

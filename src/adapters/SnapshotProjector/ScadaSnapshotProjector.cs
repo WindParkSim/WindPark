@@ -16,12 +16,23 @@ public static class ScadaSnapshotProjector
         IReadOnlyList<EventEnvelope> tickEvents,
         IReadOnlyList<SubsystemSupervisionRecord> supervisionRecords,
         IReadOnlyList<HistorianSample>? recentHistorian = null,
-        IReadOnlyList<AcknowledgedAlarmRecord>? acknowledgedAlarms = null,
-        IReadOnlyList<OperationalLogEntry>? operationalLog = null,
         IReadOnlyList<EventEnvelope>? rawTickEvents = null)
     {
-        var playerAlarms = tickEvents
+        var playerEvents = tickEvents
             .Where(static e => e.Visibility == EventVisibility.PLAYER_SCADA && e.SourceEngine != EngineId.CHAOS_ENGINE)
+            .ToList();
+        var activeAlerts = playerEvents
+            .Where(static e => e.Channel == EventChannel.ALERT && e.InboxState == EventInboxState.ACTIVE)
+            .ToList();
+        var activeMessages = playerEvents
+            .Where(static e => e.Channel == EventChannel.MESSAGE && e.InboxState == EventInboxState.ACTIVE)
+            .OrderByDescending(static m => !m.IsRead && m.Message?.Urgency == MessageUrgency.URGENT)
+            .ThenByDescending(static m => m.SequenceId)
+            .ThenByDescending(static m => m.Tick)
+            .ToList();
+        var masterHistory = playerEvents
+            .OrderByDescending(static e => e.SequenceId)
+            .ThenByDescending(static e => e.Tick)
             .ToList();
 
         var activeActuators = ProjectActiveActuators(world, rawTickEvents);
@@ -61,8 +72,12 @@ public static class ScadaSnapshotProjector
             TotalOutputMw: Math.Round(totalOutputMw, 3),
             PlantAvailabilityPct: totalTurbines > 0 ? Math.Round((availableTurbines / (double)totalTurbines) * 100.0, 2) : 0.0,
             CapacityFactorPct: totalRatedMw > 0.0 ? Math.Round((totalOutputMw / totalRatedMw) * 100.0, 2) : 0.0,
-            ActiveAlarmCount: playerAlarms.Count,
-            CriticalAlarmCount: playerAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY));
+            ActiveAlarmCount: activeAlerts.Count,
+            CriticalAlarmCount: activeAlerts.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY),
+            ActiveMessageCount: activeMessages.Count,
+            UnreadAlertCount: activeAlerts.Count(static a => !a.IsRead),
+            UnreadMessageCount: activeMessages.Count(static m => !m.IsRead),
+            UnreadUrgentMessageCount: activeMessages.Count(static m => !m.IsRead && m.Message?.Urgency == MessageUrgency.URGENT));
 
         // Compile-time Visibility Firewall (BL-135 Phase 2): ChaosInternalState and DomainInternalState
         // live strictly on SimulationWorldState outside ScadaSnapshot, so public domain slices project
@@ -74,12 +89,13 @@ public static class ScadaSnapshotProjector
             TurbineFleet: world.TurbineFleet,
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
-            ActiveAlarms: playerAlarms,
+            ActiveAlerts: activeAlerts,
+            ActiveMessages: activeMessages,
+            MasterHistory: masterHistory,
             SystemHealth: playerSystemHealth,
             PlantKpis: kpis,
+            HistoryVersion: 1,
             RecentHistorian: recentHistorian ?? Array.Empty<HistorianSample>(),
-            AcknowledgedAlarms: acknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: operationalLog ?? Array.Empty<OperationalLogEntry>(),
             ActiveActuators: activeActuators);
     }
 

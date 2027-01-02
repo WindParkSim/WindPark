@@ -251,7 +251,7 @@ public static class NevadaBuildoutPlaytestRunner
             }
 
             bool sawNewAlarm = false;
-            foreach (var alarm in snap.ActiveAlarms)
+            foreach (var alarm in snap.SafeActiveAlerts.Concat(snap.SafeActiveMessages))
             {
                 if (!seenAlarmIds.Add(alarm.EventId)) continue;
                 sawNewAlarm = true;
@@ -287,16 +287,14 @@ public static class NevadaBuildoutPlaytestRunner
                 }
             }
 
-            if (snap.OperationalLog is not null)
+            foreach (var ev in snap.SafeMasterHistory)
             {
-                foreach (var entry in snap.OperationalLog)
+                if (ev.Channel != EventChannel.NOTICE || ev.Notice?.NoticeTag != NoticeTag.COMMAND) continue;
+                if (!seenOpLogIds.Add(ev.EventId)) continue;
+                string summary = MessageCatalog.Default.FormatSummary(ev);
+                if (summary.Contains("rejected", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!seenOpLogIds.Add(entry.EntryId)) continue;
-                    if (entry.Summary.Contains("rejected", StringComparison.OrdinalIgnoreCase)
-                        && entry.Category == OperationalLogCategory.COMMAND)
-                    {
-                        engineRejected++;
-                    }
+                    engineRejected++;
                 }
             }
 
@@ -319,8 +317,8 @@ public static class NevadaBuildoutPlaytestRunner
                 }
             }
 
-            // Acknowledge alarms in batches so MaxRetainedAlarms=50 never hides later alarms.
-            if (snap.ActiveAlarms.Count >= 12)
+            // Acknowledge alarms in batches so active alert inbox never saturates during 4-week soak.
+            if (snap.SafeActiveAlerts.Count >= 12)
             {
                 Send(CommandType.ACKNOWLEDGE_ALARM, EngineId.PLANT_BESS_GRID, "SCADA-ALARMS");
             }

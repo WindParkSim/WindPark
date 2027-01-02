@@ -1568,10 +1568,10 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
             .Select(static t => t.TurbineId)
             .OrderBy(static id => id, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        int activeCriticalAlarmCount = snapshot.ActiveAlarms?.Count(static a =>
-            a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY) ?? 0;
-        int activeWarningAlarmCount = snapshot.ActiveAlarms?.Count(static a =>
-            a.Severity == AlarmSeverity.WARNING) ?? 0;
+        int activeCriticalAlarmCount = snapshot.SafeActiveAlerts.Count(static a =>
+            a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY);
+        int activeWarningAlarmCount = snapshot.SafeActiveAlerts.Count(static a =>
+            a.Severity == AlarmSeverity.WARNING);
         bool severeAmbientHeat = wx.AmbientTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC;
         bool smokePlumeActive = (wx.SmokePlumeDensityRatio * 100.0) >= WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct;
         bool dustStormActive = (wx.DustStormIntensityRatio * 100.0) >= WeatherAndSecuritySensorDescriptors.DustStormWarnPct;

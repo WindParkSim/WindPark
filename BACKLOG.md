@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `142` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `143` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -22,11 +22,9 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 🔄 In-progress (1)
+## 🔄 In-progress (0)
 
-| ID | Priority | Effort | Title | Deps |
-| :--- | :--- | :--- | :--- | :--- |
-| [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** | — |
+*(None currently active.)*
 
 ---
 
@@ -40,19 +38,19 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-195`](docs/backlog/BL-195.md) | 🔵 Medium | High | **Realistic Inspection Failures, Typed Defect Findings & Multi-Step Remediation Workflows** | — |
 | [`BL-193`](docs/backlog/BL-193.md) | 🔵 Medium | Medium | **Expanded Work Order Realism: No-Fault-Found Dispatches, Forgotten Up-Tower Items, Tooling & Field Management Friction** | — |
 | [`BL-192`](docs/backlog/BL-192.md) | 🔵 Medium | High | **Turbine Hydraulic Systems: Hub/Blade Pitch, Yaw Brakes & Rotor Brakes Equipment, Circuits & Sensors** | — |
-| [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** | Deps: `BL-184` |
+| [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** | Deps: `BL-184` ✅ |
 | [`BL-190`](docs/backlog/BL-190.md) | 🔵 Medium | High | **Unified BESS Modernization & Console Overhaul: Containerized PCS/Chillers, Fill-BESS-First Arbitrage, Per-Container LOTO, Passive Mimic & Telemetry Analytics (Absorbs BL-194)** | Deps: `BL-177` ✅, `BL-189` |
 | [`BL-189`](docs/backlog/BL-189.md) | 🟠 High | Medium | **BESS 34.5 kV Collector Bus Isolation Breaker (Three-Breaker Hierarchy, Anti-Islanding Interlock & Switchyard Topology)** | — |
 | [`BL-188`](docs/backlog/BL-188.md) | 🔵 Medium | Medium | **Switchyard Console Layout Redesign: Simultaneous One-Line & Breaker Controls (Non-Clickable One-Line Compliant)** | Deps: `BL-189` |
-| [`BL-187`](docs/backlog/BL-187.md) | 🟠 High | High | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | Deps: `BL-184` |
+| [`BL-187`](docs/backlog/BL-187.md) | 🟠 High | High | **Seasonal Awareness, Boundary Transition Cues, Seasonal Inspections & Event/Wrench Seasonality** | Deps: `BL-184` ✅ |
 | [`BL-186`](docs/backlog/BL-186.md) | 🔵 Medium | Medium | **Realistic Power-Grid Negative LMP Frequency Research & Per-Map Wholesale Market Calibration** | Deps: `BL-187` |
-| [`BL-185`](docs/backlog/BL-185.md) | 🔵 Medium | Medium | **Dedicated Shadow Flicker Curtailment Alert & Non-Operator Power-Change Advisory Invariant** | Deps: `BL-181` ✅, `BL-184` |
+| [`BL-185`](docs/backlog/BL-185.md) | 🔵 Medium | Medium | **Dedicated Shadow Flicker Curtailment Alert & Non-Operator Power-Change Advisory Invariant** | Deps: `BL-181` ✅, `BL-184` ✅ |
 | [`BL-179`](docs/backlog/BL-179.md) | 🔵 Medium | Medium | **Follow-On Pass: Right Rail Hero Metrics Redesign & Deferred Out-of-Scope Visual Alignment Items** | Deps: `BL-178` ✅ |
-| [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Bar, Banner & Exception-Strip Prioritization Across All Consoles** | Deps: `BL-184` |
+| [`BL-159`](docs/backlog/BL-159.md) | 🔵 Medium | Medium | **Review and Standardize SCADA Status Bar, Banner & Exception-Strip Prioritization Across All Consoles** | Deps: `BL-184` ✅ |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Retire Manual "Sequential Ramp-In" Button & Replace With Automatic PPC POI Ramp-Rate Limiting** | — |
 | [`BL-099`](docs/backlog/BL-099.md) | ⚪ Low | High | **Custom Operator Dashboards & Multi-Sensor Telemetry Graphing** | Deps: `BL-094` ✅ |
 | [`BL-090`](docs/backlog/BL-090.md) | ⚪ Low | Low | **Retire Player Hover Tooltips (ISA-101 Compliant Cleanup; Preserve & Audit -debug-ui Tags Only)** | — |
-| [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` ✅, `BL-184`, `BL-187` |
+| [`BL-088`](docs/backlog/BL-088.md) | 🔵 Medium | High | **Full Event & Wrench Catalog Parity Audit, Dead-Trigger Detection & Deconfliction Review** | Deps: `BL-136` ✅, `BL-184` ✅, `BL-187` |
 | [`BL-083`](docs/backlog/BL-083.md) | 🟠 High | Medium | **Reworked In-Game Help Hub ("?" Menu): Full Help Menu System, Targeted Element/Screen Walkthrough Launcher & Utility SCADA Glossary** | ⛔ **HOLD** |
 
 ---
@@ -77,6 +75,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-184`](docs/backlog/BL-184.md) | 🟠 High | High | **Event Taxonomy (Alert, Notice, Message), Message-Passing API, Copy Index & Milestone Consolidation** |
 | [`BL-183`](docs/backlog/BL-183.md) | 🟠 High | High | **Automated Nevada Playtest Bug Response** |
 | [`BL-182`](docs/backlog/BL-182.md) | 🟠 High | High | **Realistic Turbine Feathering & Stopping Physics Overhaul + Standalone Curve Simulator** |
 | [`BL-181`](docs/backlog/BL-181.md) | 🔵 Medium | High | **Per-Map Environmental Compliance: Shadow Flicker, Residential Noise Permits & Bat Activity** |
@@ -88,7 +87,6 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-172`](docs/backlog/BL-172.md) | 🔵 Medium | Medium | **Refresh action-btn-reference.html for UI Theme Parity, IEC 60073 & ISA-101 Guidance** |
 | [`BL-171`](docs/backlog/BL-171.md) | 🔵 Medium | Medium | **Website SEO & Content Expansion: Dedicated FAQ Page, Expanded Glossary & Tech Notes Section, and External Directory Cross-Linking** |
 | [`BL-169`](docs/backlog/BL-169.md) | ⚪ Low | Medium | **Explore ISA-101 High-Performance HMI Alignment Improvements for Main SCADA Console** |
-| [`BL-168`](docs/backlog/BL-168.md) | 🔵 Medium | Medium | **Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics** |
 | [`BL-163`](docs/backlog/BL-163.md) | 🔵 Medium | Medium | **Heated 3-Axis Ultrasonic Anemometer Retrofit & Icing Sensor Quality Degradation** |
 | [`BL-162`](docs/backlog/BL-162.md) | 🔵 Medium | Medium | **Nacelle / Spinner LiDAR Inflow-Preview Retrofit Upgrade (SPINNER_LIDAR_PACK)** |
 | [`BL-161`](docs/backlog/BL-161.md) | 🔵 Medium | High | **Fleet Control Groups, Program Trigger Scheduler & Fleet Command Override (Supersedes BL-146)** |
@@ -103,7 +101,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** |
 
-> **Archived History:** `142` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `143` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

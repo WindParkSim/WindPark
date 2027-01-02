@@ -86,7 +86,7 @@ public sealed class PredictiveOilDebrisCmsTests
         Assert.DoesNotContain("bearingMicroPittingStage", System.Text.Json.JsonSerializer.Serialize(snap), StringComparison.OrdinalIgnoreCase);
 
         // Preventive pw-gearbox-oil-flush resets micro-pitting & ferrous debris
-        var flushEv = new EventEnvelope(
+        var flushEv = TestEventFactory.Create(
             EventId: "wo-flush-1",
             Tick: 99,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

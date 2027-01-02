@@ -194,11 +194,11 @@ public sealed class MarketForecastAndCurtailmentViewModelTests
                     BessCapturedCurtailmentMwh: 3.20,
                     Forecast24h: forecast),
                 WorkEmergency: new WorkEmergencyState("0.1.0", 25, 94.0, 1, 0, 0),
-                ActiveAlarms: Array.Empty<EventEnvelope>(),
+                ActiveAlerts: Array.Empty<EventEnvelope>(),
+                ActiveMessages: Array.Empty<EventEnvelope>(),
+                MasterHistory: Array.Empty<EventEnvelope>(),
                 SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
-                PlantKpis: new PlantKpis(10.5, 100.0, 50.0, 0, 0),
-                AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-                OperationalLog: Array.Empty<OperationalLogEntry>());
+                PlantKpis: new PlantKpis(10.5, 100.0, 50.0, 0, 0));
         }
     }
 }

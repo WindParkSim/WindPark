@@ -118,7 +118,7 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
         // 1. Inject yaw-cable-twist-limit-hang wrench -> trips unit with YAW-301 & CableTwistTurns >= 2.85!
-        var twistHangWrench = new EventEnvelope(
+        var twistHangWrench = TestEventFactory.Create(
             EventId: "wrench-yaw-hang",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

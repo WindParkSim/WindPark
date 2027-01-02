@@ -121,31 +121,10 @@ public sealed partial class ScadaMainViewModel
         RefreshTurbineMatrix(snapshot);
 
         // Preserve selected alarm, expansion, and read/seen status across live ticks without acknowledging alarms
-        // and read directly from 3-channel ActiveAlerts + ActiveMessages projections (with legacy fallback for synthetic snapshots).
+        // and read directly from 3-channel ActiveAlerts + ActiveMessages projections.
         string? prevAlarmId = _selectedAlarmId;
-        IReadOnlyList<EventEnvelope> alertEvents;
-        IReadOnlyList<EventEnvelope> messageEvents;
-        bool hasSyntheticActiveAlarms = snapshot.ActiveAlarms is { Count: > 0 }
-            && (snapshot.ActiveAlerts is null || snapshot.ActiveAlerts.Count == 0)
-            && (snapshot.ActiveMessages is null || snapshot.ActiveMessages.Count == 0);
-        if (!hasSyntheticActiveAlarms && (snapshot.ActiveAlerts is not null || snapshot.ActiveMessages is not null))
-        {
-            alertEvents = snapshot.SafeActiveAlerts;
-            messageEvents = snapshot.SafeActiveMessages;
-        }
-        else
-        {
-            var splitAlerts = new List<EventEnvelope>();
-            var splitMsgs = new List<EventEnvelope>();
-            foreach (var ev in snapshot.ActiveAlarms ?? Array.Empty<EventEnvelope>())
-            {
-                var route = ScadaEventRouter.Classify(ev);
-                if (route == ScadaEventRoute.Alert) splitAlerts.Add(ev);
-                else if (route == ScadaEventRoute.Message) splitMsgs.Add(ev);
-            }
-            alertEvents = splitAlerts;
-            messageEvents = splitMsgs;
-        }
+        IReadOnlyList<EventEnvelope> alertEvents = snapshot.SafeActiveAlerts;
+        IReadOnlyList<EventEnvelope> messageEvents = snapshot.SafeActiveMessages;
 
         var activeEventIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < alertEvents.Count; i++)
@@ -281,73 +260,36 @@ public sealed partial class ScadaMainViewModel
         _alarmsHistoryRefreshDeferred = false;
         bool forceRebuild = _forceHistoryRebuild;
 
-        bool hasSyntheticAckAlarms = snapshot.AcknowledgedAlarms is { Count: > 0 }
-            && (snapshot.MasterHistory is null
-                || !snapshot.MasterHistory.Any(e => string.Equals(e.EventId, snapshot.AcknowledgedAlarms[0].Alarm.EventId, StringComparison.Ordinal)));
-        bool useMasterHistory = !hasSyntheticAckAlarms && snapshot.MasterHistory is { Count: > 0 };
-
-        if (useMasterHistory)
+        if (!forceRebuild
+            && snapshot.HistoryVersion > 0
+            && snapshot.HistoryVersion == _lastRenderedHistoryVersion)
         {
-            if (!forceRebuild
-                && snapshot.HistoryVersion > 0
-                && snapshot.HistoryVersion == _lastRenderedHistoryVersion)
-            {
-                return;
-            }
-
-            _lastRenderedHistoryVersion = snapshot.HistoryVersion;
-
-            var master = snapshot.SafeMasterHistory;
-            int restorable = 0;
-            for (int i = 0; i < master.Count; i++)
-            {
-                if (master[i].InboxState is EventInboxState.SHELVED or EventInboxState.ARCHIVED)
-                {
-                    restorable++;
-                }
-            }
-            bool countChanged = _restorableHistoryCount != restorable;
-            _restorableHistoryCount = restorable;
-
-            bool changed = SyncNewestFirstInPlace(
-                AcknowledgedAlarms,
-                master,
-                static ev => $"{ev.SequenceId}:{ev.EventId}:{ev.InboxState}:{ev.LastUpdatedTick ?? ev.Tick}",
-                static row => $"{row.SequenceId}:{row.EventId}:{row.InboxState}:{row.RawEvent?.LastUpdatedTick ?? row.RawEvent?.Tick ?? 0}",
-                ev => MasterHistoryRowBuilder.BuildRow(ev, snapshot, _messageCatalog, ReactivateAlarm),
-                (_, _) => !forceRebuild);
-
-            if (changed || countChanged || forceRebuild)
-            {
-                RefreshMasterHistoryFilterView();
-            }
             return;
         }
 
-        // Synthetic snapshot fallback for direct ViewModel tests constructing AcknowledgedAlarms without SessionHost.
-        _lastRenderedHistoryVersion = -1L;
-        var source = snapshot.AcknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>();
-        _restorableHistoryCount = source.Count;
-        bool legacyChanged = SyncNewestFirstInPlace(
-            AcknowledgedAlarms,
-            source,
-            static ack => $"{ack.Alarm.EventId}@{ack.AcknowledgedAtTick}",
-            static row => $"{row.EventId}@{row.AcknowledgedAtTick}",
-            ack =>
+        _lastRenderedHistoryVersion = snapshot.HistoryVersion;
+
+        var master = snapshot.SafeMasterHistory;
+        int restorable = 0;
+        for (int i = 0; i < master.Count; i++)
+        {
+            if (master[i].InboxState is EventInboxState.SHELVED or EventInboxState.ARCHIVED)
             {
-                var shelved = ack.Alarm with
-                {
-                    InboxState = ack.Alarm.Channel == EventChannel.MESSAGE ? EventInboxState.ARCHIVED : EventInboxState.SHELVED,
-                    Alert = ack.Alarm.Alert is not null ? ack.Alarm.Alert with { ShelvedAtTick = ack.AcknowledgedAtTick } : ack.Alarm.Alert,
-                    Message = ack.Alarm.Message is not null ? ack.Alarm.Message with { ArchivedAtTick = ack.AcknowledgedAtTick } : ack.Alarm.Message
-                };
-                return MasterHistoryRowBuilder.BuildRow(shelved, snapshot, _messageCatalog, ReactivateAlarm) with
-                {
-                    AcknowledgedAtTick = ack.AcknowledgedAtTick
-                };
-            },
+                restorable++;
+            }
+        }
+        bool countChanged = _restorableHistoryCount != restorable;
+        _restorableHistoryCount = restorable;
+
+        bool changed = SyncNewestFirstInPlace(
+            AcknowledgedAlarms,
+            master,
+            static ev => $"{ev.SequenceId}:{ev.EventId}:{ev.InboxState}:{ev.LastUpdatedTick ?? ev.Tick}",
+            static row => $"{row.SequenceId}:{row.EventId}:{row.InboxState}:{row.RawEvent?.LastUpdatedTick ?? row.RawEvent?.Tick ?? 0}",
+            ev => MasterHistoryRowBuilder.BuildRow(ev, snapshot, _messageCatalog, ReactivateAlarm),
             (_, _) => !forceRebuild);
-        if (legacyChanged || forceRebuild)
+
+        if (changed || countChanged || forceRebuild)
         {
             RefreshMasterHistoryFilterView();
         }
@@ -386,50 +328,25 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshOperationalLog(ScadaSnapshot snapshot)
     {
-        bool useMasterHistory = snapshot.MasterHistory is { Count: > 0 }
-            && (snapshot.OperationalLog is null
-                || snapshot.OperationalLog.Count == 0
-                || snapshot.MasterHistory.Any(e => string.Equals(e.EventId, snapshot.OperationalLog[0].EntryId, StringComparison.Ordinal)));
-
-        if (useMasterHistory)
-        {
-            TrackLeftRailMasterHistoryArrivals(snapshot.SafeMasterHistory);
-            if (!_isOperationalLogTabVisible && !_forceHistoryRebuild)
-            {
-                _operationalLogRefreshDeferred = true;
-                return;
-            }
-
-            _operationalLogRefreshDeferred = false;
-            bool forceRebuild = _forceHistoryRebuild;
-            var leftRailNotices = snapshot.SafeMasterHistory
-                .Where(MasterHistoryRowBuilder.ShouldShowInLeftRailLog)
-                .ToList();
-            SyncNewestFirstInPlace(
-                OperationalLog,
-                leftRailNotices,
-                static ev => ev.EventId,
-                static row => row.EntryId,
-                ev => MasterHistoryRowBuilder.BuildLeftRailOperationalLogRow(ev, snapshot, _messageCatalog),
-                (_, _) => !forceRebuild);
-            return;
-        }
-
-        if (!_isOperationalLogTabVisible)
+        TrackLeftRailMasterHistoryArrivals(snapshot.SafeMasterHistory);
+        if (!_isOperationalLogTabVisible && !_forceHistoryRebuild)
         {
             _operationalLogRefreshDeferred = true;
             return;
         }
 
         _operationalLogRefreshDeferred = false;
-        var source = snapshot.OperationalLog ?? Array.Empty<OperationalLogEntry>();
+        bool forceRebuild = _forceHistoryRebuild;
+        var leftRailNotices = snapshot.SafeMasterHistory
+            .Where(MasterHistoryRowBuilder.ShouldShowInLeftRailLog)
+            .ToList();
         SyncNewestFirstInPlace(
             OperationalLog,
-            source,
-            static entry => entry.EntryId,
+            leftRailNotices,
+            static ev => ev.EventId,
             static row => row.EntryId,
-            BuildOperationalLogRow);
-        TrackLeftRailLogArrivals(source);
+            ev => MasterHistoryRowBuilder.BuildLeftRailOperationalLogRow(ev, snapshot, _messageCatalog),
+            (_, _) => !forceRebuild);
     }
 
     private static string ResolveSensorSource(EventEnvelope ev)
@@ -767,7 +684,7 @@ public sealed partial class ScadaMainViewModel
         int unitAlarmCount = 0;
         AlarmSeverity highestSev = AlarmSeverity.INFO;
         bool allLoto = true;
-        foreach (var alarm in snapshot.ActiveAlarms)
+        foreach (var alarm in snapshot.SafeActiveAlerts)
         {
             if (string.Equals(alarm.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase))
             {

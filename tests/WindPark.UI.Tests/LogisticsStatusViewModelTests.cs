@@ -88,7 +88,9 @@ public sealed class LogisticsStatusViewModelTests
                 "0.1.0", 42, 95.0, 1, 1, 0,
                 PartsShipments: [new PartsShipmentRecord("SHP-HMC-1", "HMC-DRVT-TUR001-01", "TUR-001", "Main Gearbox & Drivetrain Assembly", 2400, 2880, false, 18_500.0, false)],
                 CraneBookings: [new CraneBookingRecord("CRN-HMC-1", "HMC-DRVT-TUR001-01", "TUR-001", "600-Ton Heavy Crawler Crane", CraneBookingStatus.WEATHER_STANDBY, 0, 9_500.0, 19_000.0, false)]),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(12.0, 100.0, 50.0, 0, 0));
     }

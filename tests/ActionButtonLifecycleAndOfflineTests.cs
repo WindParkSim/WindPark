@@ -31,7 +31,9 @@ public sealed class ActionButtonLifecycleAndOfflineTests
             TurbineFleet: new TurbineFleetState("0.2.0", tick, Array.Empty<TurbineUnitState>()),
             PlantBessGrid: new PlantBessGridState("0.2.0", tick, PlantPosture.NORMAL_AUTO_DISPATCH, AuxBusSource.GRID_STATION_SERVICE, BessPcsMode.IDLE, 70.0, 99.0, 0.0, 45.0, 1_000_000.0, 0.0, 0.0),
             WorkEmergency: new WorkEmergencyState("0.2.0", tick, 5.0, 2, 0, 0),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(0.0, 100.0, 0.0, 0, 0),
             ActiveActuators: actuators ?? Array.Empty<ActiveActuatorRecord>());

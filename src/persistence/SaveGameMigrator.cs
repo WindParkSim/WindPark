@@ -1265,9 +1265,6 @@ public static class SaveGameMigrator
     public static SaveSessionBuffers CreateEmptySessionBuffers() =>
         new(
             Historian: Array.Empty<HistorianSample>(),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
-            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: Array.Empty<OperationalLogEntry>(),
             UserAlarmNextSequence: 1,
             UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
             WatchlistEntries: Array.Empty<WatchlistEntry>(),
@@ -1308,11 +1305,19 @@ public static class SaveGameMigrator
             evObj["channel"] = string.Equals(vis, "PLAYER_SCADA", StringComparison.OrdinalIgnoreCase) ? "ALERT" : "INTERNAL";
         }
 
-        if (!ContainsKeyIgnoreCase(evObj, "legacyRawSummary")
+        if (!ContainsKeyIgnoreCase(evObj, "args")
             && TryGetString(evObj, "summary", out string? rawSum)
             && !string.IsNullOrWhiteSpace(rawSum))
         {
-            evObj["legacyRawSummary"] = rawSum;
+            evObj["args"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["key"] = "rawText",
+                    ["kind"] = "STRING",
+                    ["stringValue"] = rawSum
+                }
+            };
         }
 
         if (!ContainsKeyIgnoreCase(evObj, "alert"))
@@ -1361,6 +1366,9 @@ public static class SaveGameMigrator
             long nextSeq = Math.Max(Math.Max(1L, q.NextEventSequenceId), maxExistingSeq + 1L);
             return buffers with
             {
+                ActiveAlarms = null,
+                AcknowledgedAlarms = null,
+                OperationalLog = null,
                 EventQueues = new SaveEventQueueBuffers(
                     NextEventSequenceId: nextSeq,
                     ActiveAlerts: (q.ActiveAlerts ?? Array.Empty<EventEnvelope>()).Take(250).ToList(),
@@ -1378,12 +1386,12 @@ public static class SaveGameMigrator
         int tie = 0;
 
         // OperationalLog is stored newest-first in 0.8.0; iterate oldest-first so sequenceId increases monotonically with time.
-        var legacyLogs = buffers.OperationalLog ?? Array.Empty<OperationalLogEntry>();
+        var legacyLogs = buffers.OperationalLog ?? Array.Empty<LegacySaveOperationalLogEntry>();
         for (int i = legacyLogs.Count - 1; i >= 0; i--)
         {
             var entry = legacyLogs[i];
             string target = string.IsNullOrWhiteSpace(entry.TargetEntityId) ? "PLANT-WIDE" : entry.TargetEntityId;
-            if (entry.Category == OperationalLogCategory.OPERATOR_NOTE)
+            if (entry.Category == LegacySaveOperationalLogCategory.OPERATOR_NOTE)
             {
                 var noteEv = ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
                     sourceEngine: EngineId.PLANT_BESS_GRID,
@@ -1397,11 +1405,11 @@ public static class SaveGameMigrator
             {
                 var (tag, prio, lane) = entry.Category switch
                 {
-                    OperationalLogCategory.COMMAND => (NoticeTag.COMMAND, NoticePriority.OP_LOG, "opLog"),
-                    OperationalLogCategory.ADJUSTMENT => (NoticeTag.ADJUSTMENT, NoticePriority.OP_LOG, "opLog"),
-                    OperationalLogCategory.PLANT_POSTURE => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG, "opLog"),
-                    OperationalLogCategory.WORK_ORDER => (NoticeTag.WORK_ORDER, NoticePriority.OPERATIONAL, "operational"),
-                    OperationalLogCategory.EMERGENCY => (NoticeTag.PLANT_STATE, NoticePriority.MILESTONE_NOTE, "milestone"),
+                    LegacySaveOperationalLogCategory.COMMAND => (NoticeTag.COMMAND, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.ADJUSTMENT => (NoticeTag.ADJUSTMENT, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.PLANT_POSTURE => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.WORK_ORDER => (NoticeTag.WORK_ORDER, NoticePriority.OPERATIONAL, "operational"),
+                    LegacySaveOperationalLogCategory.EMERGENCY => (NoticeTag.PLANT_STATE, NoticePriority.MILESTONE_NOTE, "milestone"),
                     _ => (NoticeTag.SYSTEM, NoticePriority.MILESTONE_NOTE, "milestone")
                 };
 
@@ -1424,7 +1432,7 @@ public static class SaveGameMigrator
             }
         }
 
-        var legacyAck = buffers.AcknowledgedAlarms ?? Array.Empty<AcknowledgedAlarmRecord>();
+        var legacyAck = buffers.AcknowledgedAlarms ?? Array.Empty<LegacySaveAcknowledgedAlarm>();
         for (int i = legacyAck.Count - 1; i >= 0; i--)
         {
             var ack = legacyAck[i];
@@ -1482,6 +1490,9 @@ public static class SaveGameMigrator
 
         return buffers with
         {
+            ActiveAlarms = null,
+            AcknowledgedAlarms = null,
+            OperationalLog = null,
             EventQueues = new SaveEventQueueBuffers(
                 NextEventSequenceId: seq,
                 ActiveAlerts: activeAlerts.Take(250).ToList(),

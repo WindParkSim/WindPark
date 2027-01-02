@@ -115,7 +115,7 @@ public sealed class StormYawBackupBatteryTests
         Assert.True(rechargedBatt.YawBackupBatterySocPct > uBatt.YawBackupBatterySocPct + 15.0);
 
         // Completing pw-yaw-nacelle-service clears StormBroadsideDamageActive on TUR-002!
-        var yawSvcEv = new EventEnvelope(
+        var yawSvcEv = TestEventFactory.Create(
             EventId: "wo-yaw-svc-2",
             Tick: 3,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

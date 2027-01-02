@@ -364,9 +364,6 @@ public sealed partial class SimulationSessionHost
             IngestOrchestratorReport(
                 report,
                 out var historianCopy,
-                out var alarmsCopy,
-                out var ackCopy,
-                out var opLogCopy,
                 out var autoSlowTrigger,
                 out bool customInspectionsReset);
 
@@ -384,11 +381,9 @@ public sealed partial class SimulationSessionHost
             {
                 projected = ScadaSnapshotProjector.Project(
                     report.WorldState,
-                    alarmsCopy,
+                    Array.Empty<EventEnvelope>(),
                     report.SupervisionRecords,
                     historianCopy,
-                    ackCopy,
-                    opLogCopy,
                     report.EmittedEvents);
             }
 
@@ -467,9 +462,6 @@ public sealed partial class SimulationSessionHost
                 IngestOrchestratorReport(
                     report,
                     out var historianCopy,
-                    out var alarmsCopy,
-                    out var ackCopy,
-                    out var opLogCopy,
                     out var autoSlowIgnored,
                     out bool stepCustomReset);
                 if (stepCustomReset)
@@ -482,11 +474,9 @@ public sealed partial class SimulationSessionHost
                 {
                     var candidate = ScadaSnapshotProjector.Project(
                         report.WorldState,
-                        alarmsCopy,
+                        Array.Empty<EventEnvelope>(),
                         report.SupervisionRecords,
                         historianCopy,
-                        ackCopy,
-                        opLogCopy,
                         report.EmittedEvents);
                     if (EvaluateAndApplyCustomSensorAlarms(ref candidate, report.WorldState, ref autoSlowIgnored))
                     {
@@ -533,9 +523,6 @@ public sealed partial class SimulationSessionHost
     private void IngestOrchestratorReport(
         TickExecutionReport report,
         out IReadOnlyList<HistorianSample> historianCopy,
-        out IReadOnlyList<EventEnvelope> alarmsCopy,
-        out IReadOnlyList<AcknowledgedAlarmRecord> ackCopy,
-        out IReadOnlyList<OperationalLogEntry> opLogCopy,
         out EventEnvelope? autoSlowTrigger,
         out bool customInspectionsReset)
     {
@@ -600,13 +587,11 @@ public sealed partial class SimulationSessionHost
                             && string.Equals(m.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
                         if (existingIdx >= 0)
                         {
-                            var norm = NormalizeIncomingPlayerEvent(ev);
                             _activeMessages[existingIdx] = _activeMessages[existingIdx] with
                             {
-                                Args = norm.Args,
-                                MessageId = norm.MessageId,
-                                Metadata = ev.Metadata,
-                                LegacyRawSummary = norm.LegacyRawSummary
+                                Args = ev.Args,
+                                MessageId = ev.MessageId,
+                                Metadata = ev.Metadata
                             };
                             BumpHistoryVersionLocked();
                         }
@@ -646,9 +631,6 @@ public sealed partial class SimulationSessionHost
             EnsureEventProjectionsFreshLocked();
 
             historianCopy = _historian.ToList();
-            alarmsCopy = _cachedLegacyActiveAlarms;
-            ackCopy = _cachedLegacyAcknowledged;
-            opLogCopy = _cachedLegacyOperationalLog;
         }
     }
 

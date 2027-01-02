@@ -110,7 +110,7 @@ public static class DemoSaveGenerator
             OutputPath: outPath,
             FinalTick: snap.Tick,
             TurbineCount: snap.TurbineFleet.Turbines.Count,
-            ActiveAlarmCount: snap.ActiveAlarms.Count,
+            ActiveAlarmCount: snap.SafeActiveAlerts.Count,
             WorkOrderCount: snap.WorkEmergency.WorkOrders?.Count ?? 0,
             PoiExportMw: snap.PlantKpis.TotalOutputMw);
     }

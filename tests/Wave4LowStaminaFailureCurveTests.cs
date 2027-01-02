@@ -118,7 +118,7 @@ public sealed class Wave4LowStaminaFailureCurveTests
         // 3. Verify INTERNAL_FATIGUE_EQUIPMENT_DAMAGE reduces turbine health cleanly in TurbineSubsystemsEngine!
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
         double healthBefore = baseWorld.TurbineFleet.Turbines[0].OverallHealthPct;
-        var dmgEv = new EventEnvelope(
+        var dmgEv = TestEventFactory.Create(
             "int-dmg-1", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "INTERNAL_FATIGUE_EQUIPMENT_DAMAGE",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Fatigue damage",
             new Dictionary<string, string> { ["healthPenaltyPct"] = "10.0" });

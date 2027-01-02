@@ -105,7 +105,7 @@ public sealed class Wave4ShadowFlickerAndFaaBeaconsTests
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
         // 1. Inject aviation-beacon-strobe-burnout wrench on TUR-001 -> AVIA-201 & starts 48h grace clock!
-        var strobeWrench = new EventEnvelope(
+        var strobeWrench = TestEventFactory.Create(
             "wrench-avia-1", 1, EngineId.CHAOS_ENGINE, "TUR-001", "INTERNAL_WRENCH_EFFECT",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "FAA strobe burnout",
             new Dictionary<string, string>

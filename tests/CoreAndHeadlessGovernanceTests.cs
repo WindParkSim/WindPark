@@ -91,9 +91,9 @@ public sealed class CoreAndHeadlessGovernanceTests
 
         var leaked = clean with
         {
-            ActiveAlarms =
+            ActiveAlerts =
             [
-                new EventEnvelope("leak-1", 1, EngineId.WEATHER_SITE, "SITE", "TEST", AlarmSeverity.INFO,
+                TestEventFactory.Create("leak-1", 1, EngineId.WEATHER_SITE, "SITE", "TEST", AlarmSeverity.WARNING,
                     EventVisibility.PLAYER_SCADA, "TEST-1", "bad chaosInternal token")
             ]
         };

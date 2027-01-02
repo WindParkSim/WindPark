@@ -123,9 +123,7 @@ public partial class AlarmStickyNoteWindow : Window
         bool isActive = snapshot.SafeActiveAlerts.Any(a =>
                 string.Equals(a.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase))
             || snapshot.SafeActiveMessages.Any(m =>
-                string.Equals(m.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase))
-            || snapshot.ActiveAlarms.Any(a =>
-                string.Equals(a.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase));
+                string.Equals(m.EventId, _rawEvent.EventId, StringComparison.OrdinalIgnoreCase));
         IsAlarmStillActive = isActive;
 
         var card = ScadaAlarmPresentation.FromEventEnvelope(_rawEvent, snapshot, messageCatalog: _resolveCatalog?.Invoke());

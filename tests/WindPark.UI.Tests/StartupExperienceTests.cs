@@ -99,7 +99,7 @@ public sealed class StartupExperienceTests
         Assert.Equal(0, standby.SpeedMultiplier);
         Assert.Equal(0.0, standby.CurrentSnapshot.PlantBessGrid.CashBalanceUsd);
         Assert.Empty(standby.CurrentSnapshot.TurbineFleet.Turbines);
-        Assert.Empty(standby.CurrentSnapshot.ActiveAlarms);
+        Assert.Empty(standby.CurrentSnapshot.ActiveAlerts);
         Assert.False(standby.SaveNow("slot-1"));
 
         using var vm = new ScadaMainViewModel(standby, false);
@@ -131,7 +131,7 @@ public sealed class StartupExperienceTests
             HousingSealIntegrityPct: 98.0,
             PlcHeartbeatOk: true,
             NacelleMoistureAlert: false)).ToList();
-        var savedAlarm = new EventEnvelope(
+        var savedAlarm = TestEventFactory.Create(
             EventId: "saved-alm-1",
             Tick: 42,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -145,13 +145,13 @@ public sealed class StartupExperienceTests
         {
             Tick = 42,
             TurbineFleet = baseSnap.TurbineFleet with { Turbines = sixTurbines },
-            ActiveAlarms = [savedAlarm]
+            ActiveAlerts = [savedAlarm]
         };
 
         var session = new FakeLiveSessionHost(richSnap);
         using var vm = new ScadaMainViewModel(session, false);
         long initialTick = session.CurrentSnapshot.Tick;
-        int initialAlarmCount = session.CurrentSnapshot.ActiveAlarms.Count;
+        int initialAlarmCount = session.CurrentSnapshot.ActiveAlerts.Count;
 
         // Verify total duration is strictly between 2.0 s and 4.0 s for 0, 1, 6, 12, and 48 turbines!
         foreach (int fleetSize in new[] { 0, 1, 6, 12, 48 })
@@ -261,7 +261,7 @@ public sealed class StartupExperienceTests
         // Purely UI-only: zero commands submitted, zero simulation state mutation, zero fake alarms!
         Assert.Equal(0, session.SubmittedCommandCount);
         Assert.Equal(initialTick, session.CurrentSnapshot.Tick);
-        Assert.Equal(initialAlarmCount, session.CurrentSnapshot.ActiveAlarms.Count);
+        Assert.Equal(initialAlarmCount, session.CurrentSnapshot.ActiveAlerts.Count);
 
         // Verify instant Skip() transitions immediately from Stage 1 -> ONLINE and unpauses!
         using var skipSeq = new ScadaBootHydrationSequencer(session, resumeRunningOnComplete: true, useDispatcherTimer: false);

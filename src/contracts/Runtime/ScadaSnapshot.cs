@@ -42,31 +42,6 @@ public sealed record HistorianSample(
     double EffectivePoiCeilingMw = 0.0,
     double NetHourlyCashflowUsd = 0.0);
 
-public sealed record AcknowledgedAlarmRecord(
-    EventEnvelope Alarm,
-    long AcknowledgedAtTick);
-
-public enum OperationalLogCategory
-{
-    COMMAND,
-    ADJUSTMENT,
-    WORK_ORDER,
-    PLANT_POSTURE,
-    EMERGENCY,
-    SYSTEM_MILESTONE,
-    OPERATOR_NOTE
-}
-
-public sealed record OperationalLogEntry(
-    string EntryId,
-    long Tick,
-    int DayNumber,
-    int MinuteOfDay,
-    OperationalLogCategory Category,
-    string Actor,
-    string TargetEntityId,
-    string Summary);
-
 /// <summary>
 /// Projected read-only snapshot emitted to WindPark.UI.
 /// Enforces the Chaos Visibility Firewall by structurally omitting ChaosInternalState.
@@ -80,19 +55,16 @@ public sealed record ScadaSnapshot(
     TurbineFleetState TurbineFleet,
     PlantBessGridState PlantBessGrid,
     WorkEmergencyState WorkEmergency,
-    IReadOnlyList<EventEnvelope> ActiveAlarms,
+    IReadOnlyList<EventEnvelope> ActiveAlerts,
+    IReadOnlyList<EventEnvelope> ActiveMessages,
+    IReadOnlyList<EventEnvelope> MasterHistory,
     IReadOnlyList<PlayerSystemHealthRecord> SystemHealth,
     PlantKpis PlantKpis,
-    IReadOnlyList<HistorianSample>? RecentHistorian = null,
-    IReadOnlyList<AcknowledgedAlarmRecord>? AcknowledgedAlarms = null,
-    IReadOnlyList<OperationalLogEntry>? OperationalLog = null,
-    IReadOnlyList<ActiveActuatorRecord>? ActiveActuators = null,
     long HistoryVersion = 0,
-    IReadOnlyList<EventEnvelope>? ActiveAlerts = null,
-    IReadOnlyList<EventEnvelope>? ActiveMessages = null,
-    IReadOnlyList<EventEnvelope>? MasterHistory = null)
+    IReadOnlyList<HistorianSample>? RecentHistorian = null,
+    IReadOnlyList<ActiveActuatorRecord>? ActiveActuators = null)
 {
-    public IReadOnlyList<EventEnvelope> SafeActiveAlerts => ActiveAlerts ?? ActiveAlarms;
+    public IReadOnlyList<EventEnvelope> SafeActiveAlerts => ActiveAlerts ?? Array.Empty<EventEnvelope>();
     public IReadOnlyList<EventEnvelope> SafeActiveMessages => ActiveMessages ?? Array.Empty<EventEnvelope>();
     public IReadOnlyList<EventEnvelope> SafeMasterHistory => MasterHistory ?? Array.Empty<EventEnvelope>();
 }

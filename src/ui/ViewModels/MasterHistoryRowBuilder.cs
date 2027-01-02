@@ -64,9 +64,15 @@ internal static class MasterHistoryRowBuilder
         Brush cardBorderBrush = ResolveCardBorderBrush(ev, tier);
         bool showInLeftRailLog = ShouldShowInLeftRailLog(ev);
 
+        string channelDisplay = ev.Channel switch
+        {
+            EventChannel.ALERT => "ALERT",
+            EventChannel.MESSAGE => "MESSAGE",
+            _ => "NOTICE"
+        };
         string headerLine = disposedTick > 0
-            ? $"{codeOrTag}  •  {inboxBadge} ({ackClock})  •  {unitOrSender}  •  {card.LongTimeDisplay}"
-            : $"{codeOrTag}  •  {inboxBadge}  •  {unitOrSender}  •  {card.LongTimeDisplay}";
+            ? $"{codeOrTag}  •  {channelDisplay} ({ackClock})  •  {unitOrSender}  •  {card.LongTimeDisplay}"
+            : $"{codeOrTag}  •  {channelDisplay}  •  {unitOrSender}  •  {card.LongTimeDisplay}";
 
         return new AlarmHistoryRowItem(
             EventId: ev.EventId,

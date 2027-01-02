@@ -215,7 +215,7 @@ public sealed class SimulationLifecycleInvariantTests
             }
         });
         var plantEngine = new PlantBessGridEngine(economyProfile: bundle2.Map.EconomyProfile);
-        var woDone = new EventEnvelope(
+        var woDone = TestEventFactory.Create(
             EventId: "wo-bess-oem-done",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -259,7 +259,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.True(besPostOem.EmergencyLockout);
         Assert.Contains(outOemPostFire.EmittedEvents, e => e.AlarmCode == "BESS-206");
 
-        var woOverhaulDone = new EventEnvelope(
+        var woOverhaulDone = TestEventFactory.Create(
             EventId: "wo-bess-overhaul-done",
             Tick: 3,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -506,7 +506,7 @@ public sealed class SimulationLifecycleInvariantTests
 
         string tid = world.TurbineFleet.Turbines[0].TurbineId;
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
-        var woDone = new EventEnvelope(
+        var woDone = TestEventFactory.Create(
             EventId: "wo-yaw-svc",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -639,7 +639,7 @@ public sealed class SimulationLifecycleInvariantTests
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
         // 1. Sensor test must NOT clear LPS/blade heater faults or CatastrophicFailure.
-        var sensorTestDone = new EventEnvelope(
+        var sensorTestDone = TestEventFactory.Create(
             "wo-sens-test", 1, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Sensor test",
             new Dictionary<string, string>
@@ -657,7 +657,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.True(w1.TurbineFleet.Turbines[0].CatastrophicFailure);
 
         // 2. Gearbox oil service restores oil level without clearing CatastrophicFailure.
-        var oilDone = new EventEnvelope(
+        var oilDone = TestEventFactory.Create(
             "wo-oil-svc", 2, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Oil service",
             new Dictionary<string, string>
@@ -674,7 +674,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.True(w2.TurbineFleet.Turbines[0].CatastrophicFailure);
 
         // 3. Converter corrective repair clears non-drivetrain LOTO breach CatastrophicFailure.
-        var convDone = new EventEnvelope(
+        var convDone = TestEventFactory.Create(
             "wo-conv-rep", 3, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Converter repair",
             new Dictionary<string, string>
@@ -696,11 +696,11 @@ public sealed class SimulationLifecycleInvariantTests
         var (bundle, world, _) = CreateHarness();
         var plantEngine = new PlantBessGridEngine(economyProfile: bundle.Map.EconomyProfile);
 
-        var blackoutEv = new EventEnvelope(
+        var blackoutEv = TestEventFactory.Create(
             "ev-grid-blk", 1, EngineId.CHAOS_ENGINE, "SUB-001", "INTERNAL_EVENT_EFFECT",
             AlarmSeverity.CRITICAL, EventVisibility.INTERNAL_BUS_ONLY, null, "Regional grid blackout",
             new Dictionary<string, string> { ["eventId"] = "regional-grid-blackout" });
-        var agcEv = new EventEnvelope(
+        var agcEv = TestEventFactory.Create(
             "ev-agc", 1, EngineId.CHAOS_ENGINE, "SUB-001", "INTERNAL_EVENT_EFFECT",
             AlarmSeverity.WARNING, EventVisibility.INTERNAL_BUS_ONLY, null, "Negative pricing wave",
             new Dictionary<string, string> { ["eventId"] = "negative-pricing-curtailment-wave" });
@@ -832,7 +832,7 @@ public sealed class SimulationLifecycleInvariantTests
 
         string tid = world.TurbineFleet.Turbines[0].TurbineId;
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
-        var fireDone = new EventEnvelope(
+        var fireDone = TestEventFactory.Create(
             "fire-done", 1, EngineId.WORK_FLEET_EMERGENCY, tid, "EMERGENCY_RESCUE_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Fire extinguished",
             new Dictionary<string, string> { ["emergencyAgency"] = nameof(EmergencyAgencyType.FIRE) });
@@ -925,7 +925,7 @@ public sealed class SimulationLifecycleInvariantTests
 
         string tid = world.TurbineFleet.Turbines[0].TurbineId;
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
-        var woDone = new EventEnvelope(
+        var woDone = TestEventFactory.Create(
             "wo-yaw-batt", 1, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Yaw battery test",
             new Dictionary<string, string>
@@ -986,10 +986,10 @@ public sealed class SimulationLifecycleInvariantTests
         });
 
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
-        var gfTrigger = new EventEnvelope(
+        var gfTrigger = TestEventFactory.Create(
             "gf-1", 1, EngineId.CHAOS_ENGINE, tid, "INTERNAL_GROUND_FAULT_TRIGGER",
             AlarmSeverity.CRITICAL, EventVisibility.INTERNAL_BUS_ONLY, null, "Ground fault");
-        var gfRepair = new EventEnvelope(
+        var gfRepair = TestEventFactory.Create(
             "gf-rep", 2, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Converter repaired",
             new Dictionary<string, string>
@@ -1014,7 +1014,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.DoesNotContain(rt2.EmittedEvents, e => e.AlarmCode == "ELEC-402");
 
         // Verify INTERNAL_QUALITATIVE_CLUE emits INSP-105 strictly once across the full orchestrator (WorkFleet only, not Turbine).
-        var clueEv = new EventEnvelope(
+        var clueEv = TestEventFactory.Create(
             "clue-1", 1, EngineId.CHAOS_ENGINE, tid, "INTERNAL_QUALITATIVE_CLUE",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Clue",
             new Dictionary<string, string> { ["clueText"] = "Faint moisture trace on bulkhead." });
@@ -1033,7 +1033,7 @@ public sealed class SimulationLifecycleInvariantTests
         var emitter = new SingleShotTestEmitterEngine(
             EngineId.WORK_FLEET_EMERGENCY,
             triggerTick: 1,
-            eventToEmit: new EventEnvelope(
+            eventToEmit: TestEventFactory.Create(
                 "refresh-1", 1, EngineId.WORK_FLEET_EMERGENCY, "BES-001", "BESS_RACK_CELLS_REFRESHED",
                 AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Rack cell refresh"));
         await using var orchRefresh = new SimulationOrchestrator(
@@ -1174,7 +1174,7 @@ public sealed class SimulationLifecycleInvariantTests
         }
 
         // 3. Fire suppression quenches NacelleFireActive; corrective drivetrain overhaul clears CatastrophicFailure & restores nacelle controllers.
-        var fireClearedEv = new EventEnvelope(
+        var fireClearedEv = TestEventFactory.Create(
             "fire-out", 2, EngineId.WORK_FLEET_EMERGENCY, tid, "EMERGENCY_RESCUE_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Fire extinguished",
             new Dictionary<string, string> { ["emergencyAgency"] = nameof(EmergencyAgencyType.FIRE) });
@@ -1185,7 +1185,7 @@ public sealed class SimulationLifecycleInvariantTests
         Assert.False(w2.TurbineFleet.Turbines[0].NacelleFireActive);
         Assert.True(w2.TurbineFleet.Turbines[0].CatastrophicFailure);
 
-        var overhaulEv = new EventEnvelope(
+        var overhaulEv = TestEventFactory.Create(
             "overhaul-done", 3, EngineId.WORK_FLEET_EMERGENCY, tid, "WORK_ORDER_COMPLETED",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Drivetrain overhaul complete",
             new Dictionary<string, string>

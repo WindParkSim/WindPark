@@ -253,7 +253,7 @@ public sealed class UiWalkthroughTests
             bundle.Map.MapId,
             readOnlyDemoMode: true);
         Assert.Null(demoSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
-        Assert.Empty(demoSession.CurrentSnapshot.ActiveAlarms);
+        Assert.Empty(demoSession.CurrentSnapshot.ActiveAlerts);
 
         // Interactive session injects once idempotently, renders as selectable INFO alarm, and archives to Alarms History on ack.
         var interactiveOrch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, MapPresetLoader.CreateInitialWorld(bundle), [], enforceWallClockWatchdog: false);
@@ -265,7 +265,7 @@ public sealed class UiWalkthroughTests
 
         Assert.NotNull(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
         Assert.Null(liveSession.TryInjectStartupWelcomeAlarm(welcomeAlarm));
-        Assert.Single(liveSession.CurrentSnapshot.ActiveAlarms);
+        Assert.Single(liveSession.CurrentSnapshot.ActiveAlerts);
         Assert.Equal(1, liveSession.CurrentSnapshot.PlantKpis.ActiveAlarmCount);
         Assert.Equal(0, liveSession.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
@@ -281,9 +281,8 @@ public sealed class UiWalkthroughTests
         Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmSummary, vm.SelectedAlarm.Summary);
 
         vm.AcknowledgeSelectedAlarmCommand.Execute(null);
-        Assert.Empty(liveSession.CurrentSnapshot.ActiveAlarms);
-        Assert.NotNull(liveSession.CurrentSnapshot.AcknowledgedAlarms);
-        Assert.Single(liveSession.CurrentSnapshot.AcknowledgedAlarms);
+        Assert.Empty(liveSession.CurrentSnapshot.ActiveAlerts);
+        Assert.Contains(liveSession.CurrentSnapshot.MasterHistory, static e => e.InboxState == EventInboxState.SHELVED && e.AlarmCode == UiWalkthroughCatalog.WelcomeAlarmCode);
 
         vm.ApplySnapshot(liveSession.CurrentSnapshot);
         Assert.Empty(vm.ActiveAlarms);
@@ -339,7 +338,7 @@ public sealed class UiWalkthroughTests
         var world = MapPresetLoader.CreateInitialWorld(bundle);
         var orch = new SimulationOrchestrator(bundle.Map.DefaultSeed, 1, world, [], enforceWallClockWatchdog: false);
 
-        var restoredTick1Critical = new EventEnvelope(
+        var restoredTick1Critical = TestEventFactory.Create(
             EventId: "evt-tick1-crit-001",
             Tick: 1,
             SourceEngine: EngineId.WEATHER_SITE,
@@ -352,14 +351,12 @@ public sealed class UiWalkthroughTests
 
         var buffers = new WindPark.Persistence.SaveSessionBuffers(
             Historian: Array.Empty<HistorianSample>(),
-            ActiveAlarms: [restoredTick1Critical],
-            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: Array.Empty<OperationalLogEntry>(),
             UserAlarmNextSequence: 1,
             UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
             WatchlistEntries: Array.Empty<WatchlistEntry>(),
             SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(),
-            SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>());
+            SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>(),
+            ActiveAlarms: [restoredTick1Critical]);
 
         await using var session = new SimulationSessionHost(
             bundle.Map.DisplayName,
@@ -371,9 +368,9 @@ public sealed class UiWalkthroughTests
         // Inject SCADA-100 after tick 1 -> must preserve existing tick-1 alarm while placing SCADA-100 first
         var welcome = UiWalkthroughCatalog.CreateStartupWelcomeAlarm(tick: 1);
         Assert.NotNull(session.TryInjectStartupWelcomeAlarm(welcome));
-        Assert.Equal(2, session.CurrentSnapshot.ActiveAlarms.Count);
-        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, session.CurrentSnapshot.ActiveAlarms[0].AlarmCode);
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == "evt-tick1-crit-001");
+        Assert.Equal(2, session.CurrentSnapshot.ActiveAlerts.Count);
+        Assert.Equal(UiWalkthroughCatalog.WelcomeAlarmCode, session.CurrentSnapshot.ActiveAlerts[0].AlarmCode);
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, a => a.EventId == "evt-tick1-crit-001");
 
         using var vm = new ScadaMainViewModel(session, false);
         Assert.Equal(2, vm.ActiveAlarms.Count);

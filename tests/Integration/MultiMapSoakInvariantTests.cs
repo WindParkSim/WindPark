@@ -145,7 +145,7 @@ public sealed class MultiMapSoakInvariantTests
             if (step is 1 or 250 or 500)
             {
                 var snap = ScadaSnapshotProjector.Project(s, report.EmittedEvents, report.SupervisionRecords, rawTickEvents: report.EmittedEvents);
-                Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+                Assert.DoesNotContain(snap.ActiveAlerts, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
                 Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
                 Assert.True((s.ChaosInternal.WrenchHistory?.Count ?? 0) <= 200, $"[{mapId}] Unbounded WrenchHistory.");
 
