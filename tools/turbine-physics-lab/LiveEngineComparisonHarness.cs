@@ -147,6 +147,8 @@ public sealed class LiveEngineComparisonHarness
 
         bool curtailmentActive = isCurtailed;
         double cmdTriggerTimeSec = scenario.Commands.Count > 0 ? scenario.Commands[0].TimeSec : double.MaxValue;
+        double prevBrakeTempC = current.SafeTelemetry.BrakeDiscTempC;
+        double brakeEnergyJ = 0.0;
 
         for (int tick = 1; tick <= totalTicks; tick++)
         {
@@ -230,6 +232,15 @@ public sealed class LiveEngineComparisonHarness
             }
 
             current = world.TurbineFleet.Turbines[0];
+            double curBrakeTempC = current.SafeTelemetry.BrakeDiscTempC;
+            if (current.SafeTelemetry.HoldingBrakeEngaged || curBrakeTempC > prevBrakeTempC + 0.05)
+            {
+                double dT = curBrakeTempC - prevBrakeTempC;
+                double coolingDeltaT = TurbineRotorDynamics.DiscCoolRatePerSec * (prevBrakeTempC - scenario.AmbientTempC) * secondsPerTick;
+                double stepEnergyJ = rp.BrakeThermalCapacityKjPerC * 1000.0 * Math.Max(0.0, dT + coolingDeltaT);
+                brakeEnergyJ += stepEnergyJ;
+            }
+            prevBrakeTempC = curBrakeTempC;
             samples.Add(ToSample(tSec, tick, windMps, current));
         }
 
@@ -237,7 +248,7 @@ public sealed class LiveEngineComparisonHarness
                           * Math.Pow(initRpm * (2.0 * Math.PI / 60.0), 2.0) / 1_000_000.0;
         var metrics = ReferenceAeroThermalSolver.ComputeMetrics(
             samples, scenario, rp, initRpm, initPitch, initKeMj,
-            brakeEnergyJ: 0.0, commandTriggerTime: cmdTriggerTimeSec, scadaTimeDilation: scadaTimeDilation);
+            brakeEnergyJ: brakeEnergyJ, commandTriggerTime: cmdTriggerTimeSec, scadaTimeDilation: scadaTimeDilation);
         var invariants = ReferenceAeroThermalSolver.EvaluateInvariants(
             scenario, rp, samples, metrics, cmdTriggerTimeSec);
         return new TraceResult("Live Game Engine (1-min ticks)", samples, metrics, invariants);

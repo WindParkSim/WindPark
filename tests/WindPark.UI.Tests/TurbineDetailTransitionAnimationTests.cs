@@ -442,4 +442,55 @@ public sealed class TurbineDetailTransitionAnimationTests
 
         vm.Cleanup();
     }
+
+    [Fact]
+    public void LateOpenCommsLoss_FreezesGaugeNeedlesStaticUntilRecovered_Bl199()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            var radial = new WindPark.UI.Controls.TurbineMiniRadialGaugeControl
+            {
+                UnitKey = "TUR-001",
+                IsCommsLoss = true,
+                Value = 11.4
+            };
+            radial.Value = 2.0; // Subsequent live telemetry update while COMMS_LOSS is active must be ignored.
+            var radialChannelField = typeof(WindPark.UI.Controls.TurbineMiniRadialGaugeControl)
+                .GetField("_valChannel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            var radialChannel = (WindPark.UI.Controls.LinearSlewChannel)radialChannelField.GetValue(radial)!;
+            Assert.Equal(11.4, radialChannel.Current, 2);
+
+            var pitch = new WindPark.UI.Controls.TurbineMiniPitchGaugeControl
+            {
+                UnitKey = "TUR-001",
+                IsCommsLoss = true,
+                PitchAngleDeg = 14.2
+            };
+            pitch.PitchAngleDeg = 88.0;
+            var pitchChannelField = typeof(WindPark.UI.Controls.TurbineMiniPitchGaugeControl)
+                .GetField("_pitchChannel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            var pitchChannel = (WindPark.UI.Controls.LinearSlewChannel)pitchChannelField.GetValue(pitch)!;
+            Assert.Equal(14.2, pitchChannel.Current, 2);
+
+            // Recovery resyncs needles to the live property value.
+            radial.IsCommsLoss = false;
+            pitch.IsCommsLoss = false;
+            radialChannel = (WindPark.UI.Controls.LinearSlewChannel)radialChannelField.GetValue(radial)!;
+            pitchChannel = (WindPark.UI.Controls.LinearSlewChannel)pitchChannelField.GetValue(pitch)!;
+            Assert.Equal(2.0, radialChannel.Target, 2);
+            Assert.Equal(88.0, pitchChannel.Target, 2);
+
+            var dial = new WindPark.UI.Controls.TurbineBladePitchDialControl
+            {
+                UnitKey = "TUR-001",
+                IsCommsLoss = true,
+                PitchAngleDeg = 18.0
+            };
+            dial.PitchAngleDeg = 75.0;
+            var dialChannelField = typeof(WindPark.UI.Controls.TurbineBladePitchDialControl)
+                .GetField("_pitchChannel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            var dialChannel = (WindPark.UI.Controls.LinearSlewChannel)dialChannelField.GetValue(dial)!;
+            Assert.Equal(18.0, dialChannel.Current, 2);
+        });
+    }
 }

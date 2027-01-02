@@ -485,4 +485,131 @@ public sealed class TurbineInertiaSpinDownAndBrakingTests
         Assert.Equal(0.0, u1.SafeTelemetry.GearboxOilPressureBar);
         Assert.Contains(r.EmittedEvents, e => e.EventType == "TURBINE_PARK_COMPLETED" && e.TargetEntityId == "TUR-001");
     }
+
+    [Fact]
+    public async Task ThermalTrip_EntersSmoothSpinDown_AndCompletesAsFaultTrip_Bl199()
+    {
+        var models = LoadAllTurbinePresets();
+        var mega = models["offshore-mega-18mw"];
+        var baseWorld = CreateSingleTurbineWorld(mega, windSpeedMps: 11.0);
+        var u0 = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            BreakerClosed = true,
+            OperationalState = TurbineOperationalState.NOMINAL,
+            ActivePowerMw = 14.0,
+            Telemetry = baseWorld.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = mega.EffectiveRotorPhysics.RatedRotorRpm,
+                PitchAngleDeg = 2.0,
+                StatorWindingTempC = 140.0,
+                ConverterTempC = 120.0
+            }
+        };
+        var world = baseWorld with { TurbineFleet = baseWorld.TurbineFleet with { Turbines = [u0] } };
+        await using var orch = new SimulationOrchestrator(77044UL, 1, world, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+
+        var r1 = await orch.StepTickAsync();
+        var u1 = r1.WorldState.TurbineFleet.Turbines[0];
+        Assert.Equal(TurbineOperationalState.FAULT_TRIP, u1.OperationalState);
+        Assert.False(u1.BreakerClosed);
+        Assert.Equal(0.0, u1.ActivePowerMw);
+        Assert.True(u1.SafeTelemetry.RotorRpm > 0.5, $"Expected thermal trip to spin down smoothly instead of snapping to 0 RPM (got {u1.SafeTelemetry.RotorRpm:F2}).");
+        Assert.True(u1.SafeTelemetry.PitchAngleDeg < 88.0, $"Expected pitch still slewing on trip tick (got {u1.SafeTelemetry.PitchAngleDeg:F1}°).");
+        Assert.NotEqual(TurbineTransitionPhase.NONE, u1.TransitionPhase);
+
+        for (int i = 0; i < 20 && orch.CurrentState.TurbineFleet.Turbines[0].TransitionPhase != TurbineTransitionPhase.NONE; i++)
+        {
+            await orch.StepTickAsync();
+        }
+        var uEnd = orch.CurrentState.TurbineFleet.Turbines[0];
+        Assert.Equal(TurbineTransitionPhase.NONE, uEnd.TransitionPhase);
+        Assert.False(uEnd.BreakerClosed);
+        Assert.True(uEnd.OperationalState is TurbineOperationalState.FAULT_TRIP or TurbineOperationalState.PITCH_TO_FEATHER,
+            $"Expected stopped thermal-tripped unit in FAULT_TRIP or parked PITCH_TO_FEATHER, got {uEnd.OperationalState}.");
+        Assert.Equal(0.0, uEnd.SafeTelemetry.RotorRpm);
+        Assert.Equal(88.0, uEnd.SafeTelemetry.PitchAngleDeg);
+        Assert.True(uEnd.SafeTelemetry.HoldingBrakeEngaged);
+    }
+
+    [Fact]
+    public async Task PlcRebootCompletion_PreservesActualRpmAndPitch_Bl199()
+    {
+        var models = LoadAllTurbinePresets();
+        var geared = models["geared-dfig-3mw"];
+        var baseWorld = CreateSingleTurbineWorld(geared, windSpeedMps: 10.0);
+        var u0 = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            BreakerClosed = false,
+            PlcHeartbeatOk = false,
+            OperationalState = TurbineOperationalState.FAULT_TRIP,
+            TransitionPhase = TurbineTransitionPhase.PLC_REBOOTING,
+            TransitionTicksRemaining = 1,
+            TransitionTotalTicks = 0,
+            ActivePowerMw = 0.0,
+            Telemetry = baseWorld.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = 0.0,
+                PitchAngleDeg = 86.5,
+                HoldingBrakeEngaged = true
+            }
+        };
+        var world = baseWorld with { TurbineFleet = baseWorld.TurbineFleet with { Turbines = [u0] } };
+        await using var orch = new SimulationOrchestrator(77045UL, 1, world, [new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false, turbineModels: models)], enforceWallClockWatchdog: false);
+
+        var r1 = await orch.StepTickAsync();
+        var u1 = r1.WorldState.TurbineFleet.Turbines[0];
+        Assert.Equal(TurbineTransitionPhase.STARTING_GRID_SYNC, u1.TransitionPhase);
+        Assert.Equal(0, u1.TransitionTotalTicks);
+        Assert.True(u1.SafeTelemetry.RotorRpm < 1.0, $"Expected reboot completion to preserve 0.0 RPM instead of hardcoded 3.2 RPM (got {u1.SafeTelemetry.RotorRpm:F2}).");
+        Assert.True(u1.SafeTelemetry.PitchAngleDeg >= 85.0, $"Expected reboot completion to preserve feathered pitch instead of hardcoded 38.0° (got {u1.SafeTelemetry.PitchAngleDeg:F1}°).");
+    }
+
+    [Fact]
+    public void RotorDynamics_ColdBrakeDiscClamp_AndLightweightEtaEstimator_Bl199()
+    {
+        var models = LoadAllTurbinePresets();
+        var mega = models["offshore-mega-18mw"];
+
+        var step = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+            Preset: mega,
+            Archetype: mega.Archetype,
+            RotorDiameterM: mega.RotorDiameterM,
+            RatedPowerMw: mega.RatedPowerMw,
+            CurrentRpm: 0.0,
+            CurrentPitchDeg: 88.0,
+            CurrentBrakeDiscTempC: 10.0,
+            CurrentBrakePadWearPct: 10.0,
+            WindSpeedMps: 8.0,
+            AirDensityKgM3: 1.225,
+            AmbientTempC: 20.0,
+            YawErrorDeg: 0.0,
+            BladeIcePct: 0.0,
+            LeadingEdgeErosionPct: 0.0,
+            PitchReservePct: 100.0,
+            PitchBearingWearPct: 10.0,
+            DerateFactor: 1.0,
+            AlgoPitchBiasDeg: 0.0,
+            HwrtPitchExtraDeg: 0.0,
+            BreakerClosed: false,
+            HoldingBrakeEngaged: true,
+            Mode: RotorOperatingMode.ParkedBraked,
+            StepMinutes: 1));
+        Assert.Equal(10.0, step.NextBrakeDiscTempC);
+
+        var baseWorld = CreateSingleTurbineWorld(mega, windSpeedMps: 11.0);
+        var running = baseWorld.TurbineFleet.Turbines[0] with
+        {
+            BreakerClosed = true,
+            Telemetry = baseWorld.TurbineFleet.Turbines[0].SafeTelemetry with
+            {
+                RotorRpm = mega.EffectiveRotorPhysics.RatedRotorRpm,
+                PitchAngleDeg = 2.0,
+                HoldingBrakeEngaged = false
+            }
+        };
+        var (pitchTicks, brakeTicks) = TurbineRotorDynamics.EstimateSpinDownTicks(running, models, 11.0, 1.225, isEmergencyBraking: false, stepMinutes: 1, ambientTempC: 12.0, pitchBearingWearPct: 60.0);
+        var (relTicks, syncTicks) = TurbineRotorDynamics.EstimateSpinUpTicks(running with { Telemetry = running.SafeTelemetry with { RotorRpm = 0.0, PitchAngleDeg = 88.0 } }, models, 11.0, 1.225, stepMinutes: 1, ambientTempC: 12.0, pitchBearingWearPct: 60.0);
+        Assert.True(pitchTicks >= 1 && brakeTicks >= 1);
+        Assert.True(relTicks >= 1 && syncTicks >= 1);
+    }
 }

@@ -1067,21 +1067,45 @@ public sealed partial class TurbineSubsystemsEngine
         double rotorRpm;
         double pitchDeg;
         double genRpm;
-        if (nextCatastrophic || thermalTripOccurred)
+        RotorStepOutput? tripSpinDownStep = null;
+        if (nextCatastrophic)
         {
-            // Freeze mechanical position/speed readings on catastrophic failure; thermal trip coasts normally.
-            if (nextCatastrophic)
-            {
-                rotorRpm = tel.RotorRpm;
-                pitchDeg = tel.PitchAngleDeg;
-                genRpm = tel.GeneratorRpm;
-            }
-            else
-            {
-                rotorRpm = 0.0;
-                pitchDeg = 88.0;
-                genRpm = 0.0;
-            }
+            // Freeze mechanical position/speed readings on catastrophic failure.
+            rotorRpm = tel.RotorRpm;
+            pitchDeg = tel.PitchAngleDeg;
+            genRpm = tel.GeneratorRpm;
+        }
+        else if (thermalTripOccurred)
+        {
+            // Route thermal trips into smooth aerodynamic spin-down instead of snapping to 0 RPM / 88 deg (BL-199).
+            var tripStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                Preset: resolvedModel,
+                Archetype: turbine.Archetype,
+                RotorDiameterM: turbine.RotorDiameterM,
+                RatedPowerMw: turbine.RatedPowerMw,
+                CurrentRpm: tel.RotorRpm,
+                CurrentPitchDeg: tel.PitchAngleDeg,
+                CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                WindSpeedMps: wind.EffectiveWindSpeedMps,
+                AirDensityKgM3: weather.AirDensityKgM3,
+                AmbientTempC: weather.AmbientTempC,
+                YawErrorDeg: tel.YawErrorDeg,
+                BladeIcePct: nextIcePct,
+                LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                PitchReservePct: tel.PitchReservePct,
+                PitchBearingWearPct: internalState.PitchBearingWearPct,
+                DerateFactor: 0.0,
+                AlgoPitchBiasDeg: 0.0,
+                HwrtPitchExtraDeg: 0.0,
+                BreakerClosed: false,
+                HoldingBrakeEngaged: false,
+                Mode: RotorOperatingMode.NormalSpinDown,
+                StepMinutes: stepMinutes));
+            tripSpinDownStep = tripStep;
+            rotorRpm = tripStep.NextRpm;
+            pitchDeg = tripStep.NextPitchDeg;
+            genRpm = tripStep.NextGeneratorRpm;
         }
         else if (aerodynamicallyStalled)
         {
@@ -1193,6 +1217,37 @@ public sealed partial class TurbineSubsystemsEngine
         {
             opState = TurbineOperationalState.FAULT_TRIP;
             finalPowerMw = 0.0;
+            if (!nextCatastrophic && !nextFire && !thermalTripOccurred)
+            {
+                var bearingTripStep = TurbineRotorDynamics.StepRotorTick(new RotorStepInput(
+                    Preset: resolvedModel,
+                    Archetype: turbine.Archetype,
+                    RotorDiameterM: turbine.RotorDiameterM,
+                    RatedPowerMw: turbine.RatedPowerMw,
+                    CurrentRpm: tel.RotorRpm,
+                    CurrentPitchDeg: tel.PitchAngleDeg,
+                    CurrentBrakeDiscTempC: tel.BrakeDiscTempC,
+                    CurrentBrakePadWearPct: tel.BrakePadWearPct,
+                    WindSpeedMps: wind.EffectiveWindSpeedMps,
+                    AirDensityKgM3: weather.AirDensityKgM3,
+                    AmbientTempC: weather.AmbientTempC,
+                    YawErrorDeg: tel.YawErrorDeg,
+                    BladeIcePct: nextIcePct,
+                    LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
+                    PitchReservePct: tel.PitchReservePct,
+                    PitchBearingWearPct: internalState.PitchBearingWearPct,
+                    DerateFactor: 0.0,
+                    AlgoPitchBiasDeg: 0.0,
+                    HwrtPitchExtraDeg: 0.0,
+                    BreakerClosed: false,
+                    HoldingBrakeEngaged: false,
+                    Mode: RotorOperatingMode.NormalSpinDown,
+                    StepMinutes: stepMinutes));
+                tripSpinDownStep = bearingTripStep;
+                rotorRpm = bearingTripStep.NextRpm;
+                pitchDeg = bearingTripStep.NextPitchDeg;
+                genRpm = bearingTripStep.NextGeneratorRpm;
+            }
         }
 
         double rainErosionBoost = weather.PrecipitationMmph >= 1.0 ? 1.6 : 1.0;
@@ -1297,7 +1352,7 @@ public sealed partial class TurbineSubsystemsEngine
         int nextTransitionTicks = turbine.TransitionTicksRemaining;
         int nextTransitionTotal = turbine.TransitionTotalTicks;
         bool nextSpinDownEmerg = turbine.SpinDownEmergencyBraking;
-        if (nextAbsTwist >= 2.8 && !turbine.IsYawUntwistSequenceActive && !nextCatastrophic)
+        if (nextAbsTwist >= 2.8 && !turbine.IsYawUntwistSequenceActive && !nextCatastrophic && !nextFire && !thermalTripOccurred && !bearingTrippedNow)
         {
             bool yawEncFaulted = turbine.Sensors is not null && turbine.Sensors.Any(static s =>
                 s.HardwareFaultActive && s.SensorId.EndsWith("-YAW-TWIST", StringComparison.OrdinalIgnoreCase));
@@ -1516,6 +1571,47 @@ public sealed partial class TurbineSubsystemsEngine
             ? Math.Round(NormalizeCompassDeg(tel.RotorHubAzimuthDeg + (rotorRpm * 6.0 * stepMinutes * 0.37)), 1)
             : NormalizeCompassDeg(tel.RotorHubAzimuthDeg);
 
+        bool tripNeedsSpinDown = tripSpinDownStep.HasValue && !tripSpinDownStep.Value.ReachedStopped && !nextCatastrophic && !nextFire;
+        if (tripNeedsSpinDown)
+        {
+            var (estPitchTicks, estBrakeTicks) = TurbineRotorDynamics.EstimateSpinDownTicks(
+                turbine with
+                {
+                    BreakerClosed = false,
+                    Telemetry = tel with
+                    {
+                        RotorRpm = rotorRpm,
+                        PitchAngleDeg = pitchDeg,
+                        BrakeDiscTempC = tripSpinDownStep!.Value.NextBrakeDiscTempC,
+                        BrakePadWearPct = tripSpinDownStep.Value.NextBrakePadWearPct,
+                        HoldingBrakeEngaged = tripSpinDownStep.Value.NextHoldingBrakeEngaged
+                    }
+                },
+                models,
+                wind.EffectiveWindSpeedMps,
+                weather.AirDensityKgM3,
+                isEmergencyBraking: false,
+                stepMinutes: stepMinutes,
+                ambientTempC: weather.AmbientTempC,
+                pitchBearingWearPct: internalState.PitchBearingWearPct);
+            nextTransitionPhase = tripSpinDownStep.Value.NextHoldingBrakeEngaged
+                ? TurbineTransitionPhase.SPINNING_DOWN_BRAKE
+                : TurbineTransitionPhase.SPINNING_DOWN_PITCH;
+            nextTransitionTicks = Math.Max(1, tripSpinDownStep.Value.NextHoldingBrakeEngaged ? estBrakeTicks : estPitchTicks);
+            nextTransitionTotal = nextTransitionTicks;
+            nextSpinDownEmerg = false;
+        }
+
+        bool nextHoldingBrake = nextCatastrophic || nextFire
+            ? true
+            : (tripSpinDownStep.HasValue ? tripSpinDownStep.Value.NextHoldingBrakeEngaged : false);
+        double nextBrakeDiscTempC = nextCatastrophic || nextFire
+            ? Math.Round(weather.AmbientTempC + 95.0, 1)
+            : (tripSpinDownStep.HasValue ? tripSpinDownStep.Value.NextBrakeDiscTempC : Math.Round(weather.AmbientTempC + 16.0, 1));
+        double finalBrakePadWearPct = tripSpinDownStep.HasValue
+            ? Math.Round(Math.Clamp(Math.Max(nextBrakeWearRounded, tripSpinDownStep.Value.NextBrakePadWearPct), 0.0, 100.0), 2)
+            : nextBrakeWearRounded;
+
         var nextTel = tel with
         {
             RotorRpm = rotorRpm,
@@ -1540,9 +1636,9 @@ public sealed partial class TurbineSubsystemsEngine
             ConverterPumpRunning = multiLoopEval.ConverterPumpRunning,
             CoolerTopDeltaTC = multiLoopEval.CoolerTopDeltaTC,
             GeneratorWearPct = Math.Round(Math.Clamp(nextGenWear + (thermalTripOccurred ? 1.5 : 0.0), 0.0, 100.0), 2),
-            HoldingBrakeEngaged = nextCatastrophic || thermalTripOccurred,
-            BrakePadWearPct = nextBrakeWearRounded,
-            BrakeDiscTempC = Math.Round(weather.AmbientTempC + (nextCatastrophic ? 95.0 : 16.0), 1),
+            HoldingBrakeEngaged = nextHoldingBrake,
+            BrakePadWearPct = finalBrakePadWearPct,
+            BrakeDiscTempC = nextBrakeDiscTempC,
             YawAngleDeg = yawStep.NextYawAngleDeg,
             YawErrorDeg = yawStep.NextYawErrorDeg,
             CableTwistTurns = nextCableTwist,

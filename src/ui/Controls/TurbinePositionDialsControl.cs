@@ -111,7 +111,14 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     {
         var ctl = (TurbineRotorHubDialControl)d;
         double nextVal = (double)e.NewValue;
-        bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._azimuthChannel.IsInitialized) return;
+            ctl._azimuthChannel.SetTarget(nextVal, isCircularAngle: true, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsSimulationPaused;
 
         if (ctl.RotorRpm > 0.05 && !shouldSnap)
         {
@@ -129,7 +136,17 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
     private static void OnSpinStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineRotorHubDialControl)d;
-        bool snap = !ctl._driver.CanAnimate || ctl.IsCommsLoss || ctl.IsSimulationPaused;
+        if (ctl.IsCommsLoss)
+        {
+            if (!ctl._rpmChannel.IsInitialized)
+            {
+                ctl._rpmChannel.SetTarget(ctl.RotorRpm, isCircularAngle: false, snapImmediately: true);
+            }
+            ctl._driver.Stop();
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool snap = !ctl._driver.CanAnimate || ctl.IsSimulationPaused;
         ctl._rpmChannel.SetTarget(ctl.RotorRpm, isCircularAngle: false, snapImmediately: snap);
         ctl.UpdateDriver();
         ctl.InvalidateVisual();
@@ -144,6 +161,9 @@ public sealed class TurbineRotorHubDialControl : FrameworkElement
         }
         else
         {
+            bool snap = !ctl._driver.CanAnimate || ctl.IsSimulationPaused;
+            ctl._azimuthChannel.SetTarget(ctl.HubAzimuthDeg, isCircularAngle: true, snapImmediately: snap);
+            ctl._rpmChannel.SetTarget(ctl.RotorRpm, isCircularAngle: false, snapImmediately: snap);
             ctl.UpdateDriver();
         }
         ctl.InvalidateVisual();
@@ -432,8 +452,15 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static void OnPitchChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
-        bool shouldSnap = !ctl._driver.CanAnimate || ctl.IsCommsLoss;
         double next = (double)e.NewValue;
+        if (ctl.IsCommsLoss)
+        {
+            if (ctl._pitchChannel.IsInitialized) return;
+            ctl._pitchChannel.SetTarget(next, 0.0, isCircularAngle: false, snapImmediately: true);
+            ctl.InvalidateVisual();
+            return;
+        }
+        bool shouldSnap = !ctl._driver.CanAnimate;
         double absDelta = Math.Abs(ctl._pitchChannel.PeekSignedDelta(next, isCircularAngle: false));
         double dur = LinearSlewChannel.ComputePitchSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
         bool needsAnim = ctl._pitchChannel.SetTarget(next, dur, isCircularAngle: false, snapImmediately: shouldSnap);
@@ -444,7 +471,18 @@ public sealed class TurbineBladePitchDialControl : FrameworkElement
     private static void OnCommsLossChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var ctl = (TurbineBladePitchDialControl)d;
-        if (ctl.IsCommsLoss) ctl._driver.Stop();
+        if (ctl.IsCommsLoss)
+        {
+            ctl._driver.Stop();
+        }
+        else
+        {
+            bool shouldSnap = !ctl._driver.CanAnimate;
+            double absDelta = Math.Abs(ctl._pitchChannel.PeekSignedDelta(ctl.PitchAngleDeg, isCircularAngle: false));
+            double dur = LinearSlewChannel.ComputePitchSlewDurationSeconds(absDelta, ctl.SimulationSpeedMultiplier);
+            bool needsAnim = ctl._pitchChannel.SetTarget(ctl.PitchAngleDeg, dur, isCircularAngle: false, snapImmediately: shouldSnap);
+            if (needsAnim && !ctl.IsSimulationPaused) ctl._driver.EnsureRunning();
+        }
         ctl.InvalidateVisual();
     }
 
