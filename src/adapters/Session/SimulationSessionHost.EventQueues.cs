@@ -147,16 +147,25 @@ public sealed partial class SimulationSessionHost
                         int nextCount = canonical.OccurrenceCount > 1
                             ? canonical.OccurrenceCount
                             : prev.OccurrenceCount + 1;
+                        bool escalated = canonical.Severity > prev.Severity;
+                        var nextAlert = canonical.Alert is not null
+                            ? canonical.Alert with
+                            {
+                                Severity = escalated ? canonical.Severity : prev.Severity,
+                                ShelvedAtTick = null
+                            }
+                            : prev.Alert is not null
+                                ? prev.Alert with { Severity = escalated ? canonical.Severity : prev.Severity }
+                                : null;
                         var refreshed = prev with
                         {
+                            IsRead = escalated ? false : prev.IsRead,
                             LastUpdatedTick = canonical.Tick,
                             OccurrenceCount = nextCount,
                             Args = canonical.Args,
                             Links = canonical.Links.IsEmpty ? prev.Links : canonical.Links,
                             Attributes = canonical.Attributes.IsEmpty ? prev.Attributes : canonical.Attributes,
-                            Alert = canonical.Alert is not null
-                                ? canonical.Alert with { ShelvedAtTick = null }
-                                : prev.Alert,
+                            Alert = nextAlert,
                             Metadata = canonical.Metadata ?? prev.Metadata
                         };
                         _activeAlerts[existingIdx] = refreshed;

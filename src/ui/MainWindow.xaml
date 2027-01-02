@@ -1354,8 +1354,8 @@
                                         debug:DebugTag.Info="[WP-ALERTS-TAB-BTN] Switch to ALERTS Tab">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="ALERTS" VerticalAlignment="Center" />
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding ActiveAlertCount}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding UnreadAlertBadgeVisibility}">
+                                            <TextBlock Text="{Binding UnreadAlertCount}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
                                         </Border>
                                     </StackPanel>
                                 </Button>
@@ -1452,12 +1452,7 @@
                                         CommandParameter="History"
                                         debug:DebugTag.PlayerTip="Shelved alerts and archived messages with Restore controls"
                                         debug:DebugTag.Info="[WP-HISTORY-TAB-BTN] Switch to HISTORY Tab">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="HISTORY" VerticalAlignment="Center" />
-                                        <Border Background="{DynamicResource ScadaWellBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding HistoryItemCount}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
-                                        </Border>
-                                    </StackPanel>
+                                    <TextBlock Text="HISTORY" VerticalAlignment="Center" />
                                 </Button>
 
                                 <!-- MESSAGES (Right-Aligned w/ Envelope + Unseen Dot) -->
@@ -1499,7 +1494,7 @@
                                                      Visibility="{Binding UnseenMessageDotVisibility}" />
                                         </Grid>
                                         <TextBlock Text="MESSAGES" VerticalAlignment="Center" />
-                                        <Border Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center" BorderThickness="1">
+                                        <Border Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center" BorderThickness="1" Visibility="{Binding UnreadMessageBadgeVisibility}">
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Background" Value="{DynamicResource ScadaWellBrush}" />
@@ -1512,7 +1507,7 @@
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
-                                            <TextBlock Text="{Binding ActiveMessageCount}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular">
+                                            <TextBlock Text="{Binding UnseenMessageCount}" FontFamily="Consolas" FontSize="9.5" FontWeight="Bold" Typography.NumeralAlignment="Tabular">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource ScadaSecondaryTextBrush}" />

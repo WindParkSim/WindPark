@@ -636,4 +636,92 @@ public sealed class Phase2AlertsBrowserAndChromeTests
             }
         });
     }
+
+    [Fact]
+    public void AlertsAndMessagesTabBadges_AreStrictlyUnreadDriven_AutoHideAtZero_AndHistoryHasNoCounter()
+    {
+        WpfTestStaRunner.Run(() =>
+        {
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession(lowOilOnTur0: true);
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1560,
+                Height = 900
+            };
+            var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+            try
+            {
+                var baseSnap = session.CurrentSnapshot;
+                string uid = baseSnap.TurbineFleet.Turbines[0].TurbineId;
+                var events = CreatePhase2SampleEvents(baseSnap.Tick, uid);
+                var activeAlerts = events.Where(static e => e.Channel == EventChannel.ALERT).ToList();
+                var activeMessages = events.Where(static e => e.Channel == EventChannel.MESSAGE).ToList();
+                vm.ApplySnapshot(baseSnap with
+                {
+                    HistoryVersion = baseSnap.HistoryVersion + 1,
+                    ActiveAlerts = activeAlerts,
+                    ActiveMessages = activeMessages
+                });
+
+                var histBtn = Assert.IsType<Button>(win.FindName("WP_HISTORY_TAB_BTN"));
+                var histContent = Assert.IsType<TextBlock>(histBtn.Content);
+                Assert.Equal("HISTORY", histContent.Text);
+
+                Assert.Equal(activeAlerts.Count, vm.UnreadAlertCount);
+                Assert.Equal(Visibility.Visible, vm.UnreadAlertBadgeVisibility);
+                Assert.Equal(activeMessages.Count, vm.UnseenMessageCount);
+                Assert.Equal(Visibility.Visible, vm.UnreadMessageBadgeVisibility);
+
+                // Tab switches never auto-read.
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                Assert.Equal(activeMessages.Count, vm.UnseenMessageCount);
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Alerts;
+                Assert.Equal(activeAlerts.Count, vm.UnreadAlertCount);
+
+                // Reading each alert individually decrements badge and hides at zero.
+                foreach (var row in vm.ActiveAlarms.ToList())
+                {
+                    vm.ToggleAlertRowExpansion(row);
+                }
+                Assert.Equal(0, vm.UnreadAlertCount);
+                Assert.False(vm.HasUnreadAlerts);
+                Assert.Equal(Visibility.Collapsed, vm.UnreadAlertBadgeVisibility);
+
+                // Reading each message individually decrements badge and hides at zero.
+                foreach (var msg in vm.ActiveMessages.ToList())
+                {
+                    vm.ToggleAlertRowExpansion(msg);
+                }
+                Assert.Equal(0, vm.UnseenMessageCount);
+                Assert.False(vm.HasUnseenMessages);
+                Assert.Equal(Visibility.Collapsed, vm.UnreadMessageBadgeVisibility);
+
+                // Severity escalation (lower -> CRITICAL on unread=false) flips row back to UNREAD and re-shows badge.
+                var target = vm.ActiveAlarms.First(a => a.RawEvent.Severity < AlarmSeverity.CRITICAL);
+                var escalated = target.RawEvent with
+                {
+                    Alert = target.RawEvent.Alert! with { Severity = AlarmSeverity.CRITICAL },
+                    IsRead = false,
+                    Tick = target.RawEvent.Tick + 10
+                };
+                var escSnap = session.CurrentSnapshot with
+                {
+                    HistoryVersion = baseSnap.HistoryVersion + 100,
+                    ActiveAlerts = activeAlerts
+                        .Select(a => string.Equals(a.EventId, target.EventId, StringComparison.Ordinal) ? escalated : a)
+                        .ToList(),
+                    ActiveMessages = activeMessages
+                };
+                vm.ApplySnapshot(escSnap);
+                Assert.Equal(1, vm.UnreadAlertCount);
+                Assert.Equal(Visibility.Visible, vm.UnreadAlertBadgeVisibility);
+            }
+            finally
+            {
+                win.Close();
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

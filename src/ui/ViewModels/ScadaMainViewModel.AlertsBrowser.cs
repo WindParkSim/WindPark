@@ -33,6 +33,7 @@ public sealed partial class ScadaMainViewModel
     private bool _forceHistoryRebuild;
     private readonly HashSet<string> _knownSessionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasSeededSessionEvents;
+    private int _unreadAlertCount;
     private int _unseenMessageCount;
 
     public ObservableCollection<AlarmRowItem> ActiveMessages { get; } = new();
@@ -213,9 +214,13 @@ public sealed partial class ScadaMainViewModel
     public int ActiveAlertCount => ActiveAlarms.Count;
     public int ActiveMessageCount => ActiveMessages.Count;
     public int HistoryItemCount => _restorableHistoryCount;
+    public int UnreadAlertCount { get => _unreadAlertCount; private set => SetProperty(ref _unreadAlertCount, value); }
+    public bool HasUnreadAlerts => _unreadAlertCount > 0;
+    public Visibility UnreadAlertBadgeVisibility => _unreadAlertCount > 0 ? Visibility.Visible : Visibility.Collapsed;
     public int UnseenMessageCount { get => _unseenMessageCount; private set => SetProperty(ref _unseenMessageCount, value); }
     public bool HasUnseenMessages => _unseenMessageCount > 0;
     public Visibility UnseenMessageDotVisibility => _unseenMessageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility UnreadMessageBadgeVisibility => _unseenMessageCount > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public string BottomBulkButtonLabel => _activeBrowserTab switch
     {
@@ -433,8 +438,12 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(ActiveAlertCount));
         OnPropertyChanged(nameof(ActiveMessageCount));
         OnPropertyChanged(nameof(HistoryItemCount));
+        OnPropertyChanged(nameof(UnreadAlertCount));
+        OnPropertyChanged(nameof(HasUnreadAlerts));
+        OnPropertyChanged(nameof(UnreadAlertBadgeVisibility));
         OnPropertyChanged(nameof(HasUnseenMessages));
         OnPropertyChanged(nameof(UnseenMessageDotVisibility));
+        OnPropertyChanged(nameof(UnreadMessageBadgeVisibility));
         OnPropertyChanged(nameof(BottomBulkButtonLabel));
         OnPropertyChanged(nameof(BottomBulkCount));
         OnPropertyChanged(nameof(AlertsEmptyStateVisibility));
