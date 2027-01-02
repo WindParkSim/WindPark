@@ -455,34 +455,6 @@
       "sampleArgs": { "poiVoltagePu": 0.942, "unmetMvar": 5.2 }
     },
     {
-      "messageId": "ALT_PLANT_SEQUENTIAL_RAMP_IN_BLOCKED",
-      "channel": "ALERT",
-      "defaultEventType": "SEQUENTIAL_RAMP_IN_BLOCKED",
-      "alertDefaults": {
-        "alarmCode": "GRID-204",
-        "defaultSeverity": "WARNING",
-        "originKind": "SAFETY_INTERLOCK"
-      },
-      "requiredParams": [],
-      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
-      "template": "SUB-001: Sequential Ramp-In rejected. Utility 138 kV line de-energized or POI breaker open.",
-      "sampleArgs": {}
-    },
-    {
-      "messageId": "NTC_PLANT_SEQUENTIAL_RAMP_IN_STARTED",
-      "channel": "NOTICE",
-      "defaultEventType": "SEQUENTIAL_RAMP_IN_STARTED",
-      "noticeDefaults": {
-        "noticeTag": "PLANT_STATE",
-        "noticePriority": "OPERATIONAL",
-        "defaultActorKind": "OPERATOR"
-      },
-      "requiredParams": [],
-      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
-      "template": "SUB-001: Sequential Ramp-In initiated. Staging plant export to 138 kV POI over 10 min.",
-      "sampleArgs": {}
-    },
-    {
       "messageId": "NTC_PLANT_SEQUENTIAL_RAMP_IN_COMPLETED",
       "channel": "NOTICE",
       "defaultEventType": "SEQUENTIAL_RAMP_IN_COMPLETED",
@@ -493,7 +465,7 @@
       },
       "requiredParams": [],
       "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
-      "template": "SUB-001: Sequential Ramp-In complete. Plant export synchronized with 138 kV POI.",
+      "template": "SUB-001: Automatic PPC POI ramp-rate limiting complete. Plant export reached available generation.",
       "sampleArgs": {}
     },
     {

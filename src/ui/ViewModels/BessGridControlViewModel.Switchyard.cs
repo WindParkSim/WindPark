@@ -63,7 +63,6 @@ public sealed partial class BessGridControlViewModel
     public string AtsDieselToolTip { get; private set; } = "Lock ATS-001 to GEN-001 backup diesel feed.";
     public string AtsBessToolTip { get; private set; } = "Lock ATS-001 to BES-001 islanded PCS feed.";
     public string AtsUpsToolTip { get; private set; } = "Lock ATS-001 to UPS-001 125 V DC battery feed.";
-    public string RampInToolTip { get; private set; } = "Stage plant export onto the 138 kV POI after an outage.";
 
     private void NotifySwitchyardPropertiesChanged()
     {
@@ -110,7 +109,6 @@ public sealed partial class BessGridControlViewModel
         OnPropertyChanged(nameof(AtsDieselToolTip));
         OnPropertyChanged(nameof(AtsBessToolTip));
         OnPropertyChanged(nameof(AtsUpsToolTip));
-        OnPropertyChanged(nameof(RampInToolTip));
     }
 
     private void RefreshBlackStartAndAtsStates(
@@ -138,15 +136,6 @@ public sealed partial class BessGridControlViewModel
                 _pendingAuxLabel = null;
                 _pendingAuxIssuedTick = -1;
             }
-        }
-
-        bool rampInRejected = activeActuators.Any(static a =>
-            string.Equals(a.ActionBtnTag, "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", StringComparison.OrdinalIgnoreCase)
-            && a.ProgressState == ActuatorProgressState.REJECTED);
-        if (_pendingRampIn && (plant.SequentialRampInActive || rampInRejected || snapshot.Tick > _pendingRampInIssuedTick))
-        {
-            _pendingRampIn = false;
-            _pendingRampInIssuedTick = -1;
         }
 
         string? activePendingAux = _pendingAuxLabel ?? (dieselSpoolingUp ? nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) : null);
@@ -291,25 +280,6 @@ public sealed partial class BessGridControlViewModel
                                     : (plant.UpsEnergizeTicksRemaining > 0 ? "UPS-001 inverter stabilizing."
                                         : "UPS-001 output voltage is 0 V DC.")))))));
 
-        CanRunSequentialRampIn = plant.SubstationTier >= 1
-            && !plant.UtilityBlackoutActive
-            && !plant.PlantEmergencyActive
-            && gridFeedLive
-            && plant.AuxBusSource != AuxBusSource.DE_ENERGIZED;
-        RampInToolTip = CanRunSequentialRampIn
-            ? "Return station auxiliary bus to grid service and stage plant export onto the 138 kV POI."
-            : (plant.SubstationTier < 1 ? "SUB-001 is not built."
-                : (plant.PlantEmergencyActive ? "Plant Emergency Shutdown active."
-                    : (plant.UtilityBlackoutActive ? "138 kV utility grid is offline."
-                        : (plant.AuxBusSource == AuxBusSource.DE_ENERGIZED ? "Power to ATS-001 bus is at 0 V."
-                            : "SUB-001 breaker is not closed and energized."))));
-
-        bool rampInRunning = _pendingRampIn || plant.SequentialRampInActive;
-        var trackedRampIn = _session.ResolveOneShot("ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN", "SUB-001", rampInRunning);
-        RampInActionState = rampInRunning && trackedRampIn == ActionButtonLifecycleState.IDLE
-            ? pausedOrExec
-            : trackedRampIn;
-
         bool isStationBlackout = plant.AuxBusSource == AuxBusSource.DE_ENERGIZED;
         string gridStatus = plant.SubstationTier <= 0
             ? "TIER 0 (NO SUBSTATION)"
@@ -321,8 +291,8 @@ public sealed partial class BessGridControlViewModel
                 : (isStationBlackout ? "DE-ENERGIZED (CONTROL LOCKOUT)" : plant.AuxBusSource.ToString()));
         string dieselLockTag = plant.DieselFailedToStartLocked ? " [LOCKED]" : string.Empty;
         string rampStatusTag = plant.SequentialRampInActive
-            ? "  •  Ramp-In: Staging Export"
-            : (_pendingRampIn ? "  •  Ramp-In: Queued" : string.Empty);
+            ? $"  •  PPC RAMP LIMIT ACTIVE ({plant.PoiRampRateLimitMwPerMin:F1} MW/min cap)"
+            : string.Empty;
         BlackStartSummary =
             $"{gridStatus}  •  Aux Bus: {auxText}{rampStatusTag}  •  Diesel Fuel: {plant.DieselFuelReservePct:F1}%{dieselLockTag} ({plant.DieselTotalRuntimeHours:F1} hr)  •  " +
             $"125V UPS: {plant.UpsChargePct:F0}% ({tel.StationDcBusVoltageV:F1} V)  •  Sync dHz: {tel.PoiSyncDeltaHz:F2}";
@@ -966,32 +936,6 @@ public sealed partial class BessGridControlViewModel
         {
             StatusMessage = res.RejectionReason ?? "Aux Bus transfer rejected.";
             StatusBrush = CriticalBrush;
-        }
-    }
-
-    private void StartSequentialRampIn()
-    {
-        var res = _session.SubmitAction(new CommandEnvelope(
-            CommandId: $"cmd-ramp-in-{Guid.NewGuid():N}",
-            IssuedAtTick: _session.CurrentSnapshot.Tick,
-            Issuer: CommandIssuer.PLAYER_OPERATOR,
-            TargetEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "SUB-001",
-            CommandType: CommandType.START_SEQUENTIAL_RAMP_IN,
-            Payload: new Dictionary<string, string>()));
-
-        if (res.IsValid)
-        {
-            _pendingRampIn = true;
-            _pendingRampInIssuedTick = _session.CurrentSnapshot.Tick;
-            StatusMessage = "Command queued: Sequential Ramp-In sent to plant switchyard.";
-            StatusBrush = NominalBrush;
-            RefreshFromSnapshot(_session.CurrentSnapshot);
-        }
-        else
-        {
-            StatusMessage = res.RejectionReason ?? "Sequential Ramp-In rejected.";
-            StatusBrush = WarningBrush;
         }
     }
 

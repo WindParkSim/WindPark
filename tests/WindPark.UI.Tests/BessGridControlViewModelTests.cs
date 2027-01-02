@@ -33,11 +33,16 @@ public sealed class BessGridControlViewModelTests
         Assert.Contains(session.Commands, c => c.CommandType == CommandType.SET_AUX_BLACK_START_SOURCE);
         Assert.Contains("TRANSFERRING", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
 
-        vm.StartSequentialRampInCommand.Execute(null);
-        Assert.Contains(session.Commands, c => c.CommandType == CommandType.START_SEQUENTIAL_RAMP_IN);
-        Assert.Equal("Sequential Ramp-In", vm.RampInButtonLabel);
-        Assert.Equal(ActionButtonLifecycleState.EXECUTING, vm.RampInActionState);
-        Assert.Contains("Ramp-In: Queued", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
+        var rampLimitSnap = session.CurrentSnapshot with
+        {
+            PlantBessGrid = session.CurrentSnapshot.PlantBessGrid with
+            {
+                SequentialRampInActive = true,
+                PoiRampRateLimitMwPerMin = 6.5
+            }
+        };
+        vm.RefreshFromSnapshot(rampLimitSnap);
+        Assert.Contains("PPC RAMP LIMIT ACTIVE (6.5 MW/min cap)", vm.BlackStartSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.NotEmpty(vm.Racks);
         Assert.NotEmpty(vm.ThermalRacks);
@@ -529,7 +534,6 @@ public sealed class BessGridControlViewModelTests
         Assert.False(vm.CanSelectAtsBess);
         Assert.True(vm.CanSelectAtsUps);
         Assert.False(vm.CanSelectAtsDiesel);
-        Assert.True(vm.CanRunSequentialRampIn);
         Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Nominal, mainVm.TopPlantStatusSeverity);
 
         // Switching BESS to ISLANDED_BLACK_START enables Manual: BESS!
@@ -571,7 +575,6 @@ public sealed class BessGridControlViewModelTests
         Assert.False(vm.CanSelectAtsDiesel);
         Assert.False(vm.CanSelectAtsBess);
         Assert.False(vm.CanSelectAtsUps);
-        Assert.False(vm.CanRunSequentialRampIn);
         Assert.Equal(WindPark.UI.Controls.ScadaStatusSeverity.Critical, mainVm.TopPlantStatusSeverity);
         Assert.Equal("PLANT BLACKOUT", mainVm.TopPlantStatusBadgeText);
         Assert.Contains("PLANT BLACKOUT (AUX-403)", mainVm.TopPlantStatusMessageText, StringComparison.Ordinal);

@@ -201,7 +201,7 @@ public sealed class Wave2BessBlackStartTests
         Assert.Equal(AuxBusSource.BACKUP_DIESEL_GENERATOR, orch.CurrentState.PlantBessGrid.AuxBusSource);
         Assert.True(orch.CurrentState.PlantBessGrid.DieselFuelReservePct < fuelBefore);
 
-        // 3. Utility restores grid -> execute START_SEQUENTIAL_RAMP_IN!
+        // 3. Utility restores grid -> restore ATS to GRID_STATION_SERVICE directly; PPC automatically limits POI ramp rate (BL-109).
         orch.EnqueueCommand(new CommandEnvelope(
             "cmd-grid-ok", orch.CurrentState.Tick, CommandIssuer.DEBUG_TOOLS, EngineId.PLANT_BESS_GRID, "SUB-001",
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE,
@@ -209,15 +209,14 @@ public sealed class Wave2BessBlackStartTests
         await orch.StepTickAsync();
 
         orch.EnqueueCommand(new CommandEnvelope(
-            "cmd-ramp", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
-            CommandType.START_SEQUENTIAL_RAMP_IN,
-            new Dictionary<string, string>()));
-        await orch.StepTickAsync();
-        Assert.True(orch.CurrentState.PlantBessGrid.SequentialRampInActive);
-
+            "cmd-aux-grid", orch.CurrentState.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, "SUB-001",
+            CommandType.SET_AUX_BLACK_START_SOURCE,
+            new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.GRID_STATION_SERVICE) }));
         for (int i = 0; i < 12; i++) await orch.StepTickAsync();
+
         Assert.False(orch.CurrentState.PlantBessGrid.SequentialRampInActive);
         Assert.Equal(AuxBusSource.GRID_STATION_SERVICE, orch.CurrentState.PlantBessGrid.AuxBusSource);
+        Assert.Equal(0, orch.CurrentState.PlantBessGrid.RampRateViolationCount);
     }
 
     [Fact]

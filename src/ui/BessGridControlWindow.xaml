@@ -159,10 +159,10 @@
 
                 <!-- 3. BLACK-START CONTROLS -->
                 <Border x:Name="WP_BESS_BLACKSTART_CARD" Style="{StaticResource ScadaCardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
-                        debug:DebugTag.Info="[WP-BESS-BLACKSTART-CARD] ATS-001 Transfer Mode Controls, Utility Blackout Survival &amp; Sequential Ramp-In">
+                        debug:DebugTag.Info="[WP-BESS-BLACKSTART-CARD] ATS-001 Transfer Mode Controls, Utility Blackout Survival &amp; Automatic PPC Ramp Limit">
                     <StackPanel>
-                        <TextBlock Text="BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,2" />
-                        <TextBlock Text="Select ATS-001 transfer mode to manage station auxiliary power during outages, or stage plant export back onto the 138 kV POI."
+                        <TextBlock Text="BLACK-START AUXILIARY BUS &amp; AUTOMATIC PPC RAMP LIMIT" Style="{StaticResource ScadaCardHeaderTextStyle}" Margin="0,0,0,2" />
+                        <TextBlock Text="Select ATS-001 transfer mode to manage station auxiliary power during outages. The PPC automatically limits upward POI export to the site MW/min ceiling."
                                    FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" Margin="0,0,0,5" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding BlackStartSummary}" FontFamily="Consolas" FontSize="10.5" Foreground="{Binding BlackStartBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                         <Border x:Name="WP_BESS_BLACKOUT_RECOVERY_BANNER" Visibility="{Binding DarkBlackoutRecoveryVisibility}"
@@ -187,11 +187,8 @@
                                     Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_UPS" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeUpsActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,6,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-UPS-BTN] Lock ATS-001 To UPS-001 125 V DC Battery Feed" />
                             <Button x:Name="WP_BESS_ATS_OFF_BTN" Content="Manual: Off" Command="{Binding SetAtsTransferModeCommand}" CommandParameter="MANUAL_OFF" IsEnabled="{Binding CanSelectAtsOff}"
-                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeOffActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,14,4"
+                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:AUX:ATS_MODE:MANUAL_OFF" theme:ActionButton.Kind="STATEFUL" theme:ActionButton.State="{Binding AtsModeOffActionState}" Padding="10,4" FontSize="10.5" Margin="0,0,0,4"
                                     debug:DebugTag.Info="[WP-BESS-ATS-OFF-BTN] Force ATS-001 Auxiliary Output Off" />
-                            <Button x:Name="WP_BESS_RAMP_IN_BTN" Content="{Binding RampInButtonLabel}" Command="{Binding StartSequentialRampInCommand}" IsEnabled="{Binding CanRunSequentialRampIn}" ToolTip="{Binding RampInToolTip}" ToolTipService.ShowOnDisabled="True"
-                                    Style="{StaticResource ScadaButtonStyle}" theme:ActionButton.Tag="ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN" theme:ActionButton.Kind="ONE_SHOT" theme:ActionButton.State="{Binding RampInActionState}" FontWeight="SemiBold" Padding="12,4" FontSize="10.5" Margin="0,0,0,4"
-                                    debug:DebugTag.Info="[WP-BESS-RAMP-IN-BTN] Execute Staged Post-Blackout Sequential Ramp-In" />
                         </WrapPanel>
                     </StackPanel>
                 </Border>

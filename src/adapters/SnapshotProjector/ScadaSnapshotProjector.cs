@@ -354,19 +354,6 @@ public static class ScadaSnapshotProjector
                 EstimatedTicksRemaining: plant.PostureTransitionTicksRemaining));
         }
 
-        if (plant.SequentialRampInActive && plant.SequentialRampInRemainingTicks > 0)
-        {
-            list.Add(new ActiveActuatorRecord(
-                "ACTION_BTN:PLANT:SEQUENTIAL_RAMP_IN",
-                CommandType.START_SEQUENTIAL_RAMP_IN,
-                ActionButtonKind.ONE_SHOT,
-                "SUB-001",
-                "PLANT:RAMP_IN",
-                ActuatorProgressState.EXECUTING,
-                tick,
-                EstimatedTicksRemaining: plant.SequentialRampInRemainingTicks));
-        }
-
         if (plant.DieselSpoolUpTicksRemaining > 0)
         {
             list.Add(new ActiveActuatorRecord(

@@ -154,8 +154,8 @@ public static class UiWalkthroughCatalog
                     "Monitor energized grid, BESS, UPS, and backup diesel paths at a glance. Click any breaker node or the FEEDERS summary block to jump straight to its controls below."),
                 new(
                     "WP_BESS_BLACKSTART_CARD",
-                    "ATS Transfer Mode & Sequential Ramp-In",
-                    "Leave ATS-001 in AUTO for automatic outage survival, or switch to a manual feed while recovering. Once grid power returns, use Sequential Ramp-In to restore plant export smoothly."),
+                    "ATS Transfer Mode & Automatic PPC Ramp Limit",
+                    "Leave ATS-001 in AUTO for automatic outage survival, or switch to a manual feed while recovering. Once grid power and breakers are restored, the PPC automatically limits upward POI export to the site MW/min ceiling."),
                 new(
                     "WP_BESS_SWITCHYARD_CARD",
                     "Breakers, Control-Power Lamps, 3-Mode Units & LOTO",

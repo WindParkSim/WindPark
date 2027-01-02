@@ -86,7 +86,6 @@ public static class CommandMetadataCatalog
             or CommandType.SET_AUX_BLACK_START_SOURCE
             or CommandType.SET_AUX_UNIT_MODE
             or CommandType.SET_ATS_TRANSFER_MODE
-            or CommandType.START_SEQUENTIAL_RAMP_IN
             or CommandType.RESET_PLANT_EMERGENCY
             or CommandType.ISOLATE_ELECTRICAL_ASSET
             or CommandType.RESTORE_ELECTRICAL_ASSET

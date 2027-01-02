@@ -34,8 +34,6 @@ public static partial class ScadaEventEmitter
         public const string AltPlantPoiRampViolationUp = "ALT_PLANT_POI_RAMP_VIOLATION_UP";
         public const string AltPlantPoiRampViolationDown = "ALT_PLANT_POI_RAMP_VIOLATION_DOWN";
         public const string AltPlantPoiVoltageDeviation = "ALT_PLANT_POI_VOLTAGE_DEVIATION";
-        public const string AltPlantSequentialRampInBlocked = "ALT_PLANT_SEQUENTIAL_RAMP_IN_BLOCKED";
-        public const string NtcPlantSequentialRampInStarted = "NTC_PLANT_SEQUENTIAL_RAMP_IN_STARTED";
         public const string NtcPlantSequentialRampInCompleted = "NTC_PLANT_SEQUENTIAL_RAMP_IN_COMPLETED";
         public const string NtcPlantEconCurtailEnabled = "NTC_PLANT_ECON_CURTAIL_ENABLED";
         public const string NtcPlantEconCurtailDisabled = "NTC_PLANT_ECON_CURTAIL_DISABLED";
@@ -364,24 +362,6 @@ public static partial class ScadaEventEmitter
             var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
             var facet = new AlertFacet("GRID-210", AlarmSeverity.WARNING, AlertOriginKind.OEM_SENSOR_LIMIT, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
             return ScadaEventEmitter.CreateAlertEnvelope(EngineId.PLANT_BESS_GRID, eventId, tick, targetEntityId, eventTypeOverride ?? "POI_VOLTAGE_DEVIATION_PENALTY", AltPlantPoiVoltageDeviation, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        public static EventEnvelope EmitAltPlantSequentialRampInBlocked(string eventId, long tick, string? targetEntityId, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
-        {
-            var immArgs = ImmutableArray<MessageArg>.Empty;
-            var resolvedLinks = ScadaEventEmitter.ResolveSingleLink(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, extraLinks);
-            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
-            var facet = new AlertFacet("GRID-204", AlarmSeverity.WARNING, AlertOriginKind.SAFETY_INTERLOCK, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(EngineId.PLANT_BESS_GRID, eventId, tick, targetEntityId, eventTypeOverride ?? "SEQUENTIAL_RAMP_IN_BLOCKED", AltPlantSequentialRampInBlocked, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
-        }
-
-        public static EventEnvelope EmitNtcPlantSequentialRampInStarted(string eventId, long tick, string? targetEntityId, NoticeActorKind actorKind = NoticeActorKind.OPERATOR, string? actorId = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
-        {
-            var immArgs = ImmutableArray<MessageArg>.Empty;
-            var resolvedLinks = ScadaEventEmitter.ResolveSingleLink(EventEntityLinkKind.ASSET, targetEntityId, null, "PRIMARY", null, extraLinks);
-            var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
-            var facet = new NoticeFacet(NoticeTag.PLANT_STATE, NoticePriority.OPERATIONAL, actorKind, actorId);
-            return ScadaEventEmitter.CreateNoticeEnvelope(EngineId.PLANT_BESS_GRID, eventId, tick, targetEntityId, eventTypeOverride ?? "SEQUENTIAL_RAMP_IN_STARTED", NtcPlantSequentialRampInStarted, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
         public static EventEnvelope EmitNtcPlantSequentialRampInCompleted(string eventId, long tick, string? targetEntityId, NoticeActorKind actorKind = NoticeActorKind.SCADA_SYSTEM, string? actorId = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
