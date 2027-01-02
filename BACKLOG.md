@@ -28,10 +28,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (21)
+## 📋 Planned (22)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
+| [`BL-200`](docs/backlog/BL-200.md) | 🟠 High | Medium | **Post-BL-184 Automated Playtest Bug Response: GroundFaultAlarm Restart Lockout, Duplicate AGC Clear & Copy/Harness Polish** | Deps: `BL-183` ✅, `BL-184` ✅ |
 | [`BL-199`](docs/backlog/BL-199.md) | 🔵 Medium | Medium | **BL-182 Follow-Up: Transition Guardrails, Lab Solver Parity & ETA/COMMS_LOSS Polish** | Deps: `BL-182` ✅ |
 | [`BL-198`](docs/backlog/BL-198.md) | 🔵 Medium | Medium | **Rare Field-Worker Safety & Medical Emergency Events (EMS, High-Angle Technical Rescue & Air Medevac)** | — |
 | [`BL-197`](docs/backlog/BL-197.md) | 🔵 Medium | Medium | **California Coastal Basin: Two Pre-Existing Non-Functional Generators (Up-Tower Recommissioning Unit & Heavy-Crane/Repower Boneyard Unit)** | Deps: `BL-195`, `BL-196` |
