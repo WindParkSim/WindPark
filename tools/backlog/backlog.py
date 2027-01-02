@@ -287,17 +287,23 @@ def _inline_md_to_html(text: str) -> str:
     return escaped
 
 
-def format_cartman_callout(text: str, img_prefix: str = "../images") -> str:
+def format_cartman_callout(
+    text: str,
+    img_prefix: str = "../images",
+    profile_href: str = "BL-203.md",
+) -> str:
     """Render the Cartman Says callout without a table so text flows full-width in GitHub and IDE previews."""
     rendered_text = _inline_md_to_html(text)
     prefix = img_prefix.rstrip("/")
     # Keep short 1-line callouts (e.g. escape hatch) tall enough for the 64px floated avatar.
     pad = "<br />" if len(text.strip()) < 75 else ""
+    avatar_img = f'<img src="{prefix}/cartman-turbine-icon.png" alt="Cartman Turbine" width="64" align="left" hspace="12" />'
+    avatar_html = f'<a href="{profile_href}">{avatar_img}</a>' if profile_href else avatar_img
     return "\n".join(
         [
             "<blockquote>",
             (
-                f'<p><img src="{prefix}/cartman-turbine-icon.png" alt="Cartman Turbine" width="64" align="left" hspace="12" />'
+                f"<p>{avatar_html}"
                 f'<img src="{prefix}/cartman-says-badge.svg" alt="CARTMAN SAYS..." height="28" />'
                 f"<br />{rendered_text}{pad}</p>"
             ),
@@ -493,7 +499,7 @@ def format_item_as_archive_card(item: BacklogItem) -> str:
     ]
     if item.cartman_says:
         lines.append("")
-        lines.append(format_cartman_callout(item.cartman_says, "images"))
+        lines.append(format_cartman_callout(item.cartman_says, "images", "backlog/BL-203.md"))
         lines.append("")
     lines.extend(
         [
