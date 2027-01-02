@@ -40,7 +40,8 @@ public sealed class ActionButtonLifecycleAndOfflineTests
 
     private static SimulationOrchestrator CreateDefaultOrchestrator(
         ulong seed,
-        Func<SimulationWorldState, SimulationWorldState>? mutator = null)
+        Func<SimulationWorldState, SimulationWorldState>? mutator = null,
+        int simulatedMinutesPerTick = 10)
     {
         string dataDir = MapPresetLoader.LocateDataDirectory();
         var bundle = MapPresetLoader.LoadMap(dataDir, MapPresetLoader.DefaultMapId);
@@ -52,7 +53,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
 
         return new SimulationOrchestrator(
             masterSeed: seed,
-            simulatedMinutesPerTick: 10,
+            simulatedMinutesPerTick: simulatedMinutesPerTick,
             initialState: world,
             engines:
             [
@@ -181,7 +182,7 @@ public sealed class ActionButtonLifecycleAndOfflineTests
     [Fact]
     public async Task OfflinePlcReboot_AbortsInProgressSpinDown_AndRejectsNewCommandsWithScadaAlarmAndReceipt()
     {
-        await using var orch = CreateDefaultOrchestrator(77401UL);
+        await using var orch = CreateDefaultOrchestrator(77401UL, simulatedMinutesPerTick: 1);
         await orch.StepTickAsync();
 
         // 1. Start Spin-Down / Park on TUR-001

@@ -37,7 +37,8 @@ public sealed record OtControllerRuntimeState(
     bool PacsAccessLockdown = false,
     bool OtIdsSegmentIsolated = false,
     int OtIdsBlockedProbeCount = 0,
-    IReadOnlyList<OtControllerEventRecord>? EventLog = null)
+    IReadOnlyList<OtControllerEventRecord>? EventLog = null,
+    bool CatastropheFaultActive = false)
 {
     public const int DefaultMaxEventLogEntries = 16;
 
@@ -339,6 +340,7 @@ public static class OtControllerPolicy
         var healed = st with
         {
             HardwareFaultActive = false,
+            CatastropheFaultActive = false,
             SoftFaultActive = false,
             BufferStalled = false,
             RebootTicksRemaining = 0,

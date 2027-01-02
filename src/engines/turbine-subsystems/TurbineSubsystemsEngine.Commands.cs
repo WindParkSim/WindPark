@@ -806,9 +806,10 @@ public sealed partial class TurbineSubsystemsEngine
                             ? parkWs.EffectiveWindSpeedMps
                             : weather.FreeStreamWindSpeedMps;
                         var (nominalDown, _) = ResolveNominalInertiaTicks(current, turbineModels);
-                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false, weather.AirDensityKgM3, turbineModels);
+                        var (pitchTicks, brakeTicks) = ComputeSpinDownStageTicks(current, localWindMps, nominalDown, isEmergencyBraking: false, weather.AirDensityKgM3, turbineModels, stepMinutes: Math.Max(1, input.SimulatedMinutesPerTick));
                         bool alreadyFeatheredStopped = current.SafeTelemetry.RotorRpm <= 0.15 && current.SafeTelemetry.PitchAngleDeg >= 85.0;
-                        int estTotalMin = alreadyFeatheredStopped ? 1 : Math.Max(1, pitchTicks + brakeTicks);
+                        int stepMin = Math.Max(1, input.SimulatedMinutesPerTick);
+                        int estTotalMin = alreadyFeatheredStopped ? stepMin : Math.Max(1, (pitchTicks + brakeTicks) * stepMin);
                         current = current with
                         {
                             TransitionPhase = pitchTicks > 0 ? TurbineTransitionPhase.SPINNING_DOWN_PITCH : TurbineTransitionPhase.SPINNING_DOWN_BRAKE,
@@ -881,14 +882,14 @@ public sealed partial class TurbineSubsystemsEngine
                             BladeIcePct: current.BladeIceAccumulationPct,
                             LeadingEdgeErosionPct: tel.LeadingEdgeErosionPct,
                             PitchReservePct: tel.PitchReservePct,
-                            PitchBearingWearPct: 10.0,
+                            PitchBearingWearPct: internalState.PitchBearingWearPct,
                             DerateFactor: 0.0,
                             AlgoPitchBiasDeg: 0.0,
                             HwrtPitchExtraDeg: 0.0,
                             BreakerClosed: false,
-                            HoldingBrakeEngaged: false,
+                            HoldingBrakeEngaged: tel.HoldingBrakeEngaged,
                             Mode: RotorOperatingMode.EmergencyStop,
-                            StepMinutes: 1));
+                            StepMinutes: Math.Max(1, input.SimulatedMinutesPerTick)));
 
                         double rotorStressDelta = hasSignificantKe
                             ? Math.Round((isHighWind ? 2.6 : 1.6) * rpmRatio, 2)
@@ -963,12 +964,7 @@ public sealed partial class TurbineSubsystemsEngine
                                 EmergencyStopLockout = true,
                                 EmergencyInspectionCompleted = false,
                                 EmergencyRepairCompleted = false,
-                                Telemetry = tel with
-                                {
-                                    HoldingBrakeEngaged = true,
-                                    LeadingEdgeErosionPct = Math.Min(100.0, Math.Round(tel.LeadingEdgeErosionPct + rotorStressDelta, 2)),
-                                    GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2))
-                                }
+                                Telemetry = tel
                             };
                             events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEmergencyStopBraking(
                                 eventId: $"estop-{current.TurbineId}-t{input.Tick}",

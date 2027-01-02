@@ -196,6 +196,7 @@ internal static class TurbineRotorDynamics
         int subSteps = SubStepsPerMinute * stepMinutes;
         double dtSec = PhysicalSecondsPerTick / SubStepsPerMinute;
         RotorOperatingMode mode = input.Mode;
+        bool startedAsEmergencyStop = input.Mode == RotorOperatingMode.EmergencyStop;
 
         // Fast-path: already parked at standstill & 88 deg feather.
         if (mode is RotorOperatingMode.ParkedBraked or RotorOperatingMode.NormalSpinDown or RotorOperatingMode.EmergencyStop
@@ -227,7 +228,7 @@ internal static class TurbineRotorDynamics
         for (int s = 0; s < subSteps; s++)
         {
             double currentRpm = RadPerSecToRpm(omega);
-            bool useEmergencyPitch = mode is RotorOperatingMode.EmergencyStop or RotorOperatingMode.LoadRejection or RotorOperatingMode.ProtectiveCutOut;
+            bool useEmergencyPitch = startedAsEmergencyStop || mode is RotorOperatingMode.EmergencyStop or RotorOperatingMode.LoadRejection or RotorOperatingMode.ProtectiveCutOut;
             double maxPitchSlew = (useEmergencyPitch ? rp.EmergencyPitchSlewDegPerSec : rp.NormalPitchSlewDegPerSec) * pitchSlewFactor;
 
             double targetPitchDeg = mode switch
@@ -424,7 +425,7 @@ internal static class TurbineRotorDynamics
         if (reachedStopped || (mode == RotorOperatingMode.ParkedBraked && finalRpm <= 0.05))
         {
             finalRpm = 0.0;
-            if (mode != RotorOperatingMode.EmergencyStop)
+            if (!startedAsEmergencyStop)
             {
                 pitchDeg = 88.0;
             }
@@ -454,7 +455,8 @@ internal static class TurbineRotorDynamics
         IReadOnlyDictionary<string, TurbineModelPreset>? models,
         double localWindMps,
         double airDensityKgM3,
-        bool isEmergencyBraking)
+        bool isEmergencyBraking,
+        int stepMinutes = 1)
     {
         var tel = turbine.SafeTelemetry;
         double currentRpm = Math.Max(0.0, tel.RotorRpm);
@@ -506,7 +508,7 @@ internal static class TurbineRotorDynamics
                 BreakerClosed: breaker,
                 HoldingBrakeEngaged: brake,
                 Mode: mode,
-                StepMinutes: 1));
+                StepMinutes: Math.Max(1, stepMinutes)));
             if (step.NextHoldingBrakeEngaged)
             {
                 brakeTicks++;
@@ -538,7 +540,8 @@ internal static class TurbineRotorDynamics
         TurbineUnitState turbine,
         IReadOnlyDictionary<string, TurbineModelPreset>? models,
         double localWindMps,
-        double airDensityKgM3)
+        double airDensityKgM3,
+        int stepMinutes = 1)
     {
         TurbineModelPreset? preset = null;
         if (models is not null)
@@ -576,7 +579,7 @@ internal static class TurbineRotorDynamics
                 BreakerClosed: false,
                 HoldingBrakeEngaged: false,
                 Mode: RotorOperatingMode.SpinUp,
-                StepMinutes: 1));
+                StepMinutes: Math.Max(1, stepMinutes)));
             rpm = step.NextRpm;
             pitch = step.NextPitchDeg;
             if (step.ReachedSyncReady || rpm >= rp.MinOperatingRpm * 0.90)

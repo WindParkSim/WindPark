@@ -459,6 +459,7 @@
         "controllerModuleId": { "$ref": "#/$defs/EntityId" },
         "softFaultActive": { "type": "boolean" },
         "hardwareFaultActive": { "type": "boolean" },
+        "catastropheFaultActive": { "type": "boolean" },
         "rebootTicksRemaining": { "type": "integer", "minimum": 0 },
         "rebootInducedSafeStop": { "type": "boolean" },
         "pollSuccessPct": { "$ref": "#/$defs/Percentage" },
