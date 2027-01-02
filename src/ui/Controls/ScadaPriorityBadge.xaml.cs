@@ -35,6 +35,7 @@ public partial class ScadaPriorityBadge : UserControl
     private static readonly SolidColorBrush DarkOutline = ScadaThemePalette.Freeze(Color.FromArgb(0x2E, 0x00, 0x00, 0x00));
 
     private bool _themeSubscribed;
+    private Window? _hostWindow;
 
     public static readonly DependencyProperty TierProperty = DependencyProperty.Register(
         nameof(Tier), typeof(ScadaPriorityTier), typeof(ScadaPriorityBadge),
@@ -81,15 +82,31 @@ public partial class ScadaPriorityBadge : UserControl
             ScadaThemeManager.ThemeChanged += OnThemeChanged;
             _themeSubscribed = true;
         }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
         RenderBadge();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnUnloaded(object sender, RoutedEventArgs e) => DetachSubscriptions();
+
+    private void OnHostWindowClosed(object? sender, EventArgs e) => DetachSubscriptions();
+
+    private void DetachSubscriptions()
     {
         if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _themeSubscribed = false;
+        }
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
         }
     }
 

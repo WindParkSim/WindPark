@@ -167,13 +167,20 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
 
         Assert.Contains(tick2.EmittedEvents, e => e.AlarmCode == "PLC-101" && MessageCatalog.Default.FormatSummary(e).Contains("grid resync in progress", StringComparison.Ordinal));
 
+        // BL-199 preserves real coasting/feathered RPM & pitch across PLC reboot completion, so grid resync can span multiple ticks.
         var patch2 = tick2.StatePatch!;
-        var worldSyncing = patch2(worldRebooting);
-        var tick3 = await engine.ExecuteTickAsync(
-            new EngineTickInput(3, 1, worldSyncing, [], [], new DeterministicRng(93001UL, "engine-turbine-subsystems", 3)),
-            CancellationToken.None);
+        var curWorld = patch2(worldRebooting);
+        var resyncEvents = new List<EventEnvelope>();
+        for (int t = 3; t <= 15 && !resyncEvents.Any(e => e.Channel == EventChannel.NOTICE && e.EventType == "TURBINE_GRID_RESYNC_COMPLETED"); t++)
+        {
+            var step = await engine.ExecuteTickAsync(
+                new EngineTickInput(t, 1, curWorld, [], [], new DeterministicRng(93001UL, "engine-turbine-subsystems", t)),
+                CancellationToken.None);
+            resyncEvents.AddRange(step.EmittedEvents);
+            curWorld = step.StatePatch!(curWorld);
+        }
 
-        Assert.Contains(tick3.EmittedEvents, e =>
+        Assert.Contains(resyncEvents, e =>
             e.Channel == EventChannel.NOTICE
             && e.EventType == "TURBINE_GRID_RESYNC_COMPLETED"
             && MessageCatalog.Default.FormatSummary(e).Contains("Grid resynchronization complete", StringComparison.Ordinal));

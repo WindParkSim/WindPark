@@ -1421,7 +1421,7 @@ public sealed partial class TurbineSubsystemsEngine
                 BreakerClosed = false,
                 TransitionPhase = TurbineTransitionPhase.STARTING_GRID_SYNC,
                 TransitionTicksRemaining = Math.Max(1, turbine.TransitionTicksRemaining - 1),
-                TransitionTotalTicks = Math.Max(turbine.TransitionTotalTicks, 1),
+                TransitionTotalTicks = fromPlcReboot ? 0 : Math.Max(turbine.TransitionTotalTicks, 1),
                 OperationalState = TurbineOperationalState.PITCH_TO_FEATHER,
                 ActivePowerMw = 0.0,
                 WindExposureTier = exposureTier,

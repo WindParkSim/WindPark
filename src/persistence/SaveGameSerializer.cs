@@ -20,13 +20,20 @@ public static class SaveGameSerializer
         }
     };
 
+    private static readonly JsonWriterOptions FastWriterOptions = new()
+    {
+        Indented = false,
+        SkipValidation = true
+    };
+
     public static string Serialize(SaveGameDocument document) =>
         JsonSerializer.Serialize(document, JsonOptions);
 
     public static void SerializeToStream(Stream utf8Stream, SaveGameDocument document)
     {
         ArgumentNullException.ThrowIfNull(utf8Stream);
-        JsonSerializer.Serialize(utf8Stream, document, JsonOptions);
+        using var writer = new Utf8JsonWriter(utf8Stream, FastWriterOptions);
+        JsonSerializer.Serialize(writer, document, JsonOptions);
     }
 
     public static long MeasureSerializedUtf8Bytes(SaveGameDocument document)
@@ -87,6 +94,10 @@ internal sealed class SensorHistoryDictionaryJsonConverter
 {
     // Matches SensorHistoryStore.MaxSamplesPerSensor without adding an Adapters dependency to Persistence.
     private const int MaxPointsPerSensor = 64;
+    private static readonly JsonEncodedText TickKey = JsonEncodedText.Encode("t");
+    private static readonly JsonEncodedText DayKey = JsonEncodedText.Encode("d");
+    private static readonly JsonEncodedText MinuteKey = JsonEncodedText.Encode("m");
+    private static readonly JsonEncodedText ValueKey = JsonEncodedText.Encode("v");
 
     public override IReadOnlyDictionary<string, List<SensorHistoryPoint>> Read(
         ref Utf8JsonReader reader,
@@ -153,7 +164,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             var list = kv.Value;
             int count = list?.Count ?? 0;
 
-            writer.WritePropertyName("t");
+            writer.WritePropertyName(TickKey);
             writer.WriteStartArray();
             for (int i = 0; i < count; i++)
             {
@@ -161,7 +172,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             }
             writer.WriteEndArray();
 
-            writer.WritePropertyName("d");
+            writer.WritePropertyName(DayKey);
             writer.WriteStartArray();
             for (int i = 0; i < count; i++)
             {
@@ -169,7 +180,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             }
             writer.WriteEndArray();
 
-            writer.WritePropertyName("m");
+            writer.WritePropertyName(MinuteKey);
             writer.WriteStartArray();
             for (int i = 0; i < count; i++)
             {
@@ -177,7 +188,7 @@ internal sealed class SensorHistoryDictionaryJsonConverter
             }
             writer.WriteEndArray();
 
-            writer.WritePropertyName("v");
+            writer.WritePropertyName(ValueKey);
             writer.WriteStartArray();
             for (int i = 0; i < count; i++)
             {

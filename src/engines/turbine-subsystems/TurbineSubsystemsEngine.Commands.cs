@@ -22,8 +22,8 @@ public sealed partial class TurbineSubsystemsEngine
         int currentMin = Math.Clamp(weather.MinuteOfDay, 0, 1439);
         var ctrlStates = InitializeAndAdvanceTurbineControllers(current, input.Tick, events, out var ctrlDefs);
 
-        ApplyTurbineChaosEffects(ref current, ref internalState, input, weather, currentDay, ctrlStates, capabilities, events);
-        current = ApplyTurbineWorkAndServiceEvents(current, ref internalState, input, weather, currentDay, currentMin, ctrlStates, capabilities, events);
+        ApplyTurbineChaosEffects(ref current, ref internalState, input, weather, currentDay, ref ctrlStates, capabilities, events);
+        current = ApplyTurbineWorkAndServiceEvents(current, ref internalState, input, weather, currentDay, currentMin, ref ctrlStates, capabilities, events);
         tel = current.SafeTelemetry;
 
         // Apply operator unit & global commands.
@@ -1249,7 +1249,7 @@ public sealed partial class TurbineSubsystemsEngine
                 case CommandType.RUN_CONTROLLER_DIAGNOSTIC:
                 case CommandType.FORCE_POLL_RTU:
                 case CommandType.DEBUG_SET_CONTROLLER_STATE:
-                    TryHandleTurbineControllerCommand(ref current, cmd, input.Tick, ctrlDefs, ctrlStates, events);
+                    TryHandleTurbineControllerCommand(ref current, cmd, input.Tick, ctrlDefs, ref ctrlStates, events);
                     break;
 
                 case CommandType.OPEN_ELECTRICAL_BREAKER:
@@ -1519,7 +1519,10 @@ public sealed partial class TurbineSubsystemsEngine
 
         // BL-024 Dedicated Single-Contact Turbine Security Sensors ({uid}-BASE-DOOR, HATCH-TMPR, LADDER-PIR, NAC-PIR under {uid}-IO-NENV)
         current = ApplyTurbineSecurityEventsAndDebug(current, input, events);
-        current = current with { ControllerStates = ctrlStates };
+        if (!ReferenceEquals(current.ControllerStates, ctrlStates))
+        {
+            current = current with { ControllerStates = ctrlStates };
+        }
         current = RestoreCatastropheFaultedNacelleControllers(current, input.Tick);
 
         return current;

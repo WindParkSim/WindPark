@@ -18,6 +18,7 @@ namespace WindPark.UI.Controls;
 public partial class ScadaTriageAccordionRow : UserControl
 {
     private bool _themeSubscribed;
+    private Window? _hostWindow;
     private bool _isPulsing;
 
     public static readonly DependencyProperty TierProperty = DependencyProperty.Register(
@@ -101,17 +102,40 @@ public partial class ScadaTriageAccordionRow : UserControl
             ScadaThemeManager.ThemeChanged += OnThemeChanged;
             _themeSubscribed = true;
         }
+        var win = Window.GetWindow(this);
+        if (!ReferenceEquals(_hostWindow, win))
+        {
+            if (_hostWindow is not null) _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = win;
+            if (_hostWindow is not null) _hostWindow.Closed += OnHostWindowClosed;
+        }
         ApplyVisualState();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        DetachSubscriptions();
+        StopGutterPulse();
+    }
+
+    private void OnHostWindowClosed(object? sender, EventArgs e)
+    {
+        DetachSubscriptions();
+        StopGutterPulse();
+    }
+
+    private void DetachSubscriptions()
     {
         if (_themeSubscribed)
         {
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _themeSubscribed = false;
         }
-        StopGutterPulse();
+        if (_hostWindow is not null)
+        {
+            _hostWindow.Closed -= OnHostWindowClosed;
+            _hostWindow = null;
+        }
     }
 
     private void OnThemeChanged(UiThemeMode _) =>

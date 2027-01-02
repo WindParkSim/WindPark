@@ -36,7 +36,7 @@ public sealed partial class TurbineSubsystemsEngine
         EngineTickInput input,
         WeatherSiteState weather,
         int currentDay,
-        List<OtControllerRuntimeState> ctrlStates,
+        ref IReadOnlyList<OtControllerRuntimeState> ctrlStates,
         TurbineModelCapabilities? capabilities,
         List<EventEnvelope> events)
     {
@@ -57,7 +57,7 @@ public sealed partial class TurbineSubsystemsEngine
 
                 if (string.Equals(wCat, "OT_CONTROLLERS", StringComparison.OrdinalIgnoreCase))
                 {
-                    ApplyTurbineControllerWrench(ref current, ev, input.Tick, ctrlStates, events);
+                    ApplyTurbineControllerWrench(ref current, ev, input.Tick, ref ctrlStates, events);
                 }
                 else if (string.Equals(wCat, "SENSORS_TELEMETRY", StringComparison.OrdinalIgnoreCase))
                 {

@@ -3,7 +3,7 @@
 
 Canonical compact roadmap index for **WindPark**. Full requirements and technical notes live in per-item specs under `docs/backlog/` so sessions only load the specific item(s) being worked on.
 
-**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `147` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
+**Priority:** 🟣 `MVP` · 🔴 `Critical` · 🟠 `High` · 🔵 `Medium` *(default)* · ⚪ `Low` · ✅ `Complete`  | **Archive:** `148` shipped milestones in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md)
 
 ---
 
@@ -28,11 +28,10 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 ---
 
-## 📋 Planned (19)
+## 📋 Planned (18)
 
 | ID | Priority | Effort | Title | Flags / Deps |
 | :--- | :--- | :--- | :--- | :--- |
-| [`BL-201`](docs/backlog/BL-201.md) | 🔵 Medium | Medium | **Post-BL-184 Performance & Memory Polish: AlertsManagementWindow Leak, Save Serialization & Hot-Path Audit** | Deps: `BL-178` ✅, `BL-184` ✅ |
 | [`BL-198`](docs/backlog/BL-198.md) | 🔵 Medium | Medium | **Rare Field-Worker Safety & Medical Emergency Events (EMS, High-Angle Technical Rescue & Air Medevac)** | — |
 | [`BL-197`](docs/backlog/BL-197.md) | 🔵 Medium | Medium | **California Coastal Basin: Two Pre-Existing Non-Functional Generators (Up-Tower Recommissioning Unit & Heavy-Crane/Repower Boneyard Unit)** | Deps: `BL-195`, `BL-196` |
 | [`BL-196`](docs/backlog/BL-196.md) | 🔵 Medium | High | **Low-Voltage (<= 1,000 V) Control & Sensor Wrench Failures + Normalized Baseline Non-Functional Sensors Across Maps** | — |
@@ -74,6 +73,7 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 
 | ID | Priority | Effort | Shipped Milestone |
 | :--- | :--- | :--- | :--- |
+| [`BL-201`](docs/backlog/BL-201.md) | 🔵 Medium | Medium | **Post-BL-184 Performance & Memory Polish: AlertsManagementWindow Leak, Save Serialization & Hot-Path Audit** |
 | [`BL-200`](docs/backlog/BL-200.md) | 🟠 High | Medium | **Post-BL-184 Automated Playtest Bug Response: GroundFaultAlarm Restart Lockout, Duplicate AGC Clear & Copy/Harness Polish** |
 | [`BL-199`](docs/backlog/BL-199.md) | 🔵 Medium | Medium | **BL-182 Follow-Up: Transition Guardrails, Lab Solver Parity & ETA/COMMS_LOSS Polish** |
 | [`BL-191`](docs/backlog/BL-191.md) | 🔵 Medium | Low | **Unread-Driven Tab Counters on Alerts & Messages Tabs (Auto-Hide When Read; Remove History Counter)** |
@@ -95,12 +95,11 @@ Canonical compact roadmap index for **WindPark**. Full requirements and technica
 | [`BL-150`](docs/backlog/BL-150.md) | ⚪ Low | Medium | **Full-Simulator Player-Facing Copy Audit: Scrub Internal Tick, Engine & Coaching Jargon** |
 | [`BL-147`](docs/backlog/BL-147.md) | 🔵 Medium | Low | **Fix Pause Behavior Skipping Multi-Tick Sequences (Shutdowns, Emergency Spin-Downs & In-Flight Transitions)** |
 | [`BL-121`](docs/backlog/BL-121.md) | 🔵 Medium | Medium | **Plant & Grid Mimic: Render All Component Breakers Directly on the Diagram (Mock-Up & Human Review First)** |
-| [`BL-112`](docs/backlog/BL-112.md) | 🔵 Medium | Medium | **Hidden Plant Crew Job Satisfaction (Burnout) Tracker, Offshore Isolation Penalty & Resignation** |
 | [`BL-110`](docs/backlog/BL-110.md) | 🔵 Medium | High | **Plant Crew Experience, Tiered Job Titles (Wind Tech I–Sr.), Recruitment Lead Times & Progression Model** |
 | [`BL-109`](docs/backlog/BL-109.md) | 🔵 Medium | Low | **Retire Manual "Sequential Ramp-In" Button & Replace With Automatic PPC POI Ramp-Rate Limiting** |
 | [`BL-108`](docs/backlog/BL-108.md) | 🔵 Medium | High | **Financial Rebalance, Early-Game "Contracts..." System (Grants, Municipal & Financial Awards) & Grants Manager HQ Office** |
 
-> **Archived History:** `147` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
+> **Archived History:** `148` older completed milestones live in [`docs/BACKLOG_ARCHIVE.md`](docs/BACKLOG_ARCHIVE.md). Run `uv run tools/backlog/backlog.py show <ID>` or `uv run tools/backlog/backlog.py search "<term>"` to inspect any active or archived milestone.
 
 ---
 

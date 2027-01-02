@@ -14,7 +14,7 @@ public sealed partial class TurbineSubsystemsEngine
         WeatherSiteState weather,
         int currentDay,
         int currentMin,
-        List<OtControllerRuntimeState> ctrlStates,
+        ref IReadOnlyList<OtControllerRuntimeState> ctrlStates,
         TurbineModelCapabilities? capabilities,
         List<EventEnvelope> events)
     {
@@ -190,7 +190,7 @@ public sealed partial class TurbineSubsystemsEngine
             {
                 ev.Metadata.TryGetValue("templateId", out string? completedTemplateId);
                 ev.Metadata.TryGetValue("workOrderId", out string? completedWorkOrderId);
-                if (TryHandleTurbineControllerServiceCompletion(ref current, ev, input.Tick, ctrlStates))
+                if (TryHandleTurbineControllerServiceCompletion(ref current, ev, input.Tick, ref ctrlStates))
                 {
                     // Tier-3 controller service never falsely clears mechanical/electrical subsystem faults.
                     continue;

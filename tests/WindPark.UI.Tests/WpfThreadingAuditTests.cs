@@ -1363,4 +1363,70 @@ public sealed class WpfThreadingAuditTests
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
+
+    [Fact]
+    public void ThemeChangedControls_DetachOnHostWindowClosed_Bl201()
+    {
+        var exemptFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "ScadaMainViewModel.cs",
+            "ReportsDetailViewModel.cs",
+            "MainWindow.xaml.cs"
+        };
+
+        var violations = new List<string>();
+        foreach (string file in EnumerateUiSourceFiles())
+        {
+            string name = Path.GetFileName(file);
+            if (exemptFiles.Contains(name)) continue;
+
+            string text = File.ReadAllText(file);
+            if (!text.Contains("ThemeChanged +=", StringComparison.Ordinal)) continue;
+
+            bool isWindow = Regex.IsMatch(text, @"\bclass\s+\w+\s*:\s*Window\b");
+            bool detaches = isWindow
+                ? text.Contains("Closed +=", StringComparison.Ordinal) && text.Contains("ThemeChanged -=", StringComparison.Ordinal)
+                : text.Contains(".Closed += OnHostWindowClosed", StringComparison.Ordinal) && text.Contains("ThemeChanged -=", StringComparison.Ordinal);
+
+            if (!detaches)
+            {
+                violations.Add(isWindow
+                    ? $"{name}: Window subscribes to ThemeChanged without unsubscribing in Closed."
+                    : $"{name}: subscribes to ThemeChanged without detaching on host Window.Closed (OnHostWindowClosed).");
+            }
+        }
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    public void AlertsManagementWindow_CollectedCleanlyAfterClose_Bl201()
+    {
+        var session = CreateSession();
+        WeakReference<AlertsManagementWindow>? weakWin = null;
+
+        WpfTestStaRunner.Run(() =>
+        {
+            static WeakReference<AlertsManagementWindow> OpenAndClose(ISimulationSessionHost host)
+            {
+                var win = new AlertsManagementWindow(host, debugUiEnabled: false);
+                win.Show();
+                win.UpdateLayout();
+                var wr = new WeakReference<AlertsManagementWindow>(win);
+                win.Close();
+                System.Windows.Input.Keyboard.ClearFocus();
+                return wr;
+            }
+
+            weakWin = OpenAndClose(session);
+            // Pump dispatcher shutdown/deferred callbacks then force two GC passes across finalizer queue.
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        });
+
+        Assert.NotNull(weakWin);
+        Assert.False(weakWin!.TryGetTarget(out _), "Expected closed AlertsManagementWindow to be garbage-collected after Close() and finalization.");
+    }
 }

@@ -461,7 +461,7 @@ public sealed class Bl100ConstructionUiTests
         Assert.Contains("WP_ALERTS_TAB_BTN", mainXaml, StringComparison.Ordinal);
         Assert.Contains("WP_WO_DISPATCH_LABEL\" Text=\"DISPATCH &amp; CREWS\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
         Assert.Contains("WP_SYS_SWITCHYARD_LABEL\" Text=\"SWITCHYARD &amp; AUXILIARY POWER\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", mainXaml, StringComparison.Ordinal);
-        Assert.Contains("Text=\"BLACK-START AUXILIARY BUS &amp; SEQUENTIAL RAMP-IN\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", bessXaml, StringComparison.Ordinal);
+        Assert.Contains("Text=\"BLACK-START AUXILIARY BUS &amp; AUTOMATIC PPC RAMP LIMIT\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", bessXaml, StringComparison.Ordinal);
         Assert.Contains("Text=\"WORK ORDER TEMPLATE\" Style=\"{StaticResource ScadaCardHeaderTextStyle}\"", ticketXaml, StringComparison.Ordinal);
 
         // Visual verification capture + dark-surface assertion for all modified screens.

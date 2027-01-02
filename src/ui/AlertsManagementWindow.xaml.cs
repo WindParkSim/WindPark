@@ -43,7 +43,18 @@ public partial class AlertsManagementWindow : Window
             ScadaThemeManager.ThemeChanged -= OnThemeChanged;
             _session.SnapshotUpdated -= OnSnapshotUpdated;
             _session.UserAlarmRulesChanged -= OnUserAlarmRulesChanged;
+            // Detach visual tree, XAML handlers, & ItemsSources so WPF's TextEditor/DataGrid WeakEventTable cannot retain the closed window (BL-201).
+            WP_ALRMGMT_GRID.MouseDoubleClick -= RulesGrid_MouseDoubleClick;
+            WP_ALRMGMT_SAVE_BTN.Click -= SaveEditButton_Click;
+            WP_ALRMGMT_TOGGLE_BTN.Click -= ToggleButton_Click;
+            WP_ALRMGMT_DELETE_BTN.Click -= DeleteButton_Click;
+            WP_ALRMGMT_CLOSE_BTN.Click -= CloseButton_Click;
+            System.Windows.Data.BindingOperations.ClearAllBindings(WP_ALRMGMT_GRID);
+            WP_ALRMGMT_GRID.ItemsSource = null;
+            WP_ALRMGMT_EDIT_OP.ItemsSource = null;
+            WP_ALRMGMT_EDIT_SEV.ItemsSource = null;
             DataContext = null;
+            Content = null;
         };
     }
 

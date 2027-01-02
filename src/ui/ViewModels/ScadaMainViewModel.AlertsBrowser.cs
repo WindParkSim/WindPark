@@ -31,6 +31,7 @@ public sealed partial class ScadaMainViewModel
     private IReadOnlyList<EventEnvelope>? _lastRenderedMessagesRef;
     private IReadOnlyList<EventEnvelope>? _lastRenderedOpLogHistoryRef;
     private bool _forceHistoryRebuild;
+    private bool _historyViewDirty;
     private readonly HashSet<string> _knownSessionEventIds = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasSeededSessionEvents;
     private int _unreadAlertCount;
@@ -134,6 +135,10 @@ public sealed partial class ScadaMainViewModel
                 }
 
                 NotifyAlertsBrowserTabChanged();
+                if (value == ScadaAlertsBrowserTab.History && _historyViewDirty)
+                {
+                    RefreshMasterHistoryFilterView();
+                }
             }
         }
     }
@@ -408,11 +413,24 @@ public sealed partial class ScadaMainViewModel
         NotifyAlertsBrowserCountsChanged();
     }
 
+    private int CountMatchingHistoryRowsLocked()
+    {
+        int visible = 0;
+        for (int i = 0; i < AcknowledgedAlarms.Count; i++)
+        {
+            if (MasterHistoryRowBuilder.MatchesFilter(AcknowledgedAlarms[i], _historyChannelFilter, _historyIncludeOpLog, _alarmsHistoryFilterText))
+            {
+                visible++;
+            }
+        }
+        return visible;
+    }
+
     private int GetVisibleHistoryRowCount()
     {
         lock (_collectionSync)
         {
-            return AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+            return CountMatchingHistoryRowsLocked();
         }
     }
 
@@ -424,8 +442,16 @@ public sealed partial class ScadaMainViewModel
             int total;
             lock (_collectionSync)
             {
-                AcknowledgedAlarmsView?.Refresh();
-                visible = AcknowledgedAlarmsView is null ? AcknowledgedAlarms.Count : AcknowledgedAlarmsView.Cast<object>().Count();
+                if (_activeBrowserTab == ScadaAlertsBrowserTab.History)
+                {
+                    AcknowledgedAlarmsView?.Refresh();
+                    _historyViewDirty = false;
+                }
+                else
+                {
+                    _historyViewDirty = true;
+                }
+                visible = CountMatchingHistoryRowsLocked();
                 total = AcknowledgedAlarms.Count;
             }
             MasterHistoryMatchCountDisplay = $"{visible} / {total}";
