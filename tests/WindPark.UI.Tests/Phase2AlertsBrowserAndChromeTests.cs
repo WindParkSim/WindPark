@@ -526,4 +526,114 @@ public sealed class Phase2AlertsBrowserAndChromeTests
             }
         });
     }
+
+    [Fact]
+    public void AlertsBrowser_Tier4InfoFilter_CountsAlertsOnly_AutoFocuses_AndFitsAllThreeThemes()
+    {
+        string? captureDir = Environment.GetEnvironmentVariable("WINDPARK_TIER4_CAPTURE_DIR");
+        string? Out(string name) => string.IsNullOrWhiteSpace(captureDir) ? null : Path.Combine(captureDir, name);
+
+        WpfTestStaRunner.Run(() =>
+        {
+            ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+            using var audio = new ScadaAudioService(enableDispatcherTimer: false, suppressAllPlayback: true);
+            var session = CreateLiveSession(lowOilOnTur0: true);
+            var win = new MainWindow(session, enableDebugTags: false, audioService: audio)
+            {
+                Width = 1560,
+                Height = 900
+            };
+
+            try
+            {
+                var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
+                var baseSnap = session.CurrentSnapshot;
+                string uid = baseSnap.TurbineFleet.Turbines[0].TurbineId;
+                var baseEvents = CreatePhase2SampleEvents(baseSnap.Tick, uid);
+                var infoAlert = WindPark.UI.Helpers.UiWalkthroughCatalog.CreateStartupWelcomeAlarm(baseSnap.Tick) with
+                {
+                    EventId = "p2-info-maint"
+                };
+                Assert.Equal(EventChannel.ALERT, infoAlert.Channel);
+                Assert.Equal(AlarmSeverity.INFO, infoAlert.Severity);
+                var activeAlerts = baseEvents.Where(static e => e.Channel == EventChannel.ALERT).Append(infoAlert).ToList();
+                var activeMessages = baseEvents.Where(static e => e.Channel == EventChannel.MESSAGE).ToList();
+                Assert.Equal(2, activeMessages.Count);
+
+                vm.ApplySnapshot(baseSnap with
+                {
+                    ActiveAlerts = activeAlerts,
+                    ActiveMessages = activeMessages
+                });
+
+                // InfoAlarmCount counts active Tier-4 INFO alerts (1), NOT ActiveMessages (2).
+                Assert.Equal(5, vm.ActiveAlertCount);
+                Assert.Equal(1, vm.CritAlarmCount);
+                Assert.Equal(1, vm.WarnAlarmCount);
+                Assert.Equal(1, vm.AdvAlarmCount);
+                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(1, vm.LotoAlarmCount);
+                Assert.Equal(2, vm.ActiveMessageCount);
+
+                var strip = Assert.IsType<Border>(win.FindName("WP_ALARMS_COUNTER_STRIP"));
+                var infoBtn = Assert.IsType<Button>(win.FindName("WP_ALARMS_FILTER_INFO"));
+                var historyBtn = Assert.IsType<Button>(win.FindName("WP_HISTORY_TAB_BTN"));
+                Assert.True(strip.IsAncestorOf(infoBtn));
+
+                // Clicking INFO from MESSAGES auto-focuses ALERTS and filters to only the P4 INFO alert.
+                vm.ActiveBrowserTab = ScadaAlertsBrowserTab.Messages;
+                Assert.False(vm.IsInfoFilterButtonSelected);
+                vm.ToggleAlarmBucketFilter("INFO");
+                Assert.True(vm.IsAlertsBrowserTabActive);
+                Assert.True(vm.IsInfoAlarmFilterActive);
+                Assert.True(vm.IsInfoFilterButtonSelected);
+                var onlyInfo = Assert.Single(vm.ActiveAlarmsView.Cast<AlarmRowItem>());
+                Assert.Equal("p2-info-maint", onlyInfo.EventId);
+
+                // Visual capture across all 3 themes with P4 INFO filter active at 1560x900.
+                WpfVisualCaptureHelper.ShowAndCaptureWindow(win, Out("tier4-info-filter-dark.png"));
+
+                ScadaThemeManager.ApplyTheme(UiThemeMode.Warm, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("tier4-info-filter-warm.png"));
+
+                ScadaThemeManager.ApplyTheme(UiThemeMode.WinCcLight, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("tier4-info-filter-light.png"));
+
+                // Verify layout clearance at both 1560x900 and 1280x760 (zero clipping/overlap).
+                void AssertHeaderFits(string label)
+                {
+                    win.UpdateLayout();
+                    var stripParent = (FrameworkElement)strip.Parent;
+                    double stripRight = strip.TransformToAncestor(stripParent).Transform(new Point(strip.ActualWidth, 0)).X;
+                    double historyLeft = historyBtn.TransformToAncestor(stripParent).Transform(new Point(0, 0)).X;
+                    Assert.True(infoBtn.ActualWidth >= 40.0, $"[{label}] WP_ALARMS_FILTER_INFO width too narrow ({infoBtn.ActualWidth:F1}).");
+                    Assert.True(stripRight <= historyLeft + 0.5, $"[{label}] Filter strip ({stripRight:F1}) overlaps HISTORY tab ({historyLeft:F1}).");
+                }
+                AssertHeaderFits("1560x900");
+
+                win.Width = 1280;
+                win.Height = 760;
+                AssertHeaderFits("1280x760");
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                vm.RefreshThemeProperties();
+                WpfVisualCaptureHelper.CaptureRenderedWindow(win, Out("tier4-info-filter-dark-1280.png"));
+
+                // Multi-select union (INFO + CRIT) -> 2, clearing both restores all 5 alerts.
+                vm.ToggleAlarmBucketFilter("CRIT");
+                Assert.Equal(2, vm.ActiveAlarmsView.Cast<object>().Count());
+                vm.ToggleAlarmBucketFilter("INFO");
+                vm.ToggleAlarmBucketFilter("CRIT");
+                Assert.False(vm.HasAlarmBucketFilter);
+                Assert.Equal(5, vm.ActiveAlarmsView.Cast<object>().Count());
+            }
+            finally
+            {
+                win.Close();
+                ScadaThemeManager.ApplyTheme(UiThemeMode.GraphiteDark, forceBroadcast: true);
+                session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+        });
+    }
 }

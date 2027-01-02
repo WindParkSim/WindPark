@@ -1350,7 +1350,7 @@
                                         Tag="{Binding IsAlertsBrowserTabActive}"
                                         Command="{Binding SelectAlertsBrowserTabCommand}"
                                         CommandParameter="Alerts"
-                                        debug:DebugTag.PlayerTip="Active equipment and safety alerts (P1-P3 and LOTO)"
+                                        debug:DebugTag.PlayerTip="Active equipment and safety alerts (P1-P4 and LOTO)"
                                         debug:DebugTag.Info="[WP-ALERTS-TAB-BTN] Switch to ALERTS Tab">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="ALERTS" VerticalAlignment="Center" />
@@ -1360,13 +1360,13 @@
                                     </StackPanel>
                                 </Button>
 
-                                <!-- Flush 4-bucket severity filter strip (always visible; auto-focuses ALERTS from HISTORY/MESSAGES) -->
+                                <!-- Flush 5-bucket severity filter strip (always visible; auto-focuses ALERTS from HISTORY/MESSAGES) -->
                                 <Border x:Name="WP_ALARMS_COUNTER_STRIP"
                                         Grid.Column="1"
                                         Background="{DynamicResource ScadaWellBrush}"
                                         BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
                                         BorderThickness="0,0,1,0"
-                                        debug:DebugTag.Info="[WP-ALARMS-COUNTER-STRIP] Flush 4-Tier Severity Filter Strip (CRIT, WARN, ADV, LOTO)">
+                                        debug:DebugTag.Info="[WP-ALARMS-COUNTER-STRIP] Flush 5-Bucket Severity Filter Strip (CRIT, WARN, ADV, INFO, LOTO)">
                                     <StackPanel Orientation="Horizontal">
                                         <Button x:Name="WP_ALARMS_FILTER_CRIT"
                                                 Style="{StaticResource ScadaAlertsFilterStripButtonStyle}"
@@ -1408,6 +1408,20 @@
                                                     <TextBlock Text="{Binding AdvAlarmCount}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaPriority3TextBrush}" Margin="3,0,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
                                                 <TextBlock Text="ADV" FontFamily="Consolas" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaPriority3TextBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="WP_ALARMS_FILTER_INFO"
+                                                Style="{StaticResource ScadaAlertsFilterStripButtonStyle}"
+                                                Tag="{Binding IsInfoFilterButtonSelected}"
+                                                Command="{Binding ToggleAlarmBucketFilterCommand}"
+                                                CommandParameter="INFO"
+                                                debug:DebugTag.PlayerTip="Filter ALERTS to P4 Info">
+                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                    <controls:ScadaPriorityBadge Tier="Info" BadgeSize="14" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding InfoAlarmCount}" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource ScadaPriority4TextBrush}" Margin="3,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="INFO" FontFamily="Consolas" FontSize="8.5" FontWeight="Bold" Foreground="{DynamicResource ScadaPriority4TextBrush}" HorizontalAlignment="Center" Margin="0,2,0,0" />
                                             </StackPanel>
                                         </Button>
                                         <Button x:Name="WP_ALARMS_FILTER_LOTO"

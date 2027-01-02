@@ -1026,7 +1026,7 @@ public sealed partial class ScadaMainViewModel
 
     private void RefreshAlarmCounts()
     {
-        int crit = 0, warn = 0, adv = 0, loto = 0, unreadAlerts = 0, unseenMsgs = 0;
+        int crit = 0, warn = 0, adv = 0, info = 0, loto = 0, unreadAlerts = 0, unseenMsgs = 0;
         foreach (var a in ActiveAlarms)
         {
             if (!a.IsRead) unreadAlerts++;
@@ -1036,6 +1036,7 @@ public sealed partial class ScadaMainViewModel
                 case "CRIT": crit++; break;
                 case "WARN": warn++; break;
                 case "ADV": adv++; break;
+                case "INFO": info++; break;
             }
         }
         foreach (var m in ActiveMessages)
@@ -1046,7 +1047,7 @@ public sealed partial class ScadaMainViewModel
         CritAlarmCount = crit;
         WarnAlarmCount = warn;
         AdvAlarmCount = adv;
-        InfoAlarmCount = ActiveMessages.Count;
+        InfoAlarmCount = info;
         LotoAlarmCount = loto;
         UnseenMessageCount = unseenMsgs;
         AlarmsHeaderCountDisplay = $"{ActiveAlarms.Count} ACT / {unreadAlerts} UNREAD";

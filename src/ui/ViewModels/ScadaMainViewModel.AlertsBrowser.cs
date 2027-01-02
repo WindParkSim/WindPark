@@ -207,6 +207,7 @@ public sealed partial class ScadaMainViewModel
     public bool IsCritFilterButtonSelected => IsAlertsBrowserTabActive && IsCritAlarmFilterActive;
     public bool IsWarnFilterButtonSelected => IsAlertsBrowserTabActive && IsWarnAlarmFilterActive;
     public bool IsAdvFilterButtonSelected => IsAlertsBrowserTabActive && IsAdvAlarmFilterActive;
+    public bool IsInfoFilterButtonSelected => IsAlertsBrowserTabActive && IsInfoAlarmFilterActive;
     public bool IsLotoFilterButtonSelected => IsAlertsBrowserTabActive && IsLotoAlarmFilterActive;
 
     public int ActiveAlertCount => ActiveAlarms.Count;
@@ -397,6 +398,7 @@ public sealed partial class ScadaMainViewModel
         OnPropertyChanged(nameof(IsCritFilterButtonSelected));
         OnPropertyChanged(nameof(IsWarnFilterButtonSelected));
         OnPropertyChanged(nameof(IsAdvFilterButtonSelected));
+        OnPropertyChanged(nameof(IsInfoFilterButtonSelected));
         OnPropertyChanged(nameof(IsLotoFilterButtonSelected));
         NotifyAlertsBrowserCountsChanged();
     }

@@ -178,7 +178,7 @@ public sealed class FlatHmiStage1And2Tests
                 Assert.Equal(1, vm.CritAlarmCount);
                 Assert.Equal(1, vm.WarnAlarmCount);
                 Assert.Equal(1, vm.AdvAlarmCount);
-                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(0, vm.InfoAlarmCount);
                 Assert.Equal(1, vm.LotoAlarmCount);
                 vm.SelectedAlarm = vm.ActiveAlarms[0];
 

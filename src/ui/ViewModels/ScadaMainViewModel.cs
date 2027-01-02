@@ -1102,7 +1102,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         if (normalized is not ("CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")) return;
 
         // Rev 6: clicking any severity filter from HISTORY or MESSAGES auto-focuses ALERTS.
-        if (_activeBrowserTab != ScadaAlertsBrowserTab.Alerts && normalized is "CRIT" or "WARN" or "ADV" or "LOTO")
+        if (_activeBrowserTab != ScadaAlertsBrowserTab.Alerts && normalized is "CRIT" or "WARN" or "ADV" or "INFO" or "LOTO")
         {
             _selectedAlarmBuckets.Clear();
             _selectedAlarmBuckets.Add(normalized);
@@ -1136,6 +1136,7 @@ public sealed partial class ScadaMainViewModel : ObservableBase, IDisposable
         OnPropertyChanged(nameof(IsCritFilterButtonSelected));
         OnPropertyChanged(nameof(IsWarnFilterButtonSelected));
         OnPropertyChanged(nameof(IsAdvFilterButtonSelected));
+        OnPropertyChanged(nameof(IsInfoFilterButtonSelected));
         OnPropertyChanged(nameof(IsLotoFilterButtonSelected));
         UiDispatcher.Marshal(_ownerDispatcher, () =>
         {
