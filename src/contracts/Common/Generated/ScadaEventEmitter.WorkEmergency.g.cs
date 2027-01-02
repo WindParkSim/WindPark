@@ -70,7 +70,7 @@ public static partial class ScadaEventEmitter
         public const string AltWorkCrewDismissRejectedMin = "ALT_WORK_CREW_DISMISS_REJECTED_MIN";
         public const string AltWorkCrewDismissRejectedBusy = "ALT_WORK_CREW_DISMISS_REJECTED_BUSY";
         public const string AltWorkCrewRestRejectedBusy = "ALT_WORK_CREW_REST_REJECTED_BUSY";
-        public const string AltWorkCrewTimeOffRequested = "ALT_WORK_CREW_TIME_OFF_REQUESTED";
+        public const string MsgWorkCrewTimeOffRequested = "MSG_WORK_CREW_TIME_OFF_REQUESTED";
         public const string AltWorkCrewResigned = "ALT_WORK_CREW_RESIGNED";
         public const string AltWorkCrewRenameRejected = "ALT_WORK_CREW_RENAME_REJECTED";
         public const string AltWorkFalseDispatchWarning = "ALT_WORK_FALSE_DISPATCH_WARNING";
@@ -706,13 +706,14 @@ public static partial class ScadaEventEmitter
             return ScadaEventEmitter.CreateAlertEnvelope(EngineId.WORK_FLEET_EMERGENCY, eventId, tick, targetEntityId, eventTypeOverride ?? "CREW_REST_REJECTED", AltWorkCrewRestRejectedBusy, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
-        public static EventEnvelope EmitAltWorkCrewTimeOffRequested(string eventId, long tick, string? targetEntityId, string crewName, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
+        public static EventEnvelope EmitMsgWorkCrewTimeOffRequested(string eventId, long tick, string? targetEntityId, string crewName, string? senderIdOverride = null, string? referenceCodeOverride = null, string? threadKey = null, long? expiresAtTick = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)
         {
             var immArgs = ImmutableArray.Create(MessageArg.String("crewName", crewName));
             var resolvedLinks = ScadaEventEmitter.ResolveSingleLink(EventEntityLinkKind.CREW, targetEntityId, null, "PRIMARY", null, extraLinks);
             var mergedAttrs = ScadaEventEmitter.ToImmutableAttributes(attributes);
-            var facet = new AlertFacet("CREW-208", AlarmSeverity.ADVISORY, AlertOriginKind.NON_SENSOR_OPERATIONAL, IsLoto: false, AutoClearOnNormal: false, SensorId: sensorId, ControllerModuleId: controllerModuleId, ReadingValue: readingValue, ReadingUnitKey: null);
-            return ScadaEventEmitter.CreateAlertEnvelope(EngineId.WORK_FLEET_EMERGENCY, eventId, tick, targetEntityId, eventTypeOverride ?? "CREW_TIME_OFF_REQUESTED", AltWorkCrewTimeOffRequested, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
+            string resolvedSender = string.IsNullOrWhiteSpace(senderIdOverride) ? "SITE HR" : senderIdOverride!;
+            var facet = new MessageFacet(MessageUrgency.PRIORITY, MessageSenderKind.SITE_HR, resolvedSender, ReferenceCode: string.IsNullOrWhiteSpace(referenceCodeOverride) ? "CREW-208" : referenceCodeOverride!.Trim().ToUpperInvariant(), RequiresAction: true, ThreadKey: threadKey, ExpiresAtTick: expiresAtTick);
+            return ScadaEventEmitter.CreateMessageEnvelope(EngineId.WORK_FLEET_EMERGENCY, eventId, tick, targetEntityId, eventTypeOverride ?? "CREW_TIME_OFF_REQUESTED", MsgWorkCrewTimeOffRequested, immArgs, resolvedLinks, mergedAttrs, facet, conditionKey, groupKey, occurrenceCount, metadata);
         }
 
         public static EventEnvelope EmitAltWorkCrewResigned(string eventId, long tick, string? targetEntityId, string crewName, string unitCode, string? sensorId = null, string? controllerModuleId = null, double? readingValue = null, string? eventTypeOverride = null, string? conditionKey = null, string? groupKey = null, int occurrenceCount = 1, IReadOnlyList<EventEntityLink>? extraLinks = null, IReadOnlyList<EventAttribute>? attributes = null, IReadOnlyDictionary<string, string>? metadata = null)

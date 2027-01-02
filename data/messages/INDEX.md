@@ -443,7 +443,7 @@ Compact lookup table across all `7` domain shards (`696` authoritative `en-US` e
 | `ALT_WORK_CREW_DISMISS_REJECTED_MIN` | `ALERT` | `work-emergency` | `CREW-206 (ADVISORY)` | `—` | OPS: Crew dismissal rejected. Minimum 1 on-site plant crew required. |
 | `ALT_WORK_CREW_DISMISS_REJECTED_BUSY` | `ALERT` | `work-emergency` | `CREW-206 (ADVISORY)` | `—` | OPS: Crew dismissal rejected. Crew assigned to active work, emergency, or mandatory rest. |
 | `ALT_WORK_CREW_REST_REJECTED_BUSY` | `ALERT` | `work-emergency` | `CREW-207 (ADVISORY)` | `crewName:STRING` | {crewName}: Crew rest rejected. Crew assigned to active task or emergency. |
-| `ALT_WORK_CREW_TIME_OFF_REQUESTED` | `ALERT` | `work-emergency` | `CREW-208 (ADVISORY)` | `crewName:STRING` | OPS: Crew {crewName} has requested time off due to sustained workload. |
+| `MSG_WORK_CREW_TIME_OFF_REQUESTED` | `MESSAGE` | `work-emergency` | `PRIORITY / CREW-208` | `crewName:STRING` | OPS: Crew {crewName} has requested time off due to sustained workload. |
 | `ALT_WORK_CREW_RESIGNED` | `ALERT` | `work-emergency` | `CREW-209 (WARNING)` | `crewName:STRING, unitCode:ENTITY_ID` | OPS: Crew {crewName} ({unitCode}) has resigned due to low work satisfaction. |
 | `ALT_WORK_CREW_RENAME_REJECTED` | `ALERT` | `work-emergency` | `CREW-210 (ADVISORY)` | `unitCode:ENTITY_ID` | {unitCode}: Crew rename rejected. Custom names apply only to on-site plant field crews. |
 | `ALT_WORK_FALSE_DISPATCH_WARNING` | `ALERT` | `work-emergency` | `AUTH-201 (WARNING)` | `targetId:ENTITY_ID, agencyName:STRING` | {targetId}: Local authorities warning: {agencyName} found no qualifying emergency. First unfounded dispatch... |

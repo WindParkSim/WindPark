@@ -2235,13 +2235,15 @@
       }
     },
     {
-      "messageId": "ALT_WORK_CREW_TIME_OFF_REQUESTED",
-      "channel": "ALERT",
+      "messageId": "MSG_WORK_CREW_TIME_OFF_REQUESTED",
+      "channel": "MESSAGE",
       "defaultEventType": "CREW_TIME_OFF_REQUESTED",
-      "alertDefaults": {
-        "alarmCode": "CREW-208",
-        "defaultSeverity": "ADVISORY",
-        "originKind": "NON_SENSOR_OPERATIONAL"
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-208",
+        "requiresAction": true
       },
       "requiredParams": [
         {
