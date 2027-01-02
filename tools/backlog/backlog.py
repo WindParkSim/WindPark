@@ -288,23 +288,19 @@ def _inline_md_to_html(text: str) -> str:
 
 
 def format_cartman_callout(text: str, img_prefix: str = "../images") -> str:
-    """Render the Option 2 WindPark-purple SVG badge + turbine avatar callout block (zero leading indent for CommonMark safety)."""
+    """Render the Cartman Says callout without a table so text flows full-width in GitHub and IDE previews."""
     rendered_text = _inline_md_to_html(text)
     prefix = img_prefix.rstrip("/")
+    # Keep short 1-line callouts (e.g. escape hatch) tall enough for the 64px floated avatar.
+    pad = "<br />" if len(text.strip()) < 75 else ""
     return "\n".join(
         [
             "<blockquote>",
-            '<table width="100%">',
-            "<tr>",
-            f'<td width="88" align="center" valign="middle"><img src="{prefix}/cartman-turbine-icon.png" alt="Cartman Turbine" width="76" /></td>',
             (
-                '<td valign="middle">'
-                f'<picture><source media="(prefers-color-scheme: dark)" srcset="{prefix}/cartman-says-badge-dark.svg" />'
-                f'<img src="{prefix}/cartman-says-badge-light.svg" alt="CARTMAN SAYS..." height="28" /></picture>'
-                f"<br />{rendered_text}</td>"
+                f'<p><img src="{prefix}/cartman-turbine-icon.png" alt="Cartman Turbine" width="64" align="left" hspace="12" />'
+                f'<img src="{prefix}/cartman-says-badge.svg" alt="CARTMAN SAYS..." height="28" />'
+                f"<br />{rendered_text}{pad}</p>"
             ),
-            "</tr>",
-            "</table>",
             "</blockquote>",
         ]
     )
