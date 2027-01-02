@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -144,7 +145,7 @@ public sealed class SecurityContractorTests
         for (int i = 0; i < 160; i++)
         {
             var snap = await session.StepOnceAsync();
-            if (snap.ActiveAlarms.Any(static a => a.EventType == "SECURITY_PATROL_ALL_CLEAR" && a.AlarmCode == "SEC-104"))
+            if (snap.ActiveMessages.Any(static a => a.EventType == "SECURITY_PATROL_ALL_CLEAR" && a.AlarmCode == "SEC-104"))
             {
                 sawPatrolClear = true;
             }
@@ -193,7 +194,7 @@ public sealed class SecurityContractorTests
             CommandType: CommandType.CANCEL_WORK_ORDER,
             Payload: new Dictionary<string, string> { ["workOrderId"] = sentryOrder.WorkOrderId }));
         var afterCancel = await session.StepOnceAsync();
-        Assert.Contains(afterCancel.ActiveAlarms, static a => a.EventType == "WORK_ORDER_CANCEL_REJECTED" && a.AlarmCode == "WO-202");
+        Assert.Contains(afterCancel.ActiveAlerts, static a => a.EventType == "WORK_ORDER_CANCEL_REJECTED" && a.AlarmCode == "WO-202");
 
         bool sentryActive = false;
         for (int i = 0; i < 65; i++)
@@ -227,7 +228,7 @@ public sealed class SecurityContractorTests
             }));
         await session.StepOnceAsync();
         await session.StepOnceAsync();
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.EventType == "SENTRY_INTRUDER_DETERRED" && a.AlarmCode == "SEC-210");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, static a => a.EventType == "SENTRY_INTRUDER_DETERRED" && a.AlarmCode == "SEC-210");
         Assert.DoesNotContain(session.CurrentSnapshot.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.Unresolved);
     }
 
@@ -270,7 +271,7 @@ public sealed class SecurityContractorTests
 
         // Lockdown must STILL be active until 911 Police clear it!
         Assert.Contains(session.CurrentSnapshot.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.Unresolved && i.ShelterInPlaceActive);
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "SEC-902");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, static a => a.AlarmCode == "SEC-902");
     }
 
     [Fact]
@@ -295,7 +296,7 @@ public sealed class SecurityContractorTests
                 ["dispatchPriority"] = "NORMAL"
             }));
         var snap1 = await session.StepOnceAsync();
-        Assert.Contains(snap1.ActiveAlarms, static a => a.EventType == "WORK_ORDER_REJECTED" && a.Summary.Contains("EXT-05"));
+        Assert.Contains(snap1.ActiveAlerts, static a => a.EventType == "WORK_ORDER_REJECTED" && MessageCatalog.Default.FormatSummary(a).Contains("EXT-05"));
 
         // Onshore port target ADM-001 must succeed
         session.SubmitCommand(new CommandEnvelope(
@@ -346,7 +347,8 @@ public sealed class SecurityContractorTests
             {
                 sawExt05Assigned = true;
             }
-            if (snap.ActiveAlarms.Any(static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT"))
+            if (snap.ActiveAlerts.Any(static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT")
+                || snap.ActiveMessages.Any(static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT"))
             {
                 sawReport = true;
                 break;

@@ -228,7 +228,7 @@ public sealed class DebugCatalogTriggerTests
             }
             else if (wr.WrenchId == "unauthorized-drone-flyover")
             {
-                Assert.Contains(combined, e => e.AlarmCode == "SEC-204");
+                Assert.Contains(combined, e => e.AlarmCode == "DRN-204");
             }
             else if (wr.WrenchId == "fatigued-crew-door-held-open")
             {

@@ -23,6 +23,7 @@ public interface ISimulationSessionHost : IAsyncDisposable
     string? ActiveSaveSlotId { get; }
     ulong? MasterSeed => null;
     bool DebugUiEnabled { get; }
+    string ActiveLocale => "en-US";
     ScadaSnapshot CurrentSnapshot { get; }
     int SpeedMultiplier { get; }
     bool IsPaused { get; }
@@ -42,11 +43,14 @@ public interface ISimulationSessionHost : IAsyncDisposable
     event Action<string>? SessionSaved;
     event Action<string>? PlantNameChanged { add { } remove { } }
     event Action<bool>? DebugUiEnabledChanged { add { } remove { } }
+    event Action<string>? ActiveLocaleChanged { add { } remove { } }
     event Action? PlaybackStateChanged { add { } remove { } }
 
     void SetCustomPlantName(string? customName) { }
     void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit) { }
     void SetDebugUiEnabled(bool enabled) { }
+    void SetActiveLocale(string locale) { }
+    bool MarkEventRead(string eventId) => false;
 
     CommandValidationResult SubmitCommand(CommandEnvelope command);
     EventEnvelope? TryInjectStartupWelcomeAlarm(EventEnvelope alarm) => null;

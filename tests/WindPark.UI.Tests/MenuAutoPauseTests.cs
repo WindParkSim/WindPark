@@ -152,7 +152,7 @@ public sealed class MenuAutoPauseTests
 
         // Seed session snapshot, then arrive a repeating CRITICAL alarm.
         audio.ProcessSnapshotAlarms(Array.Empty<EventEnvelope>());
-        var crit = new EventEnvelope(
+        var crit = TestEventFactory.Create(
             "crit-1", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout.");
         audio.ProcessSnapshotAlarms([crit]);
@@ -185,7 +185,7 @@ public sealed class MenuAutoPauseTests
 
         // Seed and trigger repeating CRITICAL alarm.
         audio.ProcessSnapshotAlarms(Array.Empty<EventEnvelope>());
-        var crit = new EventEnvelope(
+        var crit = TestEventFactory.Create(
             "crit-2", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout.");
         audio.ProcessSnapshotAlarms([crit]);
@@ -230,7 +230,7 @@ public sealed class MenuAutoPauseTests
         using var audio = CreateAudioService(backend, ref now);
 
         var vm = new WindPark.UI.ViewModels.ScadaMainViewModel(session, false, audio);
-        var emerg401 = new EventEnvelope(
+        var emerg401 = TestEventFactory.Create(
             "emerg-401-pause", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout active.");
         audio.ProcessSnapshotAlarms([emerg401]);
@@ -266,7 +266,7 @@ public sealed class MenuAutoPauseTests
         using var audio = CreateAudioService(backend, ref now);
 
         audio.ProcessSnapshotAlarms(Array.Empty<EventEnvelope>());
-        var emerg401 = new EventEnvelope(
+        var emerg401 = TestEventFactory.Create(
             "emerg-401-manual-pause", 1, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_EMERGENCY_STOP_LOCKOUT",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401", "E-Stop lockout active.");
         audio.ProcessSnapshotAlarms([emerg401]);

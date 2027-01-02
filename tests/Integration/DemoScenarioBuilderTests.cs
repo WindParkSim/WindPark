@@ -65,7 +65,7 @@ public sealed class DemoScenarioBuilderTests
                 $"Controller '{ctrlDef.ControllerModuleId}' for sensor '{s.SensorId}' is not tracked in SystemHealth.");
         });
         Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
-        Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+        Assert.DoesNotContain(snap.ActiveAlerts, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
     }
 
     [Fact]

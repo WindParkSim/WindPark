@@ -42,7 +42,7 @@ public partial class ReportsDetailWindow : Window
         WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Sensors Directory", () => SelectTab(1), "ScadaIconSensor"));
         WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Work Orders", () => SelectTab(2), "ScadaIconWorkOrder"));
         WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Inspections", () => SelectTab(3), "ScadaIconInspect"));
-        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Operational Log", () => SelectTab(4), "ScadaIconLog"));
+        WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Master History", () => SelectTab(4), "ScadaIconHistory"));
         WP_REPDET_MENUBAR.AddViewItem(new Separator());
         WP_REPDET_MENUBAR.AddViewItem(ScadaWindowMenuBar.CreateActionItem("Reset Window Size (1180x720)", ResetWindowSize, "ScadaIconMatrix"));
 

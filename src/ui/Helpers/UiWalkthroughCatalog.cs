@@ -58,20 +58,16 @@ public static class UiWalkthroughCatalog
     /// Creates the special-case first-start / --clean-start informational SCADA alarm
     /// used as a live example during Step 1 of the Main Console walkthrough.
     /// </summary>
-    public static EventEnvelope CreateStartupWelcomeAlarm(long tick = 0) => new(
-        EventId: WelcomeAlarmEventId,
-        Tick: Math.Max(0, tick),
-        SourceEngine: EngineId.PLANT_BESS_GRID,
-        TargetEntityId: null,
-        EventType: "SCADA_SYSTEM_ONLINE",
-        Severity: AlarmSeverity.INFO,
-        Visibility: EventVisibility.PLAYER_SCADA,
-        AlarmCode: WelcomeAlarmCode,
-        Summary: WelcomeAlarmSummary,
-        Metadata: new Dictionary<string, string>
-        {
-            ["sensorSource"] = "SCADA Control Room Console"
-        });
+    public static EventEnvelope CreateStartupWelcomeAlarm(long tick = 0) =>
+        ScadaEventEmitter.SessionUi.EmitAltSysWelcomeWalkthrough(
+            sourceEngine: EngineId.PLANT_BESS_GRID,
+            eventId: WelcomeAlarmEventId,
+            tick: Math.Max(0, tick),
+            targetEntityId: null,
+            metadata: new Dictionary<string, string>
+            {
+                ["sensorSource"] = "SCADA Control Room Console"
+            });
 
     public static IReadOnlyList<UiWalkthroughDefinition> AllSurfaces { get; } =
     [

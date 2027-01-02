@@ -1,0 +1,5644 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "work-emergency",
+  "csharpClassSuffix": "WorkEmergency",
+  "ownerEngines": [
+    "WORK_FLEET_EMERGENCY"
+  ],
+  "allowedPrefixes": [
+    "WORK"
+  ],
+  "localeTerms": {
+    "work.order_kind.master": "Master work order",
+    "work.order_kind.standard": "Work order",
+    "work.resource.plant_workforce": "Plant Crew",
+    "work.resource.external_contractor": "External Contractor",
+    "work.resource.emergency_services": "911 Emergency Services",
+    "work.priority.schedule": "Scheduled",
+    "work.priority.normal": "Normal",
+    "work.priority.emergency": "Emergency",
+    "work.status.pending_approval": "Pending approval",
+    "work.status.scheduled": "Scheduled",
+    "work.status.staging": "Staging",
+    "work.status.en_route": "En route",
+    "work.status.waiting_parts_crane": "Awaiting parts/crane",
+    "work.status.waiting_offline": "Awaiting LOTO clearance",
+    "work.status.waiting_weather": "Awaiting weather clearance",
+    "work.status.queued": "Queued",
+    "work.status.loto_isolation": "LOTO isolation",
+    "work.status.in_progress": "In progress",
+    "work.status.demobilizing": "Demobilizing",
+    "work.status.returning": "Returning to bay",
+    "work.status.emergency_hold": "Emergency hold",
+    "work.status.completed": "Completed",
+    "work.status.cancelled": "Cancelled",
+    "work.status.aborted": "Aborted",
+    "work.subsystem.drivetrain_gearbox": "Drivetrain & Gearbox",
+    "work.subsystem.rotor_blades_pitch": "Rotor, Blades & Pitch",
+    "work.subsystem.generator_stator": "Generator & Stator",
+    "work.subsystem.braking_speed": "Braking & Overspeed",
+    "work.subsystem.yaw_tower_nacelle": "Yaw, Tower & Nacelle",
+    "work.subsystem.nacelle_housing_seal": "Nacelle Housing & Seal",
+    "work.subsystem.converter_electrical": "Converter & Electrical",
+    "work.subsystem.cms_ancillary": "CMS & Ancillary Sensors",
+    "work.subsystem.mv_feeder_substation": "MV Feeder & Substation",
+    "work.subsystem.bess_pcs": "BESS & PCS",
+    "work.subsystem.civil_road_pad": "Civil Road & Pad",
+    "work.work_type.preventive": "Preventive Maintenance",
+    "work.work_type.corrective": "Corrective Repair",
+    "work.work_type.major_component_swap": "Major Component Swap",
+    "work.work_type.longevity_inspection": "Longevity Inspection",
+    "work.work_type.routine_compliance": "Routine Compliance",
+    "work.work_type.emergency_safety_inspection": "Safety Inspection",
+    "work.work_type.emergency_rescue_response": "Emergency Response",
+    "work.work_type.civil_repair": "Civil Repair",
+    "work.loto_scope.electrical": "Electrical LOTO isolation",
+    "work.loto_scope.turbine": "turbine Park and LOTO isolation",
+    "work.loto_note.none": "Work complete.",
+    "work.loto_note.demobilizing": "Crew exited work zone; equipment pack-up and demobilization in progress.",
+    "work.loto_note.clear": "All personnel and tools clear of work zone.",
+    "work.transit_friction.offshore": "Marine CTV harbor transit delay. Crew transfer delayed (+30 min).",
+    "work.transit_friction.onshore": "Service vehicle tire puncture on haul road. Field crew transit delayed (+30 min).",
+    "work.meta_change.both": "operator notes and linked tickets updated",
+    "work.meta_change.notes": "operator notes updated",
+    "work.meta_change.links": "linked tickets updated",
+    "work.crane_vessel.offshore": "Jack-up vessel",
+    "work.crane_vessel.onshore": "Heavy lift crane",
+    "work.bearing_kind.main": "Main Shaft Bearing Replacement",
+    "work.bearing_kind.pitch": "Pitch Bearing Replacement",
+    "work.bearing_kind.yaw": "Yaw Bearing Replacement",
+    "work.bess_action.installed": "installed",
+    "work.bess_action.repowered": "repowered",
+    "work.sec_obs.tunneling": "disturbed soil and excavation beneath the perimeter fence footing",
+    "work.sec_obs.protest": "unauthorized demonstrators gathered along the entry roadway",
+    "work.sec_obs.intrusion": "fresh wire-cutter marks, pry tooling scratches, and boot prints heading into the array",
+    "work.sentry_cooldown.contractor": "Contractor entering 30-minute shift turnaround.",
+    "work.sentry_cooldown.plant_crew": "Crew entering 90-minute recovery.",
+    "work.pacs_method.entry_code": "entry code accepted",
+    "work.pacs_method.badge": "badge access granted",
+    "work.rest_window.contractor": "Automatic 12-hour contractor",
+    "work.rest_window.plant_crew": "Mandatory 24-hour",
+    "work.heads_up_loto.required": " (LOTO required)",
+    "work.heads_up_loto.not_required": " (no LOTO required)",
+    "work.safe_zone.pacs_code": "exited area (PACS entry-code secured) and verified clear",
+    "work.safe_zone.pacs_badge": "exited area via PACS badge gate and verified secure",
+    "work.safe_zone.vessel_patrol": "completed vessel patrol sweep and verified area clear",
+    "work.safe_zone.drive_patrol": "completed open drive-through patrol and verified area clear"
+  },
+  "entries": [
+    {
+      "messageId": "ALT_WORK_SUPPLY_CHAIN_CRUNCH",
+      "channel": "ALERT",
+      "defaultEventType": "SUPPLY_CHAIN_CRUNCH_ADVISORY",
+      "alertDefaults": {
+        "alarmCode": "LOG-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Regional heavy-crane and major-parts supply crunch active. In-transit major component ETAs extended (+40%).",
+      "sampleArgs": {
+        "targetId": "ADM-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CRANE_MOBILIZED_STANDBY",
+      "channel": "ALERT",
+      "defaultEventType": "CRANE_MOBILIZED_ON_SITE",
+      "alertDefaults": {
+        "alarmCode": "LOG-201",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "assetLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "dailyRateUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {assetLabel} mobilized ({workOrderId}). Held on weather standby ({dailyRateUsd:usd0}/day) due to wind or wave limit.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "assetLabel": "Heavy Lift Crane",
+        "workOrderId": "HMC-SWAP-TUR-001-001",
+        "dailyRateUsd": 28000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CRANE_WEATHER_STANDBY",
+      "channel": "ALERT",
+      "defaultEventType": "CRANE_WEATHER_STANDBY",
+      "alertDefaults": {
+        "alarmCode": "LOG-201",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "assetLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "dailyRateUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "gustMps",
+          "kind": "NUMBER",
+          "format": "1"
+        },
+        {
+          "name": "meanWindMps",
+          "kind": "NUMBER",
+          "format": "1"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {assetLabel} placed on weather standby ({dailyRateUsd:usd0}/day). Gusts {gustMps:1} m/s (mean {meanWindMps:1} m/s) exceed lift limit.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "assetLabel": "Heavy Lift Crane",
+        "dailyRateUsd": 28000,
+        "gustMps": 17.4,
+        "meanWindMps": 13.8
+      }
+    },
+    {
+      "messageId": "ALT_WORK_EVAC_EQUIPMENT_DAMAGE",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_FATIGUE_EQUIPMENT_DAMAGE",
+      "alertDefaults": {
+        "alarmCode": "WO-302",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Emergency evacuation incident. {crewName} abandoned active work ({taskTitle}) resulting in equipment damage.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Gearbox Oil Service"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_WORKMANSHIP_EQUIPMENT_DAMAGE",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_FATIGUE_EQUIPMENT_DAMAGE",
+      "alertDefaults": {
+        "alarmCode": "WO-302",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Workmanship incident. {crewName} damaged equipment during {taskTitle}. Order aborted.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Converter Repair"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_FAILED_FATIGUE",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_FAILED_FATIGUE",
+      "alertDefaults": {
+        "alarmCode": "WO-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Incomplete work. {crewName} unable to complete {taskTitle} due to crew fatigue; rework required.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Brake Service"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_ABORTED_PREEMPTION_PENALTY",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_ABORTED_PENALTY",
+      "alertDefaults": {
+        "alarmCode": "WO-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "abortedWorkOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "emergencyTargetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "penaltyUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "abortedWorkOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {crewName} reassigned from active job ({abortedWorkOrderId}) to emergency order at {emergencyTargetId}. Interrupted job aborted (penalty: {penaltyUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "abortedWorkOrderId": "MNT-BRAK-TUR-001-002",
+        "emergencyTargetId": "TUR-003",
+        "penaltyUsd": 850
+      }
+    },
+    {
+      "messageId": "ALT_WORK_FAILED_QUALITY",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_FAILED_QUALITY",
+      "alertDefaults": {
+        "alarmCode": "WO-303",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Incomplete work. {crewName} unable to complete {taskTitle}; rework required.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Converter Repair"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LINK_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_LINK_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-204",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "reasonText",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Ticket link update rejected for {workOrderId}: {reasonText}",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-GEAR-TUR-001-001",
+        "reasonText": "A work order cannot be linked as its own parent."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CANCEL_REJECTED_TIE_IN",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_CANCEL_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "projectId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Cancellation rejected for capital build {projectId}. Electrical Tie-In (Phase 4/4) in progress.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "projectId": "CONSTR-TUR-007"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CANCEL_REJECTED_SUB_TIE_IN",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_CANCEL_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "targetTier",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Cancellation rejected for Substation Tier {targetTier:0} upgrade. Transformer tie-in in progress.",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "targetTier": 2
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CANCEL_REJECTED_BESS_PROGRESS",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_CANCEL_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Cancellation rejected for BESS rack build {rackId}. Commissioning is over 50% complete.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-101"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CANCEL_REJECTED_SENTRY",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_CANCEL_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "remainingMin",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Recall blocked for active Security Sentry ({workOrderId}). {remainingMin:0} min remaining.",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "workOrderId": "SEC-SNTY-GAT-001-001",
+        "remainingMin": 120
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_EXT05",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "templateLabel",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Dispatch '{templateLabel}' rejected. EXT-05 Security Services Contractor is not authorized for this work order template.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "templateLabel": "Brake Service"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_EXT04",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "templateLabel",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Dispatch '{templateLabel}' rejected. EXT-04 Wind Technician Contractor is not authorized for this work order template.",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "templateLabel": "Post-Incident Safety Survey"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_DIRECT_DRIVE",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Gearbox bearing overhaul rejected. Direct-drive turbine has no gearbox.",
+      "sampleArgs": {
+        "targetId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_NO_UNITS",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "templateLabel",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Dispatch '{templateLabel}' rejected. No commissioned target units on site.",
+      "sampleArgs": {
+        "targetId": "SITE-WIDE",
+        "templateLabel": "Fleet Gearbox Oil Change"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_UNCOMMISSIONED",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Dispatch rejected. Target asset is not commissioned on site.",
+      "sampleArgs": {
+        "targetId": "GEN-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_NOT_APPLICABLE",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "templateLabel",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Dispatch '{templateLabel}' is not applicable to this asset.",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "templateLabel": "Gearbox Oil Service"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_DISPATCH_REJECTED_EXT05_OFFSHORE",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: EXT-05 Security Services Contractor is limited to onshore port and coastal landing facilities (ADM-001, BAY-001, GAT-001, BES-001) on offshore maps.",
+      "sampleArgs": {
+        "targetId": "SUB-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_APPROVE_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-212",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Approval of {workOrderId} rejected. Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "BES-101",
+        "workOrderId": "HMC-SWAP-BES-101-001",
+        "requiredUsd": 145000,
+        "availableUsd": 42000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREATE_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "WO-212",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "templateLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Work order {templateLabel} rejected. Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "BES-101",
+        "templateLabel": "BESS Rack Cell Refresh",
+        "requiredUsd": 145000,
+        "availableUsd": 42000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_FOLLOWUP_ORDER_PENDING",
+      "channel": "ALERT",
+      "defaultEventType": "WORK_ORDER_PENDING_APPROVAL",
+      "alertDefaults": {
+        "alarmCode": "WO-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "title",
+          "kind": "STRING"
+        },
+        {
+          "name": "estimatedCostUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Follow-up repair order {workOrderId} ({title}, est. {estimatedCostUsd:usd0}) queued. Pending operator approval.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-004",
+        "title": "Brake Service",
+        "estimatedCostUsd": 2400
+      }
+    },
+    {
+      "messageId": "ALT_WORK_POST_INCIDENT_DAMAGE_REPORT",
+      "channel": "ALERT",
+      "defaultEventType": "POST_INCIDENT_INSPECTION_REPORT",
+      "alertDefaults": {
+        "alarmCode": "INSP-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "findingsSummary",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Post-incident inspection found damage. {findingsSummary}",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "findingsSummary": "Yaw motor failure on TUR-001. Queued 1 follow-up order(s) pending operator approval: MNT-YAWN-TUR-001-005."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BEARING_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_PROJECT_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Major bearing crane project rejected. Another turbine crane or construction project is already active.",
+      "sampleArgs": {
+        "targetId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BEARING_REJECTED_MISSING",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_PROJECT_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requestedUnitId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Major bearing crane project rejected. Target turbine '{requestedUnitId}' is not commissioned on site.",
+      "sampleArgs": {
+        "targetId": "SITE",
+        "requestedUnitId": "TUR-099"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BEARING_REJECTED_KIND",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_PROJECT_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rawKind",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Major bearing crane project rejected. Unrecognized bearing kind '{rawKind}'.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "rawKind": "INVALID"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BEARING_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_PROJECT_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "bearingKindKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {@bearingKindKey} rejected. Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "bearingKindKey": "work.bearing_kind.main",
+        "requiredUsd": 225000,
+        "availableUsd": 80000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected. Another turbine construction project is already active for {targetId}.",
+      "sampleArgs": {
+        "targetId": "TUR-007"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "projectId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected. Active turbine construction project '{projectId}' is already in progress.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "projectId": "CONSTR-TUR-007"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_FULL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-202",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "maxPads",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected. All {maxPads:0} engineered pads commissioned.",
+      "sampleArgs": {
+        "targetId": "SITE",
+        "maxPads": 16
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_NO_SUB",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "padIndex",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "turbineId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected. Substation Tier 1 not present for Pad #{padIndex:0} ({turbineId}).",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "padIndex": 1,
+        "turbineId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_TIER",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "padIndex",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "turbineId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requiredTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "currentTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "tierCap",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected. Pad #{padIndex:0} ({turbineId}) requires Substation Tier {requiredTier:0} (current: Tier {currentTier:0}, cap {tierCap:0} turbines).",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "padIndex": 7,
+        "turbineId": "TUR-007",
+        "requiredTier": 2,
+        "currentTier": 1,
+        "tierCap": 6
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_UNKNOWN_MODEL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected. Unknown turbine model '{modelId}'.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "modelId": "unknown-model"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_ELIGIBILITY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelName",
+          "kind": "STRING"
+        },
+        {
+          "name": "reasonText",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected for {modelName}. {reasonText}",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "modelName": "Offshore 15 MW",
+        "reasonText": "Model is not permitted on onshore maps."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_NOT_FOUND",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requestedTurbineId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected. Commissioned turbine '{requestedTurbineId}' was not found.",
+      "sampleArgs": {
+        "targetId": "SITE",
+        "requestedTurbineId": "TUR-099"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_UNKNOWN_MODEL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected. Unknown target turbine model '{modelId}'.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "modelId": "unknown-model"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_SAME_MODEL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected. Unit is already running {modelName}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "modelName": "GE Vernova 3.4 MW"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_ELIGIBILITY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelName",
+          "kind": "STRING"
+        },
+        {
+          "name": "reasonText",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected for {modelName}. {reasonText}",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "modelName": "Offshore 15 MW",
+        "reasonText": "Model is not permitted on onshore maps."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_BUILD_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelId",
+          "kind": "STRING"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Construction order rejected ({modelId}). Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "modelId": "geared-dfig-3mw",
+        "requiredUsd": 3800000,
+        "availableUsd": 950000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_TURBINE_REPOWER_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelName",
+          "kind": "STRING"
+        },
+        {
+          "name": "netCapexUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "salvageUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Repower order rejected ({modelName}). Insufficient funds (Net CAPEX: {netCapexUsd:usd0} after {salvageUsd:usd0} salvage credit. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "modelName": "Vestas V150 4.5 MW",
+        "netCapexUsd": 4100000,
+        "salvageUsd": 350000,
+        "availableUsd": 1200000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SUB_UPGRADE_REJECTED_ORDER",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requestedTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "nextTier",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Substation upgrade to Tier {requestedTier:0} rejected. Tiers must be built in order (next required: Tier {nextTier:0}).",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "requestedTier": 3,
+        "nextTier": 2
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SUB_UPGRADE_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "targetTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Substation Tier {targetTier:0} construction rejected. Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "targetTier": 2,
+        "requiredUsd": 2400000,
+        "availableUsd": 800000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-210",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "activeRackId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS rack order rejected. Rack {activeRackId} is already under construction.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "activeRackId": "BES-101"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_FULL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: All pre-engineered BESS rack bays on this map are already commissioned.",
+      "sampleArgs": {
+        "targetId": "BES-001"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REPOWER_REJECTED_UNCOMMISSIONED",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS rack repower rejected. Bay '{rackId}' is not commissioned.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-109"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_BUILD_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-212",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Rack {rackId} construction rejected. Insufficient funds (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-102",
+        "requiredUsd": 272000,
+        "availableUsd": 95000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REPOWER_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-212",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "netCapexUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "salvageUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS repower rejected. Insufficient funds (Net: {netCapexUsd:usd0}, Salvage: -{salvageUsd:usd0}, Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "BES-101",
+        "netCapexUsd": 390000,
+        "salvageUsd": 24000,
+        "availableUsd": 110000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_NO_SUB",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Rack {rackId} construction rejected. Substation Tier 1 not present.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-101"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_UNKNOWN_MODEL",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS order rejected. Unknown rack model '{modelId}'.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "modelId": "unknown-bess"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_TIER",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "requiredTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "currentTier",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Rack {rackId} construction rejected. Requires Substation Tier {requiredTier:0} (current: Tier {currentTier:0}).",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-103",
+        "requiredTier": 3,
+        "currentTier": 1
+      }
+    },
+    {
+      "messageId": "ALT_WORK_BESS_REJECTED_ELIGIBILITY",
+      "channel": "ALERT",
+      "defaultEventType": "EXPANSION_ORDER_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "EXP-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "rackId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "reasonText",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS order rejected for {rackId}. {reasonText}",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "rackId": "BES-103",
+        "reasonText": "Requires Substation Tier 3."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CONSTRUCTION_STAGE2_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_STAGE_ADVANCED",
+      "alertDefaults": {
+        "alarmCode": "EXP-101",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitList",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Stage 2/4 Heavy Crane and Blade Corridor Transit ready. Haul-corridor units not parked: {unitList}.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "unitList": "TUR-005, TUR-006"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CONSTRUCTION_STAGE4_BLOCKED",
+      "channel": "ALERT",
+      "defaultEventType": "CONSTRUCTION_STAGE_ADVANCED",
+      "alertDefaults": {
+        "alarmCode": "EXP-103",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "feederId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Stage 4/4 Electrical Tie-In and Commissioning ready on {feederId}. Awaiting SUB-001 POI isolation or parked fleet.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "feederId": "FDR-002"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_UNAVAILABLE_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_FATIGUED_OR_UNAVAILABLE",
+      "alertDefaults": {
+        "alarmCode": "CREW-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "resourceKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: No eligible {@resourceKey} crew available for emergency order '{taskTitle}'. Order queued pending crew availability.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "resourceKey": "work.resource.plant_workforce",
+        "taskTitle": "Brake Service"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_HIRE_REJECTED_NO_SUB",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_HIRE_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [],
+      "template": "OPS: Open position rejected. Substation Tier 1 must be built before posting plant crew positions.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WORK_CREW_HIRE_REJECTED_CAPACITY",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_HIRE_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "occupiedCount",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "maxCount",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [],
+      "template": "OPS: Workforce recruitment rejected. Plant crew slots full ({occupiedCount:0}/{maxCount:0}).",
+      "sampleArgs": {
+        "occupiedCount": 4,
+        "maxCount": 4
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_HIRE_REJECTED_FUNDS",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_HIRE_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-205",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "requiredUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "availableUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [],
+      "template": "OPS: Workforce recruitment rejected. Insufficient funds for onboarding (Required: {requiredUsd:usd0}. Available: {availableUsd:usd0}).",
+      "sampleArgs": {
+        "requiredUsd": 35000,
+        "availableUsd": 12000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_DISMISS_REJECTED_MIN",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_DISMISS_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-206",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [],
+      "template": "OPS: Crew dismissal rejected. Minimum 1 on-site plant crew required.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WORK_CREW_DISMISS_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_DISMISS_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-206",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Crew dismissal rejected. Crew assigned to active work, emergency, or mandatory rest.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WORK_CREW_REST_REJECTED_BUSY",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_REST_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-207",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{crewName}: Crew rest rejected. Crew assigned to active task or emergency.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_TIME_OFF_REQUESTED",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_TIME_OFF_REQUESTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-208",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Crew {crewName} has requested time off due to sustained workload.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_RESIGNED",
+      "channel": "ALERT",
+      "defaultEventType": "CREW_RESIGNED",
+      "alertDefaults": {
+        "alarmCode": "CREW-209",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Crew {crewName} ({unitCode}) has resigned due to low work satisfaction.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha",
+        "unitCode": "PLT-01"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_CREW_RENAME_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_CREW_RENAME_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "CREW-210",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{unitCode}: Crew rename rejected. Custom names apply only to on-site plant field crews.",
+      "sampleArgs": {
+        "unitCode": "EXT-01"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_FALSE_DISPATCH_WARNING",
+      "channel": "ALERT",
+      "defaultEventType": "AUTHORITY_FALSE_DISPATCH_WARNING",
+      "alertDefaults": {
+        "alarmCode": "AUTH-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "agencyName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Local authorities warning: {agencyName} found no qualifying emergency. First unfounded dispatch carries $0 fee; repeat unfounded dispatches within 30 days incur municipal fines.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "agencyName": "County Fire Engine 1"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_FALSE_DISPATCH_FINE",
+      "channel": "ALERT",
+      "defaultEventType": "AUTHORITY_FALSE_DISPATCH_FINE",
+      "alertDefaults": {
+        "alarmCode": "AUTH-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "agencyName",
+          "kind": "STRING"
+        },
+        {
+          "name": "offenseCount",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Municipal fine levied ({fineUsd:usd0}). Unfounded dispatch of {agencyName} (offense #{offenseCount:0} in 30 days).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 25000,
+        "agencyName": "County Fire Engine 1",
+        "offenseCount": 2
+      }
+    },
+    {
+      "messageId": "ALT_WORK_OSHA_PROCEDURAL_LOTO",
+      "channel": "ALERT",
+      "defaultEventType": "OSHA_LOTO_PROCEDURAL_VIOLATION",
+      "alertDefaults": {
+        "alarmCode": "LOTO-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "offenseCount",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: OSHA procedural LOTO violation ({fineUsd:usd0}, offense #{offenseCount:0} in 30 days). LOTO removed during crew demobilization (no injury, no equipment damage).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 15000,
+        "offenseCount": 1
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_BESS_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "FIRE-904",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Electrical LOTO breach at BESS yard. Re-energizing 1500 V DC racks during maintenance caused lithium thermal-runaway fire and technician injury. Fire and EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "fineUsd": 130000,
+        "rescueUsd": 30000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_SUB_ARC",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-910",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Electrical LOTO breach at 138 kV switchyard. Closing disconnect during HV busbar work caused arc-flash blast, electrocution injury, and transformer fire. Fire and EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "fineUsd": 150000,
+        "rescueUsd": 32000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_FEEDER_ARC",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-911",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Electrical LOTO breach on 34.5 kV feeder. Energizing MV line during splice work caused electrocution injury and feeder fault. EMS and Fire dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "FDR-001",
+        "fineUsd": 125000,
+        "rescueUsd": 26000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_GEARBOX_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "FIRE-903",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during gearbox service. Lubricant ignited with oil sump open; nacelle fire active and technician injured. Fire and High-Angle EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 95000,
+        "rescueUsd": 24000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_CONVERTER_ARC",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-903",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during electrical work. Re-energizing switchgear with panels open caused arc-flash explosion, technician injury, and converter fire. EMS and Fire dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 120000,
+        "rescueUsd": 28000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_ROTOR_PITCH",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-902",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during rotor and pitch work. Pitch hydraulics and rotor unlocked while technician occupied hub; crush injury and actuator rupture. High-Angle Rescue and EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 110000,
+        "rescueUsd": 26000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_BRAKE_SHAFT",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-904",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during brake service. High-speed shaft rotated with guards removed; technician trauma and shattered brake disc. EMS and Technical Rescue dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 105000,
+        "rescueUsd": 22000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_YAW_RING",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-905",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during nacelle and yaw work. Yaw drive engaged while crew occupied yaw ring; technician pinned and yaw pinion sheared. High-Angle Rescue and EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 85000,
+        "rescueUsd": 22000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_GENERATOR_FIRE",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-906",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during generator work. Generator energized with stator hatches open; winding flashover ignited fire and injured technician. Fire and EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 100000,
+        "rescueUsd": 25000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_SEAL_HARNESS",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-907",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during nacelle roof sealing. Unexpected yaw or rotor motion left technician suspended on fall-arrest harness; roof hatch damaged. High-Angle Rope Rescue dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 75000,
+        "rescueUsd": 20000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_LOTO_BREACH_CMS_TOWER",
+      "channel": "ALERT",
+      "defaultEventType": "LOTO_BREACH_EMERGENCY",
+      "alertDefaults": {
+        "alarmCode": "EMS-908",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK",
+        "isLoto": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "fineUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "rescueUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: LOTO breach during grounds and CMS work. Rotor sweep struck crew beneath tower; technician injured and CMS/LPS sensors damaged. EMS dispatched. OSHA fine: {fineUsd:usd0}. Rescue: {rescueUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "fineUsd": 65000,
+        "rescueUsd": 16000
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SECURITY_OBSERVATION",
+      "channel": "ALERT",
+      "defaultEventType": "FIELD_PERSONNEL_SECURITY_OBSERVATION",
+      "alertDefaults": {
+        "alarmCode": "SEC-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "observationKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Field crew security report ({crewName}): observed {@observationKey}.",
+      "sampleArgs": {
+        "targetId": "FNC-001",
+        "crewName": "Plant Field Crew Alpha",
+        "observationKey": "work.sec_obs.intrusion"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SECURITY_PATROL_FINDING",
+      "channel": "ALERT",
+      "defaultEventType": "FIELD_PERSONNEL_SECURITY_OBSERVATION",
+      "alertDefaults": {
+        "alarmCode": "SEC-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "findingDetail",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Security patrol report ({crewName}): {findingDetail}",
+      "sampleArgs": {
+        "targetId": "FNC-001",
+        "crewName": "Plant Field Crew Alpha",
+        "findingDetail": "Unlatched or tampered physical enclosure contacts at FNC-001."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SECURITY_TEST_FINDING",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_TEST_INSPECTION_REPORT",
+      "alertDefaults": {
+        "alarmCode": "SEC-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "reportDetail",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Security test and inspection report ({crewName}): {reportDetail}",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha",
+        "reportDetail": "Tested 1 sensor(s) OK. Physical inspection found signs of tampering."
+      }
+    },
+    {
+      "messageId": "ALT_WORK_ARMED_INTRUDER_LOCKDOWN",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_ARMED_INTRUDER_LOCKDOWN",
+      "alertDefaults": {
+        "alarmCode": "SEC-902",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Facility Security Lockdown activated. {crewName} identified armed intruder at {targetId}.",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "ALT_WORK_SAFETY_INSPECTION_FAILED",
+      "channel": "ALERT",
+      "defaultEventType": "PLANT_SAFETY_INSPECTION_FAILED",
+      "alertDefaults": {
+        "alarmCode": "SAFE-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "SAFETY_INTERLOCK"
+      },
+      "requiredParams": [
+        {
+          "name": "zoneLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "hazardReason",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "PLANT: Plant-wide safety inspection failed at {zoneLabel} ({hazardReason}). Resolve active hazard or 911 response and restart safety inspection.",
+      "sampleArgs": {
+        "zoneLabel": "Wind Turbine Field",
+        "hazardReason": "active turbine nacelle fire"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_OPEN_POSITION_POSTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_POSITION_POSTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-107"
+      },
+      "requiredParams": [
+        {
+          "name": "tierTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "escrowUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "leadDaysText",
+          "kind": "STRING"
+        },
+        {
+          "name": "hourlyPayrollUsd",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "unitCode",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Open position posted for {tierTitle} ({unitCode}). Escrow: {escrowUsd:usd0}. Estimated arrival: {leadDaysText} days. Payroll on arrival: ${hourlyPayrollUsd:0}/hr.",
+      "sampleArgs": {
+        "tierTitle": "Wind Technician II",
+        "unitCode": "PLT-03",
+        "escrowUsd": 14500,
+        "leadDaysText": "3.5",
+        "hourlyPayrollUsd": 65
+      }
+    },
+    {
+      "messageId": "MSG_WORK_POSITION_CANCELLED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_POSITION_CANCELLED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-108"
+      },
+      "requiredParams": [
+        {
+          "name": "tierTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "refundUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "forfeitUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "unitCode",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Cancelled {tierTitle} posting ({unitCode}). Escrow refunded: {refundUsd:usd0} (80%). Non-refundable fee retained: {forfeitUsd:usd0} (20%). Slot released.",
+      "sampleArgs": {
+        "tierTitle": "Wind Technician II",
+        "unitCode": "PLT-03",
+        "refundUsd": 11600,
+        "forfeitUsd": 2900
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_ARRIVED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_CREW_HIRED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-101"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "tierTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "escrowUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "hourlyPayrollUsd",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: {unitCode} {crewName} ({tierTitle}) arrived and entered service. Escrow settled: {escrowUsd:usd0}. Payroll: ${hourlyPayrollUsd:0}/hr.",
+      "sampleArgs": {
+        "unitCode": "PLT-02",
+        "crewName": "Plant Field Crew Bravo",
+        "tierTitle": "Wind Technician II",
+        "escrowUsd": 14500,
+        "hourlyPayrollUsd": 65
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_HIRED_DIRECT",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_CREW_HIRED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-101"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "tierTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "activeCrews",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "maxCrews",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "onboardingUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "hourlyPayrollUsd",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Onboarded {crewName} ({tierTitle}, {activeCrews:0}/{maxCrews:0} plant crews). Onboarding: {onboardingUsd:usd0}. Payroll: ${hourlyPayrollUsd:0}/hr.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Bravo",
+        "tierTitle": "Wind Technician II",
+        "activeCrews": 2,
+        "maxCrews": 4,
+        "onboardingUsd": 14500,
+        "hourlyPayrollUsd": 65
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_DISMISSED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_CREW_DISMISSED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-102"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "remainingCrews",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "payrollReductionUsd",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: Dismissed {crewName} ({remainingCrews:0} plant crew(s) remaining). Payroll reduced by ${payrollReductionUsd:0}/hr.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Bravo",
+        "remainingCrews": 1,
+        "payrollReductionUsd": 145
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_REST_MANUAL",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_REST_STARTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-103"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{unitCode} ({crewName}): Mandatory 24-hour crew rest started. Unavailable until rest expires (5x recovery).",
+      "sampleArgs": {
+        "unitCode": "PLT-01",
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_REST_AUTO",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_REST_STARTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-103"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "restWindowKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "staminaPct",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{crewName}: {@restWindowKey} crew rest started (stamina {staminaPct:0}%). Unavailable until rest expires.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha",
+        "restWindowKey": "work.rest_window.plant_crew",
+        "staminaPct": 8
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_REST_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_REST_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-104"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "restWindowKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "staminaPct",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{crewName}: {@restWindowKey} crew rest complete. Crew returned to standby (stamina {staminaPct:0}%).",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha",
+        "restWindowKey": "work.rest_window.plant_crew",
+        "staminaPct": 58
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_COOLDOWN_COMPLETE",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_COOLDOWN_COMPLETE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-100"
+      },
+      "requiredParams": [
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{crewName}: Fatigue cool-down complete. Crew returned to standby.",
+      "sampleArgs": {
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_RENAMED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_CREW_RENAMED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-105"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "customName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{unitCode}: Plant crew display name updated to \"{customName}\".",
+      "sampleArgs": {
+        "unitCode": "PLT-01",
+        "customName": "High Plains Crew 1"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_NAME_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_CREW_RENAMED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-105"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "defaultName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{unitCode}: Custom crew name cleared. Reverted to default designation ({defaultName}).",
+      "sampleArgs": {
+        "unitCode": "PLT-01",
+        "defaultName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_PROMOTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_PROMOTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_HR",
+        "defaultSenderId": "SITE HR",
+        "referenceCode": "CREW-106"
+      },
+      "requiredParams": [
+        {
+          "name": "unitCode",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "newTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "hourlyPayrollUsd",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "CREW",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "OPS: {unitCode} ({crewName}) promoted to {newTitle}. Hourly payroll updated to ${hourlyPayrollUsd:0}/hr.",
+      "sampleArgs": {
+        "unitCode": "PLT-01",
+        "crewName": "Plant Field Crew Alpha",
+        "newTitle": "Wind Technician III",
+        "hourlyPayrollUsd": 85
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_LOTO_REQUESTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_LOTO_REQUESTED",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "LOTO-200",
+        "requiresAction": true
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workTypeKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "subsystemKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "scopeKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Crew holding for isolation ({@workTypeKey}, {@subsystemKey}). Awaiting {@scopeKey} clearance.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workTypeKey": "work.work_type.corrective",
+        "subsystemKey": "work.subsystem.yaw_tower_nacelle",
+        "scopeKey": "work.loto_scope.turbine"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CONSTRUCTION_ADJACENT_LOTO_REQUESTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_LOTO_REQUESTED",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "EXTERNAL_CONTRACTOR",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "LOTO-200",
+        "requiresAction": true
+      },
+      "requiredParams": [
+        {
+          "name": "adjacentUnitId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "buildTurbineId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{adjacentUnitId}: Construction crew for {buildTurbineId} holding for adjacent-unit isolation. Park and apply LOTO to {adjacentUnitId}.",
+      "sampleArgs": {
+        "adjacentUnitId": "TUR-006",
+        "buildTurbineId": "TUR-007"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_ENTERED_LOTO",
+      "channel": "MESSAGE",
+      "defaultEventType": "WORK_ORDER_CREW_ENTERED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "LOTO-103"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: LOTO verified. {crewName} entered work zone for {taskTitle} ({workOrderId}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Brake Service",
+        "workOrderId": "MNT-BRAK-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_CLEAR_LOTO",
+      "channel": "MESSAGE",
+      "defaultEventType": "WORK_ORDER_CREW_CLEAR",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "LOTO-102"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {crewName} signed off and clear of hazard zone ({workOrderId}). Zero personnel in LOTO zone.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "workOrderId": "MNT-BRAK-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CONSTRUCTION_CREW_CLEAR",
+      "channel": "MESSAGE",
+      "defaultEventType": "WORK_ORDER_CREW_CLEAR",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EXTERNAL_CONTRACTOR",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "LOTO-102"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "projectLabel",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Contractor crew clear of {projectLabel} after demobilization. Work order closed.",
+      "sampleArgs": {
+        "targetId": "BES-001",
+        "projectLabel": "BES-101"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SCHEDULED_HEADS_UP",
+      "channel": "MESSAGE",
+      "defaultEventType": "SCHEDULED_DISPATCH_HEADS_UP",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "DISPATCH",
+        "referenceCode": "DISP-101"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "resourceKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "etaHours",
+          "kind": "NUMBER",
+          "format": "1"
+        },
+        {
+          "name": "lotoNoteKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Scheduled crew for '{taskTitle}' ({@resourceKey}) arriving in ~{etaHours:1} hr{@lotoNoteKey}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "taskTitle": "Gearbox Oil Service",
+        "resourceKey": "work.resource.plant_workforce",
+        "etaHours": 2.0,
+        "lotoNoteKey": "work.heads_up_loto.required"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_EMERGENCY_UNIT_ON_SCENE",
+      "channel": "MESSAGE",
+      "defaultEventType": "EMERGENCY_UNIT_ON_SCENE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "911 DISPATCH",
+        "referenceCode": "DISP-102"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {unitName} arrived on scene. Emergency response started.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "unitName": "County Fire Engine 1"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_FIRE_EXTINGUISHED_OVERHAUL",
+      "channel": "MESSAGE",
+      "defaultEventType": "EMERGENCY_RESCUE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "FIRE COMMAND",
+        "referenceCode": "FIRE-101"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "overhaulMin",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {unitName} extinguished active fire ({taskTitle}). Transitioning to overhaul, hot-spot monitoring, and smoke clearing ({overhaulMin:0} min).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "unitName": "County Fire Aerial 1",
+        "taskTitle": "High-Rise Nacelle Fire Suppression",
+        "overhaulMin": 180
+      }
+    },
+    {
+      "messageId": "MSG_WORK_FIRE_EXTINGUISHED_STABILIZED",
+      "channel": "MESSAGE",
+      "defaultEventType": "EMERGENCY_RESCUE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "FIRE COMMAND",
+        "referenceCode": "FIRE-101"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {unitName} extinguished active fire ({taskTitle}). Scene stabilized.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "unitName": "County Fire Aerial 1",
+        "taskTitle": "High-Rise Nacelle Fire Suppression"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_FIRE_OVERHAUL_COMPLETE",
+      "channel": "MESSAGE",
+      "defaultEventType": "FIRE_OVERHAUL_COMPLETE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "FIRE COMMAND",
+        "referenceCode": "FIRE-102"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Fire overhaul, hot-spot thermal checks, and smoke clearing complete. Apparatus demobilizing and packing gear.",
+      "sampleArgs": {
+        "targetId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_FIRE_SCENE_RELEASED",
+      "channel": "MESSAGE",
+      "defaultEventType": "FIRE_SCENE_RELEASED",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "FIRE COMMAND",
+        "referenceCode": "FIRE-100"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Fire apparatus demobilized and released scene. Safe for operator post-incident inspection and maintenance crews.",
+      "sampleArgs": {
+        "targetId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_EMERGENCY_RESCUE_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "EMERGENCY_RESCUE_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "911 DISPATCH",
+        "referenceCode": "EMS-100"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {unitName} completed incident intervention ({taskTitle}). Scene stabilized.",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "unitName": "Sheriff Patrol Unit 1",
+        "taskTitle": "Police Security Response"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_FIELD_INSPECTION_CLUE",
+      "channel": "MESSAGE",
+      "defaultEventType": "FIELD_INSPECTION_CLUE_REPORTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "INSP-105"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "clueText",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Field crew inspection note: \"{clueText}\"",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "clueText": "Rear nacelle service hatch latches found half-engaged."
+      }
+    },
+    {
+      "messageId": "MSG_WORK_POST_INCIDENT_CLEAN",
+      "channel": "MESSAGE",
+      "defaultEventType": "POST_INCIDENT_INSPECTION_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "INSP-106"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Post-incident inspection complete. Zero physical equipment damage found. All checked sensors online. Unit cleared for normal return-to-service.",
+      "sampleArgs": {
+        "targetId": "TUR-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_POST_INCIDENT_CLEAN_GLITCHES",
+      "channel": "MESSAGE",
+      "defaultEventType": "POST_INCIDENT_INSPECTION_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "INSP-106"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "glitchCount",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Post-incident inspection complete. Zero physical equipment damage found. Cleared {glitchCount:0} soft sensor comms glitch(es). Unit cleared for normal return-to-service.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "glitchCount": 2
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SECURITY_PATROL_ALL_CLEAR",
+      "channel": "MESSAGE",
+      "defaultEventType": "SECURITY_PATROL_ALL_CLEAR",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_SECURITY",
+        "defaultSenderId": "SITE SECURITY",
+        "referenceCode": "SEC-104"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Security patrol all clear ({crewName}). Zero signs of intruders or tampering.",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SECURITY_SENTRY_COMPLETED",
+      "channel": "MESSAGE",
+      "defaultEventType": "SECURITY_SENTRY_COMPLETED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_SECURITY",
+        "defaultSenderId": "SITE SECURITY",
+        "referenceCode": "SEC-104"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "cooldownKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: 3-hour security sentry complete ({crewName}). {@cooldownKey}",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha",
+        "cooldownKey": "work.sentry_cooldown.plant_crew"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SECURITY_TEST_CLEAN",
+      "channel": "MESSAGE",
+      "defaultEventType": "SECURITY_TEST_INSPECTION_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "SITE_SECURITY",
+        "defaultSenderId": "SITE SECURITY",
+        "referenceCode": "SEC-105"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "reportDetail",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Security test and inspection report ({crewName}): {reportDetail}",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha",
+        "reportDetail": "All 2 installed security sensor(s) verified functional. Physical locks, doors, hatches, controls, and fences intact."
+      }
+    },
+    {
+      "messageId": "MSG_WORK_PARTS_SHIPMENT_ARRIVED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PARTS_SHIPMENT_ARRIVED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "LOGISTICS_CRANE",
+        "defaultSenderId": "LOGISTICS",
+        "referenceCode": "LOG-101"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "componentName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Major component delivered on site: {componentName} ({workOrderId}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "componentName": "Main Gearbox Assembly",
+        "workOrderId": "HMC-SWAP-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CRANE_MOBILIZED_READY",
+      "channel": "MESSAGE",
+      "defaultEventType": "CRANE_MOBILIZED_ON_SITE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "LOGISTICS_CRANE",
+        "defaultSenderId": "LOGISTICS",
+        "referenceCode": "LOG-102"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "assetLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {assetLabel} mobilized and ready for lift ({workOrderId}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "assetLabel": "Heavy Lift Crane",
+        "workOrderId": "HMC-SWAP-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CRANE_WEATHER_CLEAR",
+      "channel": "MESSAGE",
+      "defaultEventType": "CRANE_WEATHER_CLEAR",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "LOGISTICS_CRANE",
+        "defaultSenderId": "LOGISTICS",
+        "referenceCode": "LOG-104"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "assetLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "accruedStandbyUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Wind window clear. {assetLabel} off weather standby and ready for lift (accrued standby: {accruedStandbyUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "assetLabel": "Heavy Lift Crane",
+        "accruedStandbyUsd": 14000
+      }
+    },
+    {
+      "messageId": "MSG_WORK_ROUTINE_CANCELLED_WEATHER",
+      "channel": "MESSAGE",
+      "defaultEventType": "ROUTINE_INSPECTION_CANCELLED_WEATHER",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "MAINT-103"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "precipMmph",
+          "kind": "NUMBER",
+          "format": "1"
+        },
+        {
+          "name": "windMps",
+          "kind": "NUMBER",
+          "format": "1"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Routine inspection cancelled due to inclement weather ({precipMmph:1} mm/h, {windMps:1} m/s). Personnel clear of work zone.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "precipMmph": 6.4,
+        "windMps": 15.2
+      }
+    },
+    {
+      "messageId": "MSG_WORK_CREW_TRANSIT_FRICTION",
+      "channel": "MESSAGE",
+      "defaultEventType": "CREW_TRANSIT_FRICTION",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "DISPATCH",
+        "referenceCode": "OPS-105"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "frictionCauseKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {@frictionCauseKey}",
+      "sampleArgs": {
+        "targetId": "TUR-002",
+        "frictionCauseKey": "work.transit_friction.onshore"
+      }
+    },
+    {
+      "messageId": "MSG_WORK_EMERGENCY_WORKFORCE_RESUMED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_EMERGENCY_WORKFORCE_RESUMED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "DISPATCH",
+        "referenceCode": "EMERG-106"
+      },
+      "requiredParams": [
+        {
+          "name": "resumedCount",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [],
+      "template": "OPS: Plant Emergency reset acknowledged. Released {resumedCount:0} contractor job(s) from shelter-in-place hold; plant crew dispatch queue unlocked.",
+      "sampleArgs": {
+        "resumedCount": 2
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SAFETY_INSPECTION_ZONE_CLEAR",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_SAFETY_INSPECTION_ZONE_CLEAR",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "SAFE-101"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "zoneActionKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "zoneLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "zoneNumber",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "zoneTotal",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {crewName} {@zoneActionKey} at {zoneLabel} ({zoneNumber:0}/{zoneTotal:0}).",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "crewName": "Plant Field Crew Alpha",
+        "zoneActionKey": "work.safe_zone.pacs_badge",
+        "zoneLabel": "Main Access Gate",
+        "zoneNumber": 1,
+        "zoneTotal": 7
+      }
+    },
+    {
+      "messageId": "MSG_WORK_SAFETY_INSPECTION_PASSED",
+      "channel": "MESSAGE",
+      "defaultEventType": "PLANT_SAFETY_INSPECTION_PASSED",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "SAFE-100",
+        "requiresAction": true
+      },
+      "requiredParams": [],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "PLANT: Plant-wide safety inspection passed across all 7 areas. Crew returning to BAY-001. SYS ARM required.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CREATED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CREATED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "orderKindKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "title",
+          "kind": "STRING"
+        },
+        {
+          "name": "resourceKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "priorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "estimatedCostUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "statusKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {@orderKindKey} {workOrderId} created for {title} ({@resourceKey}, {@priorityKey}, est. {estimatedCostUsd:usd0}). Status: {@statusKey}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "orderKindKey": "work.order_kind.standard",
+        "workOrderId": "MNT-GEAR-TUR-001-001",
+        "title": "Gearbox Oil Service",
+        "resourceKey": "work.resource.plant_workforce",
+        "priorityKey": "work.priority.normal",
+        "estimatedCostUsd": 1450,
+        "statusKey": "work.status.staging"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CREATED_NO_COST",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CREATED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "orderKindKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "title",
+          "kind": "STRING"
+        },
+        {
+          "name": "resourceKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "priorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "statusKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {@orderKindKey} {workOrderId} created for {title} ({@resourceKey}, {@priorityKey}). Status: {@statusKey}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "orderKindKey": "work.order_kind.standard",
+        "workOrderId": "FIR-AERI-TUR-001-001",
+        "title": "High-Rise Nacelle Fire Suppression",
+        "resourceKey": "work.resource.emergency_services",
+        "priorityKey": "work.priority.emergency",
+        "statusKey": "work.status.en_route"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_APPROVED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_APPROVED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "priorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "estimatedCostUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Work order {workOrderId} ({taskTitle}) approved and dispatched ({@priorityKey}, est. {estimatedCostUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-004",
+        "taskTitle": "Brake Service",
+        "priorityKey": "work.priority.normal",
+        "estimatedCostUsd": 2400
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_PRIORITY_UPDATED_PENDING",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_PRIORITY_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "newPriorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "estimatedCostUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Pending work order {workOrderId} updated to {@newPriorityKey} (est. {estimatedCostUsd:usd0}). Still pending operator approval.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-004",
+        "newPriorityKey": "work.priority.emergency",
+        "estimatedCostUsd": 4200
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_PRIORITY_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_PRIORITY_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "oldPriorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "newPriorityKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "estimatedCostUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Work order {workOrderId} priority changed from {@oldPriorityKey} to {@newPriorityKey}. Updated estimated cost: {estimatedCostUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-004",
+        "oldPriorityKey": "work.priority.schedule",
+        "newPriorityKey": "work.priority.normal",
+        "estimatedCostUsd": 2400
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_METADATA_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_METADATA_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "changeDetailKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Work order {workOrderId} {@changeDetailKey}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-004",
+        "changeDetailKey": "work.meta_change.notes"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CANCELLED_CAPITAL",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CANCELLED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "projectId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "demobFeeUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "projectId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Capital project {projectId} cancelled prior to tie-in. Demobilization fee {demobFeeUsd:usd0} applied.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "projectId": "CONSTR-TUR-007",
+        "demobFeeUsd": 380000
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CANCELLED_MASTER",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CANCELLED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "cancelledChildren",
+          "kind": "INT",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Master work order {workOrderId} cancelled ({cancelledChildren:0} unstarted child ticket(s) cancelled).",
+      "sampleArgs": {
+        "targetId": "SITE-WIDE",
+        "workOrderId": "MNT-PREV-SITE-001",
+        "cancelledChildren": 6
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CANCELLED_STAND_DOWN",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CANCELLED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "unitName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Emergency Services stand-down issued for {unitName} ({workOrderId}). Stand-down fee: $0.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "unitName": "County Fire Engine 1",
+        "workOrderId": "FIR-PUMP-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CANCELLED_REFUND",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CANCELLED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "refundUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "feeUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Work order {workOrderId} cancelled ({taskTitle}). Refunded {refundUsd:usd0} (staging fee withheld: {feeUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "BES-101",
+        "workOrderId": "HMC-SWAP-BES-101-001",
+        "taskTitle": "BESS Rack Cell Refresh",
+        "refundUsd": 130500,
+        "feeUsd": 14500
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_CANCELLED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_CANCELLED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "feeUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Work order {workOrderId} cancelled ({taskTitle}). Cancellation fee: {feeUsd:usd0}.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "workOrderId": "MNT-BRAK-TUR-001-001",
+        "taskTitle": "Brake Service",
+        "feeUsd": 240
+      }
+    },
+    {
+      "messageId": "NTC_WORK_ORDER_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "WORK_ORDER_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "taskTitle",
+          "kind": "STRING"
+        },
+        {
+          "name": "costUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "lotoNoteKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {crewName} completed {taskTitle} ({costUsd:usd0}). {@lotoNoteKey}",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "taskTitle": "Brake Service",
+        "costUsd": 2400,
+        "lotoNoteKey": "work.loto_note.demobilizing"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_PARTS_EXPEDITE_BOOKED",
+      "channel": "NOTICE",
+      "defaultEventType": "PARTS_EXPEDITE_FEE",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "componentName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "etaHours",
+          "kind": "NUMBER",
+          "format": "1"
+        },
+        {
+          "name": "expediteFeeUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Expedited freight booked for {componentName} ({workOrderId}). Remaining ETA: {etaHours:1} hr (+{expediteFeeUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "componentName": "Main Gearbox Assembly",
+        "workOrderId": "HMC-SWAP-TUR-001-001",
+        "etaHours": 12.0,
+        "expediteFeeUsd": 18000
+      }
+    },
+    {
+      "messageId": "NTC_WORK_CRANE_RELEASED",
+      "channel": "NOTICE",
+      "defaultEventType": "CRANE_RELEASED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "assetLabel",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "accruedStandbyUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: {assetLabel} released from {workOrderId} (accrued standby: {accruedStandbyUsd:usd0}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "assetLabel": "Heavy Lift Crane",
+        "workOrderId": "HMC-SWAP-TUR-001-001",
+        "accruedStandbyUsd": 0
+      }
+    },
+    {
+      "messageId": "NTC_WORK_PACS_ENTRY",
+      "channel": "NOTICE",
+      "defaultEventType": "AUTHORIZED_CREW_PACS_ENTRY",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "pacsMethodKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Authorized PACS {@pacsMethodKey} for {crewName} ({workOrderId}).",
+      "sampleArgs": {
+        "targetId": "GAT-001",
+        "pacsMethodKey": "work.pacs_method.badge",
+        "crewName": "Plant Field Crew Alpha",
+        "workOrderId": "INS-SAFE-PLANT-001"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_PACS_EXIT",
+      "channel": "NOTICE",
+      "defaultEventType": "AUTHORIZED_CREW_PACS_EXIT",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "crewName",
+          "kind": "STRING"
+        },
+        {
+          "name": "workOrderId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetId",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "WORK_ORDER",
+          "sourceParam": "workOrderId",
+          "role": "CONTEXT"
+        }
+      ],
+      "template": "{targetId}: Authorized PACS badge exit logged for {crewName} ({workOrderId}).",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "crewName": "Plant Field Crew Alpha",
+        "workOrderId": "MNT-BRAK-TUR-001-001"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_PLANT_UPGRADE_COMMISSIONED",
+      "channel": "NOTICE",
+      "defaultEventType": "PLANT_UPGRADE_COMMISSIONED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetScope",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "displayName",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "targetScope",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetScope}: Project [{displayName}] commissioned and active.",
+      "sampleArgs": {
+        "targetScope": "BAY-001",
+        "displayName": "Crew Diagnostics Toolkit"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_BEARING_PROJECT_STARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "BEARING_REPLACEMENT_PROJECT_STARTED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "bearingKindKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "capexUsd",
+          "kind": "NUMBER",
+          "format": "usd0"
+        },
+        {
+          "name": "craneVesselKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {@bearingKindKey} scheduled ({capexUsd:usd0}). {@craneVesselKey} mobilizing; maintain park and LOTO clearance.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "bearingKindKey": "work.bearing_kind.main",
+        "capexUsd": 225000,
+        "craneVesselKey": "work.crane_vessel.onshore"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_CONSTRUCTION_STAGE2_CLEAR",
+      "channel": "NOTICE",
+      "defaultEventType": "CONSTRUCTION_STAGE_ADVANCED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Stage 2/4 Heavy Crane and Blade Corridor Transit ready. Haul corridor clear.",
+      "sampleArgs": {
+        "targetId": "TUR-007"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_CONSTRUCTION_STAGE3_READY",
+      "channel": "NOTICE",
+      "defaultEventType": "CONSTRUCTION_STAGE_ADVANCED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Stage 3/4 Tower Erection and Rotor Lift. Awaiting mobilized crane and safe wind window.",
+      "sampleArgs": {
+        "targetId": "TUR-007"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_CONSTRUCTION_STAGE4_CLEAR",
+      "channel": "NOTICE",
+      "defaultEventType": "CONSTRUCTION_STAGE_ADVANCED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "feederId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Stage 4/4 Electrical Tie-In and Commissioning initiated on {feederId}. Site isolation verified.",
+      "sampleArgs": {
+        "targetId": "TUR-007",
+        "feederId": "FDR-002"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_TURBINE_BEARING_REPLACED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_BEARING_REPLACED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "bearingKindKey",
+          "kind": "LOCALE_KEY"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: {@bearingKindKey} complete. Crew demobilizing.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "bearingKindKey": "work.bearing_kind.main"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_TURBINE_COMMISSIONED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_COMMISSIONED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId} has been commissioned and is ready for service.",
+      "sampleArgs": {
+        "targetId": "TUR-007"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_TURBINE_REPOWERED",
+      "channel": "NOTICE",
+      "defaultEventType": "TURBINE_REPOWERED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "modelId",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId} repowering ({modelId}) has been commissioned and is ready for service.",
+      "sampleArgs": {
+        "targetId": "TUR-001",
+        "modelId": "vestas-v150-4p5mw"
+      }
+    },
+    {
+      "messageId": "NTC_WORK_SUBSTATION_COMMISSIONED",
+      "channel": "NOTICE",
+      "defaultEventType": "SUBSTATION_UPGRADED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "newTier",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "maxTurbines",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "maxCrews",
+          "kind": "INT",
+          "format": "0"
+        },
+        {
+          "name": "maxBessMwh",
+          "kind": "NUMBER",
+          "format": "0"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: Substation Tier {newTier:0} commissioned. Crew demobilizing. Capacity: {maxTurbines:0} turbines, {maxCrews:0} plant crews, {maxBessMwh:0} MWh BESS.",
+      "sampleArgs": {
+        "targetId": "SUB-001",
+        "newTier": 2,
+        "maxTurbines": 16,
+        "maxCrews": 3,
+        "maxBessMwh": 32
+      }
+    },
+    {
+      "messageId": "NTC_WORK_BESS_RACK_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "BESS_RACK_COMMISSIONED",
+      "noticeDefaults": {
+        "noticeTag": "CONSTRUCTION",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "DISPATCH_SYSTEM"
+      },
+      "requiredParams": [
+        {
+          "name": "targetId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "bessActionKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "capacityKwh",
+          "kind": "NUMBER",
+          "format": "0"
+        },
+        {
+          "name": "powerMw",
+          "kind": "NUMBER",
+          "format": "2"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        }
+      ],
+      "template": "{targetId}: BESS rack {@bessActionKey} by contractor ({capacityKwh:0} kWh / {powerMw:2} MW, 45% storage SoC). Crew demobilizing; BES-001 remains open and in LOTO.",
+      "sampleArgs": {
+        "targetId": "BES-101",
+        "bessActionKey": "work.bess_action.installed",
+        "capacityKwh": 4000,
+        "powerMw": 1.0
+      }
+    }
+  ]
+}

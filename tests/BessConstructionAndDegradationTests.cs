@@ -341,7 +341,7 @@ public sealed class BessConstructionAndDegradationTests
         var refreshWo = Assert.Single(orch.CurrentState.WorkEmergency.WorkOrders!, o => o.TemplateId == "ec-bess-rack-cell-refresh");
         Assert.Equal(WorkOrderStatus.COMPLETED, refreshWo.Status);
         Assert.Equal(expectedRefreshCost, refreshWo.EstimatedCostUsd, 1);
-        Assert.Contains(refreshEvents, e => e.AlarmCode == "BESS-108" && e.TargetEntityId == "BES-102");
+        Assert.Contains(refreshEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "BESS_RACK_CELLS_RESTORED" && e.TargetEntityId == "BES-102");
 
         var rack2Refreshed = orch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.SafeRacks.Single(r => r.RackId == "BES-102");
         Assert.False(rack2Refreshed.IsEolIsolated);

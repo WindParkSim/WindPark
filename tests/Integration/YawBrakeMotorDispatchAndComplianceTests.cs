@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Supervision;
@@ -126,7 +127,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorThermalLockout: true,
             motorFailed: true);
 
-        var woEv = new EventEnvelope(
+        var woEv = TestEventFactory.Create(
             EventId: "wo-ybrk-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -176,7 +177,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorThermalLockout: true,
             motorFailed: true);
 
-        var woEv = new EventEnvelope(
+        var woEv = TestEventFactory.Create(
             EventId: "wo-ymot-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -231,7 +232,7 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
             motorWearPct: 4.0,
             motorThermalLockout: false);
 
-        var complianceEv = new EventEnvelope(
+        var complianceEv = TestEventFactory.Create(
             EventId: "wo-comp-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -252,22 +253,24 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
         var degReport = Assert.Single(degEvents, e => e.EventType == "ROUTINE_COMPLIANCE_PASSED");
         Assert.Equal(AlarmSeverity.WARNING, degReport.Severity);
         Assert.Equal("MAINT-104", degReport.AlarmCode);
-        Assert.Contains("3.8/18.0 mm", degReport.Summary);
-        Assert.Contains("96.4", degReport.Summary);
-        Assert.Contains("THERMAL HOLD", degReport.Summary);
+        string degReportText = MessageCatalog.Default.FormatSummary(degReport);
+        Assert.Contains("3.8/18.0 mm", degReportText);
+        Assert.Contains("96.4", degReportText);
+        Assert.Contains("THERMAL HOLD", degReportText);
         Assert.Equal("3.8", degReport.Metadata!["yawBrakePadDepthMm"]);
         Assert.Equal("96.4", degReport.Metadata["yawMotorTempC"]);
         AssertNoInternalLeakage(degEvents);
 
         var (_, nomEvents) = await StepWithEventAsync(engine, nominalWorld, 1, complianceEv);
         var nomReport = Assert.Single(nomEvents, e => e.EventType == "ROUTINE_COMPLIANCE_PASSED");
-        Assert.Equal(AlarmSeverity.INFO, nomReport.Severity);
+        Assert.Equal(EventChannel.MESSAGE, nomReport.Channel);
         Assert.Equal("MAINT-104", nomReport.AlarmCode);
-        Assert.Contains("16.5/18.0 mm (OK)", nomReport.Summary);
-        Assert.Contains("31.2", nomReport.Summary);
+        string nomReportText = MessageCatalog.Default.FormatSummary(nomReport);
+        Assert.Contains("16.5/18.0 mm (OK)", nomReportText);
+        Assert.Contains("31.2", nomReportText);
         AssertNoInternalLeakage(nomEvents);
 
-        var longevityEv = new EventEnvelope(
+        var longevityEv = TestEventFactory.Create(
             EventId: "wo-longev-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -288,19 +291,21 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
         var degLongReport = Assert.Single(degLongEvents, e => e.EventType == "INSPECTION_REPORT_READY");
         Assert.Equal(AlarmSeverity.WARNING, degLongReport.Severity);
         Assert.Equal("CMS-305", degLongReport.AlarmCode);
-        Assert.Contains("3.8/18.0 mm", degLongReport.Summary);
-        Assert.Contains("96.4", degLongReport.Summary);
-        Assert.Contains("THERMAL HOLD", degLongReport.Summary);
+        string degLongText = MessageCatalog.Default.FormatSummary(degLongReport);
+        Assert.Contains("3.8/18.0 mm", degLongText);
+        Assert.Contains("96.4", degLongText);
+        Assert.Contains("THERMAL HOLD", degLongText);
         Assert.Equal("3.8", degLongReport.Metadata!["yawBrakePadDepthMm"]);
         Assert.Equal("96.4", degLongReport.Metadata["yawMotorTempC"]);
         AssertNoInternalLeakage(degLongEvents);
 
         var (_, nomLongEvents) = await StepWithEventAsync(engine, nominalWorld, 1, longevityEv);
         var nomLongReport = Assert.Single(nomLongEvents, e => e.EventType == "INSPECTION_REPORT_READY");
-        Assert.Equal(AlarmSeverity.INFO, nomLongReport.Severity);
+        Assert.Equal(EventChannel.MESSAGE, nomLongReport.Channel);
         Assert.Equal("CMS-100", nomLongReport.AlarmCode);
-        Assert.Contains("16.5/18.0 mm (OK)", nomLongReport.Summary);
-        Assert.Contains("31.2", nomLongReport.Summary);
+        string nomLongText = MessageCatalog.Default.FormatSummary(nomLongReport);
+        Assert.Contains("16.5/18.0 mm (OK)", nomLongText);
+        Assert.Contains("31.2", nomLongText);
         AssertNoInternalLeakage(nomLongEvents);
     }
 
@@ -308,9 +313,10 @@ public sealed class YawBrakeMotorDispatchAndComplianceTests
     {
         foreach (var ev in events)
         {
-            Assert.DoesNotContain("yawMotorWearPct", ev.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("yawBrakeDragMultiplier", ev.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("wearPct", ev.Summary, StringComparison.OrdinalIgnoreCase);
+            string rendered = MessageCatalog.Default.FormatSummary(ev);
+            Assert.DoesNotContain("yawMotorWearPct", rendered, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("yawBrakeDragMultiplier", rendered, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("wearPct", rendered, StringComparison.OrdinalIgnoreCase);
             if (ev.Metadata is not null)
             {
                 foreach (var key in ev.Metadata.Keys)

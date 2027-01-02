@@ -276,9 +276,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 CreatedAtTick: input.Tick,
                 ArrivalSequence: orderIndex),
             sourceLabel: "Plant Construction & Upgrades Desk",
-            detailSuffix: gateBlockedReason is null
-                ? $" Duration {spec.DurationLabel}; mobilization started."
-                : $" Held: {gateBlockedReason}",
             extraMetadata: new Dictionary<string, string>
             {
                 ["projectId"] = projectId,
@@ -298,17 +295,13 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         // Internal bus CapEx ledger event (player notifications already emitted via unified WO-100 above).
-        emitted.Add(new EventEnvelope(
-            EventId: $"upgrd-capex-{spec.Id}-t{input.Tick}",
-            Tick: input.Tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: targetEntityId,
-            EventType: "PLANT_UPGRADE_CAPEX",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"{targetEntityId}: CapEx funded for [{displayName}] (${capexUsd:N0}, WO {projectId}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"upgrd-capex-{spec.Id}-t{input.Tick}",
+            tick: input.Tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: targetEntityId,
+            eventType: "PLANT_UPGRADE_CAPEX",
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Plant Construction & Upgrades Desk",
                 ["projectId"] = projectId,
@@ -491,7 +484,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     CreatedAtTick: input.Tick,
                     ArrivalSequence: orderIndex),
                 sourceLabel: "Plant Construction & Upgrades Desk",
-                detailSuffix: $" Linked unit retrofits ({eligibleUnits.Count}): {string.Join(", ", eligibleUnits.Select(static u => u.TurbineId))}.",
                 extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
         }
 
@@ -530,7 +522,6 @@ public sealed partial class WorkFleetEmergencyEngine
                     CreatedAtTick: input.Tick,
                     ArrivalSequence: seq),
                 sourceLabel: "Plant Construction & Upgrades Desk",
-                detailSuffix: " Turbine LOTO required prior to installation.",
                 extraMetadata: new Dictionary<string, string> { ["retrofitId"] = spec.RetrofitId });
         }
 
@@ -624,17 +615,13 @@ public sealed partial class WorkFleetEmergencyEngine
             commissionedUpgradeIds?.Add(proj.UpgradeId);
             SyncPlantUpgradeWorkOrder(orders, proj with { TicksRemaining = 0, GateBlockedReason = null }, completed: true, plantEmergencyActive: false);
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"upgrd-done-{proj.UpgradeId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: proj.TargetScope,
-                EventType: "PLANT_UPGRADE_COMMISSIONED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "UPGRD-101",
-                Summary: $"{proj.TargetScope}: Project [{proj.DisplayName}] commissioned and active.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkPlantUpgradeCommissioned(
+                eventId: $"upgrd-done-{proj.UpgradeId}-t{tick}",
+                tick: tick,
+                targetEntityId: proj.TargetScope,
+                targetScope: proj.TargetScope,
+                displayName: proj.DisplayName,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Plant Construction & Upgrades Desk",
                     ["projectId"] = proj.ProjectId,

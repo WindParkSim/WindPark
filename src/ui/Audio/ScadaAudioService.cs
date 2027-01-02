@@ -41,6 +41,8 @@ public sealed class ScadaAudioService : IDisposable
     private DateTimeOffset _lastInfoPlayUtc = DateTimeOffset.MinValue;
     private DateTimeOffset _lastRepeatPulseUtc = DateTimeOffset.MinValue;
     private ScadaAudioSoundId? _activeRepeatingSound;
+    private IReadOnlyList<EventEnvelope>? _lastProcessedAlertsRef;
+    private IReadOnlyList<EventEnvelope>? _lastProcessedMessagesRef;
     private bool _disposed;
 
     public ScadaAudioService(
@@ -108,6 +110,8 @@ public sealed class ScadaAudioService : IDisposable
         _hasInitializedSessionSnapshot = false;
         _isSimulationPaused = false;
         _activeRepeatingSound = null;
+        _lastProcessedAlertsRef = null;
+        _lastProcessedMessagesRef = null;
         _lastChannelASound = null;
         _lastChannelAPriority = 0;
         _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
@@ -130,6 +134,38 @@ public sealed class ScadaAudioService : IDisposable
 
         TryPlayChannelAAlarm(cls, isRepeatPulse: false, allowWhileSimulationPaused: true);
         RaiseStateChanged();
+    }
+
+    /// <summary>
+    /// Processes the latest active alerts and active messages from ScadaSnapshot (read-only delta inspection).
+    /// </summary>
+    public void ProcessSnapshotEvents(
+        IReadOnlyList<EventEnvelope>? activeAlerts,
+        IReadOnlyList<EventEnvelope>? activeMessages)
+    {
+        if (_disposed || _suppressAllPlayback) return;
+
+        var alerts = activeAlerts ?? Array.Empty<EventEnvelope>();
+        var messages = activeMessages ?? Array.Empty<EventEnvelope>();
+        if (_hasInitializedSessionSnapshot
+            && ReferenceEquals(alerts, _lastProcessedAlertsRef)
+            && ReferenceEquals(messages, _lastProcessedMessagesRef))
+        {
+            return; // Zero-alloc quiet-tick skip when event queue references are unchanged.
+        }
+
+        _lastProcessedAlertsRef = alerts;
+        _lastProcessedMessagesRef = messages;
+        if (messages.Count == 0)
+        {
+            ProcessSnapshotAlarms(alerts);
+            return;
+        }
+
+        var combined = new List<EventEnvelope>(alerts.Count + messages.Count);
+        combined.AddRange(alerts);
+        combined.AddRange(messages);
+        ProcessSnapshotAlarms(combined);
     }
 
     /// <summary>
@@ -263,6 +299,8 @@ public sealed class ScadaAudioService : IDisposable
         }
 
         _activeRepeatingSound = null;
+        _lastProcessedAlertsRef = null;
+        _lastProcessedMessagesRef = null;
         _lastChannelAPriority = 0;
         _lastChannelASound = null;
         _backend.Stop(ScadaAudioPlaybackSlot.CHANNEL_A_ANNUNCIATOR);
@@ -321,6 +359,8 @@ public sealed class ScadaAudioService : IDisposable
                 _silencedEventIds.Remove(id);
             }
         }
+        _lastProcessedAlertsRef = null;
+        _lastProcessedMessagesRef = null;
 
         ScadaAudioSoundId? previousHorn = _activeRepeatingSound;
         RecalculateActiveRepeatingHorn(playImmediatelyIfChanged: false);

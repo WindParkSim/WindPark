@@ -255,6 +255,6 @@ public static class ScreenshotOutputManager
             Tick: snapshot.Tick,
             TurbineCount: snapshot.TurbineFleet.Turbines.Count,
             PoiExportMw: snapshot.PlantKpis.TotalOutputMw,
-            ActiveAlarmCount: snapshot.ActiveAlarms.Count);
+            ActiveAlarmCount: snapshot.SafeActiveAlerts.Count);
     }
 }

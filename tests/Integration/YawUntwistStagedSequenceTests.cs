@@ -104,7 +104,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.True(u1.ActivePowerMw > 0.1, $"ActivePowerMw must NOT drop instantaneously to 0.0 MW on trigger tick (got {u1.ActivePowerMw}).");
         Assert.True(u1.YawUntwistAfterSpinDown);
         Assert.True(u1.ActiveYawUntwistTicksRemaining >= 15);
-        Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
+        Assert.Contains(r1.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "YAW_CABLE_UNTWIST_STARTED" && e.TargetEntityId == tid);
         Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "YAW-401" && e.TargetEntityId == tid);
 
         for (int i = 0; i < 80; i++)
@@ -135,7 +135,7 @@ public sealed class YawUntwistStagedSequenceTests
                 Assert.True(u.SafeTelemetry.HoldingBrakeEngaged);
                 Assert.True(u.SafeTelemetry.PitchAngleDeg >= 85.0);
             }
-            if (res.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == tid))
+            if (res.EmittedEvents.Any(e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED" && e.TargetEntityId == tid))
             {
                 sawYaw104 = true;
                 break;
@@ -191,7 +191,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.True(sawStartingGridSync, "Expected staged STARTING_GRID_SYNC before full nominal generation.");
         Assert.True(returnedToOnlineNominal, "Expected turbine to resynchronize and resume generation cleanly.");
 
-        Assert.Contains(allEvents, e => e.AlarmCode == "YAW-104" && e.Severity == AlarmSeverity.INFO && e.TargetEntityId == tid);
+        Assert.Contains(allEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "YAW_CABLE_UNTWIST_COMPLETED" && e.TargetEntityId == tid);
         Assert.Contains(allEvents, e => e.EventType == "TURBINE_STARTUP_COMPLETED" && e.Severity == AlarmSeverity.INFO && e.TargetEntityId == tid);
     }
 
@@ -211,7 +211,7 @@ public sealed class YawUntwistStagedSequenceTests
 
         var firstTick = await runningSim.StepTickAsync();
         var u1 = firstTick.WorldState.TurbineFleet.Turbines[0];
-        Assert.Contains(firstTick.EmittedEvents, e => e.AlarmCode == "YAW-103" && e.TargetEntityId == tid);
+        Assert.Contains(firstTick.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "YAW_CABLE_UNTWIST_STARTED" && e.TargetEntityId == tid);
         Assert.True(u1.TransitionPhase is TurbineTransitionPhase.SPINNING_DOWN_PITCH or TurbineTransitionPhase.SPINNING_DOWN_BREAKER);
         Assert.True(u1.SafeTelemetry.RotorRpm > 0.0, "Rotor must coast down smoothly rather than snapping to 0.0 RPM on the command tick.");
         Assert.True(u1.SafeTelemetry.PitchAngleDeg > 20.0, "Blades must slew toward feather on the command tick.");
@@ -223,7 +223,7 @@ public sealed class YawUntwistStagedSequenceTests
             var r = await runningSim.StepTickAsync();
             var u = r.WorldState.TurbineFleet.Turbines[0];
             if (u.OperationalState == TurbineOperationalState.YAW_CABLE_UNTWIST) sawUntwist = true;
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == tid))
+            if (r.EmittedEvents.Any(e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED" && e.TargetEntityId == tid))
             {
                 sawYaw104 = true;
                 break;
@@ -255,7 +255,7 @@ public sealed class YawUntwistStagedSequenceTests
         for (int i = 0; i < 50; i++)
         {
             var r = await parkedSim.StepTickAsync();
-            if (r.EmittedEvents.Any(e => e.AlarmCode == "YAW-104" && e.TargetEntityId == parkedTid))
+            if (r.EmittedEvents.Any(e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED" && e.TargetEntityId == parkedTid))
             {
                 parkedSawYaw104 = true;
             }
@@ -411,7 +411,7 @@ public sealed class YawUntwistStagedSequenceTests
         Assert.Empty(nvWorld.TurbineFleet.Turbines);
 
         var engine = new TurbineSubsystemsEngine(turbineModels: nvBundle.TurbineModels);
-        var commissionedEv = new EventEnvelope(
+        var commissionedEv = TestEventFactory.Create(
             EventId: "ev-nv-comm-1",
             Tick: 1,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

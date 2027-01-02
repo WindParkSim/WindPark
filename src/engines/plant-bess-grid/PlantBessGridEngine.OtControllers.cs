@@ -93,17 +93,13 @@ public sealed partial class PlantBessGridEngine
                 if (inducedIdle)
                 {
                     bessMode = BessPcsMode.IDLE;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"plt-ctrl-safestop-{st.ControllerModuleId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: def.HostEntityId,
-                        EventType: EventTypes.OtControllerRebootSafeStop,
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SYS-210",
-                        Summary: $"{st.ControllerModuleId}: Live reboot of control-critical PLC forced BESS PCS to IDLE.",
-                        Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({st.ControllerModuleId})" }));
+                    emitted.Add(OtControllerPolicy.CreateRebootSafeStopAlarm(
+                        EngineId.PLANT_BESS_GRID,
+                        $"plt-ctrl-safestop-{st.ControllerModuleId}-t{tick}",
+                        tick,
+                        def.HostEntityId,
+                        st.ControllerModuleId,
+                        "Live reboot of control-critical PLC forced BESS PCS to IDLE."));
                 }
                 states[idx] = (st with
                 {
@@ -161,7 +157,7 @@ public sealed partial class PlantBessGridEngine
                 }
                 if (st.HardwareFaultActive || st.SoftFaultActive || st.RebootTicksRemaining > 0)
                 {
-                    OtControllerPolicy.EmitOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, $"{st.ControllerModuleId}: IED offline or rebooting.");
+                    OtControllerPolicy.EmitOfflineRejection(emitted, tick, EngineId.PLANT_BESS_GRID, def.HostEntityId, cmd, st.ControllerModuleId, "ot_ctrl_offline.ied", $"{st.ControllerModuleId}: IED offline or rebooting.");
                     return true;
                 }
                 if (!st.Ansi86LockoutLatched)
@@ -173,18 +169,14 @@ public sealed partial class PlantBessGridEngine
                 bool permanentActive = st.Ansi86PermanentFault || hostAsset?.Faulted == true || hostAsset?.FireActive == true || hostAsset?.EmergencyLockout == true;
                 if (permanentActive)
                 {
-                    string reason = $"{st.ControllerModuleId}: ANSI 86 reset blocked. Permanent fault active on {def.HostEntityId}; field repair required first.";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"ied-86-blk-{st.ControllerModuleId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: def.HostEntityId,
-                        EventType: "IED_86_RESET_BLOCKED",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "ELEC-209",
-                        Summary: reason,
-                        Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"Protective Relay ({st.ControllerModuleId})" }));
+                    string reason = $"{st.ControllerModuleId}: ANSI 86 reset blocked. Permanent fault active on {def.HostEntityId}; field repair required.";
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIed86ResetBlocked(
+                        eventId: $"ied-86-blk-{st.ControllerModuleId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: def.HostEntityId,
+                        controllerModuleId: st.ControllerModuleId,
+                        hostEntityId: def.HostEntityId,
+                        metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"Protective Relay ({st.ControllerModuleId})" }));
                     emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, reason));
                     return true;
                 }
@@ -195,17 +187,13 @@ public sealed partial class PlantBessGridEngine
                     Ansi86TripCode = null,
                     Ansi86TripSummary = null
                 }).WithAppendedEvent(new OtControllerEventRecord(tick, "86-RESET", "ANSI_TRIP", $"ANSI 86 lockout reset on {st.ControllerModuleId}. Breaker close permitted."));
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ied-86-rst-{st.ControllerModuleId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: def.HostEntityId,
-                    EventType: "IED_86_LOCKOUT_RESET",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "ELEC-118",
-                    Summary: $"{st.ControllerModuleId}: ANSI 86 lockout reset complete. {def.HostEntityId} breaker eligible to close.",
-                    Metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"Protective Relay ({st.ControllerModuleId})" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantIed86LockoutReset(
+                    eventId: $"ied-86-rst-{st.ControllerModuleId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: def.HostEntityId,
+                    controllerModuleId: st.ControllerModuleId,
+                    hostEntityId: def.HostEntityId,
+                    metadata: new Dictionary<string, string> { [EventMetadataKeys.SensorSource] = $"Protective Relay ({st.ControllerModuleId})" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"{st.ControllerModuleId}: ANSI 86 lockout reset."));
                 return true;
 
@@ -249,17 +237,35 @@ public sealed partial class PlantBessGridEngine
                         {
                             bessMode = BessPcsMode.IDLE;
                         }
-                        emitted.Add(CreatePlantCtrlAlarm(tick, def.HostEntityId, st.ControllerModuleId, EventTypes.OtControllerCommsLoss, "SYS-206", $"{st.ControllerModuleId}: Controller communications fault active (child telemetry blind)."));
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantOtCtrlCommsFault(
+                            eventId: $"otc-flt-{st.ControllerModuleId}-SYS-206-t{tick}",
+                            tick: tick,
+                            targetEntityId: def.HostEntityId,
+                            controllerModuleId: st.ControllerModuleId,
+                            detailKey: "plant_otc.comms_fault",
+                            metadata: CreatePlantCtrlMeta(st.ControllerModuleId)));
                         return true;
                     case "HARDWARE_FAULT":
                         states[idx] = (st with { HardwareFaultActive = true })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-HW", "FAULT", $"[DEBUG] Hardware fault injected on {st.ControllerModuleId}."));
-                        emitted.Add(CreatePlantCtrlAlarm(tick, def.HostEntityId, st.ControllerModuleId, EventTypes.OtControllerHardwareFault, "SYS-410", $"{st.ControllerModuleId}: Hardware card failure detected. Field service required."));
+                        emitted.Add(OtControllerPolicy.CreateHardwareFaultAlarm(
+                            EngineId.PLANT_BESS_GRID,
+                            $"otc-flt-{st.ControllerModuleId}-SYS-410-t{tick}",
+                            tick,
+                            def.HostEntityId,
+                            st.ControllerModuleId,
+                            "Hardware card failure detected. Field service required."));
                         return true;
                     case "BUFFER_STALL":
                         states[idx] = (st with { BufferStalled = true, BufferedFrameCount = 18, PollSuccessPct = 35.0 })
                             .WithAppendedEvent(new OtControllerEventRecord(tick, "DBG-STALL", "RTU_POLL", $"[DEBUG] Telemetry buffer stall injected on {st.ControllerModuleId}."));
-                        emitted.Add(CreatePlantCtrlAlarm(tick, def.HostEntityId, st.ControllerModuleId, EventTypes.OtControllerBufferStall, "SYS-214", $"{st.ControllerModuleId}: Telemetry polling buffer stalled."));
+                        emitted.Add(OtControllerPolicy.CreateBufferStallAlarm(
+                            EngineId.PLANT_BESS_GRID,
+                            $"otc-flt-{st.ControllerModuleId}-SYS-214-t{tick}",
+                            tick,
+                            def.HostEntityId,
+                            st.ControllerModuleId,
+                            "Telemetry polling buffer stalled."));
                         return true;
                     case "ANSI86_TRANSIENT":
                     case "ANSI86_PERMANENT":
@@ -281,7 +287,16 @@ public sealed partial class PlantBessGridEngine
                             Ansi86TripCode = ansiCode,
                             Ansi86TripSummary = tripMsg
                         }).WithAppendedEvent(new OtControllerEventRecord(tick, $"ANSI-{ansiCode}", "ANSI_TRIP", $"[DEBUG] {tripMsg}"));
-                        emitted.Add(CreatePlantCtrlAlarm(tick, def.HostEntityId, st.ControllerModuleId, "IED_86_TRIP", "FDR-301", $"{st.ControllerModuleId}: {tripMsg}"));
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIed86Trip(
+                            eventId: $"otc-flt-{st.ControllerModuleId}-FDR-301-t{tick}",
+                            tick: tick,
+                            targetEntityId: def.HostEntityId,
+                            controllerModuleId: st.ControllerModuleId,
+                            hostEntityId: def.HostEntityId,
+                            ansiCode: ansiCode,
+                            tripKindKey: perm ? "plant_ansi_trip.permanent" : "plant_ansi_trip.transient",
+                            followupKey: perm ? "plant_ansi_followup.field_repair" : "plant_ansi_followup.remote_reset",
+                            metadata: CreatePlantCtrlMeta(st.ControllerModuleId)));
                         return true;
                     case "HEAL":
                         states[idx] = (st with
@@ -336,7 +351,7 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "DC-SAG", "FAULT", "24V DC control cabinet brownout stalled auxiliary RTU telemetry buffer."));
                 }
 
-                string trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} telemetry buffer.";
+                string trippedDetail = $"OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} telemetry buffer.";
                 int fdrIdx = assets.FindIndex(a => a.AssetId.StartsWith("FDR-", StringComparison.OrdinalIgnoreCase) && a.BreakerClosed && !a.LotoLocked && !a.Faulted && !a.FireActive);
                 if (fdrIdx >= 0)
                 {
@@ -356,9 +371,16 @@ public sealed partial class PlantBessGridEngine
                             Ansi86TripSummary = msg
                         }).WithAppendedEvent(new OtControllerEventRecord(tick, "ANSI-27", "ANSI_TRIP", msg));
                     }
-                    trippedSummary = $"SUB-001: OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} and tripped {iedId} (ANSI 27/86).";
+                    trippedDetail = $"OT control cabinet 24V DC brownout stalled {PlantControllerIds.SubRtuAux} and tripped {iedId} (ANSI 27/86).";
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, "OT_CONTROLLER_DC_BUS_BROWNOUT", "SYS-310", trippedSummary));
+                emitted.Add(OtControllerPolicy.CreateDcBusBrownoutAlarm(
+                    EngineId.PLANT_BESS_GRID,
+                    $"otc-flt-{PlantControllerIds.SubRtuAux}-SYS-310-t{tick}",
+                    tick,
+                    "SUB-001",
+                    "SUB-001",
+                    PlantControllerIds.SubRtuAux,
+                    trippedDetail));
                 continue;
             }
 
@@ -380,7 +402,13 @@ public sealed partial class PlantBessGridEngine
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "BMS-JITTER", "FAULT", "BMS master PLC heartbeat jitter forced PCS to safe IDLE."));
                 }
                 if (bessMode != BessPcsMode.FAULT_ISOLATED) bessMode = BessPcsMode.IDLE;
-                emitted.Add(CreatePlantCtrlAlarm(tick, "BES-001", PlantControllerIds.BesPlcBms, EventTypes.OtControllerCommsLoss, "SYS-206", $"{PlantControllerIds.BesPlcBms}: BESS BMS PLC heartbeat timeout; PCS forced IDLE."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantOtCtrlCommsFault(
+                    eventId: $"otc-flt-{PlantControllerIds.BesPlcBms}-SYS-206-t{tick}",
+                    tick: tick,
+                    targetEntityId: "BES-001",
+                    controllerModuleId: PlantControllerIds.BesPlcBms,
+                    detailKey: "plant_otc.bms_heartbeat",
+                    metadata: CreatePlantCtrlMeta(PlantControllerIds.BesPlcBms)));
             }
             else if (string.Equals(wrenchId, "substation-rtu-polling-timeout", StringComparison.OrdinalIgnoreCase) && substationTier >= 1)
             {
@@ -391,7 +419,12 @@ public sealed partial class PlantBessGridEngine
                     states[rtuIdx] = (st with { BufferStalled = true, BufferedFrameCount = 18, PollSuccessPct = 35.0 })
                         .WithAppendedEvent(new OtControllerEventRecord(tick, "POLL-STALL", "RTU_POLL", "DNP3 polling timeout stalled substation auxiliary RTU buffer."));
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, "SUB-001", PlantControllerIds.SubRtuAux, EventTypes.OtControllerBufferStall, "SYS-207", $"{PlantControllerIds.SubRtuAux}: Substation auxiliary RTU polling timeout; buffer stalled."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubRtuPollingTimeout(
+                    eventId: $"otc-flt-{PlantControllerIds.SubRtuAux}-SYS-207-t{tick}",
+                    tick: tick,
+                    targetEntityId: "SUB-001",
+                    controllerModuleId: PlantControllerIds.SubRtuAux,
+                    metadata: CreatePlantCtrlMeta(PlantControllerIds.SubRtuAux)));
             }
             else if (string.Equals(wrenchId, "feeder-ied-relay-spurious-trip", StringComparison.OrdinalIgnoreCase))
             {
@@ -415,33 +448,26 @@ public sealed partial class PlantBessGridEngine
                         Ansi86TripSummary = tripMsg
                     }).WithAppendedEvent(new OtControllerEventRecord(tick, "ANSI-50/51", "ANSI_TRIP", tripMsg));
                 }
-                emitted.Add(CreatePlantCtrlAlarm(tick, fdr.AssetId, iedId, "IED_86_TRIP", "FDR-301", $"{iedId}: {tripMsg}"));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIed86Trip(
+                    eventId: $"otc-flt-{iedId}-FDR-301-t{tick}",
+                    tick: tick,
+                    targetEntityId: fdr.AssetId,
+                    controllerModuleId: iedId,
+                    hostEntityId: fdr.AssetId,
+                    ansiCode: "50/51",
+                    tripKindKey: "plant_ansi_trip.transient",
+                    followupKey: "plant_ansi_followup.remote_reclose",
+                    metadata: CreatePlantCtrlMeta(iedId)));
             }
         }
     }
 
-    private static EventEnvelope CreatePlantCtrlAlarm(
-        long tick,
-        string targetEntityId,
-        string controllerModuleId,
-        string eventType,
-        string alarmCode,
-        string summary) =>
-        new(
-            EventId: $"otc-flt-{controllerModuleId}-{alarmCode}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: targetEntityId,
-            EventType: eventType,
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: summary,
-            Metadata: new Dictionary<string, string>
-            {
-                [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
-                [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
-            });
+    private static Dictionary<string, string> CreatePlantCtrlMeta(string controllerModuleId) =>
+        new()
+        {
+            [EventMetadataKeys.ControllerModuleId] = controllerModuleId,
+            [EventMetadataKeys.SensorSource] = $"OT Controller Supervisor ({controllerModuleId})"
+        };
 
     private static void ReconcileIedAnsi86AfterTick(
         long tick,

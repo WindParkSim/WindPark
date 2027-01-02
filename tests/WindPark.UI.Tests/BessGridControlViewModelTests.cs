@@ -893,10 +893,10 @@ public sealed class BessGridControlViewModelTests
             TurbineFleet: new TurbineFleetState("0.1.0", 10, Array.Empty<TurbineUnitState>()),
             PlantBessGrid: new PlantBessGridState("0.1.0", 10, PlantPosture.NORMAL_AUTO_DISPATCH, AuxBusSource.GRID_STATION_SERVICE, BessPcsMode.IDLE, 60.0, 99.0, 12.0, 52.0, 2_500_000, 10.0, 2.0, ElectricalAssets: DispatchPricingPolicy.CreateDefaultElectricalAssets()),
             WorkEmergency: new WorkEmergencyState("0.1.0", 10, 94.0, 1, 0, 0),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
-            PlantKpis: new PlantKpis(12.0, 100.0, 50.0, 0, 0),
-            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: Array.Empty<OperationalLogEntry>());
+            PlantKpis: new PlantKpis(12.0, 100.0, 50.0, 0, 0));
     }
 }

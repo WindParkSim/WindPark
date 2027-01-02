@@ -377,7 +377,7 @@ public partial class MainWindow : Window
 
     private void TriggerLeftRailLogTabFlash()
     {
-        if (WP_TAB_OPERATIONAL_LOG is null || !SystemParameters.ClientAreaAnimation) return;
+        if (WP_TAB_OPERATIONAL_LOG is null || WP_TAB_OPERATIONAL_LOG.IsSelected || !SystemParameters.ClientAreaAnimation) return;
         var pal = WindPark.UI.Theme.ScadaThemeManager.CurrentPalette;
         var baseColor = pal.BgTabInactive.Color;
         var flashColor = pal.AccentSteelBg.Color;
@@ -434,6 +434,7 @@ public partial class MainWindow : Window
         session.SessionSaved += OnSessionSaved;
         session.DebugUiEnabledChanged += OnDebugUiEnabledChanged;
         session.PlaybackStateChanged += OnPlaybackStateChanged;
+        session.ActiveLocaleChanged += OnActiveLocaleChanged;
     }
 
     private void UnsubscribeFromSession(ISimulationSessionHost session)
@@ -444,13 +445,32 @@ public partial class MainWindow : Window
         session.SessionSaved -= OnSessionSaved;
         session.DebugUiEnabledChanged -= OnDebugUiEnabledChanged;
         session.PlaybackStateChanged -= OnPlaybackStateChanged;
+        session.ActiveLocaleChanged -= OnActiveLocaleChanged;
         _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
         _viewModel.NewAlertArrived -= OnNewAlertArrived;
         _viewModel.NewMessageArrived -= OnNewMessageArrived;
+        _viewModel.NewLeftRailLogArrived -= OnNewLeftRailLogArrived;
     }
 
+    private void OnActiveLocaleChanged(string _) =>
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            SyncViewMenuSelectionStates();
+            if (_alarmStickyNotes.Count > 0)
+            {
+                foreach (var note in _alarmStickyNotes.Values.ToList())
+                {
+                    note.RefreshFromSnapshot(_latestSnapshot);
+                }
+            }
+        }, () => _isClosed);
+
     private void OnThemeChanged(UiThemeMode _) =>
-        UiDispatcher.Marshal(Dispatcher, RedrawVisuals, () => _isClosed);
+        UiDispatcher.Marshal(Dispatcher, () =>
+        {
+            WP_TAB_OPERATIONAL_LOG?.ClearValue(Control.BackgroundProperty);
+            RedrawVisuals();
+        }, () => _isClosed);
 
     private void OnPlaybackStateChanged() =>
         UiDispatcher.Marshal(Dispatcher, () =>
@@ -523,7 +543,11 @@ public partial class MainWindow : Window
             return existing;
         }
 
-        var note = new AlarmStickyNoteWindow(rawEvent, _latestSnapshot, HandleAlarmEntityNavigation)
+        var note = new AlarmStickyNoteWindow(
+            rawEvent,
+            _latestSnapshot,
+            HandleAlarmEntityNavigation,
+            () => WindPark.Adapters.Catalog.MessageCatalog.ForLocale(_session.ActiveLocale))
         {
             Owner = this
         };

@@ -24,7 +24,7 @@ public sealed class Wave3LightningAndLpsTests
         var world = MapPresetLoader.CreateInitialWorld(bundle, initialWindSpeedMps: 10.0);
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
-        EventEnvelope MakeStrikeEvent(long tick) => new(
+        EventEnvelope MakeStrikeEvent(long tick) => TestEventFactory.Create(
             EventId: $"ev-lps-{tick}",
             Tick: tick,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -91,7 +91,7 @@ public sealed class Wave3LightningAndLpsTests
         Assert.Contains(out3.EmittedEvents, e => e.AlarmCode is "LPS-401" or "FIRE-901" && e.TargetEntityId == "TUR-001");
 
         // 4. Standard 30-day Routine Compliance automatically checks & refurbishes LPS back to 100% (emits LPS-102)!
-        var complianceDone = new EventEnvelope(
+        var complianceDone = TestEventFactory.Create(
             EventId: "wo-comp-lps",
             Tick: 4,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

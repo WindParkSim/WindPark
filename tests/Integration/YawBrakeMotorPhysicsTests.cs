@@ -235,7 +235,7 @@ public sealed class YawBrakeMotorPhysicsTests
     public async Task CriticalMotorWear_LocksYawDrivePermanently_AndChaosChain1UnifiesDragMultiplier()
     {
         var (world, engine) = CreateSetup(windSpeedMps: 10.5, windDirectionDeg: 180.0, motorWearPct: 99.98, dragMult: 1.0);
-        var chaosEv = new EventEnvelope(
+        var chaosEv = TestEventFactory.Create(
             "ev-yaw-drag-1", 1, EngineId.CHAOS_ENGINE, "TUR-001", "INTERNAL_EVENT_EFFECT",
             AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Yaw brake drag",
             new Dictionary<string, string> { ["eventId"] = "yaw-brake-drag-heat-cascade" });

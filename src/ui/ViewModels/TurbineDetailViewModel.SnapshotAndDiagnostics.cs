@@ -9,6 +9,7 @@ using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
 using WindPark.Contracts.Runtime;
 using WindPark.Contracts.Supervision;
+using WindPark.UI.Audio;
 using WindPark.UI.Helpers;
 using WindPark.UI.Theme;
 
@@ -1102,69 +1103,102 @@ public sealed partial class TurbineDetailViewModel
         RefreshTabAlertIndicators(unit, tel);
     }
 
+    private long _lastAlarmRefreshHistoryVersion = -1L;
+    private string? _lastAlarmRefreshTurbineId;
+    private bool _lastAlarmRefreshHideHistory;
+    private string? _lastAlarmRefreshLocale;
+    private UiThemeMode _lastAlarmRefreshTheme;
+    private IReadOnlyList<EventEnvelope>? _lastAlarmRefreshAlertsRef;
+    private IReadOnlyList<EventEnvelope>? _lastAlarmRefreshHistoryRef;
+
     private void RefreshUnitAlarmsAndWorkOrders(ScadaSnapshot snapshot, TurbineUnitState unit)
     {
-        int activeCount = 0;
-        AlarmSeverity highestSev = AlarmSeverity.INFO;
-        bool allLoto = true;
-        var timelineEntries = new List<(EventEnvelope Envelope, int Sequence)>();
-        var seenEventIds = new HashSet<string>(StringComparer.Ordinal);
-        int seq = 0;
+        var alerts = snapshot.SafeActiveAlerts;
+        var master = snapshot.SafeMasterHistory;
+        string locale = _messageCatalog.Locale;
+        var theme = ScadaThemeManager.CurrentMode;
+        bool alarmsUnchanged = snapshot.HistoryVersion > 0
+            && snapshot.HistoryVersion == _lastAlarmRefreshHistoryVersion
+            && string.Equals(_lastAlarmRefreshTurbineId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)
+            && _lastAlarmRefreshHideHistory == _hideAlarmHistory
+            && string.Equals(_lastAlarmRefreshLocale, locale, StringComparison.OrdinalIgnoreCase)
+            && _lastAlarmRefreshTheme == theme
+            && ReferenceEquals(alerts, _lastAlarmRefreshAlertsRef)
+            && ReferenceEquals(master, _lastAlarmRefreshHistoryRef);
 
-        foreach (var ev in snapshot.ActiveAlarms)
+        if (!alarmsUnchanged)
         {
-            if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
-            activeCount++;
-            if (ev.Severity > highestSev) highestSev = ev.Severity;
-            string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode.Trim().ToUpperInvariant();
-            if (!ScadaAlarmPalette.ResolveIsLoto(ev.Severity, code, ev.Metadata)) allLoto = false;
-            if (seenEventIds.Add(ev.EventId))
-            {
-                timelineEntries.Add((ev, seq++));
-            }
-        }
+            _lastAlarmRefreshHistoryVersion = snapshot.HistoryVersion;
+            _lastAlarmRefreshTurbineId = unit.TurbineId;
+            _lastAlarmRefreshHideHistory = _hideAlarmHistory;
+            _lastAlarmRefreshLocale = locale;
+            _lastAlarmRefreshTheme = theme;
+            _lastAlarmRefreshAlertsRef = alerts;
+            _lastAlarmRefreshHistoryRef = master;
 
-        if (!_hideAlarmHistory && snapshot.AcknowledgedAlarms is not null)
-        {
-            foreach (var ack in snapshot.AcknowledgedAlarms)
+            int activeCount = 0;
+            AlarmSeverity highestSev = AlarmSeverity.INFO;
+            bool allLoto = true;
+            var timelineEntries = new List<(EventEnvelope Envelope, int Sequence)>();
+            var seenEventIds = new HashSet<string>(StringComparer.Ordinal);
+            int seq = 0;
+
+            foreach (var ev in alerts)
             {
-                var ev = ack.Alarm;
+                if (ev.Channel != EventChannel.ALERT) continue;
                 if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                activeCount++;
+                if (ev.Severity > highestSev) highestSev = ev.Severity;
+                string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode.Trim().ToUpperInvariant();
+                if (!ScadaAlarmPalette.ResolveIsLoto(ev.Severity, code, ev.Metadata)) allLoto = false;
                 if (seenEventIds.Add(ev.EventId))
                 {
                     timelineEntries.Add((ev, seq++));
                 }
             }
-        }
 
-        var nextAlarms = new List<TurbineActiveAlarmRowItem>(timelineEntries.Count);
-        foreach (var entry in timelineEntries
-            .OrderByDescending(static x => x.Envelope.Tick)
-            .ThenBy(static x => x.Sequence))
-        {
-            var ev = entry.Envelope;
-            var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot);
-            nextAlarms.Add(new TurbineActiveAlarmRowItem(
-                EventId: ev.EventId,
-                AlarmCode: card.AlarmCode,
-                SeverityLabel: card.SeverityLabel,
-                SeverityBrush: card.AccentBrush,
-                Summary: card.Summary,
-                TimeDisplay: card.LongTimeDisplay,
-                Card: card));
-        }
+            if (!_hideAlarmHistory)
+            {
+                foreach (var ev in master)
+                {
+                    if (ev.Channel != EventChannel.ALERT || ev.InboxState != EventInboxState.SHELVED) continue;
+                    if (!string.Equals(ev.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (seenEventIds.Add(ev.EventId))
+                    {
+                        timelineEntries.Add((ev, seq++));
+                    }
+                }
+            }
 
-        SyncListInPlace(UnitActiveAlarms, nextAlarms);
-        ActiveUnitAlarmCount = activeCount;
-        ActiveUnitAlarmBadgeText = activeCount == 1 ? "1 ALARM" : $"{activeCount} ALARMS";
-        ActiveUnitAlarmBadgeBrush = activeCount == 0
-            ? NominalBrush
-            : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
-        OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
-        OnPropertyChanged(nameof(UnitAlarmsEmptyText));
-        OnPropertyChanged(nameof(AlarmsTabHeader));
-        OnPropertyChanged(nameof(AlarmsTabAlertVisibility));
-        OnPropertyChanged(nameof(AlarmsTabAlertBrush));
+            var nextAlarms = new List<TurbineActiveAlarmRowItem>(timelineEntries.Count);
+            foreach (var entry in timelineEntries
+                .OrderByDescending(static x => x.Envelope.Tick)
+                .ThenBy(static x => x.Sequence))
+            {
+                var ev = entry.Envelope;
+                var card = ScadaAlarmPresentation.FromEventEnvelope(ev, snapshot, messageCatalog: _messageCatalog);
+                nextAlarms.Add(new TurbineActiveAlarmRowItem(
+                    EventId: ev.EventId,
+                    AlarmCode: card.AlarmCode,
+                    SeverityLabel: card.SeverityLabel,
+                    SeverityBrush: card.AccentBrush,
+                    Summary: card.Summary,
+                    TimeDisplay: card.LongTimeDisplay,
+                    Card: card));
+            }
+
+            SyncListInPlace(UnitActiveAlarms, nextAlarms);
+            ActiveUnitAlarmCount = activeCount;
+            ActiveUnitAlarmBadgeText = activeCount == 1 ? "1 ALARM" : $"{activeCount} ALARMS";
+            ActiveUnitAlarmBadgeBrush = activeCount == 0
+                ? NominalBrush
+                : ScadaAlarmPalette.ResolveAccentBrush(highestSev, allLoto);
+            OnPropertyChanged(nameof(UnitAlarmsEmptyVisibility));
+            OnPropertyChanged(nameof(UnitAlarmsEmptyText));
+            OnPropertyChanged(nameof(AlarmsTabHeader));
+            OnPropertyChanged(nameof(AlarmsTabAlertVisibility));
+            OnPropertyChanged(nameof(AlarmsTabAlertBrush));
+        }
 
         int openWoCount = 0;
         foreach (var wo in snapshot.WorkEmergency.WorkOrders ?? Array.Empty<WorkOrderRecord>())

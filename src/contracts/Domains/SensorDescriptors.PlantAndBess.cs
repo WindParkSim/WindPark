@@ -187,7 +187,7 @@ public static partial class PlantAndBessSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("GRID-215", AlarmSeverity.WARNING, "High DLR Ampacity", ">= 95% DLR", "138 kV POI HTLS conductor approaching live Dynamic Line Rating thermal ceiling")
+                new("GRID-215", AlarmSeverity.WARNING, ">= 95% DLR", ScadaEventEmitter.SensorOemPlantSite.AltOemGrid215HighDlrAmpacity)
             ]
         },
 
@@ -349,7 +349,7 @@ public static partial class PlantAndBessSensorDescriptors
             ReadValue = static (plant, _) => plant.SystemAvgTempC,
             OemAlerts =
             [
-                new("BESS-301", AlarmSeverity.CRITICAL, "Bank Overtemp", $">= {BessRackTempCriticalC:F1} °C", "BESS bank temperature exceeded BMS thermal lockout threshold")
+                new("BESS-301", AlarmSeverity.CRITICAL, $">= {BessRackTempCriticalC:F1} °C", ScadaEventEmitter.SensorOemPlantSite.AltOemBess301BankOvertemp)
             ]
         },
 
@@ -429,7 +429,7 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("BESS-401", AlarmSeverity.EMERGENCY, "H₂ Off-Gas Alert", $">= {BessOffGasH2WarningPpm:F0} ppm H₂", "LFP battery off-gas hydrogen venting detected in BESS container")
+                new("BESS-401", AlarmSeverity.EMERGENCY, $">= {BessOffGasH2WarningPpm:F0} ppm H₂", ScadaEventEmitter.SensorOemPlantSite.AltOemBess401HOffGasAlert)
             ]
         },
 
@@ -485,7 +485,7 @@ public static partial class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.BessHvacTempC,
             OemAlerts =
             [
-                new("BESS-201", AlarmSeverity.WARNING, "HVAC Supply High", $">= {BessHvacWarningC:F1} °C", "BESS container HVAC chiller supply temperature elevated")
+                new("BESS-201", AlarmSeverity.WARNING, $">= {BessHvacWarningC:F1} °C", ScadaEventEmitter.SensorOemPlantSite.AltOemBess201HvacSupplyHigh)
             ]
         },
 
@@ -536,8 +536,8 @@ public static partial class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrTopOilTempC,
             OemAlerts =
             [
-                new("XFMR-201", AlarmSeverity.WARNING, "Top-Oil Temp High", $">= {MainXfmrTopOilWarningC:F1} °C", "Main 138 kV transformer top-oil temperature elevated"),
-                new("XFMR-401", AlarmSeverity.CRITICAL, "Top-Oil Temp Crit", $">= {MainXfmrTopOilTripC:F1} °C", "Main 138 kV transformer top-oil temperature critical limit exceeded")
+                new("XFMR-201", AlarmSeverity.WARNING, $">= {MainXfmrTopOilWarningC:F1} °C", ScadaEventEmitter.SensorOemPlantSite.AltOemXfmr201TopOilTempHigh),
+                new("XFMR-401", AlarmSeverity.CRITICAL, $">= {MainXfmrTopOilTripC:F1} °C", ScadaEventEmitter.SensorOemPlantSite.AltOemXfmr401TopOilTempCrit)
             ]
         },
 
@@ -586,8 +586,8 @@ public static partial class PlantAndBessSensorDescriptors
             ReadValue = static (_, ctx) => ctx.SubTel.MainXfmrDgaH2Ppm,
             OemAlerts =
             [
-                new("XFMR-202", AlarmSeverity.WARNING, "DGA H₂ Elevated", $">= {MainXfmrDgaWarningPpm:F0} ppm H₂", "Main 138 kV transformer dissolved gas (H₂) concentration elevated"),
-                new("XFMR-402", AlarmSeverity.CRITICAL, "DGA H₂ Critical", $">= {MainXfmrDgaTripPpm:F0} ppm H₂", "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded")
+                new("XFMR-202", AlarmSeverity.WARNING, $">= {MainXfmrDgaWarningPpm:F0} ppm H₂", ScadaEventEmitter.SensorOemPlantSite.AltOemXfmr202DgaHElevated),
+                new("XFMR-402", AlarmSeverity.CRITICAL, $">= {MainXfmrDgaTripPpm:F0} ppm H₂", ScadaEventEmitter.SensorOemPlantSite.AltOemXfmr402DgaHCritical)
             ]
         },
 
@@ -669,7 +669,7 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("GRID-401", AlarmSeverity.CRITICAL, "Grid Loss", ">= 0.50 Hz", "138 kV utility grid blackout / POI interconnection loss")
+                new("GRID-401", AlarmSeverity.CRITICAL, ">= 0.50 Hz", ScadaEventEmitter.SensorOemPlantSite.AltOemGrid401GridLoss)
             ]
         },
 
@@ -734,7 +734,7 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("GRID-210", AlarmSeverity.WARNING, "POI Voltage Band", "< 0.95 or > 1.05 p.u.", "138 kV POI bus voltage outside nominal band (0.950 to 1.050 p.u.)")
+                new("GRID-210", AlarmSeverity.WARNING, "< 0.95 or > 1.05 p.u.", ScadaEventEmitter.SensorOemPlantSite.AltOemGrid210PoiVoltageBand)
             ]
         },
 
@@ -879,7 +879,7 @@ public static partial class PlantAndBessSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ENERGIZED"),
             OemAlerts =
             [
-                new("AUX-403", AlarmSeverity.CRITICAL, "Aux Bus Loss", "= 0 V AC", "Station auxiliary bus de-energized; remote SCADA switching disabled")
+                new("AUX-403", AlarmSeverity.CRITICAL, "= 0 V AC", ScadaEventEmitter.SensorOemPlantSite.AltOemAux403AuxBusLoss)
             ]
         },
 
@@ -1119,7 +1119,7 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("AUX-401", AlarmSeverity.CRITICAL, "Fuel Depleted", "<= 0.0%", "Backup diesel fuel tank depleted; generator shut down")
+                new("AUX-401", AlarmSeverity.CRITICAL, "<= 0.0%", ScadaEventEmitter.SensorOemPlantSite.AltOemAux401FuelDepleted)
             ]
         },
 
@@ -1234,7 +1234,7 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, _, _) => new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "LOGGED"),
             OemAlerts =
             [
-                new("AUX-404", AlarmSeverity.CRITICAL, "Service Hr Limit", ">= 720.0 hr", "Backup diesel continuous service hour limit reached; automated shutdown complete")
+                new("AUX-404", AlarmSeverity.CRITICAL, ">= 720.0 hr", ScadaEventEmitter.SensorOemPlantSite.AltOemAux404ServiceHrLimit)
             ]
         },
 
@@ -1499,8 +1499,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationSecurityStatus),
             OemAlerts =
             [
-                new("SEC-206", AlarmSeverity.WARNING, "Door Held Open", "= 1", "Substation control house door left unlatched or held open"),
-                new("SEC-406", AlarmSeverity.CRITICAL, "Forced / Tamper", "= 2", "Substation control house door forced or relay cabinet tamper")
+                new("SEC-206", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemSec206DoorHeldOpen),
+                new("SEC-406", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemSec406ForcedTamper)
             ]
         },
 
@@ -1536,8 +1536,8 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("THRM-201", AlarmSeverity.WARNING, "Switchyard Hot-Spot", ">= 78.0 °C", "HV switchyard thermal camera detected exterior transformer/busbar hot-spot"),
-                new("THRM-401", AlarmSeverity.CRITICAL, "Switchyard Thermal", ">= 95.0 °C", "HV switchyard thermal camera detected critical exterior thermal excursion")
+                new("THRM-201", AlarmSeverity.WARNING, ">= 78.0 °C", ScadaEventEmitter.SensorOemPlantSite.AltOemThrm201SwitchyardHotSpot),
+                new("THRM-401", AlarmSeverity.CRITICAL, ">= 95.0 °C", ScadaEventEmitter.SensorOemPlantSite.AltOemThrm401SwitchyardThermal)
             ]
         },
 
@@ -1563,8 +1563,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationThermalCamStatus),
             OemAlerts =
             [
-                new("SEC-211", AlarmSeverity.WARNING, "Yard Motion", "= 1", "HV switchyard perimeter motion detector detected movement"),
-                new("SEC-411", AlarmSeverity.CRITICAL, "HV Yard Intrusion", "= 2", "HV switchyard perimeter motion detector confirmed unauthorized person in energized yard")
+                new("SEC-211", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemSec211YardMotion),
+                new("SEC-411", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemSec411HvYardIntrusion)
             ]
         },
 
@@ -1590,8 +1590,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessSecurityStatus),
             OemAlerts =
             [
-                new("SEC-207", AlarmSeverity.WARNING, "Cabinet Held Open", "= 1", "BESS enclosure door or inverter panel left unlatched"),
-                new("SEC-407", AlarmSeverity.CRITICAL, "Cabinet Tamper", "= 2", "BESS enclosure door forced or PCS cabinet tamper switch tripped")
+                new("SEC-207", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemSec207CabinetHeldOpen),
+                new("SEC-407", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemSec407CabinetTamper)
             ]
         },
 
@@ -1627,8 +1627,8 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("THRM-202", AlarmSeverity.WARNING, "BESS Hot-Spot", ">= 50.0 °C", "BESS thermal camera detected exterior container or PCS cabinet hot-spot"),
-                new("THRM-402", AlarmSeverity.CRITICAL, "BESS Thermal Crit", ">= 68.0 °C", "BESS thermal camera detected critical exterior thermal runaway excursion")
+                new("THRM-202", AlarmSeverity.WARNING, ">= 50.0 °C", ScadaEventEmitter.SensorOemPlantSite.AltOemThrm202BessHotSpot),
+                new("THRM-402", AlarmSeverity.CRITICAL, ">= 68.0 °C", ScadaEventEmitter.SensorOemPlantSite.AltOemThrm402BessThermalCrit)
             ]
         },
 
@@ -1654,8 +1654,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessThermalCamStatus),
             OemAlerts =
             [
-                new("SEC-212", AlarmSeverity.WARNING, "Yard Motion", "= 1", "BESS yard perimeter motion detector detected movement"),
-                new("SEC-412", AlarmSeverity.CRITICAL, "BESS Intrusion", "= 2", "BESS yard perimeter motion detector confirmed unauthorized person at battery containers")
+                new("SEC-212", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemSec212YardMotion),
+                new("SEC-412", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemSec412BessIntrusion)
             ]
         },
 
@@ -1681,8 +1681,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.SubstationOtIdsStatus),
             OemAlerts =
             [
-                new("CYB-202", AlarmSeverity.WARNING, "Lateral Scan", "= 1", "Substation OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 probe"),
-                new("CYB-402", AlarmSeverity.CRITICAL, "Relay Hack Attempt", "= 2", "Substation OT-IDS TAP blocked unauthorized remote breaker/IED command injection")
+                new("CYB-202", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemCyb202LateralScan),
+                new("CYB-402", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemCyb402RelayHackAttempt)
             ]
         },
 
@@ -1708,8 +1708,8 @@ public static partial class PlantAndBessSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityContact(ctx.SubTel.BessOtIdsStatus),
             OemAlerts =
             [
-                new("CYB-203", AlarmSeverity.WARNING, "Lateral Scan", "= 1", "BESS OT-IDS TAP detected anomalous lateral scan targeting BMS/PCS VLAN"),
-                new("CYB-403", AlarmSeverity.CRITICAL, "PCS Hack Attempt", "= 2", "BESS OT-IDS TAP detected unauthorized PCS/BMS remote command injection")
+                new("CYB-203", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemPlantSite.AltOemCyb203LateralScan),
+                new("CYB-403", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemPlantSite.AltOemCyb403PcsHackAttempt)
             ]
         }
     ];

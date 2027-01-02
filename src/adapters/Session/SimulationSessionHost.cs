@@ -26,9 +26,6 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     private const int MaxHistorianSamples = 120;         // 2 simulated hours at 1-min resolution
     private const int MaxHistorian15MinSamples = 96;     // 24 simulated hours at 15-min rollup
     private const int MaxHistorianHourlySamples = 720;   // 30 simulated days at 60-min rollup
-    private const int MaxRetainedAlarms = 50;
-    private const int MaxRetainedAcknowledgedAlarms = 200;
-    private const int MaxOperationalLogEntries = 300;
     public const int DefaultAutosaveIntervalTicks = 360; // Every 6 simulated hours
 
     private readonly SimulationOrchestrator _orchestrator;
@@ -41,6 +38,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     private volatile int _autosaveIntervalTicks;
     private volatile bool _autosaveOnExit = true;
     private string? _customPlantName;
+    private volatile string _activeLocale = Catalog.MessageTemplateRenderer.DefaultLocale;
     private long _lastAutosaveTick;
     private readonly SemaphoreSlim _stepLock = new(1, 1);
     private readonly object _bufferLock = new();
@@ -51,9 +49,6 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     private readonly List<HistorianSample> _preStudyWind15Min = new();
     private readonly List<HistorianSample> _preStudyWindHourly = new();
     private double _lastLostMwhByCurtailment;
-    private readonly List<EventEnvelope> _activeAlarms = new();
-    private readonly List<AcknowledgedAlarmRecord> _acknowledgedAlarms = new();
-    private readonly List<OperationalLogEntry> _operationalLog = new();
     private readonly SensorHistoryStore _sensorHistory = new();
     private readonly SensorAlertHistoryStore _sensorAlertHistory = new();
     private readonly UserSensorAlarmStore _userAlarms = new();
@@ -138,10 +133,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             {
                 _historianHourly.AddRange(restoredBuffers.HistorianHourly.TakeLast(MaxHistorianHourlySamples));
             }
-            _activeAlarms.AddRange(restoredBuffers.ActiveAlarms.Take(MaxRetainedAlarms));
-            _acknowledgedAlarms.AddRange(restoredBuffers.AcknowledgedAlarms.Take(MaxRetainedAcknowledgedAlarms));
-            _operationalLog.AddRange(restoredBuffers.OperationalLog.Take(MaxOperationalLogEntries));
-            _logSequence = _operationalLog.Count;
+            RestoreEventQueuesLocked(restoredBuffers);
             _userAlarms.RestoreState(restoredBuffers.UserAlarmNextSequence, restoredBuffers.UserAlarmRules);
             foreach (var entry in restoredBuffers.WatchlistEntries)
             {
@@ -194,26 +186,26 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
                 }
             }
 
-            AppendOperationalLogLocked(
-                tick: orchestrator.CurrentState.Tick,
-                dayNumber: orchestrator.CurrentState.WeatherSite.DayNumber,
-                minuteOfDay: orchestrator.CurrentState.WeatherSite.MinuteOfDay,
-                category: OperationalLogCategory.SYSTEM_MILESTONE,
-                actor: "SCADA System",
-                targetEntityId: "PLANT-WIDE",
-                summary: $"Resumed saved session ({_activeSaveSlotId ?? "save"}) at Day {orchestrator.CurrentState.WeatherSite.DayNumber}.");
+            IngestPlayerEventLocked(
+                ScadaEventEmitter.SessionUi.EmitNtcSysSessionResumed(
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    eventId: $"ntc-resume-t{orchestrator.CurrentState.Tick}-{Interlocked.Increment(ref _logSequence)}",
+                    tick: orchestrator.CurrentState.Tick,
+                    targetEntityId: "PLANT-WIDE",
+                    slotId: _activeSaveSlotId ?? "save",
+                    dayNumber: orchestrator.CurrentState.WeatherSite.DayNumber),
+                out _);
         }
         else
         {
-            _operationalLog.Add(new OperationalLogEntry(
-                EntryId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
-                Tick: orchestrator.CurrentState.Tick,
-                DayNumber: orchestrator.CurrentState.WeatherSite.DayNumber,
-                MinuteOfDay: orchestrator.CurrentState.WeatherSite.MinuteOfDay,
-                Category: OperationalLogCategory.SYSTEM_MILESTONE,
-                Actor: "SCADA System",
-                TargetEntityId: "PLANT-WIDE",
-                Summary: $"SCADA session initialized for map '{mapTitle}'."));
+            IngestPlayerEventLocked(
+                ScadaEventEmitter.SessionUi.EmitNtcSysSessionInitialized(
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    eventId: $"ntc-init-{Interlocked.Increment(ref _logSequence)}",
+                    tick: orchestrator.CurrentState.Tick,
+                    targetEntityId: "PLANT-WIDE",
+                    plantName: mapTitle),
+                out _);
             _financialLedger.InitializeBaseline(orchestrator.CurrentState.PlantBessGrid);
             if (orchestrator.CurrentState.Tick == 0)
             {
@@ -228,13 +220,12 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             RecordHistorianSampleLocked(orchestrator.CurrentState, _financialLedger.CurrentCashBalanceUsd, isInitialBaseline: true);
         }
 
-        _currentSnapshot = BindLedgerCashBalance(ScadaSnapshotProjector.Project(
+        EnsureEventProjectionsFreshLocked();
+        _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(BindLedgerCashBalance(ScadaSnapshotProjector.Project(
             orchestrator.CurrentState,
-            _activeAlarms.ToList(),
+            Array.Empty<EventEnvelope>(),
             Array.Empty<SubsystemSupervisionRecord>(),
-            _historian.ToList(),
-            _acknowledgedAlarms.ToList(),
-            _operationalLog.ToList()));
+            _historian.ToList())));
         if (restoredBuffers is null || restoredBuffers.SensorHistory.Count == 0)
         {
             _sensorHistory.RecordSnapshot(_currentSnapshot);
@@ -251,7 +242,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
         lock (_bufferLock)
         {
             histCount = _historian.Count;
-            opLogCount = _operationalLog.Count;
+            opLogCount = _noticeOpLogQueue.Count + _noticeOperationalQueue.Count + _noticeMilestoneQueue.Count;
         }
 
         int activeSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap).Count;
@@ -262,7 +253,7 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             ActiveTurbines: snap.TurbineFleet.Turbines.Count,
             ActiveSensors: activeSensors,
             ActiveControllers: snap.SystemHealth.Count,
-            ActiveAlarms: snap.ActiveAlarms.Count,
+            ActiveAlarms: snap.SafeActiveAlerts.Count,
             OpenWorkOrders: snap.WorkEmergency.ActiveWorkOrderCount,
             HistorianSamples: histCount,
             OpLogEntries: opLogCount);
@@ -275,34 +266,22 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             return null;
         }
 
+        EventEnvelope stamped;
         lock (_bufferLock)
         {
-            bool alreadyPresent = _activeAlarms.Any(a => string.Equals(a.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase))
-                || _acknowledgedAlarms.Any(a => string.Equals(a.Alarm.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase));
+            bool alreadyPresent = _activeAlerts.Any(a => string.Equals(a.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase))
+                || _historicalAlerts.Any(a => string.Equals(a.EventId, alarm.EventId, StringComparison.OrdinalIgnoreCase));
             if (alreadyPresent)
             {
                 return null;
             }
 
-            _activeAlarms.Insert(0, alarm);
-            if (_activeAlarms.Count > MaxRetainedAlarms)
-            {
-                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-            }
-
-            _currentSnapshot = _currentSnapshot with
-            {
-                ActiveAlarms = _activeAlarms.ToList(),
-                PlantKpis = _currentSnapshot.PlantKpis with
-                {
-                    ActiveAlarmCount = _activeAlarms.Count,
-                    CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                }
-            };
+            stamped = IngestPlayerEventLocked(alarm, out _);
+            _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
         }
 
         SnapshotUpdated?.Invoke(_currentSnapshot);
-        return alarm;
+        return stamped;
     }
 
     public IReadOnlyList<SensorHistoryPoint> GetSensorHistory(string sensorId) =>
@@ -770,33 +749,14 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
             {
                 if (silenced)
                 {
-                    _activeAlarms.RemoveAll(IsOemSensorEventSilencedLocked);
+                    int removed = _activeAlerts.RemoveAll(IsOemSensorEventSilencedLocked);
+                    if (removed > 0)
+                    {
+                        BumpHistoryVersionLocked();
+                    }
                 }
 
-                var snap = _currentSnapshot;
-                AppendOperationalLogLocked(
-                    tick: snap.Tick,
-                    dayNumber: snap.WeatherSite.DayNumber,
-                    minuteOfDay: snap.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.ADJUSTMENT,
-                    actor: "Operator",
-                    targetEntityId: canonicalSensor,
-                    summary: silenced
-                        ? $"Permanently silenced OEM sensor alert [{normalizedCode}] on '{canonicalSensor}'."
-                        : $"Re-enabled OEM sensor alert [{normalizedCode}] on '{canonicalSensor}'.");
-
-                var alarmsCopy = _activeAlarms.ToList();
-                var opLogCopy = _operationalLog.ToList();
-                updatedSnapshot = snap with
-                {
-                    ActiveAlarms = alarmsCopy,
-                    OperationalLog = opLogCopy,
-                    PlantKpis = snap.PlantKpis with
-                    {
-                        ActiveAlarmCount = alarmsCopy.Count,
-                        CriticalAlarmCount = alarmsCopy.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                };
+                updatedSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
                 _currentSnapshot = updatedSnapshot;
             }
         }
@@ -1074,12 +1034,10 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
 
         lock (_bufferLock)
         {
+            EnsureEventProjectionsFreshLocked();
             histCount = _historian.Count;
             buffers = new SaveSessionBuffers(
                 Historian: _historian.ToList(),
-                ActiveAlarms: _activeAlarms.ToList(),
-                AcknowledgedAlarms: _acknowledgedAlarms.ToList(),
-                OperationalLog: _operationalLog.ToList(),
                 UserAlarmNextSequence: nextSeq,
                 UserAlarmRules: userRules,
                 WatchlistEntries: _watchlistEntries.ToList(),
@@ -1096,7 +1054,8 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
                 CrewDailyUtilization: crewDailyUtil,
                 CrewSpendTotals: crewSpend,
                 AuthorityFinesTotalUsd: authFinesTotal,
-                SensorSampleIntervals: _sensorHistory.ExportSampleIntervals());
+                SensorSampleIntervals: _sensorHistory.ExportSampleIntervals(),
+                EventQueues: ExportEventQueuesLocked());
         }
 
         var syncedWorld = world with
@@ -1124,7 +1083,24 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
     public bool AutosaveEnabled => _autosaveEnabled;
     public int AutosaveIntervalHours => _autosaveIntervalHours;
     public bool AutosaveOnExit => _autosaveOnExit;
+    public string ActiveLocale => _activeLocale;
     public event Action<string>? PlantNameChanged;
+    public event Action<string>? ActiveLocaleChanged;
+
+    public void SetActiveLocale(string locale)
+    {
+        string normalized = string.IsNullOrWhiteSpace(locale)
+            ? Catalog.MessageTemplateRenderer.DefaultLocale
+            : locale.Trim();
+        if (string.Equals(_activeLocale, normalized, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _activeLocale = normalized;
+        ActiveLocaleChanged?.Invoke(_activeLocale);
+        SnapshotUpdated?.Invoke(_currentSnapshot);
+    }
 
     public void SetCustomPlantName(string? customName)
     {
@@ -1142,16 +1118,18 @@ public sealed partial class SimulationSessionHost : ISimulationSessionHost
         string effective = EffectivePlantName;
         lock (_bufferLock)
         {
-            AppendOperationalLogLocked(
-                tick: _currentSnapshot.Tick,
-                dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                category: OperationalLogCategory.SYSTEM_MILESTONE,
-                actor: "Plant Settings",
-                targetEntityId: "PLANT-WIDE",
-                summary: $"Wind park display name updated to '{effective}'.");
+            IngestPlayerEventLocked(
+                ScadaEventEmitter.SessionUi.EmitNtcUiPlantNameUpdated(
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    eventId: $"ntc-plant-name-{Interlocked.Increment(ref _logSequence)}",
+                    tick: _currentSnapshot.Tick,
+                    targetEntityId: "PLANT-WIDE",
+                    plantName: effective),
+                out _);
+            _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
         }
         PlantNameChanged?.Invoke(effective);
+        SnapshotUpdated?.Invoke(_currentSnapshot);
     }
 
     public void ConfigureAutosave(bool enabled, int intervalHours, bool saveOnExit)

@@ -225,7 +225,7 @@ public sealed class BlackoutDieselBessStrainTests
             inspEvent = r.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "AUX-105");
         }
         Assert.NotNull(inspEvent);
-        Assert.Contains("Engine Lifespan: 65.0%", inspEvent!.Summary);
+        Assert.Contains("Lifespan 65.0%", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(inspEvent!));
 
         // Exhausted engine lifespan (0.05% remaining under full BESS charge load) locks out generator with AUX-404
         var (nearEndState, nearEndInt) = await RunDieselScenarioAsync(BessPcsMode.CHARGE_ARBITRAGE, hours: 1, initialDieselLifespanPct: 0.05);

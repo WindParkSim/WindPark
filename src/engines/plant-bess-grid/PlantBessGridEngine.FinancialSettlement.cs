@@ -65,17 +65,12 @@ public sealed partial class PlantBessGridEngine
                     {
                         nextHvacFaulted = true;
                         nextRackTempC = Math.Max(nextRackTempC, 42.0);
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"bess-ev-hvac-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "BES-001",
-                            EventType: "BESS_HVAC_DEGRADATION",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "BESS-201",
-                            Summary: "BES-001: Container HVAC chiller loop fault detected. Rack cell temperatures rising.",
-                            Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessHvacDegradation(
+                            eventId: $"bess-ev-hvac-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "BES-001",
+                            controllerModuleId: PlantControllerIds.BesPlcBms,
+                            metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                     }
                 }
                 else if (string.Equals(eid, "subsea-export-cable-anchor-drag", StringComparison.OrdinalIgnoreCase))
@@ -84,17 +79,12 @@ public sealed partial class PlantBessGridEngine
                     if (fdrIdx >= 0)
                     {
                         assets[fdrIdx] = assets[fdrIdx] with { Faulted = true, BreakerClosed = false };
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"subsea-fdr-trip-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "FDR-001",
-                            EventType: "SUBSEA_CABLE_ANCHOR_FAULT",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "MAR-401",
-                            Summary: "Subsea 66 kV collector cable ground fault detected. Feeder breaker automatically opened to isolate feeder; remote reclose disabled.",
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubseaCableFault(
+                            eventId: $"subsea-fdr-trip-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "FDR-001",
+                            controllerModuleId: PlantControllerIds.Fdr1Ied,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = PlantControllerIds.Fdr1Ied,
                                 ["sensorSource"] = "Subsea Feeder Relay"
@@ -107,17 +97,12 @@ public sealed partial class PlantBessGridEngine
                     nextBaseloadPriceMult = 1.45;
                     nextBaseloadTicks = 1440;
                     nextBaseloadLabel = "Nuclear Baseload Outage Capacity Request";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-209-nuc-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "ISO_BASELOAD_CAPACITY_REQUEST",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-209",
-                        Summary: "SYSOP: ISO capacity call active. Regional nuclear unit outage (+18.0 MW demand, 1.45x spot LMP for 24h).",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIsoCapacityCallNuclear(
+                        eventId: $"grid-209-nuc-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "hydro-spillway-maintenance-capacity-call", StringComparison.OrdinalIgnoreCase))
                 {
@@ -125,17 +110,12 @@ public sealed partial class PlantBessGridEngine
                     nextBaseloadPriceMult = 1.35;
                     nextBaseloadTicks = 1080;
                     nextBaseloadLabel = "Hydro Spillway Maintenance Capacity Request";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-209-hyd-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "ISO_BASELOAD_CAPACITY_REQUEST",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-209",
-                        Summary: "SYSOP: ISO capacity call active. Regional hydroelectric spillway maintenance (+12.0 MW demand, 1.35x spot LMP for 18h).",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIsoCapacityCallHydro(
+                        eventId: $"grid-209-hyd-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "thermal-peaker-forced-outage-surge", StringComparison.OrdinalIgnoreCase))
                 {
@@ -143,17 +123,12 @@ public sealed partial class PlantBessGridEngine
                     nextBaseloadPriceMult = 1.55;
                     nextBaseloadTicks = 720;
                     nextBaseloadLabel = "Thermal Peaker Forced Outage Surge";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-209-thm-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "ISO_BASELOAD_CAPACITY_REQUEST",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-209",
-                        Summary: "SYSOP: ISO capacity call active. Coal/gas peaker forced trip (+15.0 MW demand, 1.55x spot LMP for 12h).",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIsoCapacityCallThermal(
+                        eventId: $"grid-209-thm-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi, extra: [new("eventId", eid)])));
                 }
                 else if (string.Equals(eid, "negative-pricing-curtailment-wave", StringComparison.OrdinalIgnoreCase))
                 {
@@ -172,17 +147,14 @@ public sealed partial class PlantBessGridEngine
                 {
                     if (nextSubstationTier >= 1)
                     {
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"sub-sf6-leak-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "SUB-001",
-                            EventType: "SUBSTATION_SF6_GAS_LEAK",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "SUB-205",
-                            Summary: "SUB-001: 138 kV main breaker SF6 dielectric gas pressure trending low (5.3 bar).",
-                            Metadata: OtMetadata.ForSensor(PlantSensorIds.SubBrkSf6, PlantControllerIds.SubIedPoi)));
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSubstationSf6GasLeak(
+                            eventId: $"sub-sf6-leak-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "SUB-001",
+                            sensorId: PlantSensorIds.SubBrkSf6,
+                            controllerModuleId: PlantControllerIds.SubIedPoi,
+                            readingValue: 5.3,
+                            metadata: OtMetadata.ForSensor(PlantSensorIds.SubBrkSf6, PlantControllerIds.SubIedPoi)));
                     }
                 }
                 else if (string.Equals(eid, "regional-grid-blackout", StringComparison.OrdinalIgnoreCase)
@@ -198,25 +170,24 @@ public sealed partial class PlantBessGridEngine
                     {
                         assets[subBlkIdx] = assets[subBlkIdx] with { BreakerClosed = false };
                     }
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-blk-{eid}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: isPsps ? "UTILITY_PSPS_BLACKOUT" : "REGIONAL_GRID_BLACKOUT",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: isPsps ? "PSPS-401" : "GRID-401",
-                        Summary: isPsps
-                            ? "Utility Public Safety Power Shutoff (PSPS) active on 138 kV transmission line. Line de-energized; POI breaker automatically opened to isolate substation."
-                            : "138 kV utility transmission voltage lost (0.0 kV). POI breaker automatically opened to isolate substation.",
-                        Metadata: isPsps
-                            ? new Dictionary<string, string>
+                    emitted.Add(isPsps
+                        ? ScadaEventEmitter.PlantBessGrid.EmitAltPlantUtilityPspsBlackout(
+                            eventId: $"grid-blk-{eid}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "SUB-001",
+                            controllerModuleId: PlantControllerIds.SubIedPoi,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["controllerModuleId"] = PlantControllerIds.SubIedPoi,
                                 ["sensorSource"] = "Utility Dispatch PSPS"
-                            }
-                            : OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi, readingDisplay: "0.0 kV (Grid Loss)")));
+                            })
+                        : ScadaEventEmitter.PlantBessGrid.EmitAltPlantRegionalGridBlackout(
+                            eventId: $"grid-blk-{eid}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "SUB-001",
+                            sensorId: PlantSensorIds.SubPoiSync,
+                            controllerModuleId: PlantControllerIds.SubIedPoi,
+                            metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi, readingDisplay: "0.0 kV (Grid Loss)")));
                 }
             }
             else if (ev.EventType == "INTERNAL_WRENCH_EFFECT" && ev.Metadata!.TryGetValue("targetEntityId", out var wTarget))
@@ -648,17 +619,14 @@ public sealed partial class PlantBessGridEngine
             if (nextDieselLifespanPct <= 0.0)
             {
                 nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dsl-life-trip-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_OVERHAUL_REQUIRED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-404",
-                    Summary: "SUB-001: Backup diesel generator shut down. Cumulative engine lifespan exhausted (0.0%); major overhaul required.",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantDieselShutdownLifespan(
+                    eventId: $"dsl-life-trip-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    unitId: "SUB-001",
+                    sensorId: PlantSensorIds.GenDslHrs,
+                    controllerModuleId: PlantControllerIds.GenRtuAux,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     triggerStationBlackoutLockout("backup diesel cumulative engine lifespan exhausted");
@@ -673,17 +641,14 @@ public sealed partial class PlantBessGridEngine
             else if (nextDieselServiceHours >= DispatchPricingPolicy.DieselServiceIntervalHours)
             {
                 nextDieselLocked = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dsl-svc-trip-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_SERVICE_LOCKOUT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-404",
-                    Summary: "SUB-001: Backup diesel generator shut down after exceeding 720-hour (30-day) continuous service limit.",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantDieselShutdownServiceLimit(
+                    eventId: $"dsl-svc-trip-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    unitId: "SUB-001",
+                    sensorId: PlantSensorIds.GenDslHrs,
+                    controllerModuleId: PlantControllerIds.GenRtuAux,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslHrs, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     triggerStationBlackoutLockout("backup diesel 30-day service limit exceeded");
@@ -697,17 +662,14 @@ public sealed partial class PlantBessGridEngine
             }
             else if (nextDieselFuelPct <= 0.0)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dsl-fuel-empty-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "DIESEL_GEN_FUEL_DEPLETED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-401",
-                    Summary: "SUB-001: Backup diesel generator shut down. Fuel tank depleted (0.0%).",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantDieselFuelDepleted(
+                    eventId: $"dsl-fuel-empty-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    unitId: "SUB-001",
+                    sensorId: PlantSensorIds.GenAuxDsl,
+                    controllerModuleId: PlantControllerIds.GenRtuAux,
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.GenAuxDsl, PlantControllerIds.GenRtuAux)));
                 if (nextUtilityBlackout || substationOpen)
                 {
                     triggerStationBlackoutLockout("backup diesel fuel depleted");
@@ -743,17 +705,13 @@ public sealed partial class PlantBessGridEngine
                         dieselSpoolUpJustStartedThisTick = true;
                         nextDieselAtsAutoStarted = true;
                         nextDieselAtsRetransferTicks = 0;
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"ats-auto-diesel-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "SUB-001",
-                            EventType: "AUX_BUS_ATS_AUTO_DIESEL",
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GRID-205",
-                            Summary: "SUB-001: Substation ATS auto-started backup diesel generator after 125 V UPS confirmation window; engine cranking and synchronizing.",
-                            Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantAtsAutoStartedDiesel(
+                            eventId: $"ats-auto-diesel-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "SUB-001",
+                            sensorId: PlantSensorIds.GenDslRun,
+                            controllerModuleId: PlantControllerIds.GenRtuAux,
+                            metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                     }
                 }
             }
@@ -938,17 +896,16 @@ public sealed partial class PlantBessGridEngine
                 voltageDeviationPenaltyUsd = Math.Round(120.0 * tickHours, 2);
                 if (Math.Abs(prev.PoiVoltagePu - 1.0) < 0.05)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-210-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "POI_VOLTAGE_DEVIATION_PENALTY",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-210",
-                        Summary: $"138 kV POI bus voltage at {poiVoltagePu:F3} p.u. (nominal band 0.950 to 1.050 p.u.; reactive deficit {unmetMvar:F1} MVAr).",
-                        Metadata: OtMetadata.ForSensor(
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantPoiVoltageDeviation(
+                        eventId: $"grid-210-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        poiVoltagePu: poiVoltagePu,
+                        unmetMvar: unmetMvar,
+                        sensorId: PlantSensorIds.SubPoiKv,
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        readingValue: poiVoltagePu,
+                        metadata: OtMetadata.ForSensor(
                             PlantSensorIds.SubPoiKv,
                             PlantControllerIds.SubIedPoi,
                             readingDisplay: $"{poiVoltagePu:F3} p.u. (band 0.950..1.050)")));

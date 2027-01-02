@@ -139,7 +139,16 @@ public sealed class SiteSecurityEscalationAndOutcomesTests
             new EngineTickInput(24, 1, world, [], [], new DeterministicRng(119603UL, "weather-site", 24)),
             CancellationToken.None);
 
-        Assert.Contains(output.EmittedEvents, e => e.AlarmCode == expectedAlarmCode);
+        if (seededOutcome == SecurityIncidentOutcome.SIMPLE_TRESPASS)
+        {
+            Assert.Contains(output.EmittedEvents, e =>
+                e.Channel == EventChannel.NOTICE
+                && e.MessageId == ScadaEventEmitter.WeatherSite.NtcWxSimpleTrespassCleared);
+        }
+        else
+        {
+            Assert.Contains(output.EmittedEvents, e => e.AlarmCode == expectedAlarmCode);
+        }
         var nextWorld = output.StatePatch!(world);
         var updatedInc = Assert.Single(nextWorld.WeatherSite.SafeSiteSecurity.ActiveIncidents);
 

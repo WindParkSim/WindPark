@@ -103,7 +103,7 @@ public sealed class Wave3ThermalCoolingAndSmokeTests
         Assert.NotEqual(TurbineOperationalState.FAULT_TRIP, tRecirc.OperationalState);
 
         // Completing pw-cooling-filter-service resets fouling, IntakeFilterDeltaPPa, and ThermalDerateActive!
-        var filterServiceDone = new EventEnvelope(
+        var filterServiceDone = TestEventFactory.Create(
             EventId: "wo-cool-done",
             Tick: 21,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -153,7 +153,7 @@ public sealed class Wave3ThermalCoolingAndSmokeTests
             economyProfile: bundle.Map.EconomyProfile,
             marketProfile: bundle.Map.SafeMarketProfile);
 
-        var dgaCreepEv = new EventEnvelope(
+        var dgaCreepEv = TestEventFactory.Create(
             EventId: "ev-xfmr-creep",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -188,7 +188,7 @@ public sealed class Wave3ThermalCoolingAndSmokeTests
 
         // Completing pw-substation-cooling clears radiator fouling, DGA H2, and thermal derate!
         long svcTick = world.Tick + 1;
-        var subCoolingDone = new EventEnvelope(
+        var subCoolingDone = TestEventFactory.Create(
             EventId: "wo-sub-cool-done",
             Tick: svcTick,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

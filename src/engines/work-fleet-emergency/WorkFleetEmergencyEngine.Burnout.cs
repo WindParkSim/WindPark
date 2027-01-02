@@ -244,17 +244,12 @@ public sealed partial class WorkFleetEmergencyEngine
             else if (effectiveStrain >= BurnoutAdvisoryThresholdPct && !warningEmitted)
             {
                 warningEmitted = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"crew-timeoff-{crew.CrewId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: crew.CrewId,
-                    EventType: "CREW_TIME_OFF_REQUESTED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CREW-208",
-                    Summary: $"OPS: Crew {crew.EffectiveDisplayName} has requested time off due to sustained workload.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewTimeOffRequested(
+                    eventId: $"crew-timeoff-{crew.CrewId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: crew.CrewId,
+                    crewName: crew.EffectiveDisplayName,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Site Operations HR & Shift Desk",
                         ["crewId"] = crew.CrewId,
@@ -341,17 +336,13 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         string noticeMessage = $"Crew {crewName} has resigned due to low work satisfaction. Ensure you balance work, rest, and crew needs.";
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-resigned-{crewId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: crewId,
-            EventType: "CREW_RESIGNED",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CREW-209",
-            Summary: $"OPS: Crew {crewName} ({unitCode}) has resigned due to low work satisfaction.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkCrewResigned(
+            eventId: $"crew-resigned-{crewId}-t{tick}",
+            tick: tick,
+            targetEntityId: crewId,
+            crewName: crewName,
+            unitCode: unitCode,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site Operations HR & Shift Desk",
                 ["crewId"] = crewId,

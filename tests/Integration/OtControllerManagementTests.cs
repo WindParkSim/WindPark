@@ -240,7 +240,9 @@ public sealed class OtControllerManagementTests
         var s1 = await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.CLOSE_ELECTRICAL_BREAKER, "FDR-001"));
         Assert.False(orchestrator.CurrentState.PlantBessGrid.ElectricalAssets!.First(a => a.AssetId == "FDR-001").BreakerClosed);
-        Assert.Contains(s1.EmittedEvents, e => e.AlarmCode == "ELEC-208" && e.Summary.Contains("FDR-001-IED", StringComparison.Ordinal));
+        Assert.Contains(s1.EmittedEvents, e =>
+            e.AlarmCode == "ELEC-208"
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e).Contains("FDR-001-IED", StringComparison.Ordinal));
 
         // 2. Permanent fault blocks ANSI 86 reset on FDR-002-IED.
         var s2 = await StepWithAsync(orchestrator,
@@ -252,7 +254,7 @@ public sealed class OtControllerManagementTests
         var s3 = await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.RESET_IED_86_LOCKOUT, "FDR-001", payload: new() { ["controllerModuleId"] = "FDR-001-IED" }));
         Assert.False(OtControllerPolicy.FindState(orchestrator.CurrentState.PlantBessGrid.SafeControllerStates, "FDR-001-IED")!.Ansi86LockoutLatched);
-        Assert.Contains(s3.EmittedEvents, e => e.AlarmCode == "ELEC-118");
+        Assert.Contains(s3.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "IED_86_LOCKOUT_RESET");
 
         await StepWithAsync(orchestrator,
             MakeCmd(EngineId.PLANT_BESS_GRID, CommandType.CLOSE_ELECTRICAL_BREAKER, "FDR-001"));
@@ -441,10 +443,10 @@ public sealed class OtControllerManagementTests
 
         // 4. Inspect & Test work orders do NOT clear HardwareFaultActive; Service work order DOES.
         await orchestrator.StepTickAsync();
-        var inspectComp = new EventEnvelope($"wo-insp-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var inspectComp = TestEventFactory.Create($"wo-insp-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Inspect done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-inspect", ["targetControllerModuleId"] = drvtId });
-        var testComp = new EventEnvelope($"wo-test-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var testComp = TestEventFactory.Create($"wo-test-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Test done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-test", ["targetControllerModuleId"] = drvtId });
         var turEng = new TurbineSubsystemsEngine();
@@ -454,7 +456,7 @@ public sealed class OtControllerManagementTests
         var afterNonClear = outNonClear.StatePatch!(orchestrator.CurrentState);
         Assert.True(OtControllerPolicy.FindState(afterNonClear.TurbineFleet.Turbines[1].SafeControllerStates, drvtId)!.HardwareFaultActive);
 
-        var svcComp = new EventEnvelope($"wo-svc-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
+        var svcComp = TestEventFactory.Create($"wo-svc-{Guid.NewGuid():N}", orchestrator.CurrentState.Tick, EngineId.WORK_FLEET_EMERGENCY, targetTid,
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Service done",
             new Dictionary<string, string> { ["templateId"] = "pw-ot-controller-service", ["targetControllerModuleId"] = drvtId });
         var outSvc = await turEng.ExecuteTickAsync(new EngineTickInput(

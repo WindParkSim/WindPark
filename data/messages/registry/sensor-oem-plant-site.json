@@ -1,0 +1,3096 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "sensor-oem-plant-site",
+  "csharpClassSuffix": "SensorOemPlantSite",
+  "ownerEngines": [
+    "PLANT_BESS_GRID",
+    "WEATHER_SITE"
+  ],
+  "allowedPrefixes": [
+    "OEM",
+    "USR"
+  ],
+  "localeTerms": {
+    "cmp.gt": ">",
+    "cmp.gte": ">=",
+    "cmp.lt": "<",
+    "cmp.lte": "<="
+  },
+  "entries": [
+    {
+      "messageId": "ALT_USR_THRESHOLD_TRIGGERED",
+      "channel": "ALERT",
+      "defaultEventType": "USER_CUSTOM_SENSOR_ALARM",
+      "alertDefaults": {
+        "alarmCode": "USR-000",
+        "defaultSeverity": "WARNING",
+        "originKind": "USER_SENSOR_RULE",
+        "allowConditionalSeverity": true,
+        "allowDynamicAlarmCode": true
+      },
+      "requiredParams": [
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorName",
+          "kind": "STRING"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        },
+        {
+          "name": "comparisonKey",
+          "kind": "LOCALE_KEY"
+        },
+        {
+          "name": "thresholdDisplay",
+          "kind": "STRING"
+        },
+        {
+          "name": "ruleLabelSuffix",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "template": "{sensorId} ({sensorName}): Reading {readingDisplay} crossed custom limit ({@comparisonKey} {thresholdDisplay}){ruleLabelSuffix}.",
+      "sampleArgs": {
+        "sensorId": "TUR-001-OIL-TEMP",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "readingDisplay": "88.5 °C",
+        "comparisonKey": "cmp.gte",
+        "thresholdDisplay": "85.0 °C",
+        "ruleLabelSuffix": ""
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GRID_215_HIGH_DLR_AMPACITY",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GRID_215",
+      "alertDefaults": {
+        "alarmCode": "GRID-215",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "High DLR Ampacity",
+      "template": "{hostId}: 138 kV POI HTLS conductor approaching live Dynamic Line Rating thermal ceiling ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "138 kV POI HTLS conductor approaching live Dynamic Line Rating thermal ceiling",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BESS_301_BANK_OVERTEMP",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BESS_301",
+      "alertDefaults": {
+        "alarmCode": "BESS-301",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Bank Overtemp",
+      "template": "{hostId}: BESS bank temperature exceeded BMS thermal lockout threshold ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS bank temperature exceeded BMS thermal lockout threshold",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BESS_401_H_OFF_GAS_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BESS_401",
+      "alertDefaults": {
+        "alarmCode": "BESS-401",
+        "defaultSeverity": "EMERGENCY",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "H₂ Off-Gas Alert",
+      "template": "{hostId}: LFP battery off-gas hydrogen venting detected in BESS container ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "LFP battery off-gas hydrogen venting detected in BESS container",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BESS_201_HVAC_SUPPLY_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BESS_201",
+      "alertDefaults": {
+        "alarmCode": "BESS-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "HVAC Supply High",
+      "template": "{hostId}: BESS container HVAC chiller supply temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS container HVAC chiller supply temperature elevated",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_XFMR_201_TOP_OIL_TEMP_HIGH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_XFMR_201",
+      "alertDefaults": {
+        "alarmCode": "XFMR-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Top-Oil Temp High",
+      "template": "{hostId}: Main 138 kV transformer top-oil temperature elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Main 138 kV transformer top-oil temperature elevated",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_XFMR_401_TOP_OIL_TEMP_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_XFMR_401",
+      "alertDefaults": {
+        "alarmCode": "XFMR-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Top-Oil Temp Crit",
+      "template": "{hostId}: Main 138 kV transformer top-oil temperature critical limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Main 138 kV transformer top-oil temperature critical limit exceeded",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_XFMR_202_DGA_H_ELEVATED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_XFMR_202",
+      "alertDefaults": {
+        "alarmCode": "XFMR-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "DGA H₂ Elevated",
+      "template": "{hostId}: Main 138 kV transformer dissolved gas (H₂) concentration elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Main 138 kV transformer dissolved gas (H₂) concentration elevated",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_XFMR_402_DGA_H_CRITICAL",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_XFMR_402",
+      "alertDefaults": {
+        "alarmCode": "XFMR-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "DGA H₂ Critical",
+      "template": "{hostId}: Main 138 kV transformer dissolved gas (H₂) critical limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Main 138 kV transformer dissolved gas (H₂) critical limit exceeded",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GRID_401_GRID_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GRID_401",
+      "alertDefaults": {
+        "alarmCode": "GRID-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Grid Loss",
+      "template": "{hostId}: 138 kV utility grid blackout / POI interconnection loss ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "138 kV utility grid blackout / POI interconnection loss",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_GRID_210_POI_VOLTAGE_BAND",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_GRID_210",
+      "alertDefaults": {
+        "alarmCode": "GRID-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "POI Voltage Band",
+      "template": "{hostId}: 138 kV POI bus voltage outside nominal band (0.950 to 1.050 p.u.) ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "138 kV POI bus voltage outside nominal band (0.950 to 1.050 p.u.)",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_AUX_403_AUX_BUS_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_AUX_403",
+      "alertDefaults": {
+        "alarmCode": "AUX-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Aux Bus Loss",
+      "template": "{hostId}: Station auxiliary bus de-energized; remote SCADA switching disabled ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Station auxiliary bus de-energized; remote SCADA switching disabled",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_AUX_401_FUEL_DEPLETED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_AUX_401",
+      "alertDefaults": {
+        "alarmCode": "AUX-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Fuel Depleted",
+      "template": "{hostId}: Backup diesel fuel tank depleted; generator shut down ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Backup diesel fuel tank depleted; generator shut down",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_AUX_404_SERVICE_HR_LIMIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_AUX_404",
+      "alertDefaults": {
+        "alarmCode": "AUX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Service Hr Limit",
+      "template": "{hostId}: Backup diesel continuous service hour limit reached; automated shutdown complete ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Backup diesel continuous service hour limit reached; automated shutdown complete",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_206_DOOR_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_206",
+      "alertDefaults": {
+        "alarmCode": "SEC-206",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Door Held Open",
+      "template": "{hostId}: Substation control house door left unlatched or held open ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Substation control house door left unlatched or held open",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_406_FORCED_TAMPER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_406",
+      "alertDefaults": {
+        "alarmCode": "SEC-406",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Forced / Tamper",
+      "template": "{hostId}: Substation control house door forced or relay cabinet tamper ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Substation control house door forced or relay cabinet tamper",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THRM_201_SWITCHYARD_HOT_SPOT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THRM_201",
+      "alertDefaults": {
+        "alarmCode": "THRM-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Switchyard Hot-Spot",
+      "template": "{hostId}: HV switchyard thermal camera detected exterior transformer/busbar hot-spot ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "HV switchyard thermal camera detected exterior transformer/busbar hot-spot",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THRM_401_SWITCHYARD_THERMAL",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THRM_401",
+      "alertDefaults": {
+        "alarmCode": "THRM-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Switchyard Thermal",
+      "template": "{hostId}: HV switchyard thermal camera detected critical exterior thermal excursion ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "HV switchyard thermal camera detected critical exterior thermal excursion",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_211_YARD_MOTION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_211",
+      "alertDefaults": {
+        "alarmCode": "SEC-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yard Motion",
+      "template": "{hostId}: HV switchyard perimeter motion detector detected movement ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "HV switchyard perimeter motion detector detected movement",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_411_HV_YARD_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_411",
+      "alertDefaults": {
+        "alarmCode": "SEC-411",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "HV Yard Intrusion",
+      "template": "{hostId}: HV switchyard perimeter motion detector confirmed unauthorized person in energized yard ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "HV switchyard perimeter motion detector confirmed unauthorized person in energized yard",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_207_CABINET_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_207",
+      "alertDefaults": {
+        "alarmCode": "SEC-207",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cabinet Held Open",
+      "template": "{hostId}: BESS enclosure door or inverter panel left unlatched ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS enclosure door or inverter panel left unlatched",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_407_CABINET_TAMPER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_407",
+      "alertDefaults": {
+        "alarmCode": "SEC-407",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cabinet Tamper",
+      "template": "{hostId}: BESS enclosure door forced or PCS cabinet tamper switch tripped ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS enclosure door forced or PCS cabinet tamper switch tripped",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THRM_202_BESS_HOT_SPOT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THRM_202",
+      "alertDefaults": {
+        "alarmCode": "THRM-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "BESS Hot-Spot",
+      "template": "{hostId}: BESS thermal camera detected exterior container or PCS cabinet hot-spot ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS thermal camera detected exterior container or PCS cabinet hot-spot",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_THRM_402_BESS_THERMAL_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_THRM_402",
+      "alertDefaults": {
+        "alarmCode": "THRM-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "BESS Thermal Crit",
+      "template": "{hostId}: BESS thermal camera detected critical exterior thermal runaway excursion ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS thermal camera detected critical exterior thermal runaway excursion",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_212_YARD_MOTION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_212",
+      "alertDefaults": {
+        "alarmCode": "SEC-212",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Yard Motion",
+      "template": "{hostId}: BESS yard perimeter motion detector detected movement ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS yard perimeter motion detector detected movement",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_412_BESS_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_412",
+      "alertDefaults": {
+        "alarmCode": "SEC-412",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "BESS Intrusion",
+      "template": "{hostId}: BESS yard perimeter motion detector confirmed unauthorized person at battery containers ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS yard perimeter motion detector confirmed unauthorized person at battery containers",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_202_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_202",
+      "alertDefaults": {
+        "alarmCode": "CYB-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Lateral Scan",
+      "template": "{hostId}: Substation OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 probe ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Substation OT-IDS TAP detected unauthorized lateral Modbus/IEC-61850 probe",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_402_RELAY_HACK_ATTEMPT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_402",
+      "alertDefaults": {
+        "alarmCode": "CYB-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Relay Hack Attempt",
+      "template": "{hostId}: Substation OT-IDS TAP blocked unauthorized remote breaker/IED command injection ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Substation OT-IDS TAP blocked unauthorized remote breaker/IED command injection",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_203_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_203",
+      "alertDefaults": {
+        "alarmCode": "CYB-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Lateral Scan",
+      "template": "{hostId}: BESS OT-IDS TAP detected anomalous lateral scan targeting BMS/PCS VLAN ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS OT-IDS TAP detected anomalous lateral scan targeting BMS/PCS VLAN",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_403_PCS_HACK_ATTEMPT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_403",
+      "alertDefaults": {
+        "alarmCode": "CYB-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "PCS Hack Attempt",
+      "template": "{hostId}: BESS OT-IDS TAP detected unauthorized PCS/BMS remote command injection ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS OT-IDS TAP detected unauthorized PCS/BMS remote command injection",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BESS_208_CELL_HEALTH_LOW",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BESS_208",
+      "alertDefaults": {
+        "alarmCode": "BESS-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cell Health Low",
+      "template": "{hostId}: BESS rack LFP cell health degraded to <= 20%. Usable capacity reduced ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS rack LFP cell health degraded to <= 20%. Usable capacity reduced.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_BESS_408_CELL_END_OF_LIFE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_BESS_408",
+      "alertDefaults": {
+        "alarmCode": "BESS-408",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Cell End-of-Life",
+      "template": "{hostId}: BESS rack LFP cells reached End-of-Life. Rack auto-isolated offline ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "BESS rack LFP cells reached End-of-Life. Rack auto-isolated offline.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_202_HIGH_WIND",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_202",
+      "alertDefaults": {
+        "alarmCode": "WX-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "High Wind",
+      "template": "{hostId}: High-wind advisory. Crane mobilization limit exceeded ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "High-wind advisory. Crane mobilization limit exceeded.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_401_SEVERE_GALE",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_401",
+      "alertDefaults": {
+        "alarmCode": "WX-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Severe Gale",
+      "template": "{hostId}: Severe wind gale. Approaching turbine high-wind cut-out ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Severe wind gale. Approaching turbine high-wind cut-out.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_204_HEAT_WAVE_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_204",
+      "alertDefaults": {
+        "alarmCode": "WX-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Heat Wave Warn",
+      "template": "{hostId}: Site ambient heat wave advisory. Fleet thermal derating possible ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Site ambient heat wave advisory. Fleet thermal derating possible.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_404_EXTREME_HEAT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_404",
+      "alertDefaults": {
+        "alarmCode": "WX-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Extreme Heat",
+      "template": "{hostId}: Extreme ambient heat wave. Severe thermal derating active ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Extreme ambient heat wave. Severe thermal derating active.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_205_EXTREME_COLD",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_205",
+      "alertDefaults": {
+        "alarmCode": "WX-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Extreme Cold",
+      "template": "{hostId}: Site extreme cold advisory. Cold-weather icing and lube stress elevated ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Site extreme cold advisory. Cold-weather icing and lube stress elevated.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_209_SMOKE_PLUME",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_209",
+      "alertDefaults": {
+        "alarmCode": "WX-209",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Smoke Plume",
+      "template": "{hostId}: Regional wildfire heavy smoke plume detected over site ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Regional wildfire heavy smoke plume detected over site.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_208_DUST_STORM",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_208",
+      "alertDefaults": {
+        "alarmCode": "WX-208",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Dust Storm",
+      "template": "{hostId}: Airborne dust storm particulate warning active. Reduced visibility ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Airborne dust storm particulate warning active. Reduced visibility.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WILD_201_AVIAN_ACTIVITY",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WILD_201",
+      "alertDefaults": {
+        "alarmCode": "WILD-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Avian Activity",
+      "template": "{hostId}: High migratory raptor / seabird flock activity in rotor corridor ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "High migratory raptor / seabird flock activity in rotor corridor",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WILD_202_BAT_ACTIVITY",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WILD_202",
+      "alertDefaults": {
+        "alarmCode": "WILD-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Bat Activity",
+      "template": "{hostId}: High warm calm-evening ultrasonic bat activity in rotor corridor ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "High warm calm-evening ultrasonic bat activity in rotor corridor",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_102_LIGHT_RAIN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_102",
+      "alertDefaults": {
+        "alarmCode": "WX-102",
+        "defaultSeverity": "INFO",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Light Rain",
+      "template": "{hostId}: Light rain detected on site ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Light rain detected on site",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_201_MODERATE_RAIN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_201",
+      "alertDefaults": {
+        "alarmCode": "WX-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Moderate Rain",
+      "template": "{hostId}: Moderate rainfall active. Wet site road surfaces ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Moderate rainfall active. Wet site road surfaces.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_402_SEVERE_RAIN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_402",
+      "alertDefaults": {
+        "alarmCode": "WX-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Severe Rain",
+      "template": "{hostId}: Severe rainfall alert. Heavy runoff and reduced road transit ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Severe rainfall alert. Heavy runoff and reduced road transit.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_WX_403_CULVERT_FLOOD",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_WX_403",
+      "alertDefaults": {
+        "alarmCode": "WX-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Culvert Flood",
+      "template": "{hostId}: Extreme rainfall & south culvert flooding / road washout ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Extreme rainfall & south culvert flooding / road washout",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_201_MOTION_FENCE_VIB",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_201",
+      "alertDefaults": {
+        "alarmCode": "SEC-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Motion / Fence Vib",
+      "template": "{hostId}: West perimeter fence PIDS vibration or wildlife/wind motion alert ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West perimeter fence PIDS vibration or wildlife/wind motion alert",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_401_FENCE_CUT_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_401",
+      "alertDefaults": {
+        "alarmCode": "SEC-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Fence Cut / Breach",
+      "template": "{hostId}: West perimeter fence PIDS confirmed cut or physical breach ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West perimeter fence PIDS confirmed cut or physical breach",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_213_RADAR_TRACK",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_213",
+      "alertDefaults": {
+        "alarmCode": "SEC-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Radar Track",
+      "template": "{hostId}: West perimeter surveillance radar detected moving track in obscured terrain ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West perimeter surveillance radar detected moving track in obscured terrain",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_413_CONFIRMED_INTRUDER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_413",
+      "alertDefaults": {
+        "alarmCode": "SEC-413",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Confirmed Intruder",
+      "template": "{hostId}: West perimeter surveillance radar confirmed sustained intrusion track ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West perimeter surveillance radar confirmed sustained intrusion track",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_215_GROUND_VIB",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_215",
+      "alertDefaults": {
+        "alarmCode": "SEC-215",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Ground Vib",
+      "template": "{hostId}: West fence buried seismic array detected footsteps or digging vibration ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West fence buried seismic array detected footsteps or digging vibration",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_415_TUNNELING_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_415",
+      "alertDefaults": {
+        "alarmCode": "SEC-415",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Tunneling Alert",
+      "template": "{hostId}: West fence buried seismic array confirmed tunneling or sub-grade breach ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "West fence buried seismic array confirmed tunneling or sub-grade breach",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_202_MOTION_FENCE_VIB",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_202",
+      "alertDefaults": {
+        "alarmCode": "SEC-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Motion / Fence Vib",
+      "template": "{hostId}: East perimeter fence PIDS vibration or wildlife/wind motion alert ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East perimeter fence PIDS vibration or wildlife/wind motion alert",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_402_FENCE_CUT_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_402",
+      "alertDefaults": {
+        "alarmCode": "SEC-402",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Fence Cut / Breach",
+      "template": "{hostId}: East perimeter fence PIDS confirmed cut or physical breach ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East perimeter fence PIDS confirmed cut or physical breach",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_214_RADAR_TRACK",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_214",
+      "alertDefaults": {
+        "alarmCode": "SEC-214",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Radar Track",
+      "template": "{hostId}: East perimeter surveillance radar detected moving track in obscured terrain ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East perimeter surveillance radar detected moving track in obscured terrain",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_414_CONFIRMED_INTRUDER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_414",
+      "alertDefaults": {
+        "alarmCode": "SEC-414",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Confirmed Intruder",
+      "template": "{hostId}: East perimeter surveillance radar confirmed sustained intrusion track ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East perimeter surveillance radar confirmed sustained intrusion track",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_216_GROUND_VIB",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_216",
+      "alertDefaults": {
+        "alarmCode": "SEC-216",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Ground Vib",
+      "template": "{hostId}: East fence buried seismic array detected footsteps or digging vibration ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East fence buried seismic array detected footsteps or digging vibration",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_416_TUNNELING_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_416",
+      "alertDefaults": {
+        "alarmCode": "SEC-416",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Tunneling Alert",
+      "template": "{hostId}: East fence buried seismic array confirmed tunneling or sub-grade breach ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "East fence buried seismic array confirmed tunneling or sub-grade breach",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_203_BADGE_GATE_HELD",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_203",
+      "alertDefaults": {
+        "alarmCode": "SEC-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Badge / Gate Held",
+      "template": "{hostId}: South entry gate badge denied, held open, or protest gathering detected ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "South entry gate badge denied, held open, or protest gathering detected",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_403_GATE_FORCED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_403",
+      "alertDefaults": {
+        "alarmCode": "SEC-403",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Gate Forced",
+      "template": "{hostId}: South entry gate forced open or perimeter barrier bypassed ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "South entry gate forced open or perimeter barrier bypassed",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_204_BADGE_GATE_HELD",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_204",
+      "alertDefaults": {
+        "alarmCode": "SEC-204",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Badge / Gate Held",
+      "template": "{hostId}: North service gate badge denied or gate contact held open ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "North service gate badge denied or gate contact held open",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_404_GATE_FORCED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_404",
+      "alertDefaults": {
+        "alarmCode": "SEC-404",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Gate Forced",
+      "template": "{hostId}: North service gate forced open without valid PACS credential ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "North service gate forced open without valid PACS credential",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_205_DOOR_HELD_MOTION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_205",
+      "alertDefaults": {
+        "alarmCode": "SEC-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Door Held / Motion",
+      "template": "{hostId}: Admin HQ door held open or after-hours interior motion detected ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin HQ door held open or after-hours interior motion detected",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_405_DOOR_FORCED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_405",
+      "alertDefaults": {
+        "alarmCode": "SEC-405",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Door Forced",
+      "template": "{hostId}: Admin HQ exterior door forced open ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin HQ exterior door forced open",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_217_AUTH_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_217",
+      "alertDefaults": {
+        "alarmCode": "SEC-217",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Auth Rejected",
+      "template": "{hostId}: Admin HQ biometric access reader rejected unauthorized entry attempt ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin HQ biometric access reader rejected unauthorized entry attempt",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_417_READER_TAMPER",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_417",
+      "alertDefaults": {
+        "alarmCode": "SEC-417",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Reader Tamper",
+      "template": "{hostId}: Admin HQ biometric access reader tampered or bypassed ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin HQ biometric access reader tampered or bypassed",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_SEC_418_GLASS_BREAK",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_SEC_418",
+      "alertDefaults": {
+        "alarmCode": "SEC-418",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Glass Break",
+      "template": "{hostId}: Admin HQ acoustic glass-break detector triggered. Window breach detected ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin HQ acoustic glass-break detector triggered. Window breach detected.",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_201_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_201",
+      "alertDefaults": {
+        "alarmCode": "CYB-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "Lateral Scan",
+      "template": "{hostId}: Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin SCADA OT-IDS detected anomalous lateral network scan from field OT device",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    },
+    {
+      "messageId": "ALT_OEM_CYB_401_OT_INTRUSION",
+      "channel": "ALERT",
+      "defaultEventType": "OEM_SENSOR_ALERT_CYB_401",
+      "alertDefaults": {
+        "alarmCode": "CYB-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "OEM_SENSOR_LIMIT"
+      },
+      "requiredParams": [
+        {
+          "name": "hostId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "sensorId",
+          "kind": "ENTITY_ID"
+        },
+        {
+          "name": "readingDisplay",
+          "kind": "STRING"
+        }
+      ],
+      "actionLinks": [
+        {
+          "kind": "ASSET",
+          "sourceParam": "$target",
+          "role": "PRIMARY"
+        },
+        {
+          "kind": "SENSOR",
+          "sourceParam": "sensorId",
+          "parentSourceParam": "$target",
+          "role": "SOURCE"
+        }
+      ],
+      "titleTemplate": "OT Intrusion",
+      "template": "{hostId}: Admin SCADA OT-IDS detected unauthorized control-plane intrusion attempt ({sensorId} at {readingDisplay}).",
+      "detailTemplate": "Admin SCADA OT-IDS detected unauthorized control-plane intrusion attempt",
+      "sampleArgs": {
+        "hostId": "SUB-001",
+        "sensorId": "SUB-001-XFMR-TEMP",
+        "readingDisplay": "92.4 units"
+      }
+    }
+  ]
+}

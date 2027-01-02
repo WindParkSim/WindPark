@@ -221,6 +221,7 @@ public partial class MainWindow
         if (WP_MENU_POPOUT_SITE_MAP is not null) WP_MENU_POPOUT_SITE_MAP.IsChecked = PopoutWindowRegistry.IsSiteMapPopoutOpen;
         if (WP_MENU_POPOUT_PLANT_MIMIC is not null) WP_MENU_POPOUT_PLANT_MIMIC.IsChecked = _plantMimicWindow is { IsLoaded: true };
         if (WP_MENU_POPOUT_SWITCHYARD is not null) WP_MENU_POPOUT_SWITCHYARD.IsChecked = PopoutWindowRegistry.IsSwitchyardPopoutOpen;
+        if (WP_MENU_DEBUG_PSEUDO_LOCALE is not null) WP_MENU_DEBUG_PSEUDO_LOCALE.IsChecked = _viewModel?.IsPseudoLocaleEnabled == true;
     }
 
     private void OnPopoutStateChanged() =>
@@ -231,6 +232,12 @@ public partial class MainWindow
         bool enabled = WP_MENU_DEBUG_TAGS?.IsChecked == true;
         DebugTag.SetEnabled(enabled);
         RedrawVisuals();
+    }
+
+    private void TogglePseudoLocaleMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.TogglePseudoLocale();
+        SyncViewMenuSelectionStates();
     }
 
     private void ShowWorkOrdersTabMenuItem_Click(object sender, RoutedEventArgs e) =>

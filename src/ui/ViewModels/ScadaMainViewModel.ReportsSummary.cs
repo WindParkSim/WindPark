@@ -188,17 +188,17 @@ public sealed partial class ScadaMainViewModel
         SearchText = SensorsFilterText
     };
 
-    private void TrackLeftRailLogArrivals(IReadOnlyList<OperationalLogEntry> source)
+    private void TrackLeftRailMasterHistoryArrivals(IReadOnlyList<EventEnvelope> masterHistory)
     {
         bool anyNewLeftRail = false;
-        for (int i = 0; i < source.Count; i++)
+        for (int i = 0; i < masterHistory.Count; i++)
         {
-            var entry = source[i];
-            if (!ScadaEventRouter.ShouldShowInLeftRailLog(entry))
+            var ev = masterHistory[i];
+            if (!MasterHistoryRowBuilder.ShouldShowInLeftRailLog(ev))
             {
                 continue;
             }
-            if (_knownLeftRailLogIds.Add(entry.EntryId))
+            if (_knownLeftRailLogIds.Add(ev.EventId))
             {
                 anyNewLeftRail = true;
             }

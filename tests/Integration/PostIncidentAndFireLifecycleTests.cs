@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -182,7 +183,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.True(sawDemob, "Fire unit must enter DEMOBILIZING (>= 60 min).");
         Assert.True(sawSceneReleased, "Fire unit must emit FIRE-100 when releasing scene.");
         Assert.True(sawCrewHeldForFireScene, "Plant Crew must be held in AWAITING_FIRE_SCENE_RELEASE while Fire is active/demobilizing.");
-        Assert.DoesNotContain(events, e => e.AlarmCode == "WO-100" && e.Summary.Contains("FREE Public Emergency Service", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(events, e => e.EventType == "WORK_ORDER_CREATED" && MessageCatalog.Default.FormatSummary(e).Contains("FREE Public Emergency Service", StringComparison.OrdinalIgnoreCase));
         // Step 1 more tick so PlantBessGridEngine processes FIRE_SCENE_RELEASED and hard-zeroes H2/CO off-gas readings.
         await orch.StepTickAsync();
         Assert.Equal(BessPcsMode.FAULT_ISOLATED, orch.CurrentState.PlantBessGrid.BessPcsMode);
@@ -219,7 +220,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         var afterIgnite = ignitionResult.WorldState.PlantBessGrid;
         Assert.True(afterIgnite.BessFireDamageActive);
         var fireAlarm = Assert.Single(ignitionResult.EmittedEvents, e => e.AlarmCode == "FIRE-402");
-        Assert.Equal("BES-001: Fire detected. Call 911 and dispatch fire response teams.", fireAlarm.Summary);
+        Assert.Equal("BES-001: Fire detected. Call 911 and dispatch fire response teams.", MessageCatalog.Default.FormatSummary(fireAlarm));
         var destroyedRack = afterIgnite.SafeSubstationTelemetry.SafeRacks.FirstOrDefault(r => r.IsEolIsolated && r.CellHealthPct <= 0.0);
         Assert.NotNull(destroyedRack);
 
@@ -317,9 +318,10 @@ public sealed class PostIncidentAndFireLifecycleTests
         Assert.Equal(completedInsp.WorkOrderId, pendingChild.ParentWorkOrderId);
         Assert.Contains(inspEvents, e => e.AlarmCode == "INSP-206");
         Assert.Contains(inspEvents, e => e.AlarmCode == "WO-205");
-        var inspDoneAlarm = Assert.Single(inspEvents, e => e.AlarmCode == "WO-200" && e.Metadata?.GetValueOrDefault("workOrderId") == completedInsp.WorkOrderId);
-        Assert.DoesNotContain("YAW_TOWER_NACELLE", inspDoneAlarm.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("$675", inspDoneAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        var inspDoneAlarm = Assert.Single(inspEvents, e => e.EventType == "WORK_ORDER_COMPLETED" && e.Channel == EventChannel.NOTICE && e.Metadata?.GetValueOrDefault("workOrderId") == completedInsp.WorkOrderId);
+        string inspDoneSummary = MessageCatalog.Default.FormatSummary(inspDoneAlarm);
+        Assert.DoesNotContain("YAW_TOWER_NACELLE", inspDoneSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("$675", inspDoneSummary, StringComparison.OrdinalIgnoreCase);
         Assert.Null(pendingChild.AssignedCrewId);
         Assert.True(Math.Abs(orch.CurrentState.PlantBessGrid.CashBalanceUsd - cashBeforeInspection) < 50_000.0, "Pending approval order must not deduct $650k overhaul cost.");
 
@@ -361,7 +363,7 @@ public sealed class PostIncidentAndFireLifecycleTests
         {
             var r = await orch.StepTickAsync();
             maxMaintTickSeen = Math.Max(maxMaintTickSeen, r.WorldState.PlantBessGrid.TickMaintenanceUsd);
-            if (r.EmittedEvents.Any(e => e.EventType == "WORK_ORDER_APPROVED" && e.AlarmCode == "WO-101"))
+            if (r.EmittedEvents.Any(e => e.EventType == "WORK_ORDER_APPROVED" && e.Channel == EventChannel.NOTICE))
             {
                 approvedEventSeen = true;
                 break;

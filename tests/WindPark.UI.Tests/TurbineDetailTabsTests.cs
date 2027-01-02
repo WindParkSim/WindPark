@@ -34,7 +34,7 @@ public sealed class TurbineDetailTabsTests
 
         var alarms = new List<EventEnvelope>
         {
-            new(
+            TestEventFactory.Create(
                 EventId: "ev-bl098-1",
                 Tick: baseSnap.Tick,
                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -50,7 +50,7 @@ public sealed class TurbineDetailTabsTests
                     ["controllerModuleId"] = $"{uid}-IO-DRVT",
                     ["readingDisplay"] = "28.4% (warn <= 30%)"
                 }),
-            new(
+            TestEventFactory.Create(
                 EventId: "ev-bl098-2",
                 Tick: baseSnap.Tick,
                 SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -85,7 +85,7 @@ public sealed class TurbineDetailTabsTests
 
         var populatedSnap = baseSnap with
         {
-            ActiveAlarms = alarms,
+            ActiveAlerts = alarms,
             WorkEmergency = baseSnap.WorkEmergency with
             {
                 WorkOrders = [openWo],
@@ -212,35 +212,38 @@ public sealed class TurbineDetailTabsTests
         await using var _o = orch;
 
         var baseTick = populatedSnap.Tick;
-        var histOlder = new AcknowledgedAlarmRecord(
-            Alarm: new EventEnvelope(
-                EventId: "ev-hist-old",
-                Tick: Math.Max(0, baseTick - 20),
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: uid,
-                EventType: "YAW_CABLE_UNTWIST_STARTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-103",
-                Summary: "Down-tower cable untwist started."),
-            AcknowledgedAtTick: Math.Max(0, baseTick - 15));
-        var histNewest = new AcknowledgedAlarmRecord(
-            Alarm: new EventEnvelope(
-                EventId: "ev-hist-new",
-                Tick: baseTick + 10,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: uid,
-                EventType: "YAW_CABLE_UNTWIST_COMPLETED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-104",
-                Summary: "Down-tower cable untwist complete (0.00 turns)."),
-            AcknowledgedAtTick: baseTick + 12);
+        var histOlder = ScadaEventEmitter.SessionUi.EmitAltSysLegacyMigrated(
+            sourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            eventId: "ev-hist-old",
+            tick: Math.Max(0, baseTick - 20),
+            targetEntityId: uid,
+            rawText: "Down-tower cable untwist started.",
+            severity: AlarmSeverity.INFO,
+            alarmCodeOverride: "YAW-103",
+            eventTypeOverride: "YAW_CABLE_UNTWIST_STARTED") with
+        {
+            InboxState = EventInboxState.SHELVED,
+            IsRead = true
+        };
+        var histNewest = ScadaEventEmitter.SessionUi.EmitAltSysLegacyMigrated(
+            sourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+            eventId: "ev-hist-new",
+            tick: baseTick + 10,
+            targetEntityId: uid,
+            rawText: "Down-tower cable untwist complete (0.00 turns).",
+            severity: AlarmSeverity.INFO,
+            alarmCodeOverride: "YAW-104",
+            eventTypeOverride: "YAW_CABLE_UNTWIST_COMPLETED") with
+        {
+            InboxState = EventInboxState.SHELVED,
+            IsRead = true
+        };
 
         var mixedSnap = populatedSnap with
         {
             Tick = baseTick + 15,
-            AcknowledgedAlarms = [histOlder, histNewest]
+            HistoryVersion = populatedSnap.HistoryVersion + 1,
+            MasterHistory = [histNewest, histOlder]
         };
 
         WpfTestStaRunner.Run(() =>
@@ -266,7 +269,7 @@ public sealed class TurbineDetailTabsTests
                 Assert.Equal(Visibility.Visible, vm.AlarmsTabAlertVisibility);
 
                 // History-only snapshot: 0 active alarms -> pip hidden & header "Alarms", while history remains visible
-                vm.ApplySnapshot(mixedSnap with { ActiveAlarms = [] });
+                vm.ApplySnapshot(mixedSnap with { ActiveAlerts = [] });
                 Assert.Equal(0, vm.ActiveUnitAlarmCount);
                 Assert.Equal("Alarms", vm.AlarmsTabHeader);
                 Assert.Equal(Visibility.Collapsed, vm.AlarmsTabAlertVisibility);

@@ -40,7 +40,7 @@ public sealed class OmnibusAlarmAndHelpUiTests
     }
 
     private static EventEnvelope MakeAlarm(string id, string code, AlarmSeverity severity, string summary) =>
-        new(
+        TestEventFactory.Create(
             EventId: id,
             Tick: 10,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -169,7 +169,7 @@ public sealed class OmnibusAlarmAndHelpUiTests
         // Top-menu AcknowledgeAllAlarmsCommand clears ALL remaining alarms regardless of active filter.
         vm.AcknowledgeAllAlarmsCommand.Execute(null);
         Assert.Empty(vm.ActiveAlarms);
-        Assert.Equal(4, session.CurrentSnapshot.AcknowledgedAlarms!.Count);
+        Assert.Equal(4, session.CurrentSnapshot.MasterHistory.Count(static e => e.InboxState == EventInboxState.SHELVED));
         session.SnapshotUpdated -= vm.ApplySnapshot;
     }
 

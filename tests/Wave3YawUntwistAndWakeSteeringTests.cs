@@ -118,7 +118,7 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
 
         // 1. Inject yaw-cable-twist-limit-hang wrench -> trips unit with YAW-301 & CableTwistTurns >= 2.85!
-        var twistHangWrench = new EventEnvelope(
+        var twistHangWrench = TestEventFactory.Create(
             EventId: "wrench-yaw-hang",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -155,7 +155,7 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         world = out2.StatePatch!(world);
         Assert.False(world.TurbineFleet.Turbines[0].YawTwistHangFault);
         Assert.Equal(TurbineOperationalState.YAW_CABLE_UNTWIST, world.TurbineFleet.Turbines[0].OperationalState);
-        Assert.Contains(out2.EmittedEvents, e => e.AlarmCode == "YAW-103");
+        Assert.Contains(out2.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "YAW_CABLE_UNTWIST_STARTED");
 
         var events = new List<EventEnvelope>(out2.EmittedEvents);
         for (int t = 3; t <= 14; t++)
@@ -176,7 +176,7 @@ public sealed class Wave3YawUntwistAndWakeSteeringTests
         Assert.True(Math.Abs(tUnwound.SafeTelemetry.YawErrorDeg) <= 1.0, $"Expected nacelle re-aligned into wind, got {tUnwound.SafeTelemetry.YawErrorDeg} deg");
         Assert.True(tUnwound.ParkedByOperator);
         Assert.False(tUnwound.BreakerClosed);
-        Assert.Contains(events, e => e.AlarmCode == "YAW-104" && e.TargetEntityId == "TUR-001");
+        Assert.Contains(events, e => e.Channel == EventChannel.NOTICE && e.EventType == "YAW_CABLE_UNTWIST_COMPLETED" && e.TargetEntityId == "TUR-001");
 
         // 3. Operator explicitly commands Spin-Up / Run -> turbine stages back online and closes breaker cleanly.
         var restartCmd = new CommandEnvelope(

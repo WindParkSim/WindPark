@@ -6,6 +6,14 @@ This archive holds older completed and shipped milestones pruned from [`BACKLOG.
 
 ## ✅ Archived Completed Items
 
+### ✅ `[BL-168]` Rebalance Blade Pitch Feathering, Spin-Down & Spin-Up Aerodynamic Physics
+- **Status:** Complete
+- **Priority:** 🔵 Medium
+- **Approximate Effort:** Medium
+- **Completed:** 2026-12-28
+- **Details:** Rebalance the turbine blade pitch feathering program so spin-down, spin-up, and active pitch regulation respond realistically to live physical conditions rather than fixed linear ramps. Explore coupling rotor RPM and rotational inertia, hub-height wind speed, air density/icing mass, drivetrain archetype (geared vs. direct-drive), yaw misalignment, hydraulic/electric pitch actuator slew limits, and mechanical brake engagement so aerodynamic braking during feathering and aerodynamic acceleration during un-feathering behave authentically across operating envelopes.
+- **Technical Notes:** Primary engine touchpoints: src/engines/turbine-subsystems/TurbineSubsystemsEngine.Operations.cs (SPINNING_DOWN_PITCH, SPINNING_DOWN_BREAKER, SPINNING_DOWN_BRAKE, STARTING_BRAKE_RELEASE, STARTING_GRID_SYNC, normal pitch control), src/engines/turbine-subsystems/TurbineSubsystemsEngine.ThermalAndDiagnostics.cs (ComputeSpinDownStageTicks, ResolveNominalInertiaTicks, ComputeSpinDownBrakeTicks), and src/contracts/Domains/DomainStates.cs (PitchAlgorithmCatalog). Keep UI pitch gauges (TurbineStatusGaugesControl.cs, TurbinePositionDialsControl.cs, GaugeVisualSmoother.cs) cleanly decoupled so they reflect true engine pitch curves without hardcoded ramps. Coordinate with BL-151 (sub-tick actuation timing) and BL-136 (wind dynamics) if scheduled together. Add deterministic headless regression tests covering low/high wind, low/high initial RPM, direct-drive vs. geared inertia, and emergency vs. normal spin-down/spin-up.
+
 ### ✅ `[BL-136]` Realistic Wind Dynamics Subsystem, Wind-Style Boundary Transitions, Weather/Chaos Messaging Refactor & Debug Wind Controls
 - **Status:** Complete
 - **Priority:** 🔵 Medium

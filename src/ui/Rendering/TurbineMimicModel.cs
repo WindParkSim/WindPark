@@ -267,30 +267,28 @@ public sealed record TurbineMimicModel(
 
         bool hasGbxCritAlarm = false;
         bool hasConvCritAlarm = false;
-        if (snapshot.ActiveAlarms is not null)
+        var activeAlerts = snapshot.SafeActiveAlerts;
+        for (int i = 0; i < activeAlerts.Count; i++)
         {
-            for (int i = 0; i < snapshot.ActiveAlarms.Count; i++)
+            var alarm = activeAlerts[i];
+            if (alarm.Severity is not (AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY))
             {
-                var alarm = snapshot.ActiveAlarms[i];
-                if (alarm.Severity is not (AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY))
-                {
-                    continue;
-                }
-                if (!string.Equals(alarm.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)
-                    && !(alarm.EventType?.StartsWith(unit.TurbineId, StringComparison.OrdinalIgnoreCase) ?? false))
-                {
-                    continue;
-                }
+                continue;
+            }
+            if (!string.Equals(alarm.TargetEntityId, unit.TurbineId, StringComparison.OrdinalIgnoreCase)
+                && !(alarm.EventType?.StartsWith(unit.TurbineId, StringComparison.OrdinalIgnoreCase) ?? false))
+            {
+                continue;
+            }
 
-                string desc = $"{alarm.EventType} {alarm.AlarmCode} {alarm.Summary}".ToUpperInvariant();
-                if (desc.Contains("GEAR", StringComparison.Ordinal) || desc.Contains("GBX", StringComparison.Ordinal))
-                {
-                    hasGbxCritAlarm = true;
-                }
-                if (desc.Contains("CONV", StringComparison.Ordinal) || desc.Contains("IGBT", StringComparison.Ordinal))
-                {
-                    hasConvCritAlarm = true;
-                }
+            string desc = $"{alarm.EventType} {alarm.AlarmCode} {alarm.MessageId}".ToUpperInvariant();
+            if (desc.Contains("GEAR", StringComparison.Ordinal) || desc.Contains("GBX", StringComparison.Ordinal))
+            {
+                hasGbxCritAlarm = true;
+            }
+            if (desc.Contains("CONV", StringComparison.Ordinal) || desc.Contains("IGBT", StringComparison.Ordinal))
+            {
+                hasConvCritAlarm = true;
             }
         }
 

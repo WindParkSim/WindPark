@@ -77,17 +77,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 AviationBeaconFaultTick = current.AviationBeaconFaultTick ?? input.Tick,
                                 AviationBeaconFineLevied = false
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"avia-201-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "FAA_AVIATION_BEACON_FAULT",
-                                Severity: AlarmSeverity.WARNING,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "AVIA-201",
-                                Summary: $"{current.TurbineId}: Aviation obstruction beacon strobe fault ({sensorList[sIdx].SensorId}). 48-hour FAA compliance grace window active.",
-                                Metadata: new Dictionary<string, string>
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbFaaBeaconFault(
+                                eventId: $"avia-201-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                sensorId: sensorList[sIdx].SensorId,
+                                controllerModuleId: sensorList[sIdx].ControllerModuleId,
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["sensorId"] = sensorList[sIdx].SensorId,
                                     ["controllerModuleId"] = sensorList[sIdx].ControllerModuleId,
@@ -122,22 +119,25 @@ public sealed partial class TurbineSubsystemsEngine
                             : sensorList[sIdx] with { HardwareFaultActive = true };
                         current = current with { Sensors = sensorList };
                         string formattedWrenchText = FormatWrenchAlarmText(wText, "Telemetry drift or soft glitch detected.");
-                        events.Add(new EventEnvelope(
-                            EventId: $"tur-sens-wrench-{sensorList[sIdx].SensorId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_SENSOR_WRENCH_GLITCH",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "SENS-201" : wCode,
-                            Summary: $"{current.TurbineId}: {sensorList[sIdx].DisplayName}: {formattedWrenchText}",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorId"] = sensorList[sIdx].SensorId,
-                                ["controllerModuleId"] = sensorList[sIdx].ControllerModuleId,
-                                ["sensorSource"] = $"{sensorList[sIdx].DisplayName} ({sensorList[sIdx].ControllerModuleId})"
-                            }));
+                        string normSensCode = (string.IsNullOrWhiteSpace(wCode) ? "SENS-201" : wCode).Trim().ToUpperInvariant();
+                        var sensMeta = new Dictionary<string, string>
+                        {
+                            ["sensorId"] = sensorList[sIdx].SensorId,
+                            ["controllerModuleId"] = sensorList[sIdx].ControllerModuleId,
+                            ["sensorSource"] = $"{sensorList[sIdx].DisplayName} ({sensorList[sIdx].ControllerModuleId})"
+                        };
+                        string sensEventId = $"tur-sens-wrench-{sensorList[sIdx].SensorId}-t{input.Tick}";
+                        events.Add(normSensCode switch
+                        {
+                            "SENS-202" => ScadaEventEmitter.Turbine.EmitAltTurbSensorSpikeGlitch(
+                                sensEventId, input.Tick, current.TurbineId, current.TurbineId, sensorList[sIdx].DisplayName, sensorList[sIdx].SensorId, formattedWrenchText, sensorList[sIdx].ControllerModuleId, metadata: sensMeta),
+                            "SENS-205" => ScadaEventEmitter.Turbine.EmitAltTurbPitchEncoderJitter(
+                                sensEventId, input.Tick, current.TurbineId, current.TurbineId, sensorList[sIdx].DisplayName, sensorList[sIdx].SensorId, formattedWrenchText, sensorList[sIdx].ControllerModuleId, metadata: sensMeta),
+                            "GEAR-201" => ScadaEventEmitter.Turbine.EmitAltTurbOilFloatSensorGlitch(
+                                sensEventId, input.Tick, current.TurbineId, current.TurbineId, sensorList[sIdx].DisplayName, sensorList[sIdx].SensorId, formattedWrenchText, sensorList[sIdx].ControllerModuleId, metadata: sensMeta),
+                            _ => ScadaEventEmitter.Turbine.EmitAltTurbSensorDriftFault(
+                                sensEventId, input.Tick, current.TurbineId, current.TurbineId, sensorList[sIdx].DisplayName, sensorList[sIdx].SensorId, formattedWrenchText, sensorList[sIdx].ControllerModuleId, metadata: sensMeta)
+                        });
                     }
                 }
                 else if (string.Equals(wCat, "CREW_OPERATIONS", StringComparison.OrdinalIgnoreCase)
@@ -161,17 +161,15 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         sensorList[sIdx] = sensorList[sIdx] with { SoftGlitchActive = true };
                         current = current with { Sensors = sensorList };
-                        events.Add(new EventEnvelope(
-                            EventId: $"tur-sens-uncal-{sensorList[sIdx].SensorId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_SENSOR_WRENCH_GLITCH",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "SENS-206",
-                            Summary: $"{current.TurbineId}: {sensorList[sIdx].DisplayName}: Post-service uncalibrated sensor zero-offset slip.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbSensorUncalibratedSlip(
+                            eventId: $"tur-sens-uncal-{sensorList[sIdx].SensorId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            sensorName: sensorList[sIdx].DisplayName,
+                            sensorId: sensorList[sIdx].SensorId,
+                            controllerModuleId: sensorList[sIdx].ControllerModuleId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorId"] = sensorList[sIdx].SensorId,
                                 ["controllerModuleId"] = sensorList[sIdx].ControllerModuleId,
@@ -208,31 +206,29 @@ public sealed partial class TurbineSubsystemsEngine
 
                     if (lockOut)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"pitch-401-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_PITCH_LOCKOUT_CRITICAL",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "PITCH-401",
-                            Summary: $"Pitch safety limit reached (reserve {nextReserve:F0} %; critical limit <= 50.0 %). Pitch protection interlock engaged; remote restart disabled.",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{nextReserve:F0}% (crit <= 50.0%)")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchLockoutCritical(
+                            eventId: $"pitch-401-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            reservePct: nextReserve,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).PitchResv,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcPtch,
+                            readingValue: nextReserve,
+                            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{nextReserve:F0}% (crit <= 50.0%)")));
                     }
                     else
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"pitch-201-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_PITCH_PRESSURE_DIP",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "PITCH-201",
-                            Summary: $"Pitch backup accumulator reserve at {nextReserve:F0} % (warning threshold <= 75.0 %).",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{nextReserve:F0}% (warn <= 75.0%)")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchReserveLow(
+                            eventId: $"pitch-201-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            reservePct: nextReserve,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).PitchResv,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcPtch,
+                            readingValue: nextReserve,
+                            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{nextReserve:F0}% (warn <= 75.0%)")));
                     }
                 }
                 else if (IsMechanicalElectricalWrench(wCat)
@@ -250,17 +246,16 @@ public sealed partial class TurbineSubsystemsEngine
                         YawTwistHangFault = true,
                         Telemetry = tel with { CableTwistTurns = Math.Round(stuckTwist, 3) }
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"yaw-301-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "YAW_CABLE_TWIST_LIMIT_HANG",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "YAW-301",
-                        Summary: $"Yaw cable twist limit switch fault (reading frozen at {stuckTwist:+0.00;-0.00} turns). Automated protective shutdown in progress.",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).YawTwist, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: $"{stuckTwist:+0.00;-0.00} turns (frozen)")));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawTwistSwitchFault(
+                        eventId: $"yaw-301-{current.TurbineId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        twistDisplay: $"{stuckTwist:+0.00;-0.00}",
+                        sensorId: TurbineSensorIds.For(current.TurbineId).YawTwist,
+                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcYawn,
+                        readingValue: stuckTwist,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).YawTwist, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: $"{stuckTwist:+0.00;-0.00} turns (frozen)")));
                     EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "yaw-301");
                 }
                 else if (IsMechanicalElectricalWrench(wCat))
@@ -275,33 +270,30 @@ public sealed partial class TurbineSubsystemsEngine
                             GeneratorFanFaulted = true,
                             Telemetry = tel with { CoolingFlowPct = nextFlow }
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"cool-202-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_COOLING_FLOW_DEGRADED",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "COOL-202",
-                            Summary: $"{current.TurbineId}: Cooling fan contactor chatter; cooling loop flow dropped to {nextFlow:F0}%.",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).GenCool, TurbineControllerIds.For(current.TurbineId).IoGenr, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbCoolingFanChatter(
+                            eventId: $"cool-202-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            flowPct: nextFlow,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).GenCool,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoGenr,
+                            readingValue: nextFlow,
+                            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).GenCool, TurbineControllerIds.For(current.TurbineId).IoGenr, turbineArchetype: current.Archetype)));
                     }
                     else if (string.Equals(mWid, "gearbox-lube-filter-bypass-clog", StringComparison.OrdinalIgnoreCase))
                     {
                         double nextOilTemp = Math.Min(95.0, tel.GearboxOilTempC + 6.0);
                         current = current with { Telemetry = tel with { GearboxOilTempC = nextOilTemp } };
-                        events.Add(new EventEnvelope(
-                            EventId: $"gear-203-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_GEAR_FILTER_BYPASS",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GEAR-203",
-                            Summary: $"{current.TurbineId}: Gearbox inline lube filter high-ΔP bypass active (oil temp {nextOilTemp:F1} °C).",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGearFilterBypass(
+                            eventId: $"gear-203-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            oilTempC: nextOilTemp,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                            readingValue: nextOilTemp,
+                            metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype)));
                     }
                     else if (string.Equals(mWid, "generator-brush-slip-ring-arc", StringComparison.OrdinalIgnoreCase))
                     {
@@ -312,33 +304,29 @@ public sealed partial class TurbineSubsystemsEngine
                             break;
                         }
                         current = current with { Telemetry = tel with { StatorWindingTempC = nextStatorTemp } };
-                        events.Add(new EventEnvelope(
-                            EventId: $"gen-204-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_GENERATOR_BRUSH_ARC",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GEN-204",
-                            Summary: $"{current.TurbineId}: Generator carbon-brush and slip-ring arc warning (stator {nextStatorTemp:F1} °C).",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoGenr, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGeneratorBrushArc(
+                            eventId: $"gen-204-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            statorTempC: nextStatorTemp,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoGenr,
+                            readingValue: nextStatorTemp,
+                            metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoGenr, turbineArchetype: current.Archetype)));
                     }
                     else if (string.Equals(mWid, "pad-transformer-buchholz-gas-bubble", StringComparison.OrdinalIgnoreCase))
                     {
                         double nextXfmrTemp = Math.Min(105.0, tel.TransformerTempC + 6.0);
                         current = current with { Telemetry = tel with { TransformerTempC = nextXfmrTemp } };
-                        events.Add(new EventEnvelope(
-                            EventId: $"xfmr-205-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_XFMR_BUCHHOLZ_PREALARM",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "XFMR-205",
-                            Summary: $"{current.TurbineId}: Pad-mount step-up transformer Buchholz gas pre-alarm ({nextXfmrTemp:F1} °C).",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPadXfmrBuchholzPrealarm(
+                            eventId: $"xfmr-205-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            xfmrTempC: nextXfmrTemp,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            readingValue: nextXfmrTemp,
+                            metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
                     }
                     else
                     {
@@ -348,21 +336,26 @@ public sealed partial class TurbineSubsystemsEngine
                             BreakerClosed = false,
                             ActivePowerMw = 0.0
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"tur-mech-wrench-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_GLITCH_TRIP",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: string.IsNullOrWhiteSpace(wCode) ? "TUR-205" : wCode,
-                            Summary: "Transient subsystem protection fault detected. Automated protective shutdown in progress.",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).PlcConv,
-                                ["sensorSource"] = "Turbine Protection Relay"
-                            }));
+                        var mechMeta = new Dictionary<string, string>
+                        {
+                            ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            ["sensorSource"] = "Turbine Protection Relay"
+                        };
+                        events.Add(string.Equals(wCode, "CONV-301", StringComparison.OrdinalIgnoreCase)
+                            ? ScadaEventEmitter.Turbine.EmitAltTurbConverterGateTransientTrip(
+                                eventId: $"tur-mech-wrench-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                                metadata: mechMeta)
+                            : ScadaEventEmitter.Turbine.EmitAltTurbTransientProtectionTrip(
+                                eventId: $"tur-mech-wrench-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                                metadata: mechMeta));
                         EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, string.IsNullOrWhiteSpace(wCode) ? "tur-205" : wCode.ToLowerInvariant());
                     }
                 }
@@ -419,17 +412,16 @@ public sealed partial class TurbineSubsystemsEngine
                         ActivePowerMw = 0.0,
                         Telemetry = tel
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"vib-401-rime-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_HIGH_VIBRATION_TRIP",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "VIB-401",
-                        Summary: $"Drivetrain CMS vibration at {tel.GearboxVibrationMmS:F1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).CmsVib, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)")));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHighVibrationTrip(
+                        eventId: $"vib-401-rime-{current.TurbineId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        vibMmS: tel.GearboxVibrationMmS,
+                        sensorId: TurbineSensorIds.For(current.TurbineId).CmsVib,
+                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                        readingValue: tel.GearboxVibrationMmS,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).CmsVib, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)")));
                     EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "vib-401");
                 }
                 else if (string.Equals(eid, "latent-defect-manifest", StringComparison.OrdinalIgnoreCase) && targetsThisUnit)
@@ -453,17 +445,16 @@ public sealed partial class TurbineSubsystemsEngine
                             ActivePowerMw = 0.0,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"vib-302-latent-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_ALIGNMENT_VIBRATION_TRIP",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "VIB-302",
-                            Summary: $"Drivetrain CMS vibration at {tel.GearboxVibrationMmS:F1} mm/s (critical limit >= 6.0 mm/s). Automated protective shutdown in progress.",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).CmsVib, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbAlignmentVibrationTrip(
+                            eventId: $"vib-302-latent-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            vibMmS: tel.GearboxVibrationMmS,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).CmsVib,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                            readingValue: tel.GearboxVibrationMmS,
+                            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).CmsVib, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{tel.GearboxVibrationMmS:F1} mm/s (crit >= 6.0)")));
                         EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "vib-302");
                     }
                 }
@@ -492,17 +483,17 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         Telemetry = tel
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"pitch-201-crisis-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_PITCH_BACKUP_DEGRADED",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "PITCH-201",
-                        Summary: $"Pitch backup accumulator reserve at {degradedReserve:F0} % (warning threshold <= 75.0 %).",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{degradedReserve:F0}% (warn <= 75.0%)")));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPitchReserveLow(
+                        eventId: $"pitch-201-crisis-{current.TurbineId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        reservePct: degradedReserve,
+                        sensorId: TurbineSensorIds.For(current.TurbineId).PitchResv,
+                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcPtch,
+                        readingValue: degradedReserve,
+                        eventTypeOverride: "TURBINE_PITCH_BACKUP_DEGRADED",
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).PitchResv, TurbineControllerIds.For(current.TurbineId).PlcPtch, turbineArchetype: current.Archetype, readingDisplay: $"{degradedReserve:F0}% (warn <= 75.0%)")));
                 }
                 else if (string.Equals(eid, "legacy-gearbox-fatigue-cluster", StringComparison.OrdinalIgnoreCase)
                     && current.ModelId.Contains("legacy", StringComparison.OrdinalIgnoreCase))
@@ -518,17 +509,16 @@ public sealed partial class TurbineSubsystemsEngine
                             GearboxVibrationMmS = Math.Min(9.5, curTel.GearboxVibrationMmS + 2.2)
                         }
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"tur-tsb-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "LEGACY_GEARBOX_FATIGUE_ALERT",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GBX-204",
-                        Summary: $"Gearbox sump oil temperature elevated to {nextOilTempC:F1} C (warning threshold >= 85.0 C).",
-                        Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).OilTemp, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{nextOilTempC:F1} C (warn >= 85.0 C)")));
+                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbGearboxOilTempHigh(
+                        eventId: $"tur-tsb-{current.TurbineId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        oilTempC: nextOilTempC,
+                        sensorId: TurbineSensorIds.For(current.TurbineId).OilTemp,
+                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoDrvt,
+                        readingValue: nextOilTempC,
+                        metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).OilTemp, TurbineControllerIds.For(current.TurbineId).IoDrvt, turbineArchetype: current.Archetype, readingDisplay: $"{nextOilTempC:F1} C (warn >= 85.0 C)")));
                 }
                 else if (targetsThisUnit
                     && ev.Metadata.TryGetValue("forcesTrip", out var ft)
@@ -541,21 +531,27 @@ public sealed partial class TurbineSubsystemsEngine
                         BreakerClosed = false,
                         ActivePowerMw = 0.0
                     };
-                    events.Add(new EventEnvelope(
-                        EventId: $"tur-ev-trip-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_EVENT_FAULT_TRIP",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: string.IsNullOrWhiteSpace(ac) ? "TUR-401" : ac,
-                        Summary: "Critical subsystem protection fault detected. Automated protective shutdown in progress.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).PlcConv,
-                            ["sensorSource"] = "Turbine Protection Relay"
-                        }));
+                    var tripMeta = new Dictionary<string, string>
+                    {
+                        ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).PlcConv,
+                        ["sensorSource"] = "Turbine Protection Relay"
+                    };
+                    events.Add(string.Equals(ac, "ELEC-402", StringComparison.OrdinalIgnoreCase)
+                        ? ScadaEventEmitter.Turbine.EmitAltTurbConverterGroundFaultTrip(
+                            eventId: $"tur-ev-trip-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            eventTypeOverride: "TURBINE_EVENT_FAULT_TRIP",
+                            metadata: tripMeta)
+                        : ScadaEventEmitter.Turbine.EmitAltTurbCriticalProtectionTrip(
+                            eventId: $"tur-ev-trip-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            metadata: tripMeta));
                     EmitProtectiveShutdownComplete(events, current.TurbineId, input.Tick, "tur-401");
                 }
             }

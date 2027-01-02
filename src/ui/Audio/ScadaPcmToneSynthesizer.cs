@@ -29,6 +29,7 @@ public static class ScadaPcmToneSynthesizer
             ScadaAudioSoundId.SECURITY_INTRUSION => SynthSecurityElectronicGrowl(),
             ScadaAudioSoundId.SEVERE_WEATHER_EMERGENCY => SynthSevereWeatherSwell(),
             ScadaAudioSoundId.CRITICAL_ALARM => SynthCriticalAlternatingHiLo(),
+            ScadaAudioSoundId.URGENT_RADIO_DISPATCH => SynthUrgentRadioDispatch(),
             ScadaAudioSoundId.WARNING_ALARM => SynthWarningLongTone(),
             ScadaAudioSoundId.INFO_ADVISORY => SynthInfoElectronicBell(),
             ScadaAudioSoundId.INBOX_MESSAGE => SynthInboxMessageRisingFifth(),
@@ -246,6 +247,40 @@ public static class ScadaPcmToneSynthesizer
         }
 
         return NormalizePeak(buf, 0.85);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3b. [P6] Urgent Radio / Dispatch Transmission — Crisp Dual-Pulse VHF Trunked Radio Chirp
+    // -------------------------------------------------------------------------
+    private static double[] SynthUrgentRadioDispatch()
+    {
+        const double totalSec = 0.52;
+        var buf = new double[(int)Math.Round(totalSec * SampleRateHz)];
+
+        // Two crisp trunked-radio PTT chirps (1240 Hz -> 1560 Hz) followed by a brief 980 Hz dispatch ack pip.
+        (double StartSec, double DurSec, double FreqHz, double Gain)[] pips =
+        [
+            (0.015, 0.085, 1240.0, 0.78),
+            (0.125, 0.085, 1560.0, 0.84),
+            (0.245, 0.140, 1320.0, 0.72)
+        ];
+
+        foreach (var (startSec, durSec, freq, gain) in pips)
+        {
+            int startIdx = (int)Math.Round(startSec * SampleRateHz);
+            int len = (int)Math.Round(durSec * SampleRateHz);
+            for (int i = 0; i < len && (startIdx + i) < buf.Length; i++)
+            {
+                double t = i / (double)SampleRateHz;
+                double tone = 0.76 * Math.Sin(TwoPi * freq * t)
+                    + 0.18 * Math.Sin(TwoPi * (freq * 2.0) * t)
+                    + 0.06 * Math.Sin(TwoPi * (freq * 3.0) * t);
+                double env = TrapezoidEnvelope(i, len, attackMs: 4, releaseMs: 12);
+                buf[startIdx + i] += env * gain * tone;
+            }
+        }
+
+        return NormalizePeak(buf, 0.82);
     }
 
     // -------------------------------------------------------------------------

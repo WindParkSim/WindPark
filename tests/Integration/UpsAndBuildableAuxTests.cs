@@ -400,7 +400,7 @@ public sealed class UpsAndBuildableAuxTests
             })));
         await session.StepOnceAsync();
         Assert.Empty(session.CurrentSnapshot.WorkEmergency.WorkOrders ?? []);
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a =>
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, static a =>
             a.EventType == "WORK_ORDER_REJECTED" && a.AlarmCode == "WO-202" && a.TargetEntityId == "BES-001");
 
         // 2. Attempting to trigger BESS HVAC fault via Debug Tools on unbuilt BESS must never emit BESS-201/301/401 or FIRE-402.
@@ -420,7 +420,7 @@ public sealed class UpsAndBuildableAuxTests
 
         var after = session.CurrentSnapshot;
         Assert.False(after.PlantBessGrid.BessHvacFaulted);
-        Assert.DoesNotContain(after.ActiveAlarms, static a =>
+        Assert.DoesNotContain(after.ActiveAlerts, static a =>
             a.AlarmCode is "BESS-201" or "BESS-301" or "BESS-401" or "FIRE-402");
 
         // 3. Directly feeding INTERNAL_EVENT_EFFECT (bess-thermal-runaway-cascade) into PlantBessGridEngine
@@ -429,7 +429,7 @@ public sealed class UpsAndBuildableAuxTests
             economyProfile: bundle.Map.EconomyProfile,
             marketProfile: bundle.Map.SafeMarketProfile,
             mapMaxPads: bundle.Map.MaxPads);
-        var injectedEvent = new EventEnvelope(
+        var injectedEvent = TestEventFactory.Create(
             EventId: "int-bess-runaway-test",
             Tick: greenfieldWorld.Tick + 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

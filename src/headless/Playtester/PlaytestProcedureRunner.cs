@@ -83,7 +83,7 @@ public static class PlaytestProcedureRunner
         ScadaSnapshot snapshot = ScadaSnapshotProjector.Project(orchestrator.CurrentState, [], []);
         void ObserveSnapshot(ScadaSnapshot snap, IReadOnlyList<EventEnvelope> emitted)
         {
-            foreach (var alarm in snap.ActiveAlarms)
+            foreach (var alarm in snap.SafeActiveAlerts.Concat(snap.SafeActiveMessages))
             {
                 if (!string.IsNullOrWhiteSpace(alarm.AlarmCode))
                 {
@@ -181,7 +181,7 @@ public static class PlaytestProcedureRunner
                         {
                             bool match = (step.AlarmEverSeen == true)
                                 ? alarmsSeen.Contains(step.AlarmCode)
-                                : snapshot.ActiveAlarms.Any(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
+                                : snapshot.SafeActiveAlerts.Concat(snapshot.SafeActiveMessages).Any(a => string.Equals(a.AlarmCode, step.AlarmCode, StringComparison.OrdinalIgnoreCase));
                             if (match)
                             {
                                 satisfied = true;
@@ -263,7 +263,7 @@ public static class PlaytestProcedureRunner
             Passed: failures.Count == 0,
             Failures: failures,
             AlarmsSeen: alarmsSeen.OrderBy(a => a, StringComparer.OrdinalIgnoreCase).ToList(),
-            ActiveAlarmCount: snapshot.ActiveAlarms.Count,
+            ActiveAlarmCount: snapshot.SafeActiveAlerts.Count,
             CompletedWorkOrders: completedCount,
             ChaosFirewallIntact: firewallOk,
             NoNaNOrInfinity: finiteOk,

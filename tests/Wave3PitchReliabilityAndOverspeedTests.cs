@@ -24,7 +24,7 @@ public sealed class Wave3PitchReliabilityAndOverspeedTests
         var engine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
         var rng = new DeterministicRng(75031UL, "turbine-subsystems", 1);
 
-        EventEnvelope MakePitchDipWrench(long tick) => new(
+        EventEnvelope MakePitchDipWrench(long tick) => TestEventFactory.Create(
             EventId: $"wrench-pitch-{tick}",
             Tick: tick,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -97,7 +97,7 @@ public sealed class Wave3PitchReliabilityAndOverspeedTests
         Assert.Contains(out5.EmittedEvents, e => e.EventType == "PITCH_LOCKOUT_COMMAND_BLOCKED" && e.AlarmCode == "PITCH-401");
 
         // 5. Physical pw-rotor-blade-service completion clears PitchLockoutActive, resets PitchTripCount & restores 100% reserve!
-        var workDoneEv = new EventEnvelope(
+        var workDoneEv = TestEventFactory.Create(
             EventId: "wo-done-pitch",
             Tick: 6,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,

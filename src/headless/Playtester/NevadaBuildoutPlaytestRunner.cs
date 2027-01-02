@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -250,11 +251,12 @@ public static class NevadaBuildoutPlaytestRunner
             }
 
             bool sawNewAlarm = false;
-            foreach (var alarm in snap.ActiveAlarms)
+            foreach (var alarm in snap.SafeActiveAlerts.Concat(snap.SafeActiveMessages))
             {
                 if (!seenAlarmIds.Add(alarm.EventId)) continue;
                 sawNewAlarm = true;
                 string code = string.IsNullOrWhiteSpace(alarm.AlarmCode) ? alarm.EventType : alarm.AlarmCode!;
+                string renderedSummary = MessageCatalog.Default.FormatSummary(alarm);
                 if (alarmStats.TryGetValue(code, out var existing))
                 {
                     bool upgradeSample = alarm.Severity > existing.MaxSev;
@@ -265,11 +267,11 @@ public static class NevadaBuildoutPlaytestRunner
                         existing.FirstTick,
                         snap.Tick,
                         upgradeSample ? (alarm.TargetEntityId ?? "SITE") : existing.Entity,
-                        upgradeSample ? alarm.Summary : existing.Summary);
+                        upgradeSample ? renderedSummary : existing.Summary);
                 }
                 else
                 {
-                    alarmStats[code] = (alarm.Severity, 1, snap.Tick, snap.Tick, alarm.TargetEntityId ?? "SITE", alarm.Summary);
+                    alarmStats[code] = (alarm.Severity, 1, snap.Tick, snap.Tick, alarm.TargetEntityId ?? "SITE", renderedSummary);
                 }
 
                 if (code is "EXP-201" or "EXP-202" or "EXP-203" or "EXP-204" or "EXP-205"
@@ -281,20 +283,18 @@ public static class NevadaBuildoutPlaytestRunner
                         "WORKFLOW_ALARM",
                         snap.Tick,
                         $"{code} on {alarm.TargetEntityId ?? "SITE"}",
-                        alarm.Summary);
+                        renderedSummary);
                 }
             }
 
-            if (snap.OperationalLog is not null)
+            foreach (var ev in snap.SafeMasterHistory)
             {
-                foreach (var entry in snap.OperationalLog)
+                if (ev.Channel != EventChannel.NOTICE || ev.Notice?.NoticeTag != NoticeTag.COMMAND) continue;
+                if (!seenOpLogIds.Add(ev.EventId)) continue;
+                string summary = MessageCatalog.Default.FormatSummary(ev);
+                if (summary.Contains("rejected", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!seenOpLogIds.Add(entry.EntryId)) continue;
-                    if (entry.Summary.Contains("rejected", StringComparison.OrdinalIgnoreCase)
-                        && entry.Category == OperationalLogCategory.COMMAND)
-                    {
-                        engineRejected++;
-                    }
+                    engineRejected++;
                 }
             }
 
@@ -317,8 +317,8 @@ public static class NevadaBuildoutPlaytestRunner
                 }
             }
 
-            // Acknowledge alarms in batches so MaxRetainedAlarms=50 never hides later alarms.
-            if (snap.ActiveAlarms.Count >= 12)
+            // Acknowledge alarms in batches so active alert inbox never saturates during 4-week soak.
+            if (snap.SafeActiveAlerts.Count >= 12)
             {
                 Send(CommandType.ACKNOWLEDGE_ALARM, EngineId.PLANT_BESS_GRID, "SCADA-ALARMS");
             }

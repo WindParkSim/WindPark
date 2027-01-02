@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -73,7 +74,7 @@ public sealed class NevadaPlaytestFixesTests
             CommandType.DEBUG_GRID_ECONOMY_OVERRIDE, new Dictionary<string, string> { ["action"] = "SET_AGC_CURTAILMENT_CAP", ["value"] = "2.0" }));
         var tick1 = await orch.StepTickAsync();
         Assert.DoesNotContain(tick1.EmittedEvents, e => e.AlarmCode == "GRID-206");
-        Assert.Contains(tick1.EmittedEvents, e => e.AlarmCode == "GRID-115" && e.Severity == AlarmSeverity.INFO);
+        Assert.Contains(tick1.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == EventTypes.IsoAgcCurtailmentNotice);
 
         // Now verify constraining live output on Texas fires WARNING (never CRITICAL).
         var (tx, txWorld) = LoadMap("texas-high-plains", windMps: 11.0);
@@ -144,8 +145,8 @@ public sealed class NevadaPlaytestFixesTests
         var r3 = await orch.StepTickAsync();
         Assert.True(r3.WorldState.TurbineFleet.Turbines[0].LotoLocked);
         Assert.True(r3.WorldState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").LotoLocked);
-        Assert.Contains(r3.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == tid);
-        Assert.Contains(r3.EmittedEvents, e => e.AlarmCode == "LOTO-101" && e.TargetEntityId == "FDR-001");
+        Assert.Contains(r3.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "TURBINE_LOTO_ENGAGED" && e.TargetEntityId == tid);
+        Assert.Contains(r3.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_LOTO_ENGAGED" && e.TargetEntityId == "FDR-001");
     }
 
     [Fact]
@@ -219,7 +220,7 @@ public sealed class NevadaPlaytestFixesTests
 
         await using var orch = new SimulationOrchestrator(51007UL, 1, readyWorld, CreateEngines(nv), enforceWallClockWatchdog: false);
         var commissioned = await orch.StepTickAsync();
-        Assert.Contains(commissioned.EmittedEvents, e => e.AlarmCode == "EXP-121");
+        Assert.Contains(commissioned.EmittedEvents, e => e.EventType == "BESS_RACK_COMMISSIONED" && e.Channel == EventChannel.NOTICE);
         Assert.NotNull(commissioned.WorldState.WorkEmergency.ActiveBessConstructionProject);
         Assert.True(commissioned.WorldState.WorkEmergency.ActiveBessConstructionProject!.IsDemobilizing);
 
@@ -275,7 +276,7 @@ public sealed class NevadaPlaytestFixesTests
         var lotoReq = ordered.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "LOTO-200");
         Assert.NotNull(lotoReq);
         Assert.Equal("TUR-001", lotoReq!.TargetEntityId);
-        Assert.Contains("TUR-001", lotoReq.Summary);
+        Assert.Contains("TUR-001", MessageCatalog.Default.FormatSummary(lotoReq));
 
         // Fast-forward crane mobilization to verify EXP-103 (INFO), EXP-104 copy, DEMOBILIZING, LOG-105, and LOTO-102.
         var mobilizedWorld = ordered.WorldState with
@@ -298,11 +299,11 @@ public sealed class NevadaPlaytestFixesTests
             if (last.WorldState.WorkEmergency.ActiveConstructionProject is null) break;
         }
 
-        var exp103 = Assert.Single(collected, e => e.AlarmCode == "EXP-103");
-        Assert.Equal(AlarmSeverity.INFO, exp103.Severity);
-        var exp104 = Assert.Single(collected, e => e.AlarmCode == "EXP-104");
-        Assert.Equal("TUR-002 has been commissioned and is ready for service.", exp104.Summary);
-        Assert.Contains(collected, e => e.AlarmCode == "LOG-105");
+        var exp103 = Assert.Single(collected, e => e.MessageId == "NTC_WORK_CONSTRUCTION_STAGE4_CLEAR");
+        Assert.Equal(EventChannel.NOTICE, exp103.Channel);
+        var exp104 = Assert.Single(collected, e => e.MessageId == "NTC_WORK_TURBINE_COMMISSIONED");
+        Assert.Equal("TUR-002 has been commissioned and is ready for service.", MessageCatalog.Default.FormatSummary(exp104));
+        Assert.Contains(collected, e => e.EventType == "CRANE_RELEASED" && e.Channel == EventChannel.NOTICE);
         Assert.Contains(collected, e => e.AlarmCode == "LOTO-102");
         Assert.Null(last!.WorldState.WorkEmergency.ActiveConstructionProject);
     }

@@ -151,7 +151,7 @@ public sealed class YawUntwistPhysicalRotationTests
                 Assert.True(u.YawUntwistRealigning);
             }
 
-            if (events.Any(static e => e.AlarmCode == "YAW-104"))
+            if (events.Any(static e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED"))
             {
                 sawYaw104 = true;
                 tickCompleted = t;
@@ -202,7 +202,7 @@ public sealed class YawUntwistPhysicalRotationTests
                 Assert.Equal(290.0, u.SafeTelemetry.YawAngleDeg);
             }
 
-            if (events.Any(static e => e.AlarmCode == "YAW-104"))
+            if (events.Any(static e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED"))
             {
                 sawYaw104 = true;
                 break;
@@ -236,7 +236,7 @@ public sealed class YawUntwistPhysicalRotationTests
             {
                 everRealigned = true;
             }
-            if (events.Any(static e => e.AlarmCode == "YAW-104"))
+            if (events.Any(static e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED"))
             {
                 tickCompleted = t;
                 break;
@@ -264,7 +264,7 @@ public sealed class YawUntwistPhysicalRotationTests
             CommandEnvelope[] cmds = t == 1 ? [UntwistCommand(0)] : [];
             var (next, events) = await StepAsync(engine, world, t, stepMinutes: 1, cmds);
             world = next;
-            if (events.Any(static e => e.AlarmCode == "YAW-104"))
+            if (events.Any(static e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED"))
             {
                 tickCompleted = t;
                 break;
@@ -327,7 +327,7 @@ public sealed class YawUntwistPhysicalRotationTests
         {
             var (next, events) = await StepAsync(engine, world, t, stepMinutes: 1);
             world = next;
-            if (events.Any(static e => e.AlarmCode == "YAW-104"))
+            if (events.Any(static e => e.EventType == "YAW_CABLE_UNTWIST_COMPLETED"))
             {
                 completed = true;
                 break;

@@ -132,11 +132,11 @@ public sealed class Bl176Wave1RegressionTests
         // Tick 1: ChaosEngine emits INTERNAL_WILDLIFE_STRIKE_DISCOVERED; Tick 2: WeatherSiteEngine emits WILD-301 & PlantBessGridEngine settles fine.
         var snap = await session.StepOnceAsync();
 
-        Assert.Contains(snap.ActiveAlarms, static a =>
+        Assert.Contains(snap.ActiveAlerts, static a =>
             a.AlarmCode == "WILD-301"
             && a.SourceEngine == EngineId.WEATHER_SITE
             && a.Visibility == EventVisibility.PLAYER_SCADA);
-        Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+        Assert.DoesNotContain(snap.ActiveAlerts, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
         Assert.True(snap.PlantBessGrid.CashBalanceUsd <= cashBefore - 30_000.0);
     }
 
@@ -230,7 +230,7 @@ public sealed class Bl176Wave1RegressionTests
         var (_, baseWorld) = LoadBaseWorld();
         var wxEngine = new WeatherSiteEngine();
 
-        var heldOpenEvent = new EventEnvelope(
+        var heldOpenEvent = TestEventFactory.Create(
             "pacs-open-1", 1, EngineId.WORK_FLEET_EMERGENCY, "GAT-001",
             "CREW_PACS_ACCESS", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null,
             "Fatigued crew left gate open.",
@@ -402,11 +402,11 @@ public sealed class Bl176Wave1RegressionTests
             CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>())).IsValid);
 
         // Optimistic t = 0 ms EMERG-401 alarm appears immediately before the tick runs.
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
 
         // On ticks 1..3, LOTO engages (3-tick verification) and EMERGENCY_STOP_TURBINE is rejected -> optimistic EMERG-401 must roll back cleanly.
         var afterTick = await session.StepOnceAsync();
-        Assert.DoesNotContain(afterTick.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
+        Assert.DoesNotContain(afterTick.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == tid);
         await session.StepOnceAsync();
         await session.StepOnceAsync();
         Assert.Equal([$"{tid}-LOTO-SW"], session.GetSensorAlertCounts().Keys.ToArray());

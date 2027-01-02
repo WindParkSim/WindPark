@@ -156,17 +156,13 @@ public sealed partial class TurbineSubsystemsEngine
                         LastServiceMinuteOfDay = currentMin
                     };
                     var rSpec = TurbineRetrofitCatalog.Find(normId);
-                    events.Add(new EventEnvelope(
-                        EventId: $"rtrf-ok-{current.TurbineId}-{normId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "TURBINE_RETROFIT_COMMISSIONED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "RETROFIT-101",
-                        Summary: $"{current.TurbineId}: OEM Hardware Retrofit [{rSpec?.DisplayName ?? normId}] commissioned and active.",
-                        Metadata: new Dictionary<string, string>
+                    events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbRetrofitCommissioned(
+                        eventId: $"rtrf-ok-{current.TurbineId}-{normId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: current.TurbineId,
+                        unitId: current.TurbineId,
+                        retrofitName: rSpec?.DisplayName ?? normId,
+                        metadata: new Dictionary<string, string>
                         {
                             ["retrofitId"] = normId,
                             ["sensorSource"] = "OEM Hardware Retrofit Sign-Off"
@@ -236,37 +232,44 @@ public sealed partial class TurbineSubsystemsEngine
                     };
                     var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
                     string bearingFindingNote = BuildBearingDiagnosticFinding(current, internalState);
-                    events.Add(new EventEnvelope(
-                        EventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: current.TurbineId,
-                        EventType: "ROUTINE_COMPLIANCE_PASSED",
-                        Severity: (yawFinding || bearingFindingNote.Length > 0) ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "MAINT-104",
-                        Summary: $"{current.TurbineId}: Routine compliance inspection passed (Day {currentDay}). Certified through Day {nextDue}.{yawBrakeNote}{yawMotorNote}{bearingFindingNote}",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "On-Site Compliance & Safety Inspector",
-                            ["lastComplianceDay"] = currentDay.ToString(),
-                            ["nextComplianceDueDay"] = nextDue.ToString(),
-                            ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
-                            ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
-                        }));
+                    string compNotes = $"{yawBrakeNote}{yawMotorNote}{bearingFindingNote}";
+                    var compMeta = new Dictionary<string, string>
+                    {
+                        ["sensorSource"] = "On-Site Compliance & Safety Inspector",
+                        ["lastComplianceDay"] = currentDay.ToString(),
+                        ["nextComplianceDueDay"] = nextDue.ToString(),
+                        ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
+                        ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
+                    };
+                    events.Add((yawFinding || bearingFindingNote.Length > 0)
+                        ? ScadaEventEmitter.Turbine.EmitAltTurbRoutineComplianceFindings(
+                            eventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            dayNumber: currentDay,
+                            nextDueDay: nextDue,
+                            findingsNote: compNotes,
+                            metadata: compMeta)
+                        : ScadaEventEmitter.Turbine.EmitMsgTurbRoutineCompliancePassed(
+                            eventId: $"maint-passed-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            dayNumber: currentDay,
+                            nextDueDay: nextDue,
+                            statusNote: compNotes,
+                            metadata: compMeta));
                     if (lpsNeededRefurb)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"lps-refurb-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "LPS_GROUNDING_REFURBISHED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LPS-102",
-                            Summary: $"{current.TurbineId}: Routine LPS continuity check detected receptor wear (est. {prevLpsPct:F0}%) after {tel.LightningStrikeCount} logged strike(s). Down-conductor and tip receptors restored to 100%.",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbLpsGroundingRefurbished(
+                            eventId: $"lps-refurb-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            prevLpsPct: prevLpsPct,
+                            strikeCount: tel.LightningStrikeCount,
+                            metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).LpsCnt, TurbineControllerIds.For(current.TurbineId).RtuCms, turbineArchetype: current.Archetype)));
                     }
                 }
                 else if (string.Equals(workType, nameof(WorkOrderType.LONGEVITY_INSPECTION), StringComparison.OrdinalIgnoreCase))
@@ -284,27 +287,38 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceDay = currentDay,
                             LastServiceMinuteOfDay = currentMin
                         };
-                        string delamNote = delamFound
-                            ? "Thermal anomaly: subsurface composite delamination detected near outer blade span."
+                        var droneMeta = new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "External Contractor UAV Blade Inspection Report",
+                            ["measuredLeePct"] = $"{measuredLee:F1}%",
+                            ["delaminationDetected"] = delamFound ? "true" : "false"
+                        };
+                        string droneEventId = $"bld-drone-{current.TurbineId}-t{input.Tick}";
+                        events.Add(delamFound
+                            ? ScadaEventEmitter.Turbine.EmitAltTurbDroneBladeDelamination(
+                                eventId: droneEventId,
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                dayNumber: currentDay,
+                                metadata: droneMeta)
                             : (measuredLee >= 35.0
-                                ? $"Elevated leading-edge erosion measured at {measuredLee:F1}%."
-                                : $"Blade leading edges measured at {measuredLee:F1}% erosion (within nominal tolerance; no delamination).");
-                        events.Add(new EventEnvelope(
-                            EventId: $"bld-drone-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "BLADE_DRONE_INSPECTION_REPORT",
-                            Severity: delamFound || measuredLee >= 35.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: delamFound || measuredLee >= 35.0 ? "BLD-205" : "BLD-105",
-                            Summary: $"{current.TurbineId}: Drone Optical/Thermal Blade Survey (Day {currentDay}): {delamNote}",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "External Contractor UAV Blade Inspection Report",
-                                ["measuredLeePct"] = $"{measuredLee:F1}%",
-                                ["delaminationDetected"] = delamFound ? "true" : "false"
-                            }));
+                                ? ScadaEventEmitter.Turbine.EmitAltTurbDroneBladeErosion(
+                                    eventId: droneEventId,
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    dayNumber: currentDay,
+                                    leePct: measuredLee,
+                                    metadata: droneMeta)
+                                : ScadaEventEmitter.Turbine.EmitMsgTurbDroneBladeSurveyOk(
+                                    eventId: droneEventId,
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    dayNumber: currentDay,
+                                    leePct: measuredLee,
+                                    metadata: droneMeta)));
                     }
                     else
                     {
@@ -318,7 +332,9 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin
                         };
 
-                        string oilLabel = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS ? "Main Bearing Lube" : "Gearbox Oil";
+                        bool isDd = current.Archetype == DrivetrainArchetype.DIRECT_DRIVE_SYNCHRONOUS;
+                        string oilLabel = isDd ? "Main Bearing Lube" : "Gearbox Oil";
+                        string oilLabelKey = isDd ? "oil_label.main_bearing" : "oil_label.gearbox";
                         string htrNote = capabilities is null || capabilities.HasBladeHeaterSystem
                             ? $" Blade Heater: {current.BladeHeaterHoursSinceService:F1}/720 hr since service ({(current.BladeHeaterFaulted ? "FAULTED" : "OK")})."
                             : string.Empty;
@@ -326,36 +342,45 @@ public sealed partial class TurbineSubsystemsEngine
                             ? $" Active HVAC: {current.HvacHoursSinceLastService:F1}/720 hr since service ({(current.HvacCoolingFaulted ? "CHILLER FAULT" : (current.HvacDamperJammed ? "DAMPER JAM" : "OK"))})."
                             : string.Empty;
                         var (yawBrakeNote, yawMotorNote, yawFinding) = BuildYawBrakeAndMotorInspectionNotes(current, tel);
-                        string sealNote = current.HousingSealIntegrityPct < 75.0
-                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{htrNote}{hvacNote}{yawBrakeNote}{yawMotorNote}"
-                            : $"Nacelle seal nominal ({current.HousingSealIntegrityPct:F0}%). {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{htrNote}{hvacNote}{yawBrakeNote}{yawMotorNote} Longevity boost applied.";
+                        string detailNotes = $"{htrNote}{hvacNote}{yawBrakeNote}{yawMotorNote}";
+                        string findingBody = current.HousingSealIntegrityPct < 75.0
+                            ? $"Field inspection finding: Degraded nacelle housing seal measured at {current.HousingSealIntegrityPct:F0}%.{detailNotes}"
+                            : $"Field inspection finding: Nacelle seal {current.HousingSealIntegrityPct:F0}%. {oilLabel}: {tel.GearboxOilLevelPct:F1}%.{detailNotes}";
                         bool anyFinding = current.HousingSealIntegrityPct < 75.0
                             || tel.GearboxOilLevelPct <= LowGearOilThresholdPct
                             || current.BladeHeaterFaulted
                             || current.HvacCoolingFaulted
                             || current.HvacDamperJammed
                             || yawFinding;
-                        events.Add(new EventEnvelope(
-                            EventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "INSPECTION_REPORT_READY",
-                            Severity: anyFinding ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: anyFinding ? "CMS-305" : "CMS-100",
-                            Summary: $"{current.TurbineId}: {sealNote}",
-                            Metadata: new Dictionary<string, string>
-                            {
-                                ["sensorSource"] = "Manual Field Inspection Report (Nacelle Crew)",
-                                ["targetSubsystem"] = subsystem ?? "YAW_TOWER_NACELLE",
-                                ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
-                                ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
-                                ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}",
-                                ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}",
-                                ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
-                                ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
-                            }));
+                        var inspMeta = new Dictionary<string, string>
+                        {
+                            ["sensorSource"] = "Manual Field Inspection Report (Nacelle Crew)",
+                            ["targetSubsystem"] = subsystem ?? "YAW_TOWER_NACELLE",
+                            ["measuredSealPct"] = $"{current.HousingSealIntegrityPct:F0}%",
+                            ["gearboxOilPct"] = $"{tel.GearboxOilLevelPct:F1}%",
+                            ["bladeHeaterServiceHours"] = $"{current.BladeHeaterHoursSinceService:F1}",
+                            ["hvacServiceHours"] = $"{current.HvacHoursSinceLastService:F1}",
+                            ["yawBrakePadDepthMm"] = $"{tel.YawBrakePadDepthMm:F1}",
+                            ["yawMotorTempC"] = $"{tel.YawMotorTempC:F1}"
+                        };
+                        events.Add(anyFinding
+                            ? ScadaEventEmitter.Turbine.EmitAltTurbLongevityInspectionFinding(
+                                eventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                reportBody: findingBody,
+                                metadata: inspMeta)
+                            : ScadaEventEmitter.Turbine.EmitMsgTurbLongevityInspectionOk(
+                                eventId: $"inspect-report-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                sealPct: current.HousingSealIntegrityPct,
+                                oilLabelKey: oilLabelKey,
+                                oilPct: tel.GearboxOilLevelPct,
+                                detailNotes: detailNotes,
+                                metadata: inspMeta));
                     }
                 }
                 else if (string.Equals(subsystem, nameof(WorkOrderSubsystem.DRIVETRAIN_GEARBOX), StringComparison.OrdinalIgnoreCase))
@@ -382,17 +407,13 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"gear-flush-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "GEARBOX_OIL_FLUSH_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GEAR-105",
-                            Summary: $"Gearbox kidney-loop oil flush and filtration complete. {TurbineSensorIds.For(current.TurbineId).OilDebris} cleared to nominal.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbGearboxOilFlushOk(
+                            eventId: $"gear-flush-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).OilDebris,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else if (string.Equals(gearTpl, "pw-gearbox-oil-service", StringComparison.OrdinalIgnoreCase))
                     {
@@ -412,17 +433,12 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"gear-oil-svc-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "GEARBOX_OIL_SERVICE_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "GEAR-106",
-                            Summary: $"Gearbox oil top-off and filter service complete ({current.TurbineId} oil restored to 100.0%).",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Oil Service")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbGearboxOilServiceOk(
+                            eventId: $"gear-oil-svc-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Oil Service")));
                     }
                     else
                     {
@@ -530,17 +546,13 @@ public sealed partial class TurbineSubsystemsEngine
                         var coolType = capabilities?.NacelleCoolingType ?? NacelleCoolingType.ACTIVE_HVAC_CHILLER;
                         if (coolType == NacelleCoolingType.PASSIVE_VENT)
                         {
-                            events.Add(new EventEnvelope(
-                                EventId: $"hvac-test-na-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "HVAC_DAMPER_TEST_COMPLETED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HVAC-105",
-                                Summary: $"HVAC/damper test skipped: model {current.ModelId} uses passive louver ventilation.",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
+                            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbHvacTestSkipped(
+                                eventId: $"hvac-test-na-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                modelId: current.ModelId,
+                                metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -553,17 +565,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 if (coolType == NacelleCoolingType.ACTIVE_HVAC_CHILLER && !chillerFault && hvacTestRng.NextUnitDouble() < 0.30)
                                 {
                                     chillerFault = true;
-                                    events.Add(new EventEnvelope(
-                                        EventId: $"hvac-401-test-{current.TurbineId}-t{input.Tick}",
-                                        Tick: input.Tick,
-                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                        TargetEntityId: current.TurbineId,
-                                        EventType: "HVAC_CHILLER_FAULT",
-                                        Severity: AlarmSeverity.CRITICAL,
-                                        Visibility: EventVisibility.PLAYER_SCADA,
-                                        AlarmCode: "HVAC-401",
-                                        Summary: "Nacelle HVAC chiller failed to run during load test (status OFF, output 0 kW).",
-                                        Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle HVAC Chiller Status Contact ({TurbineSensorIds.For(current.TurbineId).HvacRun})",
+                                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacChillerTestFault(
+                                        eventId: $"hvac-401-test-{current.TurbineId}-t{input.Tick}",
+                                        tick: input.Tick,
+                                        targetEntityId: current.TurbineId,
+                                        unitId: current.TurbineId,
+                                        sensorId: TurbineSensorIds.For(current.TurbineId).HvacRun,
+                                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                                        metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle HVAC Chiller Status Contact ({TurbineSensorIds.For(current.TurbineId).HvacRun})",
                                             controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
                                             sensorId: TurbineSensorIds.For(current.TurbineId).HvacRun,
                                             readingDisplay: "OFF (FAULT)")));
@@ -571,17 +580,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 if (!damperJam && hvacTestRng.NextUnitDouble() < 0.30)
                                 {
                                     damperJam = true;
-                                    events.Add(new EventEnvelope(
-                                        EventId: $"hvac-402-test-{current.TurbineId}-t{input.Tick}",
-                                        Tick: input.Tick,
-                                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                        TargetEntityId: current.TurbineId,
-                                        EventType: "HVAC_DAMPER_JAMMED",
-                                        Severity: AlarmSeverity.CRITICAL,
-                                        Visibility: EventVisibility.PLAYER_SCADA,
-                                        AlarmCode: "HVAC-402",
-                                        Summary: "Nacelle intake louver damper actuator failed to reach commanded position during test.",
-                                        Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle Intake Damper Position Sensor ({TurbineSensorIds.For(current.TurbineId).DampPos})",
+                                    events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacDamperTestJammed(
+                                        eventId: $"hvac-402-test-{current.TurbineId}-t{input.Tick}",
+                                        tick: input.Tick,
+                                        targetEntityId: current.TurbineId,
+                                        unitId: current.TurbineId,
+                                        sensorId: TurbineSensorIds.For(current.TurbineId).DampPos,
+                                        controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                                        metadata: BuildWorkOrderMetadata(ev.Metadata, $"Nacelle Intake Damper Position Sensor ({TurbineSensorIds.For(current.TurbineId).DampPos})",
                                             controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
                                             sensorId: TurbineSensorIds.For(current.TurbineId).DampPos,
                                             readingDisplay: "JAMMED")));
@@ -605,17 +611,14 @@ public sealed partial class TurbineSubsystemsEngine
                             if (!chillerFault && !damperJam)
                             {
                                 double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvc, 1));
-                                events.Add(new EventEnvelope(
-                                    EventId: $"hvac-test-ok-{current.TurbineId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                    TargetEntityId: current.TurbineId,
-                                    EventType: "HVAC_DAMPER_TEST_COMPLETED",
-                                    Severity: AlarmSeverity.INFO,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "HVAC-105",
-                                    Summary: $"Nacelle HVAC and intake damper test passed ({nextSvc:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
-                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbHvacTestPassed(
+                                    eventId: $"hvac-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    serviceHours: nextSvc,
+                                    marginHours: safeRem,
+                                    metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                         extraKey: "hvacServiceHours", extraValue: $"{nextSvc:F1}")));
                             }
                         }
@@ -704,17 +707,13 @@ public sealed partial class TurbineSubsystemsEngine
                             || current.HasRetrofit("YAW_BACKUP_BATTERY");
                         if (!hasBatt)
                         {
-                            events.Add(new EventEnvelope(
-                                EventId: $"yaw-batt-na-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "YAW_BATTERY_TEST_COMPLETED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "YAW-105",
-                                Summary: $"Yaw backup battery test skipped: model {current.ModelId} does not include an external yaw storm backup battery.",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
+                            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbYawBatteryTestSkipped(
+                                eventId: $"yaw-batt-na-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                modelId: current.ModelId,
+                                metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -724,18 +723,29 @@ public sealed partial class TurbineSubsystemsEngine
                                 LastServiceDay = currentDay,
                                 LastServiceMinuteOfDay = currentMin
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"yaw-batt-ok-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "YAW_BATTERY_TEST_COMPLETED",
-                                Severity: internalState.YawBackupBatteryHealthPct < 70.0 ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "YAW-105",
-                                Summary: $"Yaw storm backup battery load test complete ({TurbineSensorIds.For(current.TurbineId).YawBatt}; SoC {current.YawBackupBatterySocPct:F0} %, cell health {internalState.YawBackupBatteryHealthPct:F0} %; 90-day test window reset).",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
-                                    extraKey: "yawBatteryHealthPct", extraValue: $"{internalState.YawBackupBatteryHealthPct:F0}%")));
+                            var battMeta = BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                extraKey: "yawBatteryHealthPct", extraValue: $"{internalState.YawBackupBatteryHealthPct:F0}%");
+                            string yawBattSensId = TurbineSensorIds.For(current.TurbineId).YawBatt;
+                            events.Add(internalState.YawBackupBatteryHealthPct < 70.0
+                                ? ScadaEventEmitter.Turbine.EmitAltTurbYawBatteryTestDegraded(
+                                    eventId: $"yaw-batt-ok-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    sensorId: yawBattSensId,
+                                    socPct: current.YawBackupBatterySocPct,
+                                    healthPct: internalState.YawBackupBatteryHealthPct,
+                                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcYawn,
+                                    metadata: battMeta)
+                                : ScadaEventEmitter.Turbine.EmitMsgTurbYawBatteryTestOk(
+                                    eventId: $"yaw-batt-ok-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    sensorId: yawBattSensId,
+                                    socPct: current.YawBackupBatterySocPct,
+                                    healthPct: internalState.YawBackupBatteryHealthPct,
+                                    metadata: battMeta));
                         }
                     }
                     else if (string.Equals(yawTpl, "pw-yaw-brake-service", StringComparison.OrdinalIgnoreCase))
@@ -765,17 +775,14 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"yaw-brake-svc-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "YAW_BRAKE_SERVICE_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "YAW-106",
-                            Summary: $"Yaw brake and caliper service complete ({TurbineSensorIds.For(current.TurbineId).YawBrkDep} restored to {TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1} mm; caliper drag cleared; 180-day maintenance window reset).",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Caliper Service",
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbYawBrakeServiceOk(
+                            eventId: $"yaw-brake-svc-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).YawBrkDep,
+                            nominalDepthMm: TurbineSensorDescriptors.YawBrakePadNominalDepthMm,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Caliper Service",
                                 extraKey: "yawBrakePadDepthMm", extraValue: $"{TurbineSensorDescriptors.YawBrakePadNominalDepthMm:F1}")));
                     }
                     else if (string.Equals(yawTpl, "pw-yaw-motor-replacement", StringComparison.OrdinalIgnoreCase))
@@ -799,17 +806,14 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"yaw-motor-repl-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "YAW_MOTOR_REPLACED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "YAW-107",
-                            Summary: $"Yaw drive motor replaced ({TurbineSensorIds.For(current.TurbineId).YawMotTmp} reset to {ambientMotorTempC:F1} °C; thermal and motor fault lockouts cleared).",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Motor Replacement",
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbYawMotorReplaced(
+                            eventId: $"yaw-motor-repl-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).YawMotTmp,
+                            motorTempC: ambientMotorTempC,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Motor Replacement",
                                 extraKey: "yawMotorTempC", extraValue: $"{ambientMotorTempC:F1}")));
                     }
                     else
@@ -900,17 +904,12 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"conv-glyc-ok-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "CONVERTER_GLYCOL_SERVICE_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "CONV-105",
-                            Summary: $"{current.TurbineId}: Converter glycol loop pressure test and flush complete (restored to 2.40 bar).",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Glycol Service")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbConverterGlycolServiceOk(
+                            eventId: $"conv-glyc-ok-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Glycol Service")));
                     }
                     else
                     {
@@ -953,34 +952,25 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"cool-wash-ok-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "COOLERTOP_FIN_WASH_COMPLETED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "COOL-107",
-                            Summary: $"{current.TurbineId}: External CoolerTop radiator fin wash complete. Heat rejection restored.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Radiator Wash")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbCoolertopFinWashOk(
+                            eventId: $"cool-wash-ok-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Radiator Wash")));
                     }
                     else if (string.Equals(cmsTpl, "pw-blade-heater-test", StringComparison.OrdinalIgnoreCase))
                     {
                         bool hasHeaters = capabilities is null || capabilities.HasBladeHeaterSystem;
                         if (!hasHeaters)
                         {
-                            events.Add(new EventEnvelope(
-                                EventId: $"htr-test-na-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "BLADE_HEATER_TEST_COMPLETED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HTR-105",
-                                Summary: $"Blade heater test skipped: model {current.ModelId} is not equipped with electro-thermal blade heaters.",
-                                Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
+                            events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbBladeHeaterTestSkipped(
+                                eventId: $"htr-test-na-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                modelId: current.ModelId,
+                                metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test")));
                         }
                         else
                         {
@@ -989,17 +979,14 @@ public sealed partial class TurbineSubsystemsEngine
                             if (!testFailed && daysUnchecked > 90 && input.Rng.NextUnitDouble() < 0.30)
                             {
                                 testFailed = true;
-                                events.Add(new EventEnvelope(
-                                    EventId: $"htr-401-test-{current.TurbineId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                    TargetEntityId: current.TurbineId,
-                                    EventType: "BLADE_HEATER_FAULT",
-                                    Severity: AlarmSeverity.CRITICAL,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "HTR-401",
-                                    Summary: "Blade anti-ice heater contactor failed to engage during load test (output 0 kW).",
-                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, $"Blade Anti-Ice Heater Status Relay ({TurbineSensorIds.For(current.TurbineId).HeatRly})",
+                                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBladeHeaterTestFault(
+                                    eventId: $"htr-401-test-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    sensorId: TurbineSensorIds.For(current.TurbineId).HeatRly,
+                                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcPtch,
+                                    metadata: BuildWorkOrderMetadata(ev.Metadata, $"Blade Anti-Ice Heater Status Relay ({TurbineSensorIds.For(current.TurbineId).HeatRly})",
                                         controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcPtch,
                                         sensorId: TurbineSensorIds.For(current.TurbineId).HeatRly,
                                         readingDisplay: "FAULT (0 kW)")));
@@ -1020,17 +1007,15 @@ public sealed partial class TurbineSubsystemsEngine
                             if (!testFailed)
                             {
                                 double safeRem = Math.Max(0.0, Math.Round(720.0 - nextSvcHrs, 1));
-                                events.Add(new EventEnvelope(
-                                    EventId: $"htr-test-ok-{current.TurbineId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                    TargetEntityId: current.TurbineId,
-                                    EventType: "BLADE_HEATER_TEST_COMPLETED",
-                                    Severity: AlarmSeverity.INFO,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "HTR-105",
-                                    Summary: $"Electro-thermal blade heater load test passed ({TurbineSensorIds.For(current.TurbineId).HtrHrs}; {nextSvcHrs:F1}/720 hr since service, {safeRem:F1} hr margin; 90-day test window reset).",
-                                    Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
+                                events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbBladeHeaterTestPassed(
+                                    eventId: $"htr-test-ok-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    sensorId: TurbineSensorIds.For(current.TurbineId).HtrHrs,
+                                    serviceHours: nextSvcHrs,
+                                    marginHours: safeRem,
+                                    metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Load Test",
                                         extraKey: "bladeHeaterServiceHours", extraValue: $"{nextSvcHrs:F1}")));
                             }
                         }
@@ -1048,17 +1033,13 @@ public sealed partial class TurbineSubsystemsEngine
                             LastServiceMinuteOfDay = currentMin,
                             Telemetry = tel
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"htr-svc-done-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "BLADE_HEATER_SERVICED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "HTR-106",
-                            Summary: $"Blade heater element and contactor service complete. {TurbineSensorIds.For(current.TurbineId).HtrHrs} service timer reset and HTR-401 fault cleared.",
-                            Metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
+                        events.Add(ScadaEventEmitter.Turbine.EmitMsgTurbBladeHeaterServiced(
+                            eventId: $"htr-svc-done-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            sensorId: TurbineSensorIds.For(current.TurbineId).HtrHrs,
+                            metadata: BuildWorkOrderMetadata(ev.Metadata, "Field Crew Maintenance")));
                     }
                     else
                     {
@@ -1128,17 +1109,12 @@ public sealed partial class TurbineSubsystemsEngine
 
                     if (inspDone && repDone && !wasReadyForArm && !current.CatastrophicFailure && !current.NacelleFireActive)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"estop-ready-arm-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "EMERGENCY_LOCKOUT_READY_FOR_SYS_ARM",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "MAINT-105",
-                            Summary: $"{current.TurbineId}: Emergency safety inspection and brake repair complete. SYS ARM required.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEstopReadyForSysArm(
+                            eventId: $"estop-ready-arm-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Site Safety & Maintenance Sign-Off Registry"
                             }));

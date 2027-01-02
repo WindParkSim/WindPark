@@ -253,7 +253,9 @@ public sealed class BessMasterControlAndThermalTests
             TurbineFleet: baseWorld.TurbineFleet,
             PlantBessGrid: plant,
             WorkEmergency: baseWorld.WorkEmergency,
-            ActiveAlarms: [],
+            ActiveAlerts: [],
+            ActiveMessages: [],
+            MasterHistory: [],
             SystemHealth: [],
             PlantKpis: new PlantKpis(0, 100, 0, 0, 0));
 

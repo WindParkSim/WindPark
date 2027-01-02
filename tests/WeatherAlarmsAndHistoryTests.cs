@@ -25,21 +25,21 @@ public sealed class WeatherAlarmsAndHistoryTests
             "dbg-rain", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "RAIN" }));
         var sRain = await session.StepOnceAsync();
-        Assert.Contains(sRain.ActiveAlarms, a => a.AlarmCode == "WX-201" && a.Severity == AlarmSeverity.WARNING && a.Metadata?.ContainsKey("sensorSource") == true);
+        Assert.Contains(sRain.ActiveAlerts, a => a.AlarmCode == "WX-201" && a.Severity == AlarmSeverity.WARNING && a.Metadata?.ContainsKey("sensorSource") == true);
 
         // Trigger severe rain -> red CRITICAL WX-402 + sensorSource
         session.SubmitCommand(new CommandEnvelope(
             "dbg-sev-rain", sRain.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "SEVERE_RAIN" }));
         var sSevRain = await session.StepOnceAsync();
-        Assert.Contains(sSevRain.ActiveAlarms, a => a.AlarmCode == "WX-402" && a.Severity == AlarmSeverity.CRITICAL && a.Metadata?.ContainsKey("sensorSource") == true);
+        Assert.Contains(sSevRain.ActiveAlerts, a => a.AlarmCode == "WX-402" && a.Severity == AlarmSeverity.CRITICAL && a.Metadata?.ContainsKey("sensorSource") == true);
 
         // Trigger extreme flooding -> red CRITICAL WX-403 + sensorSource
         session.SubmitCommand(new CommandEnvelope(
             "dbg-flood", sSevRain.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "FLOOD" }));
         var sFlood = await session.StepOnceAsync();
-        Assert.Contains(sFlood.ActiveAlarms, a => a.AlarmCode == "WX-403" && a.Severity == AlarmSeverity.CRITICAL && a.Metadata?.ContainsKey("sensorSource") == true);
+        Assert.Contains(sFlood.ActiveAlerts, a => a.AlarmCode == "WX-403" && a.Severity == AlarmSeverity.CRITICAL && a.Metadata?.ContainsKey("sensorSource") == true);
 
         // Clear weather -> returns to calm dry baseline
         session.SubmitCommand(new CommandEnvelope(
@@ -50,7 +50,7 @@ public sealed class WeatherAlarmsAndHistoryTests
         Assert.Equal(9.5, sClear.WeatherSite.FreeStreamWindSpeedMps);
 
         // Acknowledge all alarms -> active queue clears and moves to AcknowledgedAlarms history!
-        int beforeCount = session.CurrentSnapshot.ActiveAlarms.Count;
+        int beforeCount = session.CurrentSnapshot.ActiveAlerts.Count;
         Assert.True(beforeCount >= 2);
 
         session.SubmitCommand(new CommandEnvelope(
@@ -62,9 +62,10 @@ public sealed class WeatherAlarmsAndHistoryTests
             CommandType.ACKNOWLEDGE_ALARM,
             new Dictionary<string, string>()));
 
-        Assert.Empty(session.CurrentSnapshot.ActiveAlarms);
-        Assert.Equal(beforeCount, session.CurrentSnapshot.AcknowledgedAlarms?.Count ?? 0);
-        Assert.All(session.CurrentSnapshot.AcknowledgedAlarms!, r => Assert.Equal(session.CurrentSnapshot.Tick, r.AcknowledgedAtTick));
+        Assert.Empty(session.CurrentSnapshot.ActiveAlerts);
+        var shelvedWx = session.CurrentSnapshot.MasterHistory.Where(static e => e.InboxState == EventInboxState.SHELVED).ToList();
+        Assert.Equal(beforeCount, shelvedWx.Count);
+        Assert.All(shelvedWx, r => Assert.Equal(session.CurrentSnapshot.Tick, r.Alert?.ShelvedAtTick));
     }
 
     [Fact]
@@ -317,22 +318,22 @@ public sealed class WeatherAlarmsAndHistoryTests
             "dbg-rain", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.WEATHER_SITE, null,
             CommandType.DEBUG_SET_WEATHER, new Dictionary<string, string> { ["preset"] = "RAIN" }));
         var snap = await session.StepOnceAsync();
-        var alarm = Assert.Single(snap.ActiveAlarms, a => a.AlarmCode == "WX-201");
+        var alarm = Assert.Single(snap.ActiveAlerts, a => a.AlarmCode == "WX-201");
 
-        // Acknowledge alarm -> moves to AcknowledgedAlarms
+        // Acknowledge alarm -> moves to MasterHistory as SHELVED
         session.SubmitCommand(new CommandEnvelope(
             "ack-one", snap.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
             CommandType.ACKNOWLEDGE_ALARM, new Dictionary<string, string> { ["eventId"] = alarm.EventId }));
-        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == alarm.EventId);
-        Assert.Contains(session.CurrentSnapshot.AcknowledgedAlarms!, r => r.Alarm.EventId == alarm.EventId);
+        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlerts, a => a.EventId == alarm.EventId);
+        Assert.Contains(session.CurrentSnapshot.MasterHistory, r => r.EventId == alarm.EventId && r.InboxState == EventInboxState.SHELVED);
 
-        // Re-activate alarm -> moves back to ActiveAlarms and removes from AcknowledgedAlarms!
+        // Re-activate alarm -> moves back to ActiveAlerts and clears SHELVED state!
         var res = session.SubmitCommand(new CommandEnvelope(
             "reactivate-one", snap.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.PLANT_BESS_GRID, null,
             CommandType.REACTIVATE_ALARM, new Dictionary<string, string> { ["eventId"] = alarm.EventId }));
         Assert.True(res.IsValid);
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, a => a.EventId == alarm.EventId);
-        Assert.DoesNotContain(session.CurrentSnapshot.AcknowledgedAlarms!, r => r.Alarm.EventId == alarm.EventId);
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, a => a.EventId == alarm.EventId);
+        Assert.DoesNotContain(session.CurrentSnapshot.MasterHistory, r => r.EventId == alarm.EventId && r.InboxState == EventInboxState.SHELVED);
     }
 
     [Fact]

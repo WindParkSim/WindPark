@@ -293,7 +293,7 @@ public sealed class StartupAndSelectionLayoutStabilityTests
 
                 // AlarmRowItem unread (2px border + 6,5 padding) vs read (1px border + 7,6 padding)
                 // must maintain identical total horizontal and vertical chrome thickness (0px shift).
-                var sampleEvent = new EventEnvelope(
+                var sampleEvent = TestEventFactory.Create(
                     EventId: "evt-pad-1",
                     Tick: 5,
                     SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -303,7 +303,7 @@ public sealed class StartupAndSelectionLayoutStabilityTests
                     Visibility: EventVisibility.PLAYER_SCADA,
                     AlarmCode: "GEAR-201",
                     Summary: "Test alarm");
-                var snapWithAlarm = session.CurrentSnapshot with { ActiveAlarms = [sampleEvent] };
+                var snapWithAlarm = session.CurrentSnapshot with { ActiveAlerts = [sampleEvent] };
                 vm.ApplySnapshot(snapWithAlarm);
 
                 var alarmRow = Assert.Single(vm.ActiveAlarms);

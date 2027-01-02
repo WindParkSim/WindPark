@@ -155,7 +155,9 @@ public sealed class TurbineSupervisoryInterlocksAndFleetTests
                 ActiveWorkOrderCount: 0,
                 ActiveEmergencyDispatchCount: 0,
                 ActiveConstructionProject: activeConstruction),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(totalMw, 100.0, 80.0, 0, 0));
     }

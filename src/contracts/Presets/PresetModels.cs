@@ -581,7 +581,8 @@ public sealed record EventDefinition(
     IReadOnlyList<string>? BacklogDependencies = null,
     IReadOnlyDictionary<string, double>? MapWeightOverrides = null,
     EventTriggerConditions? TriggerConditions = null,
-    IReadOnlyList<string>? InspectionClueTemplates = null);
+    IReadOnlyList<string>? InspectionClueTemplates = null,
+    IReadOnlyList<PlayerOutputDirective>? PlayerOutputs = null);
 
 public sealed record WrenchTriggerSpec(
     string TriggerKind,
@@ -618,7 +619,8 @@ public sealed record WrenchDefinition(
     IReadOnlyList<string>? BacklogDependencies = null,
     string? SurfaceAlarmCode = null,
     AlarmSeverity? SurfaceAlarmSeverity = null,
-    string? SurfaceAlarmText = null);
+    string? SurfaceAlarmText = null,
+    IReadOnlyList<PlayerOutputDirective>? PlayerOutputs = null);
 
 public sealed record MapEnvironmentProfile(
     string ClimateZone = "TEMPERATE_PLAINS",

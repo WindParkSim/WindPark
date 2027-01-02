@@ -89,17 +89,14 @@ public sealed partial class WorkFleetEmergencyEngine
             }
             else if (!string.IsNullOrWhiteSpace(rejectReason))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wo-link-rej-{wo.WorkOrderId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: wo.TargetEntityId,
-                    EventType: "WORK_ORDER_LINK_REJECTED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WO-204",
-                    Summary: $"{wo.TargetEntityId}: Ticket link update rejected for {wo.WorkOrderId}: {rejectReason}",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkLinkRejected(
+                    eventId: $"wo-link-rej-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: wo.TargetEntityId,
+                    targetId: wo.TargetEntityId,
+                    workOrderId: wo.WorkOrderId,
+                    reasonText: rejectReason,
+                    metadata: new Dictionary<string, string>
                     {
                         ["workOrderId"] = wo.WorkOrderId
                     }));
@@ -108,23 +105,20 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (changedNotes || changedLinks)
         {
-            string detail = (changedNotes, changedLinks) switch
+            string changeDetailKey = (changedNotes, changedLinks) switch
             {
-                (true, true) => "operator notes and linked tickets updated",
-                (true, false) => "operator notes updated",
-                _ => "linked tickets updated"
+                (true, true) => "work.meta_change.both",
+                (true, false) => "work.meta_change.notes",
+                _ => "work.meta_change.links"
             };
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-meta-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "WORK_ORDER_METADATA_UPDATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-106",
-                Summary: $"{wo.TargetEntityId}: Work order {wo.WorkOrderId} {detail}.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkOrderMetadataUpdated(
+                eventId: $"wo-meta-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                workOrderId: wo.WorkOrderId,
+                changeDetailKey: changeDetailKey,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Work Order Management Console",
                     ["workOrderId"] = wo.WorkOrderId

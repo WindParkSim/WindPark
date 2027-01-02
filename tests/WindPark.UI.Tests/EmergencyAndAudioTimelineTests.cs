@@ -68,7 +68,7 @@ public sealed class EmergencyAndAudioTimelineTests
                         CatastrophicFailure = true,
                         NacelleFireActive = true
                     };
-                    events.Add(new EventEnvelope(
+                    events.Add(TestEventFactory.Create(
                         $"fire-902-{cur.TurbineId}-t{input.Tick}", input.Tick, EngineId.TURBINE_SUBSYSTEMS, cur.TurbineId,
                         "EMERGENCY_STOP_NACELLE_FIRE", AlarmSeverity.EMERGENCY, EventVisibility.PLAYER_SCADA, "FIRE-902",
                         "Nacelle fire detected. Dispatch Emergency Services (Fire / 911)."));
@@ -82,11 +82,11 @@ public sealed class EmergencyAndAudioTimelineTests
                         ActivePowerMw = 0.0,
                         EmergencyStopLockout = true
                     };
-                    events.Add(new EventEnvelope(
+                    events.Add(TestEventFactory.Create(
                         $"estop-{cur.TurbineId}-t{input.Tick}", input.Tick, EngineId.TURBINE_SUBSYSTEMS, cur.TurbineId,
                         "TURBINE_EMERGENCY_STOP", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BRAKE-201",
                         "E-Stop activated. Emergency braking engaged."));
-                    events.Add(new EventEnvelope(
+                    events.Add(TestEventFactory.Create(
                         $"emerg-401-{cur.TurbineId}-t{input.Tick}", input.Tick, EngineId.TURBINE_SUBSYSTEMS, cur.TurbineId,
                         "TURBINE_EMERGENCY_STOP_LOCKOUT", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "EMERG-401",
                         "Unit Emergency Stop safety lockout active."));
@@ -138,7 +138,7 @@ public sealed class EmergencyAndAudioTimelineTests
             {
                 setActive = true;
                 nextPhase = PlantEmergencyPhase.STEP_1_GENERAL_ALARM_EVACUATION;
-                events.Add(new EventEnvelope(
+                events.Add(TestEventFactory.Create(
                     $"plant-emerg-t{input.Tick}", input.Tick, EngineId.PLANT_BESS_GRID, "SUB-001",
                     "PLANT_EMERGENCY_SHUTDOWN_INITIATED", AlarmSeverity.EMERGENCY, EventVisibility.PLAYER_SCADA, "EMERG-400",
                     "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN."));
@@ -147,7 +147,7 @@ public sealed class EmergencyAndAudioTimelineTests
             {
                 var st = Stages[_stageIdx++];
                 nextPhase = st.Phase;
-                events.Add(new EventEnvelope(
+                events.Add(TestEventFactory.Create(
                     $"plant-emerg-stage-{st.Code}-t{input.Tick}", input.Tick, EngineId.PLANT_BESS_GRID, "SUB-001",
                     st.EventType, st.Severity, EventVisibility.PLAYER_SCADA, st.Code, st.Summary));
             }

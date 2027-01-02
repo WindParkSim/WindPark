@@ -76,11 +76,11 @@ public sealed class SessionLoopAndFastForwardTests
 
         Assert.Equal(hostSingle.CurrentSnapshot.Tick, hostBatch.CurrentSnapshot.Tick);
         Assert.Equal(
-            hostSingle.CurrentSnapshot.ActiveAlarms.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"),
-            hostBatch.CurrentSnapshot.ActiveAlarms.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"));
-        Assert.Equal(1, hostBatch.CurrentSnapshot.ActiveAlarms.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"));
+            hostSingle.CurrentSnapshot.ActiveAlerts.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"),
+            hostBatch.CurrentSnapshot.ActiveAlerts.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"));
+        Assert.Equal(1, hostBatch.CurrentSnapshot.ActiveAlerts.Count(a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001"));
         Assert.Equal(hostSingle.CurrentSnapshot.PlantKpis.CriticalAlarmCount, hostBatch.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
-        Assert.Equal(hostSingle.CurrentSnapshot.ActiveAlarms.Count, hostBatch.CurrentSnapshot.ActiveAlarms.Count);
+        Assert.Equal(hostSingle.CurrentSnapshot.ActiveAlerts.Count, hostBatch.CurrentSnapshot.ActiveAlerts.Count);
     }
 
     [Fact]
@@ -286,13 +286,13 @@ public sealed class SessionLoopAndFastForwardTests
 
             var t1 = reloadedSession.CurrentSnapshot.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
             Assert.True(t1.EmergencyStopLockout);
-            Assert.Single(reloadedSession.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+            Assert.Single(reloadedSession.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
 
             // Confirming a new emergency on TUR-002 after reload raises EMERG-401 cleanly alongside TUR-001.
             reloadedSession.SubmitCommand(new CommandEnvelope(
                 "reload-estop-t2", reloadedSession.CurrentSnapshot.Tick, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-002",
                 CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
-            Assert.Single(reloadedSession.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-002");
+            Assert.Single(reloadedSession.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-002");
         }
         finally
         {
@@ -332,13 +332,13 @@ public sealed class SessionLoopAndFastForwardTests
             session.SubmitCommand(new CommandEnvelope(
                 $"hw-estop-{useBatchJump}", 0, CommandIssuer.PLAYER_OPERATOR, EngineId.TURBINE_SUBSYSTEMS, "TUR-001",
                 CommandType.EMERGENCY_STOP_TURBINE, new Dictionary<string, string>()));
-            Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
+            Assert.Single(session.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-401" && a.TargetEntityId == "TUR-001");
 
             var snap = useBatchJump ? await session.DebugJumpTicksAsync(1) : await session.StepOnceAsync();
             var t1 = snap.TurbineFleet.Turbines.Single(t => t.TurbineId == "TUR-001");
             Assert.True(t1.NacelleFireActive);
             Assert.True(t1.EmergencyStopLockout);
-            Assert.Contains(snap.ActiveAlarms, a => a.AlarmCode == "FIRE-902" && a.TargetEntityId == "TUR-001");
+            Assert.Contains(snap.ActiveAlerts, a => a.AlarmCode == "FIRE-902" && a.TargetEntityId == "TUR-001");
         }
     }
 

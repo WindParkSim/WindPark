@@ -41,17 +41,13 @@ public sealed partial class TurbineSubsystemsEngine
             }
             if (stationAuxDeEnergized && cmd.Issuer != CommandIssuer.DEBUG_TOOLS)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"aux-blk-tur-{current.TurbineId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "STATION_BLACKOUT_CONTROL_LOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-208",
-                    Summary: $"{current.TurbineId}: Remote command blocked. Substation auxiliary control bus de-energized (Station Blackout).",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStationBlackoutCmdBlocked(
+                    eventId: $"aux-blk-tur-{current.TurbineId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    controllerModuleId: PlantControllerIds.SubRtuAux,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux)));
                 events.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.TURBINE_SUBSYSTEMS,
@@ -72,20 +68,18 @@ public sealed partial class TurbineSubsystemsEngine
                 || (cmd.CommandType == CommandType.REBOOT_OT_CONTROLLER && current.TransitionPhase != TurbineTransitionPhase.PLC_REBOOTING);
             if (plcOfflineOrRebooting && !allowWhilePlcOffline)
             {
-                string reason = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING
+                bool isRebooting = current.TransitionPhase == TurbineTransitionPhase.PLC_REBOOTING;
+                string reason = isRebooting
                     ? $"{current.TurbineId}: Command failed. Local turbine PLC is rebooting."
                     : $"{current.TurbineId}: Command failed. Local turbine PLC heartbeat lost (controller offline).";
-                events.Add(new EventEnvelope(
-                    EventId: $"plc-offline-rej-{current.TurbineId}-{cmd.CommandType}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: current.TurbineId,
-                    EventType: "TURBINE_PLC_OFFLINE_COMMAND_REJECTED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "PLC-402",
-                    Summary: reason,
-                    Metadata: new Dictionary<string, string>
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPlcOfflineCmdRejected(
+                    eventId: $"plc-offline-rej-{current.TurbineId}-{cmd.CommandType}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: current.TurbineId,
+                    unitId: current.TurbineId,
+                    reasonKey: isRebooting ? "plc_offline.rebooting" : "plc_offline.heartbeat_lost",
+                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).PlcConv,
                         ["sensorSource"] = $"Turbine {current.TurbineId} Local PLC Controller"
@@ -139,16 +133,11 @@ public sealed partial class TurbineSubsystemsEngine
                             if (!boostHealthy)
                             {
                                 clamped = 100.0;
-                                events.Add(new EventEnvelope(
-                                    EventId: $"pwr-boost-block-{current.TurbineId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                    TargetEntityId: current.TurbineId,
-                                    EventType: "POWER_BOOST_BLOCKED",
-                                    Severity: AlarmSeverity.ADVISORY,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "PWR-205",
-                                    Summary: $"{current.TurbineId}: Power Boost blocked by PLC protection interlock (requires >= 75% health, nominal thermal/oil/vibration). Clamped to 100% Rated."));
+                                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPowerBoostBlocked(
+                                    eventId: $"pwr-boost-block-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId));
                             }
                         }
                         current = current with
@@ -193,19 +182,20 @@ public sealed partial class TurbineSubsystemsEngine
                     if (cmd.Payload.TryGetValue("mode", out string? rawHvacMode)
                         && Enum.TryParse<HvacRecirculationMode>(rawHvacMode, true, out var parsedHvac))
                     {
+                        string hvacModeKey = parsedHvac == HvacRecirculationMode.SMOKE_RECIRC
+                            ? "hvac_mode.smoke_recirc"
+                            : "hvac_mode.fresh_air";
                         if (current.HvacDamperJammed)
                         {
-                            events.Add(new EventEnvelope(
-                                EventId: $"hvac-jam-blk-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "HVAC_DAMPER_JAM_BLOCKED",
-                                Severity: AlarmSeverity.WARNING,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HVAC-202",
-                                Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
-                                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacDamperJamBlocked(
+                                eventId: $"hvac-jam-blk-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                modeKey: hvacModeKey,
+                                sensorId: TurbineSensorIds.For(current.TurbineId).DampPos,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
                         }
@@ -216,17 +206,15 @@ public sealed partial class TurbineSubsystemsEngine
                             && input.Rng.DeriveSubstream($"{current.TurbineId}-hvac-cmd").NextUnitDouble() < 0.30)
                         {
                             current = current with { HvacDamperJammed = true };
-                            events.Add(new EventEnvelope(
-                                EventId: $"hvac-402-cmd-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "HVAC_DAMPER_JAMMED",
-                                Severity: AlarmSeverity.CRITICAL,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "HVAC-402",
-                                Summary: $"Nacelle intake louver damper actuator failed to reach commanded position {parsedHvac}.",
-                                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbHvacDamperJammed(
+                                eventId: $"hvac-402-cmd-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                modeKey: hvacModeKey,
+                                sensorId: TurbineSensorIds.For(current.TurbineId).DampPos,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).DampPos, TurbineControllerIds.For(current.TurbineId).IoNenv, turbineArchetype: current.Archetype, readingDisplay: "JAMMED", extra: [new("commandSource", "SET_HVAC_MODE")])));
                             events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: Intake damper jammed."));
                             break;
                         }
@@ -368,17 +356,13 @@ public sealed partial class TurbineSubsystemsEngine
                     {
                         current = current with { CustomName = sanitized };
                         string display = sanitized is null ? "(default model name)" : sanitized;
-                        events.Add(new EventEnvelope(
-                            EventId: $"tur-rename-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_RENAMED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "UNIT-101",
-                            Summary: $"{current.TurbineId}: Unit display suffix updated to '{display}'.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbUnitRenamed(
+                            eventId: $"tur-rename-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            displayName: display,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["customName"] = sanitized ?? string.Empty
                             }));
@@ -482,19 +466,25 @@ public sealed partial class TurbineSubsystemsEngine
                                 OperationalState = TurbineOperationalState.YAW_CABLE_UNTWIST
                             };
                         }
-                        events.Add(new EventEnvelope(
-                            EventId: $"yaw-untwist-start-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "YAW_CABLE_UNTWIST_STARTED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "YAW-103",
-                            Summary: needsSpinDown
-                                ? $"{current.TurbineId}: Staged pitch-to-feather spin-down and down-tower cable untwist initiated ({current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00} turns to 0.00, ~{untwistMinutes} min unwind)."
-                                : $"{current.TurbineId}: Down-tower cable untwist cycle started ({current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00} turns to 0.00, ~{untwistMinutes} min).",
-                            Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).YawTwist, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype)));
+                        string twistText = $"{current.SafeTelemetry.CableTwistTurns:+0.00;-0.00;0.00}";
+                        var untwistMeta = OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).YawTwist, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype);
+                        events.Add(needsSpinDown
+                            ? ScadaEventEmitter.Turbine.EmitNtcTurbYawStagedUntwistStarted(
+                                eventId: $"yaw-untwist-start-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                twistDisplay: twistText,
+                                estMinutes: untwistMinutes,
+                                metadata: untwistMeta)
+                            : ScadaEventEmitter.Turbine.EmitNtcTurbYawUntwistStarted(
+                                eventId: $"yaw-untwist-start-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                twistDisplay: twistText,
+                                estMinutes: untwistMinutes,
+                                metadata: untwistMeta));
                     }
                     break;
 
@@ -543,19 +533,21 @@ public sealed partial class TurbineSubsystemsEngine
                     if (cmd.Payload.TryGetValue("engaged", out string? rawPin) && bool.TryParse(rawPin, out bool targetPinEngaged))
                     {
                         current = current with { RotorLockPinEngaged = targetPinEngaged };
-                        events.Add(new EventEnvelope(
-                            EventId: $"rotor-pin-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: targetPinEngaged ? "TURBINE_ROTOR_LOCK_PIN_ENGAGED" : "TURBINE_ROTOR_LOCK_PIN_RELEASED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: targetPinEngaged ? "ROTOR-101" : "ROTOR-102",
-                            Summary: targetPinEngaged
-                                ? $"{current.TurbineId}: Mechanical rotor lock pin engaged (hub azimuth {current.SafeTelemetry.RotorHubAzimuthDeg:F0}°)."
-                                : $"{current.TurbineId}: Mechanical rotor lock pin released.",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoBrak, turbineArchetype: current.Archetype)));
+                        var pinMeta = OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).IoBrak, turbineArchetype: current.Archetype);
+                        events.Add(targetPinEngaged
+                            ? ScadaEventEmitter.Turbine.EmitNtcTurbRotorLockPinEngaged(
+                                eventId: $"rotor-pin-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                azimuthDeg: current.SafeTelemetry.RotorHubAzimuthDeg,
+                                metadata: pinMeta)
+                            : ScadaEventEmitter.Turbine.EmitNtcTurbRotorLockPinReleased(
+                                eventId: $"rotor-pin-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                metadata: pinMeta));
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,
                             EngineId.TURBINE_SUBSYSTEMS,
@@ -703,17 +695,12 @@ public sealed partial class TurbineSubsystemsEngine
 
                     if (!isSafelyParkedForLoto)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"loto-need-park-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "LOTO_REQUIRES_PARK_FIRST",
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "LOTO-202",
-                            Summary: $"{current.TurbineId}: LOTO engagement rejected. Unit not parked (rotor energized/spinning).",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLotoRequiresPark(
+                            eventId: $"loto-need-park-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})"
                             }));
@@ -753,17 +740,13 @@ public sealed partial class TurbineSubsystemsEngine
                             && (string.Equals(activeConst.TurbineId, current.TurbineId, StringComparison.OrdinalIgnoreCase)
                                 || activeConst.RequiredAdjacentLotoUnitIds.Contains(current.TurbineId, StringComparer.OrdinalIgnoreCase)))
                         {
-                            events.Add(new EventEnvelope(
-                                EventId: $"loto-demob-blk-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "LOTO_COMMAND_BLOCKED",
-                                Severity: AlarmSeverity.ADVISORY,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "LOTO-203",
-                                Summary: $"{current.TurbineId}: LOTO removal held: construction crew still demobilizing ({activeConst.StageTicksRemaining} min remaining).",
-                                Metadata: new Dictionary<string, string>
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbLotoDemobHeld(
+                                eventId: $"loto-demob-blk-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                remainingMin: activeConst.StageTicksRemaining,
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["sensorSource"] = $"Safety Interlock & LOTO Panel ({current.TurbineId})",
                                     ["isLoto"] = "true"
@@ -833,16 +816,12 @@ public sealed partial class TurbineSubsystemsEngine
                             TransitionTotalTicks = pitchTicks > 0 ? pitchTicks : Math.Max(1, brakeTicks),
                             SpinDownEmergencyBraking = false
                         };
-                        events.Add(new EventEnvelope(
-                            EventId: $"park-start-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "TURBINE_PARK_INITIATED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                            AlarmCode: null,
-                            Summary: $"{current.TurbineId}: Spin-down initiated (~{estTotalMin} min). Pitching blades to feather and ramping RPM down."));
+                        events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbParkInitiated(
+                            eventId: $"park-start-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            estMinutes: estTotalMin));
                     }
                     break;
 
@@ -958,17 +937,14 @@ public sealed partial class TurbineSubsystemsEngine
                                 OverallHealthPct = Math.Min(current.OverallHealthPct, 8.0),
                                 Telemetry = tel
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"fire-902-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "EMERGENCY_STOP_NACELLE_FIRE",
-                                Severity: AlarmSeverity.EMERGENCY,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "FIRE-902",
-                                Summary: "Nacelle fire detected. Breaker automatically opened to isolate unit. Dispatch Emergency Services (Fire / 911).",
-                                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).SmokeOpt, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("brakeDiscTempC", $"{tel.BrakeDiscTempC:F1} °C")])));
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEstopNacelleFire(
+                                eventId: $"fire-902-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                sensorId: TurbineSensorIds.For(current.TurbineId).SmokeOpt,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcYawn,
+                                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(current.TurbineId).SmokeOpt, TurbineControllerIds.For(current.TurbineId).PlcYawn, turbineArchetype: current.Archetype, readingDisplay: "SMOKE / FLAME ALARM", extra: [new("brakeDiscTempC", $"{tel.BrakeDiscTempC:F1} °C")])));
                         }
                         else
                         {
@@ -994,34 +970,27 @@ public sealed partial class TurbineSubsystemsEngine
                                     GearboxWearPct = Math.Min(100.0, Math.Round(tel.GearboxWearPct + gearStressDelta, 2))
                                 }
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"estop-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "TURBINE_EMERGENCY_STOP",
-                                Severity: isHighWind ? AlarmSeverity.WARNING : AlarmSeverity.ADVISORY,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "BRAKE-201",
-                                Summary: $"E-Stop activated. Emergency braking engaged (disc temp {brakeDiscTemp:F1} C). Breaker automatically opened to isolate unit. E-Stop safety interlock engaged; remote restart disabled.",
-                                Metadata: new Dictionary<string, string>
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEmergencyStopBraking(
+                                eventId: $"estop-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                discTempC: brakeDiscTemp,
+                                severity: isHighWind ? AlarmSeverity.WARNING : AlarmSeverity.ADVISORY,
+                                readingValue: brakeDiscTemp,
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["commandSource"] = "UNIT EMERGENCY",
                                     ["readingDisplay"] = $"Disc {brakeDiscTemp:F1} C",
                                     ["sensorSource"] = "CMD: UNIT EMERGENCY",
                                     ["brakeDiscTempC"] = $"{brakeDiscTemp:F1} °C"
                                 }));
-                            events.Add(new EventEnvelope(
-                                EventId: $"emerg-401-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "TURBINE_EMERGENCY_STOP_LOCKOUT",
-                                Severity: AlarmSeverity.CRITICAL,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "EMERG-401",
-                                Summary: "Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
-                                Metadata: new Dictionary<string, string>
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbEmergencyStopLockout(
+                                eventId: $"emerg-401-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["commandSource"] = "UNIT EMERGENCY",
                                     ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({current.TurbineId})"
@@ -1037,17 +1006,12 @@ public sealed partial class TurbineSubsystemsEngine
                         || current.CatastrophicFailure
                         || current.NacelleFireActive)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"unit-sysarm-blk-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "UNIT_EMERGENCY_SYS_ARM_BLOCKED",
-                            Severity: AlarmSeverity.WARNING,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "EMERG-201",
-                            Summary: $"{current.TurbineId}: SYS ARM blocked. Mandatory safety inspection and brake repair must complete first.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbSysArmBlocked(
+                            eventId: $"unit-sysarm-blk-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({current.TurbineId})"
                             }));
@@ -1077,17 +1041,12 @@ public sealed partial class TurbineSubsystemsEngine
                 case CommandType.COMMAND_TURBINE_RESTART:
                     if (input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive)
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"emerg-tur-blk-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "EMERG-202",
-                            Summary: $"{current.TurbineId}: Turbine start command failed. Plant Emergency isolation is active.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbPlantEmergencyCmdBlocked(
+                            eventId: $"emerg-tur-blk-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Plant Emergency Shutdown Controller"
                             }));
@@ -1120,7 +1079,7 @@ public sealed partial class TurbineSubsystemsEngine
                         out _,
                         out _))
                     {
-                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, blockingHwFault, hwAlarmCode, isBreakerClose: false, input.Tick);
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, blockingHwFault, isBreakerClose: false, input.Tick);
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,
                             EngineId.TURBINE_SUBSYSTEMS,
@@ -1151,17 +1110,14 @@ public sealed partial class TurbineSubsystemsEngine
                     }
                     if (!IsTurbineFeederEnergized(current, input.ReadOnlyWorld.PlantBessGrid, out string startFeederReason))
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"elec-202-start-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: EventTypes.TurbineStartBlockedFeederOpen,
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "ELEC-202",
-                            Summary: $"{current.TurbineId}: Cannot start: {startFeederReason}",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStartBlockedFeederOpen(
+                            eventId: $"elec-202-start-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            feederReason: startFeederReason,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {startFeederReason}"));
                         break;
                     }
@@ -1201,7 +1157,6 @@ public sealed partial class TurbineSubsystemsEngine
                                 current.SafeTelemetry.YawAngleDeg,
                                 current.SafeTelemetry.CableTwistTurns,
                                 weather.WindDirectionDeg);
-                            int totalEst = Math.Max(1, alignTicks) + brakeRelTicks + syncTicks;
                             current = current with
                             {
                                 ParkedByOperator = false,
@@ -1210,16 +1165,11 @@ public sealed partial class TurbineSubsystemsEngine
                                 TransitionTotalTicks = Math.Max(1, alignTicks),
                                 SpinDownEmergencyBraking = false
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "TURBINE_STARTUP_INITIATED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                AlarmCode: null,
-                                Summary: $"{current.TurbineId}: Startup sequence initiated (~{totalEst} min). Aligning nacelle into wind ({yawErrDeg:+0.0;-0.0;0.0} deg error) before releasing holding brake."));
+                            events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbStartupInitiated(
+                                eventId: $"start-init-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId));
                         }
                         else
                         {
@@ -1231,16 +1181,11 @@ public sealed partial class TurbineSubsystemsEngine
                                 TransitionTotalTicks = brakeRelTicks,
                                 SpinDownEmergencyBraking = false
                             };
-                            events.Add(new EventEnvelope(
-                                EventId: $"start-init-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "TURBINE_STARTUP_INITIATED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                AlarmCode: null,
-                                Summary: $"{current.TurbineId}: Startup sequence initiated (~{brakeRelTicks + syncTicks} min). Releasing holding brake and unwinding blade pitch."));
+                            events.Add(ScadaEventEmitter.Turbine.EmitNtcTurbStartupInitiated(
+                                eventId: $"start-init-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId));
                         }
                     }
                     break;
@@ -1271,7 +1216,7 @@ public sealed partial class TurbineSubsystemsEngine
                         break;
                     }
                     // Abort any in-progress turbine actuators cleanly when PLC goes offline for reboot (Offline Systems Rule).
-                    current = AbortInProgressTurbineActuators(current, input.Tick, events, $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
+                    current = AbortInProgressTurbineActuators(current, input.Tick, events, "plc_abort.local_reboot", $"{current.TurbineId}: In-progress command aborted due to local PLC reboot.");
                     // Staged 2-tick PLC firmware reboot & relay self-test (clears soft electrical trips, NOT physical seizure/fire).
                     current = current with
                     {
@@ -1343,17 +1288,14 @@ public sealed partial class TurbineSubsystemsEngine
                     if (cmd.Issuer != CommandIssuer.DEBUG_TOOLS
                         && !IsTurbineFeederEnergized(current, input.ReadOnlyWorld.PlantBessGrid, out string closeBrkFeederReason))
                     {
-                        events.Add(new EventEnvelope(
-                            EventId: $"elec-202-brk-{current.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: current.TurbineId,
-                            EventType: EventTypes.TurbineStartBlockedFeederOpen,
-                            Severity: AlarmSeverity.ADVISORY,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "ELEC-202",
-                            Summary: $"{current.TurbineId}: Cannot close unit breaker: {closeBrkFeederReason}",
-                            Metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbBreakerCloseFeederOpen(
+                            eventId: $"elec-202-brk-{current.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: current.TurbineId,
+                            unitId: current.TurbineId,
+                            feederReason: closeBrkFeederReason,
+                            controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                            metadata: OtMetadata.ForController(TurbineControllerIds.For(current.TurbineId).PlcConv, turbineArchetype: current.Archetype)));
                         events.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.TURBINE_SUBSYSTEMS, cmd, ActuatorProgressState.REJECTED, $"{current.TurbineId}: {closeBrkFeederReason}"));
                         break;
                     }
@@ -1365,7 +1307,7 @@ public sealed partial class TurbineSubsystemsEngine
                         out _,
                         out _))
                     {
-                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, brkHwCode, isBreakerClose: true, input.Tick);
+                        EmitHardwareFaultRestartOrBreakerBlockedAdvisory(events, current.TurbineId, brkHwFault, isBreakerClose: true, input.Tick);
                         break;
                     }
                     if (TurbineLockoutPolicy.CanCloseBreaker(current.LockoutReasons, input.ReadOnlyWorld.PlantBessGrid.PlantEmergencyActive))
@@ -1393,33 +1335,26 @@ public sealed partial class TurbineSubsystemsEngine
                         {
                             bool moistWasAlert = current.NacelleMoistureAlert;
                             current = current with { GroundFaultAlarm = true, BreakerClosed = false, NacelleMoistureAlert = true };
-                            events.Add(new EventEnvelope(
-                                EventId: $"dbg-elec402-{current.TurbineId}-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                TargetEntityId: current.TurbineId,
-                                EventType: "TURBINE_GROUND_FAULT_TRIP",
-                                Severity: AlarmSeverity.CRITICAL,
-                                Visibility: EventVisibility.PLAYER_SCADA,
-                                AlarmCode: "ELEC-402",
-                                Summary: $"{current.TurbineId}: Electrical ground-fault protection trip. Breaker open.",
-                                Metadata: new Dictionary<string, string>
+                            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbConverterGroundFaultTrip(
+                                eventId: $"dbg-elec402-{current.TurbineId}-t{input.Tick}",
+                                tick: input.Tick,
+                                targetEntityId: current.TurbineId,
+                                unitId: current.TurbineId,
+                                controllerModuleId: TurbineControllerIds.For(current.TurbineId).PlcConv,
+                                metadata: new Dictionary<string, string>
                                 {
                                     ["sensorSource"] = $"Converter Ground-Fault Relay (IED-04 @ {current.TurbineId}) [Debug]"
                                 }));
                             if (!moistWasAlert && ConverterElectricalSubsystemModule.IsTurbineSensorHealthy(current, TurbineSensorIds.For(current.TurbineId).MoistPrb))
                             {
-                                events.Add(new EventEnvelope(
-                                    EventId: $"dbg-moist201-{current.TurbineId}-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                                    TargetEntityId: current.TurbineId,
-                                    EventType: "NACELLE_MOISTURE_INGRESS_ALERT",
-                                    Severity: AlarmSeverity.WARNING,
-                                    Visibility: EventVisibility.PLAYER_SCADA,
-                                    AlarmCode: "MOIST-201",
-                                    Summary: $"{current.TurbineId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
-                                    Metadata: new Dictionary<string, string>
+                                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbNacelleMoistureIngress(
+                                    eventId: $"dbg-moist201-{current.TurbineId}-t{input.Tick}",
+                                    tick: input.Tick,
+                                    targetEntityId: current.TurbineId,
+                                    unitId: current.TurbineId,
+                                    sensorId: TurbineSensorIds.For(current.TurbineId).MoistPrb,
+                                    controllerModuleId: TurbineControllerIds.For(current.TurbineId).IoNenv,
+                                    metadata: new Dictionary<string, string>
                                     {
                                         ["controllerModuleId"] = TurbineControllerIds.For(current.TurbineId).IoNenv,
                                         ["sensorSource"] = TurbineSensorIds.For(current.TurbineId).MoistPrb

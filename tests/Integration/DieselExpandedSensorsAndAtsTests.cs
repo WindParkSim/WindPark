@@ -240,7 +240,7 @@ public sealed class DieselExpandedSensorsAndAtsTests
         Assert.False(atsOrch.CurrentState.PlantBessGrid.DieselAtsAutoStarted);
         Assert.Equal(0, atsOrch.CurrentState.PlantBessGrid.SafeSubstationTelemetry.DieselRunState);
         Assert.Contains(retransferTick.EmittedEvents, e =>
-            e.AlarmCode == "AUX-101" && e.EventType == "AUX_BUS_ATS_AUTO_GRID_RESTORE");
+            e.Channel == EventChannel.NOTICE && e.EventType == "AUX_BUS_ATS_AUTO_GRID_RESTORE");
 
         // 2. Manual operator-selected diesel MUST remain running even when utility power and SUB-001 are online!
         await using var manualOrch = CreateScenario(

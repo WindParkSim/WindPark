@@ -203,7 +203,7 @@ public static partial class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("ROTOR-501", AlarmSeverity.CRITICAL, "Rotor Overspeed", $">= {RotorOverspeedCriticalRpm:F1} RPM", "Rotor overspeed detected; automated protective shutdown in progress")
+                new("ROTOR-501", AlarmSeverity.EMERGENCY, $">= {RotorOverspeedCriticalRpm:F1} RPM", ScadaEventEmitter.SensorOemTurbine.AltOemRotor501RotorOverspeed)
             ]
         },
 
@@ -260,7 +260,7 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.AcousticNoiseDba,
             OemAlerts =
             [
-                new("NOISE-201", AlarmSeverity.WARNING, "Night Acoustic", "> 100.0 dBA", "Nighttime rotor acoustic reading exceeded residential permit limit")
+                new("NOISE-201", AlarmSeverity.WARNING, "> 100.0 dBA", ScadaEventEmitter.SensorOemTurbine.AltOemNoise201NightAcoustic)
             ]
         },
 
@@ -295,8 +295,8 @@ public static partial class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("VIB-201", AlarmSeverity.WARNING, "Vibration Warn", $">= {DrivetrainVibWarningMmS:F1} mm/s", "Drivetrain CMS vibration amplitude elevated"),
-                new("GEAR-501", AlarmSeverity.EMERGENCY, "Vibration Crit", ">= 8.0 mm/s", "Drivetrain CMS vibration critical limit exceeded")
+                new("VIB-201", AlarmSeverity.WARNING, $">= {DrivetrainVibWarningMmS:F1} mm/s", ScadaEventEmitter.SensorOemTurbine.AltOemVib201VibrationWarn),
+                new("GEAR-501", AlarmSeverity.EMERGENCY, ">= 8.0 mm/s", ScadaEventEmitter.SensorOemTurbine.AltOemGear501VibrationCrit)
             ]
         },
 
@@ -323,7 +323,7 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.BrakePadWearPct,
             OemAlerts =
             [
-                new("BRAKE-202", AlarmSeverity.WARNING, "Brake Pad Wear", $">= {BrakePadWearWarningPct:F1}%", "Rotor holding brake pad wear threshold exceeded.")
+                new("BRAKE-202", AlarmSeverity.WARNING, $">= {BrakePadWearWarningPct:F1}%", ScadaEventEmitter.SensorOemTurbine.AltOemBrake202BrakePadWear)
             ]
         },
 
@@ -385,8 +385,8 @@ public static partial class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("GEAR-201", AlarmSeverity.WARNING, "Low Lube Level", $"<= {OilLevelWarningPct:F1}%", "Low gearbox oil / main bearing lubrication level warning"),
-                new("GEAR-401", AlarmSeverity.CRITICAL, "Crit Lube Level", $"<= {OilLevelCriticalPct:F1}%", "Critical lubrication level. Seizure and thermal rise risk.")
+                new("GEAR-201", AlarmSeverity.WARNING, $"<= {OilLevelWarningPct:F1}%", ScadaEventEmitter.SensorOemTurbine.AltOemGear201LowLubeLevel),
+                new("GEAR-401", AlarmSeverity.CRITICAL, $"<= {OilLevelCriticalPct:F1}%", ScadaEventEmitter.SensorOemTurbine.AltOemGear401CritLubeLevel)
             ]
         },
 
@@ -415,7 +415,7 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.GearboxOilTempC,
             OemAlerts =
             [
-                new("GBX-204", AlarmSeverity.WARNING, "Oil Temp High", ">= 85.0 °C", "Gearbox sump oil temperature elevated")
+                new("GBX-204", AlarmSeverity.WARNING, ">= 85.0 °C", ScadaEventEmitter.SensorOemTurbine.AltOemGbx204OilTempHigh)
             ]
         },
 
@@ -482,8 +482,8 @@ public static partial class TurbineSensorDescriptors
             },
             OemAlerts =
             [
-                new("YAW-202", AlarmSeverity.WARNING, "Cable Twist Warn", $">= {YawTwistWarningTurns:F1} turns", "Yaw cable twist warning. Approaching ±3.0 turn untwist limit."),
-                new("YAW-401", AlarmSeverity.CRITICAL, "Cable Twist Limit", $">= {YawTwistCriticalTurns:F1} turns", "Maximum yaw cable twist limit reached. Protective untwist hold active.")
+                new("YAW-202", AlarmSeverity.WARNING, $">= {YawTwistWarningTurns:F1} turns", ScadaEventEmitter.SensorOemTurbine.AltOemYaw202CableTwistWarn),
+                new("YAW-401", AlarmSeverity.CRITICAL, $">= {YawTwistCriticalTurns:F1} turns", ScadaEventEmitter.SensorOemTurbine.AltOemYaw401CableTwistLimit)
             ]
         },
 
@@ -540,7 +540,7 @@ public static partial class TurbineSensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE")),
             OemAlerts =
             [
-                new("ELEC-402", AlarmSeverity.CRITICAL, "Ground Fault", ">= 100.0 mA", "Electrical ground fault detected; breaker automatically opened")
+                new("ELEC-402", AlarmSeverity.CRITICAL, ">= 100.0 mA", ScadaEventEmitter.SensorOemTurbine.AltOemElec402GroundFault)
             ]
         },
 
@@ -617,9 +617,9 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.StatorWindingTempC,
             OemAlerts =
             [
-                new("THERM-201", AlarmSeverity.WARNING, "Stator Temp High", ">= 95.0 °C", "Generator stator winding temperature elevated"),
-                new("THERM-202", AlarmSeverity.WARNING, "Stator Thermal Derate", $">= {StatorTempDerateC:F1} °C", "Generator stator winding temperature exceeded thermal derate threshold. Protective output derate active."),
-                new("THERM-401", AlarmSeverity.CRITICAL, "Stator Temp Crit", ">= 112.0 °C", "Generator stator winding temperature critical limit exceeded")
+                new("THERM-201", AlarmSeverity.WARNING, ">= 95.0 °C", ScadaEventEmitter.SensorOemTurbine.AltOemTherm201StatorTempHigh),
+                new("THERM-202", AlarmSeverity.WARNING, $">= {StatorTempDerateC:F1} °C", ScadaEventEmitter.SensorOemTurbine.AltOemTherm202StatorThermalDerate),
+                new("THERM-401", AlarmSeverity.CRITICAL, ">= 112.0 °C", ScadaEventEmitter.SensorOemTurbine.AltOemTherm401StatorTempCrit)
             ]
         },
 
@@ -716,9 +716,9 @@ public static partial class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, v) => EvaluateConverterThreshold(ctx, v, SensorThresholdSpec.Upper(ConverterTempWarningC, ConverterTempCriticalC)),
             OemAlerts =
             [
-                new("CONV-201", AlarmSeverity.WARNING, "IGBT Temp High", ">= 82.0 °C", "Converter IGBT junction temperature elevated"),
-                new("CONV-203", AlarmSeverity.WARNING, "IGBT Thermal Derate", $">= {ConverterTempDerateC:F1} °C", "Converter IGBT junction temperature exceeded thermal derate threshold. Protective output derate active."),
-                new("CONV-401", AlarmSeverity.CRITICAL, "IGBT Temp Crit", $">= {ConverterTempTripC:F1} °C", "Converter IGBT junction temperature critical limit exceeded")
+                new("CONV-201", AlarmSeverity.WARNING, ">= 82.0 °C", ScadaEventEmitter.SensorOemTurbine.AltOemConv201IgbtTempHigh),
+                new("CONV-203", AlarmSeverity.WARNING, $">= {ConverterTempDerateC:F1} °C", ScadaEventEmitter.SensorOemTurbine.AltOemConv203IgbtThermalDerate),
+                new("CONV-401", AlarmSeverity.CRITICAL, $">= {ConverterTempTripC:F1} °C", ScadaEventEmitter.SensorOemTurbine.AltOemConv401IgbtTempCrit)
             ]
         },
 
@@ -748,8 +748,8 @@ public static partial class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ARMED", ValueDisplayOverride: "CLEAR"),
             OemAlerts =
             [
-                new("FIRE-901", AlarmSeverity.EMERGENCY, "Smoke / Fire", "= 2", "Nacelle optical smoke or flame detected"),
-                new("FIRE-902", AlarmSeverity.EMERGENCY, "E-Stop Fire", "= 2", "Nacelle fire detected following emergency stop")
+                new("FIRE-901", AlarmSeverity.EMERGENCY, "= 2", ScadaEventEmitter.SensorOemTurbine.AltOemFire901SmokeFire),
+                new("FIRE-902", AlarmSeverity.EMERGENCY, "= 2", ScadaEventEmitter.SensorOemTurbine.AltOemFire902EStopFire)
             ]
         },
 
@@ -809,7 +809,7 @@ public static partial class TurbineSensorDescriptors
                 : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "ONLINE"),
             OemAlerts =
             [
-                new("MOIST-201", AlarmSeverity.WARNING, "Nacelle Moisture", $">= {NacelleHumidityWarnPct:F0}% RH", "Nacelle moisture ingress detected. Enclosure condensation risk.")
+                new("MOIST-201", AlarmSeverity.WARNING, $">= {NacelleHumidityWarnPct:F0}% RH", ScadaEventEmitter.SensorOemTurbine.AltOemMoist201NacelleMoisture)
             ]
         },
 
@@ -836,8 +836,8 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.NacelleAmbientTempC,
             OemAlerts =
             [
-                new("YAW-201", AlarmSeverity.WARNING, "Nacelle Temp High", $">= {NacelleAmbientTempWarningC:F1} °C", "Elevated nacelle ambient thermal load & yaw-bay heat rise"),
-                new("THERM-203", AlarmSeverity.WARNING, "Ambient Thermal Derate", $"> {DefaultAmbientDerateStartC:F1} °C (OEM default)", "Ambient temperature exceeded OEM thermal derate threshold. Protective output derate active.")
+                new("YAW-201", AlarmSeverity.WARNING, $">= {NacelleAmbientTempWarningC:F1} °C", ScadaEventEmitter.SensorOemTurbine.AltOemYaw201NacelleTempHigh),
+                new("THERM-203", AlarmSeverity.WARNING, $"> {DefaultAmbientDerateStartC:F1} °C (OEM default)", ScadaEventEmitter.SensorOemTurbine.AltOemTherm203AmbientThermalDerate)
             ]
         },
 
@@ -864,8 +864,8 @@ public static partial class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ResolveBaseDoorStatus(ctx.SecurityPacs)),
             OemAlerts =
             [
-                new("SEC-208", AlarmSeverity.WARNING, "Door Held Open", "= 1", "Turbine tower base door left unlatched or held open"),
-                new("SEC-408", AlarmSeverity.CRITICAL, "Door Forced", "= 2", "Turbine tower base door forced open without authorization")
+                new("SEC-208", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemTurbine.AltOemSec208DoorHeldOpen),
+                new("SEC-408", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemTurbine.AltOemSec408DoorForced)
             ]
         },
 
@@ -892,7 +892,7 @@ public static partial class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleHatchTamper ? SecuritySensorStatus.TAMPER : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-409", AlarmSeverity.CRITICAL, "Hatch Tamper", "= 2", "Turbine nacelle roof maintenance hatch tamper switch tripped")
+                new("SEC-409", AlarmSeverity.CRITICAL, "= 2", ScadaEventEmitter.SensorOemTurbine.AltOemSec409HatchTamper)
             ]
         },
 
@@ -919,7 +919,7 @@ public static partial class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.TowerLadderMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-209", AlarmSeverity.WARNING, "Ladder Motion", "= 1", "Turbine tower interior ladder PIR motion sensor triggered")
+                new("SEC-209", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemTurbine.AltOemSec209LadderMotion)
             ]
         },
 
@@ -946,7 +946,7 @@ public static partial class TurbineSensorDescriptors
             EvaluateStatus = static (_, ctx, _) => EvaluateSecurityStatus(ctx.SecurityPacs.NacelleMotion ? SecuritySensorStatus.MOTION_ALERT : SecuritySensorStatus.ARMED),
             OemAlerts =
             [
-                new("SEC-219", AlarmSeverity.WARNING, "Nacelle Motion", "= 1", "Turbine nacelle interior PIR motion sensor triggered")
+                new("SEC-219", AlarmSeverity.WARNING, "= 1", ScadaEventEmitter.SensorOemTurbine.AltOemSec219NacelleMotion)
             ]
         },
 
@@ -1002,7 +1002,7 @@ public static partial class TurbineSensorDescriptors
                     : new SensorEvaluationResult(SensorThresholdSeverity.ONLINE, "OFF", ValueDisplayOverride: "OFF")),
             OemAlerts =
             [
-                new("HTR-401", AlarmSeverity.CRITICAL, "Contactor Fault", "= 3", "Blade anti-ice heater contactor failed to engage (output 0 kW)")
+                new("HTR-401", AlarmSeverity.CRITICAL, "= 3", ScadaEventEmitter.SensorOemTurbine.AltOemHtr401ContactorFault)
             ]
         },
 
@@ -1092,7 +1092,7 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.LidarPreviewWindSpeedMps > 0.01 ? ctx.Telemetry.LidarPreviewWindSpeedMps : ctx.LocalWindMps,
             OemAlerts =
             [
-                new("LIDAR-201", AlarmSeverity.WARNING, "Inflow Gust Front", ">= 22.0 m/s", "Spinner inflow LiDAR detected high-wind gust front ahead of rotor")
+                new("LIDAR-201", AlarmSeverity.WARNING, ">= 22.0 m/s", ScadaEventEmitter.SensorOemTurbine.AltOemLidar201InflowGustFront)
             ]
         },
 
@@ -1120,7 +1120,7 @@ public static partial class TurbineSensorDescriptors
             ReadValue = static (_, ctx) => ctx.Telemetry.LocalTurbulenceIntensityPct,
             OemAlerts =
             [
-                new("TURB-201", AlarmSeverity.WARNING, "High Turbulence", ">= 24.0%", "Local rotor turbulence intensity elevated")
+                new("TURB-201", AlarmSeverity.WARNING, ">= 24.0%", ScadaEventEmitter.SensorOemTurbine.AltOemTurb201HighTurbulence)
             ]
         },
         .. CreateExtendedSensors()

@@ -442,7 +442,7 @@ public sealed class OmnibusStartupAndDieselTests
             TurbineFleet = world.TurbineFleet with { Turbines = [runningUnit] }
         };
 
-        var gfTrigger = new EventEnvelope(
+        var gfTrigger = TestEventFactory.Create(
             EventId: $"test-gf-{targetId}-t1",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,

@@ -539,17 +539,14 @@ public sealed partial class PlantBessGridEngine
                         oldRack.RoundTripEfficiencyRatio,
                         oldRack.CycleWearMultiplier);
                     workingRacks[ri] = rebuilt;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: oldRack.RackId,
-                        EventType: "BESS_RACK_CELLS_RESTORED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "BESS-108",
-                        Summary: $"{oldRack.RackId}: Replacement rack commissioned via standard storage profile (100.0% health, 0 cycles, {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC, {rebuilt.EffectiveCapacityKwh:N0} kWh). Entire bank equalized to {BessRackTelemetry.ConstructionMaxSocPct:F0}% SoC.",
-                        Metadata: OtMetadata.ForSensor(BessRackSensorIds.For(oldRack.RackId).CellHlth, PlantControllerIds.BessRackCellIo(oldRack.RackId))));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantBessRackCellsRestored(
+                        eventId: $"bess-refresh-ok-{oldRack.RackId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: oldRack.RackId,
+                        rackId: oldRack.RackId,
+                        storageSocPct: BessRackTelemetry.ConstructionMaxSocPct,
+                        effectiveCapKwh: rebuilt.EffectiveCapacityKwh,
+                        metadata: OtMetadata.ForSensor(BessRackSensorIds.For(oldRack.RackId).CellHlth, PlantControllerIds.BessRackCellIo(oldRack.RackId))));
                 }
                 else
                 {
@@ -650,17 +647,12 @@ public sealed partial class PlantBessGridEngine
         {
             // Post-fire severe damage requires Major Overhaul (ec-bess-rack-cell-refresh); routine OEM service cannot clear lockout.
             nextThermalLockout = true;
-            emitted.Add(new EventEnvelope(
-                EventId: $"bess-206-postfire-req-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "BES-001",
-                EventType: "BESS_POST_FIRE_OVERHAUL_REQUIRED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-206",
-                Summary: "BES-001: Routine OEM service completed HVAC and cooling checks, but severe post-fire cell and enclosure damage remains. Major Overhaul (ec-bess-rack-cell-refresh) required to restore BES-001.",
-                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessPostFireOverhaulReq(
+                eventId: $"bess-206-postfire-req-t{tick}",
+                tick: tick,
+                targetEntityId: "BES-001",
+                controllerModuleId: PlantControllerIds.BesPlcBms,
+                metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
         }
     }
 
@@ -680,17 +672,11 @@ public sealed partial class PlantBessGridEngine
             if (nextUtilityBlackoutTicks == 0)
             {
                 nextUtilityBlackout = false;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-restored-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "UTILITY_GRID_RESTORED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-112",
-                    Summary: "138 kV utility transmission voltage restored. Substation POI breaker ready for synchronization and reclose.",
-                    Metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantUtilityGridRestored(
+                    eventId: $"grid-restored-t{tick}",
+                    tick: tick,
+                    targetEntityId: "SUB-001",
+                    metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
             }
         }
 
@@ -700,17 +686,11 @@ public sealed partial class PlantBessGridEngine
             if (nextAgcCurtailmentTicks == 0)
             {
                 nextAgcCap = null;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"grid-agc-ended-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "ISO_AGC_CURTAILMENT_ENDED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-114",
-                    Summary: "SYSOP: Utility ISO curtailment order lifted. Full 138 kV export capacity restored.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantIsoAgcCurtailmentEnded(
+                    eventId: $"grid-agc-ended-t{tick}",
+                    tick: tick,
+                    targetEntityId: "SUB-001",
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             }
         }
     }
@@ -788,33 +768,27 @@ public sealed partial class PlantBessGridEngine
         {
             nextThermalLockout = true;
             bessMode = BessPcsMode.IDLE;
-            emitted.Add(new EventEnvelope(
-                EventId: $"bess-therm-lock-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "BES-001",
-                EventType: "BESS_THERMAL_LOCKOUT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-301",
-                Summary: $"BES-001: BMS thermal lockout engaged at {nextRackTempC:F1} °C. PCS forced IDLE.",
-                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessThermalLockout(
+                eventId: $"bess-therm-lock-t{tick}",
+                tick: tick,
+                targetEntityId: "BES-001",
+                tempC: nextRackTempC,
+                controllerModuleId: PlantControllerIds.BesPlcBms,
+                readingValue: nextRackTempC,
+                metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
         }
 
         if (nextRackTempC >= 65.0 && !nextOffGasDetected)
         {
             nextOffGasDetected = true;
-            emitted.Add(new EventEnvelope(
-                EventId: $"bess-offgas-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "BES-001",
-                EventType: "BESS_OFFGAS_DETECTED",
-                Severity: AlarmSeverity.EMERGENCY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-401",
-                Summary: $"BES-001: LFP battery off-gas (H2/CO) detected at {nextRackTempC:F1} °C.",
-                Metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
+            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessOffgasDetected(
+                eventId: $"bess-offgas-t{tick}",
+                tick: tick,
+                targetEntityId: "BES-001",
+                tempC: nextRackTempC,
+                controllerModuleId: PlantControllerIds.BesRtuSafe,
+                readingValue: nextRackTempC,
+                metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
         }
 
         if (nextRackTempC >= 74.0)
@@ -878,18 +852,76 @@ public sealed partial class PlantBessGridEngine
                     }
                 }
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-fire-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_THERMAL_FIRE",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "FIRE-402",
-                    Summary: "BES-001: Fire detected. Call 911 and dispatch fire response teams.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessThermalFire(
+                    eventId: $"bess-fire-t{tick}",
+                    tick: tick,
+                    targetEntityId: "BES-001",
+                    controllerModuleId: PlantControllerIds.BesRtuSafe,
+                    metadata: OtMetadata.ForController(PlantControllerIds.BesRtuSafe)));
             }
         }
     }
+
+    internal static string ResolveBessPcsModeLocaleKey(BessPcsMode mode) => mode switch
+    {
+        BessPcsMode.CHARGE_CURTAILMENT => "plant_pcs_mode.charge_curtailment",
+        BessPcsMode.CHARGE_ARBITRAGE => "plant_pcs_mode.charge_arbitrage",
+        BessPcsMode.DISCHARGE_FIRM => "plant_pcs_mode.discharge_firm",
+        BessPcsMode.DISCHARGE_ARBITRAGE => "plant_pcs_mode.discharge_arbitrage",
+        BessPcsMode.AUTO_PLANT_BALANCE => "plant_pcs_mode.auto_plant_balance",
+        BessPcsMode.ISLANDED_BLACK_START => "plant_pcs_mode.islanded_black_start",
+        BessPcsMode.FAULT_ISOLATED => "plant_pcs_mode.fault_isolated",
+        _ => "plant_pcs_mode.idle"
+    };
+
+    internal static string FormatBessPcsModeLabel(BessPcsMode mode) => mode switch
+    {
+        BessPcsMode.CHARGE_CURTAILMENT => "Charge (Curtailment)",
+        BessPcsMode.CHARGE_ARBITRAGE => "Charge (Arbitrage)",
+        BessPcsMode.DISCHARGE_FIRM => "Discharge (Firm)",
+        BessPcsMode.DISCHARGE_ARBITRAGE => "Discharge (Arbitrage)",
+        BessPcsMode.AUTO_PLANT_BALANCE => "Auto Plant Balance",
+        BessPcsMode.ISLANDED_BLACK_START => "Islanded Black-Start",
+        BessPcsMode.FAULT_ISOLATED => "Fault Isolated",
+        _ => "Idle"
+    };
+
+    internal static string ResolveAuxSourceLocaleKey(AuxBusSource source) => source switch
+    {
+        AuxBusSource.GRID_STATION_SERVICE => "plant_aux_source.grid_station_service",
+        AuxBusSource.BESS_ISLANDED_PCS => "plant_aux_source.bess_islanded_pcs",
+        AuxBusSource.BACKUP_DIESEL_GENERATOR => "plant_aux_source.backup_diesel",
+        AuxBusSource.UPS_BATTERY => "plant_aux_source.ups_battery",
+        _ => "plant_aux_source.de_energized"
+    };
+
+    internal static string FormatAuxSourceLabel(AuxBusSource source) => source switch
+    {
+        AuxBusSource.GRID_STATION_SERVICE => "Utility Grid Station Service",
+        AuxBusSource.BESS_ISLANDED_PCS => "BESS Islanded PCS",
+        AuxBusSource.BACKUP_DIESEL_GENERATOR => "Backup Diesel Generator",
+        AuxBusSource.UPS_BATTERY => "Station 125 V UPS",
+        _ => "De-Energized"
+    };
+
+    internal static string ResolveChargePriorityLocaleKey(BessAutoChargePriority priority) => priority switch
+    {
+        BessAutoChargePriority.GRID_OVERRIDE => "plant_charge_prio.grid_override",
+        BessAutoChargePriority.WIND_ONLY => "plant_charge_prio.wind_only",
+        _ => "plant_charge_prio.plant_wind_first"
+    };
+
+    internal static string ResolveThermalLoopModeLocaleKey(BessThermalLoopMode mode) => mode switch
+    {
+        BessThermalLoopMode.IDLE_OFF => "plant_thermal_loop.idle_off",
+        BessThermalLoopMode.MAXIMUM => "plant_thermal_loop.maximum",
+        _ => "plant_thermal_loop.standard"
+    };
+
+    internal static string FormatAuxUnitModeLabel(AuxUnitOperatingMode mode) => mode switch
+    {
+        AuxUnitOperatingMode.AUTO_STANDBY => "Auto-Standby",
+        AuxUnitOperatingMode.START_RUN => "Start / Run",
+        _ => "Idle / Off"
+    };
 }

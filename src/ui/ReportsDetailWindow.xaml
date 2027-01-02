@@ -314,8 +314,8 @@
                 </Grid>
             </TabItem>
 
-            <!-- TAB 5: CANONICAL OPERATIONAL LOG (ALL ENTRIES INCLUDING MESSAGES) -->
-            <TabItem x:Name="WP_REPDET_TAB_OPLOG" Header="Operational Log">
+            <!-- TAB 5: UNIFIED MASTER HISTORY (ALERTS, NOTICES, MESSAGES + OPLOG FILTER) -->
+            <TabItem x:Name="WP_REPDET_TAB_OPLOG" Header="History">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -324,40 +324,103 @@
                     </Grid.RowDefinitions>
                     <Border Grid.Row="0" Background="{DynamicResource ScadaToolbarBrush}" BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Padding="8,6">
                         <Grid>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBox Text="{Binding OperationalLogFilterText, UpdateSourceTrigger=PropertyChanged}" Width="260" Height="24" VerticalContentAlignment="Center" Padding="5,1" FontFamily="Consolas" FontSize="11"
-                                         Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Margin="0,0,10,0" />
-                                <TextBlock Text="Canonical store: includes all crew, contractor, and 911 field messages." FontSize="11" Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Button Content="+ Log Note" Style="{StaticResource ScadaCompactButtonStyle}" Command="{Binding ToggleLogNoteComposerCommand}" HorizontalAlignment="Right" />
+                            <WrapPanel VerticalAlignment="Center">
+                                <Button x:Name="WP_REPDET_HIST_ALL"
+                                        Content="All"
+                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                        Tag="{Binding IsHistoryFilterAllSelected}"
+                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                        CommandParameter="All"
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-ALL] Filter Master History to All Channels" />
+                                <Button x:Name="WP_REPDET_HIST_ALERTS"
+                                        Content="Alerts"
+                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                        Tag="{Binding IsHistoryFilterAlertsSelected}"
+                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                        CommandParameter="Alerts"
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-ALERTS] Filter Master History to Alerts" />
+                                <Button x:Name="WP_REPDET_HIST_NOTICES"
+                                        Content="Notices"
+                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                        Tag="{Binding IsHistoryFilterNoticesSelected}"
+                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                        CommandParameter="Notices"
+                                        Margin="0,0,4,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-NOTICES] Filter Master History to Notices" />
+                                <Button x:Name="WP_REPDET_HIST_MESSAGES"
+                                        Content="Messages"
+                                        Style="{StaticResource ScadaHistoryFilterChipButtonStyle}"
+                                        Tag="{Binding IsHistoryFilterMessagesSelected}"
+                                        Command="{Binding SelectHistoryChannelFilterCommand}"
+                                        CommandParameter="Messages"
+                                        Margin="0,0,12,0"
+                                        debug:DebugTag.Info="[WP-REPDET-HIST-MESSAGES] Filter Master History to Messages" />
+                                <CheckBox x:Name="WP_REPDET_HIST_INCLUDE_OPLOG"
+                                          Content="Include OpLog"
+                                          Style="{StaticResource ScadaCheckBoxStyle}"
+                                          IsChecked="{Binding HistoryIncludeOpLog}"
+                                          VerticalAlignment="Center"
+                                          Margin="0,0,12,0"
+                                          ToolTip="Include operator and plant control command receipts (OpLog notices)"
+                                          debug:DebugTag.Info="[WP-REPDET-HIST-INCLUDE-OPLOG] Toggle Command Receipt OpLog Notices" />
+                                <TextBox Text="{Binding HistorySearchText, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="220" Height="24" VerticalContentAlignment="Center" Padding="5,1" FontFamily="Consolas" FontSize="11"
+                                         Background="{DynamicResource ScadaWellBrush}" Foreground="{DynamicResource ScadaTextBrush}" BorderBrush="{DynamicResource ScadaBorderMajorBrush}" BorderThickness="1" Margin="0,0,10,0"
+                                         debug:DebugTag.Info="[WP-REPDET-HIST-SEARCH] Search Master History" />
+                                <TextBlock Text="{Binding MasterHistoryMatchCountDisplay}"
+                                           FontFamily="Consolas" FontSize="11" Typography.NumeralAlignment="Tabular"
+                                           Foreground="{DynamicResource ScadaSecondaryTextBrush}" VerticalAlignment="Center" />
+                            </WrapPanel>
+                            <Button Content="+ Log Note" Style="{StaticResource ScadaCompactButtonStyle}" Command="{Binding ToggleLogNoteComposerCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ListBox x:Name="WP_REPDET_OPLOG_LIST"
                              VirtualizingPanel.IsVirtualizing="True"
                              VirtualizingPanel.VirtualizationMode="Recycling"
                              Grid.Row="1"
-                             ItemsSource="{Binding OperationalLogView}"
+                             ItemsSource="{Binding MasterHistoryView}"
                              ItemContainerStyle="{StaticResource ScadaTriageListBoxItemStyle}"
                              Background="{DynamicResource ScadaCanvasBrush}"
                              BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                             debug:DebugTag.Info="[WP-REPDET-OPLOG-LIST] Canonical Full Operational Log">
+                             debug:DebugTag.Info="[WP-REPDET-OPLOG-LIST] Unified Master History Stream">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border BorderBrush="{DynamicResource ScadaBorderMinorBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource ScadaWellBrush}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="4" />
+                                            <ColumnDefinition Width="36" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Rectangle Grid.Column="0" Fill="{Binding CardBorderBrush}" />
-                                        <StackPanel Grid.Column="1" Margin="10,6">
+                                        <controls:ScadaPriorityBadge Grid.Column="1" Tier="{Binding Tier}" BadgeSize="20" IsReadDimmed="True" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="2" Margin="6,6,10,6">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding CategoryLabel}" FontFamily="Consolas" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" Margin="0,0,10,0" />
-                                                <TextBlock Text="{Binding HeaderLineDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" />
+                                                <Border Background="{DynamicResource ScadaCanvasBrush}"
+                                                        BorderBrush="{DynamicResource ScadaBorderMajorBrush}"
+                                                        BorderThickness="1"
+                                                        Padding="4,0"
+                                                        Margin="0,0,8,0"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding InboxBadgeText}" FontFamily="Consolas" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource ScadaSecondaryTextBrush}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding HeaderLineDisplay}" FontFamily="Consolas" FontSize="10.5" Foreground="{DynamicResource ScadaMutedBrush}" VerticalAlignment="Center" />
                                             </StackPanel>
                                             <TextBlock Text="{Binding Summary}" FontSize="12" Foreground="{DynamicResource ScadaTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                         </StackPanel>
+                                        <Button Grid.Column="3"
+                                                Content="Restore"
+                                                Style="{StaticResource ScadaCompactButtonStyle}"
+                                                Command="{Binding ReactivateCommand}"
+                                                Visibility="{Binding RestoreButtonVisibility}"
+                                                Margin="0,0,12,0"
+                                                Padding="8,2"
+                                                FontSize="10.5"
+                                                VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>

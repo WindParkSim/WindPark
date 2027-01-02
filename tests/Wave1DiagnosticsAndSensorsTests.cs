@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -158,11 +159,13 @@ public sealed class Wave1DiagnosticsAndSensorsTests
             Assert.DoesNotContain("GLITCH", timeoutAnem.StatusLabel, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Try", timeoutAnem.CurrentValueDisplay, StringComparison.OrdinalIgnoreCase);
 
-            var sens201 = timeoutSnap.ActiveAlarms.FirstOrDefault(a => a.AlarmCode == "SENS-201");
+            var sens201 = timeoutSnap.ActiveAlerts.FirstOrDefault(a => a.AlarmCode == "SENS-201");
             Assert.NotNull(sens201);
-            Assert.DoesNotContain("glitch", sens201!.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("Try remote", sens201.Summary, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("dispatch inspection", sens201.Summary, StringComparison.OrdinalIgnoreCase);
+            string sens201Summary = MessageCatalog.Default.FormatSummary(sens201!);
+            Assert.NotEqual(sens201!.MessageId, sens201Summary);
+            Assert.DoesNotContain("glitch", sens201Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Try remote", sens201Summary, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("dispatch inspection", sens201Summary, StringComparison.OrdinalIgnoreCase);
 
             // 4. Hidden Diagnostics Inspector returns internal Chaos & hidden properties ONLY in debug mode
             var diag = session.GetDebugHiddenDiagnostics();
@@ -489,7 +492,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
                 Payload: new Dictionary<string, string> { ["faultType"] = "DRAIN_OIL_LOW" }));
 
             var afterT1 = await session.StepOnceAsync();
-            Assert.DoesNotContain(afterT1.ActiveAlarms, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-201");
+            Assert.DoesNotContain(afterT1.ActiveAlerts, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-201");
             Assert.Equal(10, session.SpeedMultiplier);
 
             // GEAR-401 on TUR-001 is NOT silenced -> MUST still fire!
@@ -513,8 +516,8 @@ public sealed class Wave1DiagnosticsAndSensorsTests
                 Payload: new Dictionary<string, string> { ["faultType"] = "DRAIN_OIL_LOW" }));
 
             var afterT2 = await session.StepOnceAsync();
-            Assert.Contains(afterT2.ActiveAlarms, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-401");
-            Assert.Contains(afterT2.ActiveAlarms, a => a.TargetEntityId == "TUR-002" && a.AlarmCode == "GEAR-201");
+            Assert.Contains(afterT2.ActiveAlerts, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-401");
+            Assert.Contains(afterT2.ActiveAlerts, a => a.TargetEntityId == "TUR-002" && a.AlarmCode == "GEAR-201");
             Assert.Equal(1, session.SpeedMultiplier);
 
             // 4. Verify silencing persists cleanly across Save / Load, AND invalid/non-silenciable keys in save buffers are rejected.
@@ -553,7 +556,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
                 CommandType: CommandType.DEBUG_INJECT_TURBINE_FAULT,
                 Payload: new Dictionary<string, string> { ["faultType"] = "DRAIN_OIL_LOW" }));
             var afterReenable = await resumed.StepOnceAsync();
-            Assert.Contains(afterReenable.ActiveAlarms, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-201");
+            Assert.Contains(afterReenable.ActiveAlerts, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "GEAR-201");
         }
         finally
         {
@@ -657,7 +660,7 @@ public sealed class Wave1DiagnosticsAndSensorsTests
         {
             twistSnap = await twistSession.StepOnceAsync();
         }
-        Assert.Contains(twistSnap.ActiveAlarms, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "YAW-202");
+        Assert.Contains(twistSnap.ActiveAlerts, a => a.TargetEntityId == "TUR-001" && a.AlarmCode == "YAW-202");
         Assert.True(twistSession.GetSensorAlertHistory("TUR-001-YAW-TWIST").TotalAlertCount >= 1);
     }
 }

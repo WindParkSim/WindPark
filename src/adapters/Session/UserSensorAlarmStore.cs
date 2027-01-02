@@ -284,25 +284,34 @@ public sealed class UserSensorAlarmStore
                 {
                     _rules[i] = rule with { IsTriggered = true };
                     string opText = rule.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? ">=" : "<=";
+                    string cmpTermKey = rule.ComparisonOp == SensorAlarmComparisonOp.GREATER_OR_EQUAL ? "cmp.gte" : "cmp.lte";
                     string unitSuffix = string.IsNullOrWhiteSpace(sensor.Unit) ? string.Empty : $" {sensor.Unit}";
-                    string labelPart = string.IsNullOrWhiteSpace(rule.CustomLabel) ? string.Empty : $": {rule.CustomLabel}";
+                    string readingText = $"{val:F1}{unitSuffix}";
+                    string thresholdText = $"{rule.ThresholdValue:F1}{unitSuffix}";
+                    string labelPart = string.IsNullOrWhiteSpace(rule.CustomLabel) ? string.Empty : $" ({rule.CustomLabel})";
 
                     triggered ??= new List<EventEnvelope>();
-                    triggered.Add(new EventEnvelope(
-                        EventId: $"usr-alm-{rule.RuleId}-t{snapshot.Tick}",
-                        Tick: snapshot.Tick,
-                        SourceEngine: sensor.OwnerEngine,
-                        TargetEntityId: sensor.HostEntityId,
-                        EventType: "USER_CUSTOM_SENSOR_ALARM",
-                        Severity: rule.Severity,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: rule.AlarmCode,
-                        Summary: $"{sensor.SensorName} at {val:F1}{unitSuffix} (rule {opText} {rule.ThresholdValue:F1}{unitSuffix}){labelPart}.",
-                        Metadata: new Dictionary<string, string>
+                    triggered.Add(ScadaEventEmitter.SensorOemPlantSite.EmitAltUsrThresholdTriggered(
+                        sourceEngine: sensor.OwnerEngine,
+                        eventId: $"usr-alm-{rule.RuleId}-t{snapshot.Tick}",
+                        tick: snapshot.Tick,
+                        targetEntityId: sensor.HostEntityId,
+                        sensorId: sensor.SensorId,
+                        sensorName: sensor.SensorName,
+                        readingDisplay: readingText,
+                        comparisonKey: cmpTermKey,
+                        thresholdDisplay: thresholdText,
+                        ruleLabelSuffix: labelPart,
+                        severity: rule.Severity,
+                        alarmCodeOverride: rule.AlarmCode,
+                        controllerModuleId: sensor.ControllerModuleId,
+                        readingValue: val,
+                        conditionKey: $"usr:{rule.RuleId}",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorId"] = sensor.SensorId,
                             ["controllerModuleId"] = sensor.ControllerModuleId,
-                            ["readingDisplay"] = $"{val:F1}{unitSuffix} ({opText} {rule.ThresholdValue:F1}{unitSuffix})",
+                            ["readingDisplay"] = $"{readingText} ({opText} {thresholdText})",
                             ["sensorSource"] = $"User Custom SCADA Rule ({rule.AlarmCode})",
                             ["ruleId"] = rule.RuleId
                         }));

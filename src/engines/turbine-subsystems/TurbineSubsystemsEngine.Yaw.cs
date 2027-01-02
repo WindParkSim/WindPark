@@ -477,17 +477,16 @@ public sealed partial class TurbineSubsystemsEngine
             if (prevSoc > TurbineSensorDescriptors.YawBackupBatteryWarningSocPct
                 && nextSoc <= TurbineSensorDescriptors.YawBackupBatteryWarningSocPct)
             {
-                events.Add(new EventEnvelope(
-                    EventId: $"yaw-205-{turbine.TurbineId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                    TargetEntityId: turbine.TurbineId,
-                    EventType: "YAW_BACKUP_BATTERY_LOW",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "YAW-205",
-                    Summary: $"Yaw storm backup battery reserve at {nextSoc:F1} % SoC (warning threshold <= 35.0 %).",
-                    Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBatt, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextSoc:F1}% SoC (warn <= 35.0%)")));
+                events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawBatteryLow(
+                    eventId: $"yaw-205-{turbine.TurbineId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: turbine.TurbineId,
+                    unitId: turbine.TurbineId,
+                    socPct: nextSoc,
+                    sensorId: TurbineSensorIds.For(turbine.TurbineId).YawBatt,
+                    controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                    readingValue: nextSoc,
+                    metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBatt, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextSoc:F1}% SoC (warn <= 35.0%)")));
             }
 
             if (nextSoc > 0.5)
@@ -529,17 +528,16 @@ public sealed partial class TurbineSubsystemsEngine
 
         if (!turbine.StormBroadsideDamageActive)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-405-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "TURBINE_STORM_BROADSIDE_DAMAGE",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-405",
-                Summary: $"Yaw heading alignment fault (yaw error {absErrDeg:F0} deg; yaw setting cannot be maintained). Yaw protection interlock engaged; remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawErr, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{absErrDeg:F0} deg error (crit >= 35)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbStormBroadsideDamage(
+                eventId: $"yaw-405-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                absErrDeg: absErrDeg,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawErr,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: absErrDeg,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawErr, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{absErrDeg:F0} deg error (crit >= 35)")));
         }
 
         return turbine with
@@ -616,34 +614,32 @@ public sealed partial class TurbineSubsystemsEngine
         if (prevPadDepthMm > TurbineSensorDescriptors.YawBrakePadWarningDepthMm
             && nextPadDepthMm <= TurbineSensorDescriptors.YawBrakePadWarningDepthMm)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-206-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_BRAKE_PAD_LOW",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-206",
-                Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth low ({nextPadDepthMm:F1} mm; warning <= 4.5 mm). Service due.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (warn <= 4.5 mm)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawBrakePadLow(
+                eventId: $"yaw-206-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                padDepthMm: nextPadDepthMm,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawBrkDep,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextPadDepthMm,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (warn <= 4.5 mm)")));
         }
 
         if (prevPadDepthMm > TurbineSensorDescriptors.YawBrakePadCriticalDepthMm
             && nextPadDepthMm <= TurbineSensorDescriptors.YawBrakePadCriticalDepthMm)
         {
             emittedYaw406 = true;
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-406-crit-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_BRAKE_PAD_CRITICAL",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-406",
-                Summary: $"{turbine.TurbineId}: Yaw brake caliper pad depth critical ({nextPadDepthMm:F1} mm; limit <= 2.0 mm). High-wind yaw holding loss risk.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (crit <= 2.0 mm)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawBrakePadCritical(
+                eventId: $"yaw-406-crit-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                padDepthMm: nextPadDepthMm,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawBrkDep,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextPadDepthMm,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextPadDepthMm:F1} mm (crit <= 2.0 mm)")));
         }
 
         double wornRatio = nextPadDepthMm < TurbineSensorDescriptors.YawBrakePadWarningDepthMm
@@ -660,17 +656,16 @@ public sealed partial class TurbineSubsystemsEngine
             && wind.EffectiveWindSpeedMps >= YawBrakeDepletedTripWindMps;
         if (tripDepletedBrake && !turbine.YawBrakeDepletedLockout && !emittedYaw406)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-406-trip-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_BRAKE_DEPLETED_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-406",
-                Summary: $"{turbine.TurbineId}: Yaw brake pad depleted (0.0 mm) under high wind ({wind.EffectiveWindSpeedMps:F1} m/s). Protective trip engaged; remote restart disabled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: "0.0 mm (DEPLETED)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawBrakeDepletedTrip(
+                eventId: $"yaw-406-trip-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                windMps: wind.EffectiveWindSpeedMps,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawBrkDep,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: 0.0,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawBrkDep, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: "0.0 mm (DEPLETED)")));
         }
 
         double ambientBaseC = Math.Round(Math.Max(15.0, weather.AmbientTempC + 6.0), 1);
@@ -697,33 +692,31 @@ public sealed partial class TurbineSubsystemsEngine
         bool emittedYaw407 = false;
         if (AlarmHysteresis.EvaluateRising(ref yawHystMask, (uint)TurbineAlarmHysteresisFlags.YawMotorWarn, nextMotorTempC, TurbineSensorDescriptors.YawMotorTempWarningC, TurbineSensorDescriptors.YawMotorTempWarningC - 7.0))
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-207-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_MOTOR_TEMP_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-207",
-                Summary: $"{turbine.TurbineId}: Yaw drive motor temperature elevated ({nextMotorTempC:F1} °C; warning >= 85.0 °C).",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawMotorTempHigh(
+                eventId: $"yaw-207-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                motorTempC: nextMotorTempC,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawMotTmp,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextMotorTempC,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (warn >= 85.0 °C)")));
         }
 
         if (AlarmHysteresis.EvaluateRising(ref yawHystMask, (uint)TurbineAlarmHysteresisFlags.YawMotorTrip, nextMotorTempC, TurbineSensorDescriptors.YawMotorTempCriticalC, YawMotorThermalRecoveryC))
         {
             emittedYaw407 = true;
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-407-temp-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_MOTOR_OVERHEAT_HOLD",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-407",
-                Summary: $"{turbine.TurbineId}: Yaw drive motor over-temperature ({nextMotorTempC:F1} °C; limit >= 105.0 °C). Active yaw tracking paused until cooled.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawMotorOverheatHold(
+                eventId: $"yaw-407-temp-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                motorTempC: nextMotorTempC,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawMotTmp,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextMotorTempC,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (crit >= 105.0 °C)")));
         }
         internalState = internalState with { YawMotorWearPct = nextMotorWearPct, AlarmHysteresisMask = yawHystMask };
 
@@ -740,17 +733,15 @@ public sealed partial class TurbineSubsystemsEngine
         bool nextMotorFailed = turbine.YawMotorFailed || nextMotorWearPct >= 100.0;
         if (nextMotorFailed && !turbine.YawMotorFailed && !emittedYaw407)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"yaw-407-fail-{turbine.TurbineId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: turbine.TurbineId,
-                EventType: "YAW_MOTOR_FAILED",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "YAW-408",
-                Summary: $"{turbine.TurbineId}: Yaw drive motor failed. Yaw drive locked out; Yaw Motor Replacement required.",
-                Metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (MOTOR FAULT)")));
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbYawMotorFailed(
+                eventId: $"yaw-407-fail-{turbine.TurbineId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbine.TurbineId,
+                unitId: turbine.TurbineId,
+                sensorId: TurbineSensorIds.For(turbine.TurbineId).YawMotTmp,
+                controllerModuleId: TurbineControllerIds.For(turbine.TurbineId).PlcYawn,
+                readingValue: nextMotorTempC,
+                metadata: OtMetadata.ForSensor(TurbineSensorIds.For(turbine.TurbineId).YawMotTmp, TurbineControllerIds.For(turbine.TurbineId).PlcYawn, turbineArchetype: turbine.Archetype, readingDisplay: $"{nextMotorTempC:F1} °C (MOTOR FAULT)")));
         }
 
         var nextTel = tel with

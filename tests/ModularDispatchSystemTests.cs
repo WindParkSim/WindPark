@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -484,7 +485,7 @@ public sealed class ModularDispatchSystemTests
         Assert.Equal(CrewOperationalStatus.CREW_REST, resting.Status);
         Assert.Equal(WorkFleetEmergencyEngine.MandatoryCrewRestMinutes, resting.CooldownTicksRemaining);
         Assert.Equal(originalStation, resting.HomeStation); // HomeStation preserved!
-        Assert.Contains(rOrder.EmittedEvents, e => e.AlarmCode == "CREW-103" && e.Severity == AlarmSeverity.INFO && e.Summary.Contains(alpha.DisplayName));
+        Assert.Contains(rOrder.EmittedEvents, e => e.AlarmCode == "CREW-103" && e.Severity == AlarmSeverity.INFO && MessageCatalog.Default.FormatSummary(e).Contains(alpha.DisplayName));
 
         // 2. Dispatching an EMERGENCY Plant Workforce task MUST NOT assign or override a crew on CREW REST!
         orch.EnqueueCommand(new CommandEnvelope(
@@ -511,7 +512,7 @@ public sealed class ModularDispatchSystemTests
         Assert.Equal(CrewOperationalStatus.NOMINAL, recovered.Status);
         Assert.Equal(0, recovered.CooldownTicksRemaining);
         Assert.InRange(recovered.FatiguePct - staminaAtRestStart, 49.99, 50.01);
-        Assert.Contains(finalRestTick.EmittedEvents, e => e.AlarmCode == "CREW-104" && e.Severity == AlarmSeverity.INFO && e.Summary.Contains(alpha.DisplayName));
+        Assert.Contains(finalRestTick.EmittedEvents, e => e.AlarmCode == "CREW-104" && e.Severity == AlarmSeverity.INFO && MessageCatalog.Default.FormatSummary(e).Contains(alpha.DisplayName));
 
         // 4. Now order another 24h CREW REST starting from ~90% stamina -> hits 100% rested early,
         //    yet MUST remain in CREW_REST until the entire 24-hour countdown finishes!
@@ -582,7 +583,7 @@ public sealed class ModularDispatchSystemTests
                 e.AlarmCode == "CREW-103"
                 && e.Severity == AlarmSeverity.INFO
                 && e.EventType == "CREW_REST_STARTED"
-                && e.Summary.Contains(alpha.DisplayName)))
+                && MessageCatalog.Default.FormatSummary(e).Contains(alpha.DisplayName)))
             {
                 sawAutoRestInfoAlert = true;
                 break;
@@ -604,7 +605,7 @@ public sealed class ModularDispatchSystemTests
                 e.AlarmCode == "CREW-104"
                 && e.Severity == AlarmSeverity.INFO
                 && e.EventType == "CREW_REST_COMPLETED"
-                && e.Summary.Contains(alpha.DisplayName)))
+                && MessageCatalog.Default.FormatSummary(e).Contains(alpha.DisplayName)))
             {
                 sawReturnToStandbyAlert = true;
             }
@@ -711,7 +712,7 @@ public sealed class ModularDispatchSystemTests
                 e.AlarmCode == "CREW-103"
                 && e.Severity == AlarmSeverity.INFO
                 && e.EventType == "CREW_REST_STARTED"
-                && e.Summary.Contains("Civil Earthworks")))
+                && MessageCatalog.Default.FormatSummary(e).Contains("Civil Earthworks")))
             {
                 sawAutoRestAlert = true;
                 break;
@@ -753,7 +754,7 @@ public sealed class ModularDispatchSystemTests
                 e.AlarmCode == "CREW-104"
                 && e.Severity == AlarmSeverity.INFO
                 && e.EventType == "CREW_REST_COMPLETED"
-                && e.Summary.Contains("Civil Earthworks")))
+                && MessageCatalog.Default.FormatSummary(e).Contains("Civil Earthworks")))
             {
                 sawRestCompleteAlert = true;
             }

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -314,16 +315,17 @@ public sealed class CrewExperienceAndRecruitmentTests
         Assert.True(submitRes.IsValid);
 
         // Immediately visible at t = 0 ms BEFORE stepping any tick!
-        var immAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
+        var immAlarm = Assert.Single(session.CurrentSnapshot.ActiveMessages, static a => a.AlarmCode == "CREW-107");
         Assert.Equal("PLT-02", immAlarm.TargetEntityId);
-        Assert.Contains("10-14 days", immAlarm.Summary, StringComparison.Ordinal);
+        Assert.Contains("10-14 days", MessageCatalog.Default.FormatSummary(immAlarm), StringComparison.Ordinal);
 
-        // After 1 simulation tick, still EXACTLY ONE CREW-107 alarm with exact rolled arrival days.
+        // After 1 simulation tick, still EXACTLY ONE CREW-107 message with exact rolled arrival days.
         var afterTick = await session.StepOnceAsync();
-        var postAlarm = Assert.Single(afterTick.ActiveAlarms, static a => a.AlarmCode == "CREW-107");
+        var postAlarm = Assert.Single(afterTick.ActiveMessages, static a => a.AlarmCode == "CREW-107");
         Assert.Equal("PLT-02", postAlarm.TargetEntityId);
-        Assert.DoesNotContain("10-14 days", postAlarm.Summary, StringComparison.Ordinal);
-        Assert.Contains("Escrow deducted:", postAlarm.Summary, StringComparison.Ordinal);
+        string postSummary = MessageCatalog.Default.FormatSummary(postAlarm);
+        Assert.DoesNotContain("10-14 days", postSummary, StringComparison.Ordinal);
+        Assert.Contains("Escrow:", postSummary, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -465,7 +467,7 @@ public sealed class CrewExperienceAndRecruitmentTests
             State: legacyWorld,
             HistorianSummary: new SaveHistorianSummary(0, 0));
         var migrated = SaveGameMigrator.MigrateToCurrent(doc);
-        Assert.Equal("0.8.0", migrated.SchemaVersion);
+        Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, migrated.SchemaVersion);
         Assert.Contains(migrated.State.WorkEmergency.CrewRoster!, static c => CrewExperiencePolicy.IsContractWindTech(c.CrewId));
         var migratedPlant = Assert.Single(migrated.State.WorkEmergency.CrewRoster!, static c => c.ResourceType == DispatchResourceType.PLANT_WORKFORCE);
         Assert.Equal(65.0, migratedPlant.HourlyPayrollUsd, 2);
@@ -605,11 +607,11 @@ public sealed class CrewExperienceAndRecruitmentTests
 
         // 1. Direct bus verification: INTERNAL_YAW_BRAKE_BOTCH + WORK_ORDER_COMPLETED(pw-yaw-brake-service) leaves drag active.
         var turbineEngine = new TurbineSubsystemsEngine(enforceSubmoduleWatchdog: false);
-        var yawBotchEv = new EventEnvelope(
+        var yawBotchEv = TestEventFactory.Create(
             "int-yaw-botch-test", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
             "INTERNAL_YAW_BRAKE_BOTCH", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null,
             "Yaw brake botch.", new Dictionary<string, string> { ["workOrderId"] = "WO-YAW-1", ["templateId"] = "pw-yaw-brake-service" });
-        var yawDoneEv = new EventEnvelope(
+        var yawDoneEv = TestEventFactory.Create(
             "wo-done-yaw-test", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-001",
             "WORK_ORDER_COMPLETED", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "WO-200",
             "Yaw brake done.", new Dictionary<string, string>
@@ -629,7 +631,7 @@ public sealed class CrewExperienceAndRecruitmentTests
 
         // 2. Direct bus verification: INTERNAL_SKILL_LATENT_DEFECT registers ActiveHiddenRootCause in ChaosEngine.
         var chaosEngine = new ChaosEngine(events: bundle.Events.Values.ToList(), wrenches: bundle.Wrenches.Values.ToList(), map: bundle.Map);
-        var defectEv = new EventEnvelope(
+        var defectEv = TestEventFactory.Create(
             "int-skill-def-test", 1, EngineId.WORK_FLEET_EMERGENCY, "TUR-002",
             "INTERNAL_SKILL_LATENT_DEFECT", AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null,
             "Latent defect.", new Dictionary<string, string>

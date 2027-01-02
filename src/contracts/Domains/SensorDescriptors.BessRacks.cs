@@ -16,7 +16,8 @@ public readonly record struct BessRackSensorContext(
     bool IsBesLotoLocked = false,
     BessRackSensorIds? PrecomputedSensorIds = null)
 {
-    public BessRackSensorIds SensorIds => PrecomputedSensorIds ?? BessRackSensorIds.For(RackId);
+    public BessRackSensorIds SensorIds => PrecomputedSensorIds ?? BessRackSensorIds.For(RackId);
+
     public static BessRackSensorContext Create(
         string rackId,
         BessThermalLoopState thermalLoopState = BessThermalLoopState.STANDBY,
@@ -294,8 +295,8 @@ public static partial class PlantAndBessSensorDescriptors
             },
             OemAlerts =
             [
-                new("BESS-208", AlarmSeverity.WARNING, "Cell Health Low", "<= 20.0%", "BESS rack LFP cell health degraded to <= 20%. Usable capacity reduced."),
-                new("BESS-408", AlarmSeverity.CRITICAL, "Cell End-of-Life", "<= 0.0%", "BESS rack LFP cells reached End-of-Life. Rack auto-isolated offline.")
+                new("BESS-208", AlarmSeverity.WARNING, "<= 20.0%", ScadaEventEmitter.SensorOemPlantSite.AltOemBess208CellHealthLow),
+                new("BESS-408", AlarmSeverity.CRITICAL, "<= 0.0%", ScadaEventEmitter.SensorOemPlantSite.AltOemBess408CellEndOfLife)
             ]
         },
 

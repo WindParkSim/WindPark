@@ -90,7 +90,7 @@ public sealed class WorkOrderCancelReprioritizeAndLinksTests
         Assert.Equal(WorkSchedulingMode.PLANNED_WINDOW, woNormal.SchedulingMode);
         Assert.True(woNormal.EstimatedCostUsd > scheduleCost);
         Assert.Equal("Escalated to normal dispatch", woNormal.OperatorNotes);
-        Assert.Contains(rNormal.EmittedEvents, e => e.AlarmCode == "WO-105" && e.EventType == "WORK_ORDER_PRIORITY_UPDATED");
+        Assert.Contains(rNormal.EmittedEvents, e => e.EventType == "WORK_ORDER_PRIORITY_UPDATED" && e.Channel == EventChannel.NOTICE);
 
         // 3. Reprioritize NORMAL -> EMERGENCY (higher cost, emergency expedited mode)
         orch.EnqueueCommand(new CommandEnvelope(
@@ -227,8 +227,8 @@ public sealed class WorkOrderCancelReprioritizeAndLinksTests
         Assert.Equal(WorkOrderStatus.CANCELLED, byId["WO-911-1"].Status);
 
         Assert.Contains(r.EmittedEvents, e => e.AlarmCode == "WO-202" && e.EventType == "WORK_ORDER_CANCEL_REJECTED");
-        Assert.Contains(r.EmittedEvents, e => e.AlarmCode == "WO-106" && e.Metadata?["workOrderId"] == "WO-STG-1");
-        Assert.Contains(r.EmittedEvents, e => e.AlarmCode == "WO-106" && e.Metadata?["workOrderId"] == "WO-911-1" && e.Metadata["costUsd"] == "0");
+        Assert.Contains(r.EmittedEvents, e => e.EventType == "WORK_ORDER_CANCELLED" && e.Channel == EventChannel.NOTICE && e.Metadata?["workOrderId"] == "WO-STG-1");
+        Assert.Contains(r.EmittedEvents, e => e.EventType == "WORK_ORDER_CANCELLED" && e.Channel == EventChannel.NOTICE && e.Metadata?["workOrderId"] == "WO-911-1" && e.Metadata["costUsd"] == "0");
         Assert.NotEmpty(r.WorldState.WorkEmergency.FalseEmergencyDispatchDays ?? []);
     }
 
@@ -291,7 +291,7 @@ public sealed class WorkOrderCancelReprioritizeAndLinksTests
             Assert.Null(r.WorldState.WorkEmergency.ActiveConstructionProject);
             Assert.Equal(WorkOrderStatus.CANCELLED, r.WorldState.WorkEmergency.WorkOrders!.Single(o => o.WorkOrderId == "EXP-TUR-1").Status);
             Assert.Equal(CraneBookingStatus.RELEASED, r.WorldState.WorkEmergency.SafeCraneBookings.Single(c => c.BookingId == "CRN-1").Status);
-            Assert.Contains(r.EmittedEvents, e => e.AlarmCode == "WO-106" && e.Metadata?["workOrderId"] == "EXP-TUR-1");
+            Assert.Contains(r.EmittedEvents, e => e.EventType == "WORK_ORDER_CANCELLED" && e.Channel == EventChannel.NOTICE && e.Metadata?["workOrderId"] == "EXP-TUR-1");
         }
 
         // 2. Turbine build in ELECTRICAL_TIE_IN -> cancellation REJECTED with WO-202
@@ -374,7 +374,7 @@ public sealed class WorkOrderCancelReprioritizeAndLinksTests
         Assert.Equal(1000, a1.OperatorNotes!.Length);
         Assert.Contains("WO-B", a1.LinkedChildWorkOrderIds ?? []);
         Assert.Equal("WO-A", b1.ParentWorkOrderId);
-        Assert.Contains(r1.EmittedEvents, e => e.AlarmCode == "WO-106" && e.EventType == "WORK_ORDER_METADATA_UPDATED");
+        Assert.Contains(r1.EmittedEvents, e => e.EventType == "WORK_ORDER_METADATA_UPDATED" && e.Channel == EventChannel.NOTICE);
 
         // 2. Reject self-parent, missing parent, terminal parent, and cycle (WO-A -> parent WO-B while WO-B is child of WO-A)
         orch.EnqueueCommand(new CommandEnvelope("meta-self", 1, CommandIssuer.PLAYER_OPERATOR, EngineId.WORK_FLEET_EMERGENCY, "WO-A",

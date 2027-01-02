@@ -39,24 +39,30 @@ public sealed class SensorAlertHistoryStore
             return;
         }
 
-        string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode;
+        string code = !string.IsNullOrWhiteSpace(ev.AlarmCode)
+            ? ev.AlarmCode
+            : (ev.Notice is not null ? ev.Notice.NoticeTag.ToString() : "EVT-000");
         string source = ev.Metadata is not null
             && ev.Metadata.TryGetValue("sensorSource", out var src)
             && !string.IsNullOrWhiteSpace(src)
                 ? src
                 : ev.SourceEngine.ToString();
-        string? controllerId = ev.Metadata is not null && ev.Metadata.TryGetValue("controllerModuleId", out var ctrl) && !string.IsNullOrWhiteSpace(ctrl)
-            ? ctrl.Trim()
-            : null;
+        string? controllerId = !string.IsNullOrWhiteSpace(ev.Alert?.ControllerModuleId)
+            ? ev.Alert!.ControllerModuleId!.Trim()
+            : (ev.Metadata is not null && ev.Metadata.TryGetValue("controllerModuleId", out var ctrl) && !string.IsNullOrWhiteSpace(ctrl)
+                ? ctrl.Trim()
+                : null);
         string? workOrderId = ev.Metadata is not null && ev.Metadata.TryGetValue("workOrderId", out var wo) && !string.IsNullOrWhiteSpace(wo)
             ? wo.Trim()
             : null;
         string? readingDisplay = ev.Metadata is not null && ev.Metadata.TryGetValue("readingDisplay", out var rdg) && !string.IsNullOrWhiteSpace(rdg)
             ? rdg.Trim()
             : null;
-        bool isLoto = ev.Metadata is not null
-            && ev.Metadata.TryGetValue("isLoto", out var lotoFlag)
-            && string.Equals(lotoFlag, "true", StringComparison.OrdinalIgnoreCase);
+        bool isLoto = (ev.Alert?.IsLoto ?? false)
+            || (ev.Metadata is not null
+                && ev.Metadata.TryGetValue("isLoto", out var lotoFlag)
+                && string.Equals(lotoFlag, "true", StringComparison.OrdinalIgnoreCase));
+        string renderedSummary = Catalog.MessageCatalog.Default.FormatSummary(ev);
 
         var record = new SensorAlertRecord(
             EventId: ev.EventId,
@@ -65,7 +71,7 @@ public sealed class SensorAlertHistoryStore
             MinuteOfDay: Math.Clamp(minuteOfDay, 0, 1439),
             AlarmCode: code,
             Severity: ev.Severity,
-            Summary: ev.Summary,
+            Summary: renderedSummary,
             SensorSource: source,
             HostEntityId: ev.TargetEntityId,
             ControllerModuleId: controllerId,
@@ -196,6 +202,12 @@ public sealed class SensorAlertHistoryStore
     public static IReadOnlyList<string> ResolveSensorIdsForEvent(EventEnvelope ev)
     {
         var result = new List<string>(2);
+
+        if (!string.IsNullOrWhiteSpace(ev.Alert?.SensorId))
+        {
+            result.Add(ScadaSensorStatusBuilder.NormalizeSensorId(ev.Alert!.SensorId!.Trim()));
+            return result;
+        }
 
         if (ev.Metadata is not null
             && ev.Metadata.TryGetValue(EventMetadataKeys.SensorId, out var explicitId)

@@ -134,7 +134,9 @@ public sealed class FarmExpansionViewModelTests
                 BessSubstationTelemetry: new PlantBessSubstationTelemetry(BessRacks: Array.Empty<BessRackTelemetry>()),
                 SubstationTier: substationTier),
             WorkEmergency: new WorkEmergencyState("0.1.0", 10, 100.0, substationTier == 0 ? 0 : 1, 0, 0, MaxHireablePlantCrews: ExpansionPricingPolicy.GetMaxHireablePlantCrewsForTier(substationTier, 42)),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(0.0, 100.0, 0.0, 0, 0));
     }

@@ -791,16 +791,13 @@ public sealed partial class PlantBessGridEngine
 
             if (disqualified && !string.IsNullOrWhiteSpace(resetReason))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"cont-rst-{spec.ContractId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "ADM-001",
-                    EventType: EventTypes.ContractStreakReset,
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CONT-201",
-                    Summary: $"{spec.Title}: {resetReason}"));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantContractStreakReset(
+                    eventId: $"cont-rst-{spec.ContractId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "ADM-001",
+                    contractTitle: spec.Title,
+                    resetReason: resetReason,
+                    eventTypeOverride: EventTypes.ContractStreakReset));
             }
 
             if (completedNow)
@@ -846,17 +843,15 @@ public sealed partial class PlantBessGridEngine
                 string payoutSummary = bonusPayout > 0.01
                     ? $"Base ${basePayout:N0} + Grants Manager ${bonusPayout:N0} = ${totalPayout:N0}"
                     : $"${totalPayout:N0}";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"cont-done-{spec.ContractId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "ADM-001",
-                    EventType: EventTypes.ContractCompleted,
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "CONT-101",
-                    Summary: $"{spec.Title} completed. Payout credited: {payoutSummary}.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantContractCompleted(
+                    eventId: $"cont-done-{spec.ContractId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "ADM-001",
+                    contractId: spec.ContractId,
+                    contractTitle: spec.Title,
+                    payoutSummary: payoutSummary,
+                    eventTypeOverride: EventTypes.ContractCompleted,
+                    metadata: new Dictionary<string, string>
                     {
                         ["contractId"] = spec.ContractId,
                         ["payoutUsd"] = totalPayout.ToString(CultureInfo.InvariantCulture)
@@ -932,17 +927,16 @@ public sealed partial class PlantBessGridEngine
             DayStartFaultLostMwh: cumulativeFaultLostMwh,
             LastEvaluatedDay: currentDay));
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"cont-acc-{spec.ContractId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "ADM-001",
-            EventType: EventTypes.ContractEnrolled,
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CONT-102",
-            Summary: $"Enrolled in contract: {spec.Title} ({activeSlots.Count}/{ContractsState.MaxConcurrentSlots} slots).",
-            Metadata: new Dictionary<string, string> { ["contractId"] = spec.ContractId }));
+        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantContractEnrolled(
+            eventId: $"cont-acc-{spec.ContractId}-t{tick}",
+            tick: tick,
+            targetEntityId: "ADM-001",
+            contractId: spec.ContractId,
+            contractTitle: spec.Title,
+            activeCount: activeSlots.Count,
+            maxSlots: ContractsState.MaxConcurrentSlots,
+            eventTypeOverride: EventTypes.ContractEnrolled,
+            metadata: new Dictionary<string, string> { ["contractId"] = spec.ContractId }));
     }
 
     private static void HandleAbandonContractCommand(
@@ -963,16 +957,13 @@ public sealed partial class PlantBessGridEngine
         cooldowns[removed.ContractId] = currentDay + ContractsState.AbandonCooldownDays;
         string title = ContractCatalog.Find(removed.ContractId)?.Title ?? removed.ContractId;
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"cont-abn-{removed.ContractId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.PLANT_BESS_GRID,
-            TargetEntityId: "ADM-001",
-            EventType: EventTypes.ContractAbandoned,
-            Severity: AlarmSeverity.ADVISORY,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "CONT-201",
-            Summary: $"Abandoned contract: {title}. Progress forfeited; 7-day re-enrollment cooldown active.",
-            Metadata: new Dictionary<string, string> { ["contractId"] = removed.ContractId }));
+        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitMsgPlantContractAbandoned(
+            eventId: $"cont-abn-{removed.ContractId}-t{tick}",
+            tick: tick,
+            targetEntityId: "ADM-001",
+            contractId: removed.ContractId,
+            contractTitle: title,
+            eventTypeOverride: EventTypes.ContractAbandoned,
+            metadata: new Dictionary<string, string> { ["contractId"] = removed.ContractId }));
     }
 }

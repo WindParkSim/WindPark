@@ -10,7 +10,7 @@ namespace WindPark.Persistence;
 /// </summary>
 public static class SaveGameMigrator
 {
-    public const string CurrentSchemaVersion = "0.8.0";
+    public const string CurrentSchemaVersion = "0.9.0";
 
     public static SaveGameDocument MigrateToCurrent(SaveGameDocument document)
     {
@@ -673,13 +673,15 @@ public static class SaveGameMigrator
             };
         }
 
+        var migratedBuffers = MigrateSessionEventQueues(document.SessionBuffers ?? CreateEmptySessionBuffers());
+
         var current = document with
         {
             SchemaVersion = CurrentSchemaVersion,
             SimulatedMinutesPerTick = Math.Clamp(document.SimulatedMinutesPerTick <= 0 ? 1 : document.SimulatedMinutesPerTick, 1, 60),
             MapTitle = string.IsNullOrWhiteSpace(document.MapTitle) ? document.MapId : document.MapTitle,
             State = nextState,
-            SessionBuffers = document.SessionBuffers ?? CreateEmptySessionBuffers()
+            SessionBuffers = migratedBuffers
         };
 
         return current;
@@ -711,6 +713,11 @@ public static class SaveGameMigrator
         {
             domainObj = new JsonObject();
             stateObj["domainInternal"] = domainObj;
+        }
+
+        if (TryGetObject(rootObj, "sessionBuffers", out var sessObj))
+        {
+            PreMigrateLegacySessionEventsJson(sessObj);
         }
 
         if (!ContainsKeyIgnoreCase(domainObj, "schemaVersion"))
@@ -991,6 +998,15 @@ public static class SaveGameMigrator
             }
         }
 
+        if (TryGetObject(rootObj, "sessionBuffers", out var cleanSessObj)
+            && !ContainsKeyIgnoreCase(cleanSessObj, "eventQueues")
+            && (ContainsKeyIgnoreCase(cleanSessObj, "activeAlarms")
+                || ContainsKeyIgnoreCase(cleanSessObj, "acknowledgedAlarms")
+                || ContainsKeyIgnoreCase(cleanSessObj, "operationalLog")))
+        {
+            return false;
+        }
+
         return true;
     }
 
@@ -1249,12 +1265,389 @@ public static class SaveGameMigrator
     public static SaveSessionBuffers CreateEmptySessionBuffers() =>
         new(
             Historian: Array.Empty<HistorianSample>(),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
-            AcknowledgedAlarms: Array.Empty<AcknowledgedAlarmRecord>(),
-            OperationalLog: Array.Empty<OperationalLogEntry>(),
             UserAlarmNextSequence: 1,
             UserAlarmRules: Array.Empty<UserSensorAlarmRule>(),
             WatchlistEntries: Array.Empty<WatchlistEntry>(),
             SensorHistory: new Dictionary<string, List<SensorHistoryPoint>>(StringComparer.OrdinalIgnoreCase),
-            SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>(StringComparer.OrdinalIgnoreCase));
+            SensorAlerts: new Dictionary<string, SensorAlertHistorySummary>(StringComparer.OrdinalIgnoreCase),
+            EventQueues: SaveEventQueueBuffers.Empty);
+
+    private static void PreMigrateLegacySessionEventsJson(JsonObject sessObj)
+    {
+        if (TryGetArray(sessObj, "activeAlarms", out var activeArr))
+        {
+            foreach (var node in activeArr)
+            {
+                if (node is JsonObject evObj)
+                {
+                    NormalizeLegacyEventEnvelopeJson(evObj);
+                }
+            }
+        }
+
+        if (TryGetArray(sessObj, "acknowledgedAlarms", out var ackArr))
+        {
+            foreach (var node in ackArr)
+            {
+                if (node is JsonObject ackObj && TryGetObject(ackObj, "alarm", out var evObj))
+                {
+                    NormalizeLegacyEventEnvelopeJson(evObj);
+                }
+            }
+        }
+    }
+
+    private static void NormalizeLegacyEventEnvelopeJson(JsonObject evObj)
+    {
+        if (!ContainsKeyIgnoreCase(evObj, "channel"))
+        {
+            string? vis = TryGetString(evObj, "visibility", out string? v) ? v : "PLAYER_SCADA";
+            evObj["channel"] = string.Equals(vis, "PLAYER_SCADA", StringComparison.OrdinalIgnoreCase) ? "ALERT" : "INTERNAL";
+        }
+
+        if (!ContainsKeyIgnoreCase(evObj, "args")
+            && TryGetString(evObj, "summary", out string? rawSum)
+            && !string.IsNullOrWhiteSpace(rawSum))
+        {
+            evObj["args"] = new JsonArray
+            {
+                new JsonObject
+                {
+                    ["key"] = "rawText",
+                    ["kind"] = "STRING",
+                    ["stringValue"] = rawSum
+                }
+            };
+        }
+
+        if (!ContainsKeyIgnoreCase(evObj, "alert"))
+        {
+            string sev = TryGetString(evObj, "severity", out string? rawSev) && !string.IsNullOrWhiteSpace(rawSev)
+                ? rawSev
+                : "INFO";
+            string code = TryGetString(evObj, "alarmCode", out string? rawCode) && !string.IsNullOrWhiteSpace(rawCode)
+                ? rawCode
+                : "EVT-000";
+            evObj["alert"] = new JsonObject
+            {
+                ["alarmCode"] = code,
+                ["severity"] = sev,
+                ["originKind"] = "NON_SENSOR_OPERATIONAL"
+            };
+        }
+    }
+
+    private static SaveSessionBuffers MigrateSessionEventQueues(SaveSessionBuffers buffers)
+    {
+        if (buffers.EventQueues is not null)
+        {
+            var q = buffers.EventQueues;
+            long maxExistingSeq = 0L;
+            void ScanMax(IReadOnlyList<EventEnvelope>? list)
+            {
+                if (list is null) return;
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].SequenceId > maxExistingSeq)
+                    {
+                        maxExistingSeq = list[i].SequenceId;
+                    }
+                }
+            }
+
+            ScanMax(q.ActiveAlerts);
+            ScanMax(q.HistoricalAlerts);
+            ScanMax(q.ActiveMessages);
+            ScanMax(q.ArchivedMessages);
+            ScanMax(q.NoticeOpLogQueue);
+            ScanMax(q.NoticeOperationalQueue);
+            ScanMax(q.NoticeMilestoneQueue);
+
+            long nextSeq = Math.Max(Math.Max(1L, q.NextEventSequenceId), maxExistingSeq + 1L);
+            return buffers with
+            {
+                ActiveAlarms = null,
+                AcknowledgedAlarms = null,
+                OperationalLog = null,
+                EventQueues = new SaveEventQueueBuffers(
+                    NextEventSequenceId: nextSeq,
+                    ActiveAlerts: (q.ActiveAlerts ?? Array.Empty<EventEnvelope>()).Take(250).ToList(),
+                    HistoricalAlerts: (q.HistoricalAlerts ?? Array.Empty<EventEnvelope>()).Take(200).ToList(),
+                    ActiveMessages: (q.ActiveMessages ?? Array.Empty<EventEnvelope>()).Take(250).ToList(),
+                    ArchivedMessages: (q.ArchivedMessages ?? Array.Empty<EventEnvelope>()).Take(200).ToList(),
+                    NoticeOpLogQueue: (q.NoticeOpLogQueue ?? Array.Empty<EventEnvelope>()).Take(300).ToList(),
+                    NoticeOperationalQueue: (q.NoticeOperationalQueue ?? Array.Empty<EventEnvelope>()).Take(200).ToList(),
+                    NoticeMilestoneQueue: (q.NoticeMilestoneQueue ?? Array.Empty<EventEnvelope>()).Take(100).ToList())
+            };
+        }
+
+        // Lift legacy 0.4.0..0.8.0 ActiveAlarms, AcknowledgedAlarms, and OperationalLog into the 7 canonical lanes.
+        var staged = new List<(long Tick, int TieOrder, string Lane, EventEnvelope Envelope)>();
+        int tie = 0;
+
+        // OperationalLog is stored newest-first in 0.8.0; iterate oldest-first so sequenceId increases monotonically with time.
+        var legacyLogs = buffers.OperationalLog ?? Array.Empty<LegacySaveOperationalLogEntry>();
+        for (int i = legacyLogs.Count - 1; i >= 0; i--)
+        {
+            var entry = legacyLogs[i];
+            string target = string.IsNullOrWhiteSpace(entry.TargetEntityId) ? "PLANT-WIDE" : entry.TargetEntityId;
+            if (entry.Category == LegacySaveOperationalLogCategory.OPERATOR_NOTE)
+            {
+                var noteEv = ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    eventId: string.IsNullOrWhiteSpace(entry.EntryId) ? $"mig-note-{i}" : entry.EntryId,
+                    tick: Math.Max(0L, entry.Tick),
+                    targetEntityId: target,
+                    noteText: entry.Summary ?? string.Empty);
+                staged.Add((noteEv.Tick, tie++, "milestone", noteEv));
+            }
+            else
+            {
+                var (tag, prio, lane) = entry.Category switch
+                {
+                    LegacySaveOperationalLogCategory.COMMAND => (NoticeTag.COMMAND, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.ADJUSTMENT => (NoticeTag.ADJUSTMENT, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.PLANT_POSTURE => (NoticeTag.PLANT_STATE, NoticePriority.OP_LOG, "opLog"),
+                    LegacySaveOperationalLogCategory.WORK_ORDER => (NoticeTag.WORK_ORDER, NoticePriority.OPERATIONAL, "operational"),
+                    LegacySaveOperationalLogCategory.EMERGENCY => (NoticeTag.PLANT_STATE, NoticePriority.MILESTONE_NOTE, "milestone"),
+                    _ => (NoticeTag.SYSTEM, NoticePriority.MILESTONE_NOTE, "milestone")
+                };
+
+                var actorKind = (entry.Actor ?? string.Empty).Contains("DEBUG", StringComparison.OrdinalIgnoreCase)
+                    ? NoticeActorKind.DEBUG_TOOLS
+                    : ((entry.Actor ?? string.Empty).Contains("Operator", StringComparison.OrdinalIgnoreCase)
+                        ? NoticeActorKind.OPERATOR
+                        : NoticeActorKind.SCADA_SYSTEM);
+
+                var ntcEv = ScadaEventEmitter.SessionUi.EmitNtcSysLegacyMigrated(
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    eventId: string.IsNullOrWhiteSpace(entry.EntryId) ? $"mig-ntc-{i}" : entry.EntryId,
+                    tick: Math.Max(0L, entry.Tick),
+                    targetEntityId: target,
+                    rawText: entry.Summary ?? string.Empty,
+                    noticeTag: tag,
+                    noticePriority: prio,
+                    actorKind: actorKind);
+                staged.Add((ntcEv.Tick, tie++, lane, ntcEv));
+            }
+        }
+
+        var legacyAck = buffers.AcknowledgedAlarms ?? Array.Empty<LegacySaveAcknowledgedAlarm>();
+        for (int i = legacyAck.Count - 1; i >= 0; i--)
+        {
+            var ack = legacyAck[i];
+            if (ack?.Alarm is null) continue;
+            var converted = LiftLegacyEnvelope(ack.Alarm, isHistorical: true, disposedAtTick: ack.AcknowledgedAtTick, fallbackIndex: i);
+            string lane = converted.Channel == EventChannel.MESSAGE ? "archMsg" : "histAlert";
+            staged.Add((converted.Tick, tie++, lane, converted));
+        }
+
+        var legacyActive = buffers.ActiveAlarms ?? Array.Empty<EventEnvelope>();
+        for (int i = legacyActive.Count - 1; i >= 0; i--)
+        {
+            var raw = legacyActive[i];
+            if (raw is null) continue;
+            var converted = LiftLegacyEnvelope(raw, isHistorical: false, disposedAtTick: null, fallbackIndex: i);
+            string lane = converted.Channel switch
+            {
+                EventChannel.MESSAGE => "activeMsg",
+                EventChannel.NOTICE => "operational",
+                _ => "activeAlert"
+            };
+            staged.Add((converted.Tick, tie++, lane, converted));
+        }
+
+        staged.Sort(static (a, b) =>
+        {
+            int cmp = a.Tick.CompareTo(b.Tick);
+            return cmp != 0 ? cmp : a.TieOrder.CompareTo(b.TieOrder);
+        });
+
+        var activeAlerts = new List<EventEnvelope>();
+        var histAlerts = new List<EventEnvelope>();
+        var activeMsgs = new List<EventEnvelope>();
+        var archMsgs = new List<EventEnvelope>();
+        var opLog = new List<EventEnvelope>();
+        var operational = new List<EventEnvelope>();
+        var milestone = new List<EventEnvelope>();
+
+        long seq = 1L;
+        for (int i = 0; i < staged.Count; i++)
+        {
+            var item = staged[i];
+            var stamped = item.Envelope with { SequenceId = seq++ };
+            switch (item.Lane)
+            {
+                case "activeAlert": activeAlerts.Add(stamped); break;
+                case "histAlert": histAlerts.Add(stamped); break;
+                case "activeMsg": activeMsgs.Add(stamped); break;
+                case "archMsg": archMsgs.Add(stamped); break;
+                case "opLog": opLog.Add(stamped); break;
+                case "operational": operational.Add(stamped); break;
+                case "milestone": milestone.Add(stamped); break;
+            }
+        }
+
+        static List<EventEnvelope> ReverseAndCap(List<EventEnvelope> list, int cap)
+        {
+            list.Reverse();
+            return list.Count > cap ? list.GetRange(0, cap) : list;
+        }
+
+        return buffers with
+        {
+            ActiveAlarms = null,
+            AcknowledgedAlarms = null,
+            OperationalLog = null,
+            EventQueues = new SaveEventQueueBuffers(
+                NextEventSequenceId: seq,
+                ActiveAlerts: ReverseAndCap(activeAlerts, 250),
+                HistoricalAlerts: ReverseAndCap(histAlerts, 200),
+                ActiveMessages: ReverseAndCap(activeMsgs, 250),
+                ArchivedMessages: ReverseAndCap(archMsgs, 200),
+                NoticeOpLogQueue: ReverseAndCap(opLog, 300),
+                NoticeOperationalQueue: ReverseAndCap(operational, 200),
+                NoticeMilestoneQueue: ReverseAndCap(milestone, 100))
+        };
+    }
+
+    private static EventEnvelope LiftLegacyEnvelope(EventEnvelope raw, bool isHistorical, long? disposedAtTick, int fallbackIndex)
+    {
+        if (!string.IsNullOrWhiteSpace(raw.MessageId))
+        {
+            if (!isHistorical)
+            {
+                return raw;
+            }
+
+            return raw.Channel == EventChannel.MESSAGE
+                ? raw with
+                {
+                    InboxState = EventInboxState.ARCHIVED,
+                    IsRead = true,
+                    Message = raw.Message is not null ? raw.Message with { ArchivedAtTick = disposedAtTick } : null
+                }
+                : raw with
+                {
+                    InboxState = EventInboxState.SHELVED,
+                    IsRead = true,
+                    Alert = raw.Alert is not null ? raw.Alert with { ShelvedAtTick = disposedAtTick } : null
+                };
+        }
+
+        string evId = string.IsNullOrWhiteSpace(raw.EventId) ? $"mig-ev-{fallbackIndex}" : raw.EventId;
+        EngineId srcEng = raw.SourceEngine == EngineId.CHAOS_ENGINE ? EngineId.PLANT_BESS_GRID : raw.SourceEngine;
+        string rawText = raw.Summary;
+        string code = (raw.AlarmCode ?? string.Empty).Trim().ToUpperInvariant();
+        string evType = string.IsNullOrWhiteSpace(raw.EventType) ? "LEGACY_MIGRATED_ALERT" : raw.EventType;
+
+        bool isMessage = ClassifyLegacyIsMessage(code, evType, raw.Severity, raw.Metadata);
+        if (isMessage)
+        {
+            var urgency = code is "LOTO-200" ? MessageUrgency.PRIORITY : MessageUrgency.ROUTINE;
+            var msgEv = ScadaEventEmitter.SessionUi.EmitMsgSysLegacyMigrated(
+                sourceEngine: srcEng,
+                eventId: evId,
+                tick: Math.Max(0L, raw.Tick),
+                targetEntityId: raw.TargetEntityId,
+                rawText: rawText,
+                urgency: urgency,
+                referenceCodeOverride: string.IsNullOrEmpty(code) ? null : code,
+                eventTypeOverride: evType,
+                metadata: raw.Metadata);
+            return isHistorical
+                ? msgEv with
+                {
+                    InboxState = EventInboxState.ARCHIVED,
+                    IsRead = true,
+                    Message = msgEv.Message! with { ArchivedAtTick = disposedAtTick }
+                }
+                : msgEv;
+        }
+
+        int dashIdx = code.IndexOf('-');
+        string prefix = dashIdx > 0 ? code[..dashIdx] : code;
+        bool isLotoBlock = (code.StartsWith("LOTO-", StringComparison.OrdinalIgnoreCase)
+                && code is not ("LOTO-101" or "LOTO-104"))
+            || (raw.Metadata is not null
+                && raw.Metadata.TryGetValue("isLoto", out string? lf)
+                && string.Equals(lf, "true", StringComparison.OrdinalIgnoreCase)
+                && code is not ("LOTO-101" or "LOTO-104"));
+
+        if (!isHistorical
+            && !isLotoBlock
+            && raw.Severity == AlarmSeverity.INFO
+            && !string.Equals(code, "SCADA-100", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(prefix, "EMERG", StringComparison.OrdinalIgnoreCase))
+        {
+            bool isCommissioning = prefix is "EXP" or "UPGRD" or "RETROFIT"
+                || evType is "TURBINE_COMMISSIONED" or "TURBINE_REPOWERED" or "BESS_RACK_COMMISSIONED" or "SUBSTATION_UPGRADED" or "PLANT_UPGRADE_COMMISSIONED";
+            return ScadaEventEmitter.SessionUi.EmitNtcSysLegacyMigrated(
+                sourceEngine: srcEng,
+                eventId: evId,
+                tick: Math.Max(0L, raw.Tick),
+                targetEntityId: raw.TargetEntityId,
+                rawText: rawText,
+                noticeTag: isCommissioning ? NoticeTag.CONSTRUCTION : (prefix == "WO" || evType.StartsWith("WORK_ORDER", StringComparison.Ordinal) ? NoticeTag.WORK_ORDER : NoticeTag.PLANT_STATE),
+                noticePriority: isCommissioning ? NoticePriority.MILESTONE_NOTE : NoticePriority.OPERATIONAL,
+                actorKind: srcEng == EngineId.WORK_FLEET_EMERGENCY ? NoticeActorKind.DISPATCH_SYSTEM : NoticeActorKind.SCADA_SYSTEM,
+                eventTypeOverride: evType,
+                metadata: raw.Metadata);
+        }
+
+        string? sensorId = raw.Metadata is not null && raw.Metadata.TryGetValue(EventMetadataKeys.SensorId, out string? sid) ? sid : null;
+        string? ctrlId = raw.Metadata is not null && raw.Metadata.TryGetValue(EventMetadataKeys.ControllerModuleId, out string? cid) ? cid : null;
+        var alertEv = ScadaEventEmitter.SessionUi.EmitAltSysLegacyMigrated(
+            sourceEngine: srcEng,
+            eventId: evId,
+            tick: Math.Max(0L, raw.Tick),
+            targetEntityId: raw.TargetEntityId,
+            rawText: rawText,
+            severity: raw.Severity,
+            alarmCodeOverride: string.IsNullOrEmpty(code) ? "EVT-000" : code,
+            isLotoOverride: isLotoBlock,
+            sensorId: sensorId,
+            controllerModuleId: ctrlId,
+            eventTypeOverride: evType,
+            metadata: raw.Metadata);
+
+        return isHistorical
+            ? alertEv with
+            {
+                InboxState = EventInboxState.SHELVED,
+                IsRead = true,
+                Alert = alertEv.Alert! with { ShelvedAtTick = disposedAtTick }
+            }
+            : alertEv;
+    }
+
+    private static bool ClassifyLegacyIsMessage(
+        string code,
+        string evType,
+        AlarmSeverity severity,
+        IReadOnlyDictionary<string, string>? metadata)
+    {
+        if (code is "LOTO-200" or "LOTO-102" or "LOTO-103") return true;
+        if (severity is AlarmSeverity.EMERGENCY or AlarmSeverity.CRITICAL or AlarmSeverity.WARNING or AlarmSeverity.ADVISORY)
+        {
+            return false;
+        }
+
+        if (code is "AUX-105" or "BLD-105" or "CMS-100" or "YAW-105" or "SEC-104" or "SEC-105" or "INSP-106"
+            or "LOG-101" or "LOG-102" or "LOG-104" or "MAINT-103" or "OPS-105")
+        {
+            return true;
+        }
+
+        if (metadata is not null
+            && ((metadata.TryGetValue("route", out string? r) && string.Equals(r, "message", StringComparison.OrdinalIgnoreCase))
+                || (metadata.TryGetValue("eventClass", out string? c) && string.Equals(c, "message", StringComparison.OrdinalIgnoreCase))))
+        {
+            return true;
+        }
+
+        int dash = code.IndexOf('-');
+        string prefix = dash > 0 ? code[..dash] : code;
+        return prefix is "CREW" or "DISP" or "INSP" or "COM" or "EMS" or "SAFE" or "FIRE";
+    }
 }

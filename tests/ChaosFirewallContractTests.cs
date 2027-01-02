@@ -38,7 +38,7 @@ public sealed class ChaosFirewallContractTests
         // Tick 1 of rain: should NOT trip immediately (delayed seepage).
         var tick1 = await orchestrator.StepTickAsync();
         var snap1 = ScadaSnapshotProjector.Project(tick1.WorldState, tick1.EmittedEvents, tick1.SupervisionRecords);
-        Assert.DoesNotContain(snap1.ActiveAlarms, a => a.AlarmCode == "ELEC-402");
+        Assert.DoesNotContain(snap1.ActiveAlerts, a => a.AlarmCode == "ELEC-402");
 
         // Advance until seepage threshold triggers ELEC-402 (still zero Chaos leakage and no moisture sensor trip in moderate/light rain).
         WindPark.Core.Orchestrator.TickExecutionReport? tripReport = null;
@@ -47,7 +47,7 @@ public sealed class ChaosFirewallContractTests
         {
             var r = await orchestrator.StepTickAsync();
             var s = ScadaSnapshotProjector.Project(r.WorldState, r.EmittedEvents, r.SupervisionRecords);
-            if (s.ActiveAlarms.Any(a => a.AlarmCode == "ELEC-402"))
+            if (s.ActiveAlerts.Any(a => a.AlarmCode == "ELEC-402"))
             {
                 tripReport = r;
                 tripSnapshot = s;
@@ -58,9 +58,9 @@ public sealed class ChaosFirewallContractTests
         Assert.NotNull(tripReport);
         Assert.NotNull(tripSnapshot);
         // Authentic symptom surfaced by TURBINE_SUBSYSTEMS, not CHAOS_ENGINE.
-        Assert.Contains(tripSnapshot.ActiveAlarms, a => a.AlarmCode == "ELEC-402" && a.SourceEngine == EngineId.TURBINE_SUBSYSTEMS);
+        Assert.Contains(tripSnapshot.ActiveAlerts, a => a.AlarmCode == "ELEC-402" && a.SourceEngine == EngineId.TURBINE_SUBSYSTEMS);
         // Zero Chaos Engine alarms or supervision records in SCADA snapshot.
-        Assert.DoesNotContain(tripSnapshot.ActiveAlarms, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+        Assert.DoesNotContain(tripSnapshot.ActiveAlerts, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
         Assert.DoesNotContain(tripSnapshot.SystemHealth, h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
         // Dev diagnostic trace still exists on raw report for headless debugging.
         Assert.Contains(tripReport.EmittedEvents, e => e.SourceEngine == EngineId.CHAOS_ENGINE && e.Visibility == EventVisibility.DEV_DIAGNOSTIC_ONLY);
@@ -85,7 +85,7 @@ public sealed class ChaosFirewallContractTests
 
         // Simulation survived, and Chaos Engine fault stays DEV_DIAGNOSTIC_ONLY.
         Assert.Equal(1, snapshot.Tick);
-        Assert.DoesNotContain(snapshot.ActiveAlarms, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+        Assert.DoesNotContain(snapshot.ActiveAlerts, a => a.SourceEngine == EngineId.CHAOS_ENGINE);
         Assert.DoesNotContain(snapshot.SystemHealth, h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
         Assert.Contains(report.EmittedEvents, e => e.SourceEngine == EngineId.CHAOS_ENGINE && e.Visibility == EventVisibility.DEV_DIAGNOSTIC_ONLY);
     }

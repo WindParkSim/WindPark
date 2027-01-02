@@ -80,17 +80,13 @@ public sealed partial class WorkFleetEmergencyEngine
         bool fatiguedDoorHeldOpen = isExit && crewFatiguePct <= 35.0 && fatigueRoll01 < 0.28;
         string crewName = wo.AssignedCrewName ?? "Plant Field Crew";
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-pacs-{(isExit ? "exit" : "entry")}-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: "CREW_PACS_ACCESS",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"{crewName} PACS {(isExit ? "exit" : "entry")} at {wo.TargetEntityId}.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"crew-pacs-{(isExit ? "exit" : "entry")}-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: wo.TargetEntityId,
+            eventType: "CREW_PACS_ACCESS",
+            metadata: new Dictionary<string, string>
             {
                 ["phase"] = isExit ? "EXIT" : "ENTRY",
                 ["doorHeldOpen"] = fatiguedDoorHeldOpen ? "true" : "false",
@@ -98,22 +94,28 @@ public sealed partial class WorkFleetEmergencyEngine
             }));
 
         // Non-Sensor Operational Event: Authorized crew badge/gate access log (never silenciable)
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-crew-{(isExit ? "out" : "in")}-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: isExit ? "AUTHORIZED_CREW_PACS_EXIT" : "AUTHORIZED_CREW_PACS_ENTRY",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: isExit ? "SEC-102" : "SEC-101",
-            Summary: isExit
-                ? $"{wo.TargetEntityId}: Authorized PACS badge exit logged for {crewName} ({wo.WorkOrderId})."
-                : $"{wo.TargetEntityId}: Authorized PACS badge access granted for {crewName} ({wo.WorkOrderId}).",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)"
-            }));
+        var pacsAuditMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)"
+        };
+        emitted.Add(isExit
+            ? ScadaEventEmitter.WorkEmergency.EmitNtcWorkPacsExit(
+                eventId: $"sec-crew-out-{wo.WorkOrderId}-t{tick}",
+                tick: tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                crewName: crewName,
+                workOrderId: wo.WorkOrderId,
+                metadata: pacsAuditMeta)
+            : ScadaEventEmitter.WorkEmergency.EmitNtcWorkPacsEntry(
+                eventId: $"sec-crew-in-{wo.WorkOrderId}-t{tick}",
+                tick: tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                pacsMethodKey: "work.pacs_method.badge",
+                crewName: crewName,
+                workOrderId: wo.WorkOrderId,
+                metadata: pacsAuditMeta));
 
         // Qualitative Non-Sensor Operational Event: Field Personnel Security Observation (SEC-210)
         if (!isExit && !IsSecurityDispatchTemplate(wo.TemplateId) && !IsWeatherBureauForecastTemplate(wo.TemplateId))
@@ -125,22 +127,19 @@ public sealed partial class WorkFleetEmergencyEngine
                     || string.Equals(i.TargetEntityId, wo.TargetEntityId, StringComparison.OrdinalIgnoreCase)));
             if (matchingInc is not null)
             {
-                string detail = matchingInc.TunnelingAttempt
-                    ? "disturbed soil and excavation beneath the perimeter fence footing"
+                string obsKey = matchingInc.TunnelingAttempt
+                    ? "work.sec_obs.tunneling"
                     : (matchingInc.Stage == SecurityIncidentStage.PROTEST
-                        ? "unauthorized demonstrators gathered along the entry roadway"
-                        : "fresh wire-cutter marks, pry tooling scratches, and boot prints heading into the array");
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sec-obs-{wo.WorkOrderId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: wo.TargetEntityId,
-                    EventType: "FIELD_PERSONNEL_SECURITY_OBSERVATION",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SEC-210",
-                    Summary: $"{wo.TargetEntityId}: Field crew security report ({crewName}): observed {detail}.",
-                    Metadata: new Dictionary<string, string>
+                        ? "work.sec_obs.protest"
+                        : "work.sec_obs.intrusion");
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSecurityObservation(
+                    eventId: $"sec-obs-{wo.WorkOrderId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: wo.TargetEntityId,
+                    targetId: wo.TargetEntityId,
+                    crewName: crewName,
+                    observationKey: obsKey,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"Field Crew Visual Observation ({crewName})"
                     }));
@@ -193,32 +192,24 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (armedEncounter)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"sec-worker-armed-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: loc,
-                EventType: "SECURITY_ARMED_INTRUDER_LOCKDOWN",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SEC-902",
-                Summary: $"{loc}: Facility Security Lockdown activated. {crewName} identified armed intruder at {loc}.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkArmedIntruderLockdown(
+                eventId: $"sec-worker-armed-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: loc,
+                targetId: loc,
+                crewName: crewName,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Field Crew Emergency Security Report ({crewName})",
                     ["workOrderId"] = wo.WorkOrderId
                 }));
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"int-armed-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: loc,
-                EventType: "INTERNAL_WORKER_ARMED_INTRUDER",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"Worker encountered armed intruder at {loc}."));
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"int-armed-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                targetEntityId: loc,
+                eventType: "INTERNAL_WORKER_ARMED_INTRUDER"));
             return;
         }
 
@@ -233,17 +224,14 @@ public sealed partial class WorkFleetEmergencyEngine
                         : $"Signs of recent tampering/damage ({matchingInc.ResolvedOutcome}); fences/locks disturbed.")
                     : $"Unlatched or tampered physical enclosure/door contacts at {loc}.";
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sec-patrol-find-{wo.WorkOrderId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: loc,
-                    EventType: "FIELD_PERSONNEL_SECURITY_OBSERVATION",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SEC-210",
-                    Summary: $"{loc}: Security patrol report ({crewName}): {detail}",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSecurityPatrolFinding(
+                    eventId: $"sec-patrol-find-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: loc,
+                    targetId: loc,
+                    crewName: crewName,
+                    findingDetail: detail,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"Security Patrol & Tamper Survey ({crewName})",
                         ["workOrderId"] = wo.WorkOrderId
@@ -251,17 +239,13 @@ public sealed partial class WorkFleetEmergencyEngine
             }
             else
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sec-patrol-clear-{wo.WorkOrderId}-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                    TargetEntityId: loc,
-                    EventType: "SECURITY_PATROL_ALL_CLEAR",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SEC-104",
-                    Summary: $"{loc}: Security patrol all clear ({crewName}). Zero signs of intruders or tampering.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkSecurityPatrolAllClear(
+                    eventId: $"sec-patrol-clear-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: loc,
+                    targetId: loc,
+                    crewName: crewName,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = $"Security Patrol & Tamper Survey ({crewName})",
                         ["workOrderId"] = wo.WorkOrderId
@@ -275,20 +259,17 @@ public sealed partial class WorkFleetEmergencyEngine
         {
             bool isExtSecurity = CrewExperiencePolicy.IsSecurityContractor(wo.AssignedCrewId)
                 || string.Equals(wo.TemplateId, "ec-security-sentry", StringComparison.OrdinalIgnoreCase);
-            string cooldownClause = isExtSecurity
-                ? "Contractor entering 30-minute shift turnaround."
-                : "Crew entering 90-minute recovery.";
-            emitted.Add(new EventEnvelope(
-                EventId: $"sec-sentry-done-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: loc,
-                EventType: "SECURITY_SENTRY_COMPLETED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SEC-104",
-                Summary: $"{loc}: 3-hour security sentry complete ({crewName}). {cooldownClause}",
-                Metadata: new Dictionary<string, string>
+            string cooldownKey = isExtSecurity
+                ? "work.sentry_cooldown.contractor"
+                : "work.sentry_cooldown.plant_crew";
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkSecuritySentryCompleted(
+                eventId: $"sec-sentry-done-{wo.WorkOrderId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: loc,
+                targetId: loc,
+                crewName: crewName,
+                cooldownKey: cooldownKey,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Site Security Sentry Watch ({crewName})",
                     ["workOrderId"] = wo.WorkOrderId
@@ -348,17 +329,14 @@ public sealed partial class WorkFleetEmergencyEngine
                 var primaryOem = oemAlerts.FirstOrDefault();
                 if (primaryOem is not null)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-test-{sensor.SensorId}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: loc,
-                        EventType: "SECURITY_SENSOR_LIVE_TEST_TRIGGERED",
-                        Severity: primaryOem.Severity,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: primaryOem.AlarmCode,
-                        Summary: $"{loc}: [TEST] Live security sensor test triggered {sensor.DisplayName} ({sensor.SensorId}). Verified SCADA alarm {primaryOem.AlarmCode}.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(SensorOemAlertCatalog.CreateLiveSecurityTestOemAlert(
+                        sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                        eventId: $"sec-test-{sensor.SensorId}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: loc,
+                        oemAlert: primaryOem,
+                        readingDisplay: $"[TEST] {sensor.DisplayName} LIVE VERIFIED",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = $"Security Test & Inspection ({crewName})",
                             ["sensorId"] = sensor.SensorId,
@@ -378,24 +356,32 @@ public sealed partial class WorkFleetEmergencyEngine
             string physicalClause = (physicalTamperDetected || matchingInc is not null)
                 ? " Physical inspection found signs of tampering, damage, or intruder activity."
                 : " Physical locks, doors, hatches, controls, and fences intact.";
+            string reportDetail = $"{sensorClause}{physicalClause}";
+            var testRptMeta = new Dictionary<string, string>
+            {
+                ["sensorSource"] = $"Security Test & Inspection Report ({crewName})",
+                ["workOrderId"] = wo.WorkOrderId,
+                ["testedPassCount"] = testedPass.ToString(CultureInfo.InvariantCulture),
+                ["failedSensorCount"] = failedSensors.Count.ToString(CultureInfo.InvariantCulture)
+            };
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"sec-test-rpt-{wo.WorkOrderId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: loc,
-                EventType: "SECURITY_TEST_INSPECTION_REPORT",
-                Severity: anyIssue ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: anyIssue ? "SEC-210" : "SEC-105",
-                Summary: $"{loc}: Security test and inspection report ({crewName}): {sensorClause}{physicalClause}",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = $"Security Test & Inspection Report ({crewName})",
-                    ["workOrderId"] = wo.WorkOrderId,
-                    ["testedPassCount"] = testedPass.ToString(CultureInfo.InvariantCulture),
-                    ["failedSensorCount"] = failedSensors.Count.ToString(CultureInfo.InvariantCulture)
-                }));
+            emitted.Add(anyIssue
+                ? ScadaEventEmitter.WorkEmergency.EmitAltWorkSecurityTestFinding(
+                    eventId: $"sec-test-rpt-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: loc,
+                    targetId: loc,
+                    crewName: crewName,
+                    reportDetail: reportDetail,
+                    metadata: testRptMeta)
+                : ScadaEventEmitter.WorkEmergency.EmitMsgWorkSecurityTestClean(
+                    eventId: $"sec-test-rpt-{wo.WorkOrderId}-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: loc,
+                    targetId: loc,
+                    crewName: crewName,
+                    reportDetail: reportDetail,
+                    metadata: testRptMeta));
         }
     }
 
@@ -414,17 +400,13 @@ public sealed partial class WorkFleetEmergencyEngine
 
         if (offenseCount == 1)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"auth-warn-{wo.WorkOrderId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: wo.TargetEntityId,
-                EventType: "AUTHORITY_FALSE_DISPATCH_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "AUTH-201",
-                Summary: $"{wo.TargetEntityId}: Local authorities warning: {agencyLabel} found no qualifying emergency. First unfounded dispatch carries $0 fee; repeat unfounded dispatches within 30 days incur municipal fines.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkFalseDispatchWarning(
+                eventId: $"auth-warn-{wo.WorkOrderId}-t{tick}",
+                tick: tick,
+                targetEntityId: wo.TargetEntityId,
+                targetId: wo.TargetEntityId,
+                agencyName: agencyLabel,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "County Emergency Dispatch & Municipal Authorities",
                     ["offenseCount30d"] = "1"
@@ -448,17 +430,15 @@ public sealed partial class WorkFleetEmergencyEngine
             FineAmountUsd: fineUsd,
             Message: msg);
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"auth-fine-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: "AUTHORITY_FALSE_DISPATCH_FINE",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "AUTH-401",
-            Summary: $"{wo.TargetEntityId}: Municipal fine levied (${fineUsd:N0}). Unfounded dispatch of {agencyLabel} (offense #{offenseCount} in 30 days).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkFalseDispatchFine(
+            eventId: $"auth-fine-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: wo.TargetEntityId,
+            targetId: wo.TargetEntityId,
+            fineUsd: fineUsd,
+            agencyName: agencyLabel,
+            offenseCount: offenseCount,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "County Municipal Emergency Authority",
                 ["costUsd"] = fineUsd.ToString(CultureInfo.InvariantCulture),
@@ -497,17 +477,14 @@ public sealed partial class WorkFleetEmergencyEngine
             FineAmountUsd: fineUsd,
             Message: msg);
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"osha-loto-proc-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: wo.TargetEntityId,
-            EventType: "OSHA_LOTO_PROCEDURAL_VIOLATION",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "LOTO-401",
-            Summary: $"{wo.TargetEntityId}: OSHA procedural LOTO violation (${fineUsd:N0}, offense #{offenseCount} in 30d). LOTO removed during crew demobilization (no injury, no equipment damage).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkOshaProceduralLoto(
+            eventId: $"osha-loto-proc-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: wo.TargetEntityId,
+            targetId: wo.TargetEntityId,
+            fineUsd: fineUsd,
+            offenseCount: offenseCount,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "OSHA Field Safety Compliance Audit",
                 ["workOrderId"] = wo.WorkOrderId,
@@ -588,21 +565,15 @@ public sealed partial class WorkFleetEmergencyEngine
         WorkOrderSubsystem subsystem,
         LotoScope scope)
     {
-        string scopeLabel = scope == LotoScope.ELECTRICAL_ASSET
-            ? "Electrical LOTO isolation"
-            : "turbine Park & LOTO isolation";
-
-        emitted.Add(new EventEnvelope(
-            EventId: $"loto-req-{workOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: targetId,
-            EventType: "CREW_LOTO_REQUESTED",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "LOTO-200",
-            Summary: $"{targetId}: Crew holding for isolation ({workType}, {subsystem}). Awaiting {scopeLabel} clearance.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewLotoRequested(
+            eventId: $"loto-req-{workOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: targetId,
+            targetId: targetId,
+            workTypeKey: ToWorkTypeTermKey(workType),
+            subsystemKey: ToSubsystemTermKey(subsystem),
+            scopeKey: ToLotoScopeTermKey(scope),
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"Field Maintenance Crew Radio Request ({workOrderId})",
                 ["workOrderId"] = workOrderId,
@@ -614,7 +585,6 @@ public sealed partial class WorkFleetEmergencyEngine
     private sealed record LotoBreachScenario(
         string AlarmCode,
         string SensorSource,
-        string Summary,
         double FineUsd,
         double RescueCostUsd,
         bool CauseFire = false,
@@ -623,6 +593,27 @@ public sealed partial class WorkFleetEmergencyEngine
         bool GroundFault = false,
         bool LpsDestroyed = false,
         bool HarnessRescue = false);
+
+    private static EventEnvelope EmitLotoBreachAlert(
+        string eventId,
+        long tick,
+        string targetEntityId,
+        LotoBreachScenario breach,
+        IReadOnlyDictionary<string, string> metadata) =>
+        breach.AlarmCode switch
+        {
+            "FIRE-904" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachBessFire(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-910" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachSubArc(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-911" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachFeederArc(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "FIRE-903" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachGearboxFire(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-903" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachConverterArc(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-902" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachRotorPitch(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-904" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachBrakeShaft(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-906" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachGeneratorFire(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-907" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachSealHarness(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            "EMS-908" => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachCmsTower(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata),
+            _ => ScadaEventEmitter.WorkEmergency.EmitAltWorkLotoBreachYawRing(eventId, tick, targetEntityId, targetEntityId, breach.FineUsd, breach.RescueCostUsd, metadata: metadata)
+        };
 
     private static LotoBreachScenario BuildLotoBreachScenario(WorkOrderRecord wo)
     {
@@ -634,7 +625,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 return new(
                     AlarmCode: "FIRE-904",
                     SensorSource: "BESS Rack Thermal Runaway & Fire Alarm (BES-001)",
-                    Summary: $"{wo.TargetEntityId}: Electrical LOTO breach at BESS yard. Re-energizing 1500 V DC racks during maintenance caused lithium thermal-runaway fire and technician injury. Fire and EMS dispatched. OSHA fine: $130,000. Rescue: $30,000.",
                     FineUsd: 130_000.0,
                     RescueCostUsd: 30_000.0,
                     CauseFire: true,
@@ -646,7 +636,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 return new(
                     AlarmCode: "EMS-910",
                     SensorSource: "138 kV Main Substation Arc-Flash Relay (SUB-001)",
-                    Summary: $"{wo.TargetEntityId}: Electrical LOTO breach at 138 kV switchyard. Closing disconnect during HV busbar work caused arc-flash blast, electrocution injury, and transformer fire. Fire and EMS dispatched. OSHA fine: $150,000. Rescue: $32,000.",
                     FineUsd: 150_000.0,
                     RescueCostUsd: 32_000.0,
                     CauseFire: true,
@@ -656,7 +645,6 @@ public sealed partial class WorkFleetEmergencyEngine
             return new(
                 AlarmCode: "EMS-911",
                 SensorSource: $"34.5 kV Collector Feeder Protection Relay ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: Electrical LOTO breach on 34.5 kV feeder. Energizing MV line during splice work caused electrocution injury and feeder fault. EMS and Fire dispatched. OSHA fine: $125,000. Rescue: $26,000.",
                 FineUsd: 125_000.0,
                 RescueCostUsd: 26_000.0,
                 CatastrophicFailure: true,
@@ -668,7 +656,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.DRIVETRAIN_GEARBOX => new(
                 AlarmCode: "FIRE-903",
                 SensorSource: $"Nacelle Fire & EMS Emergency Beacon ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during gearbox service. Lubricant ignited with oil sump open; nacelle fire active and technician injured. Fire and High-Angle EMS dispatched. OSHA fine: $95,000. Rescue: $24,000.",
                 FineUsd: 95_000.0,
                 RescueCostUsd: 24_000.0,
                 CauseFire: true,
@@ -678,7 +665,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.CONVERTER_ELECTRICAL => new(
                 AlarmCode: "EMS-903",
                 SensorSource: $"Switchgear Arc-Flash Relay & EMS Dispatch ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during electrical work. Re-energizing switchgear with panels open caused arc-flash explosion, technician injury, and converter fire. EMS and Fire dispatched. OSHA fine: $120,000. Rescue: $28,000.",
                 FineUsd: 120_000.0,
                 RescueCostUsd: 28_000.0,
                 CauseFire: true,
@@ -688,7 +674,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.ROTOR_BLADES_PITCH => new(
                 AlarmCode: "EMS-902",
                 SensorSource: $"Hub Emergency Stop Pull-Cord & Rescue Command ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during rotor/pitch work. Pitch hydraulics and rotor unlocked while technician occupied hub; crush injury and actuator rupture. High-Angle Rescue and EMS dispatched. OSHA fine: $110,000. Rescue: $26,000.",
                 FineUsd: 110_000.0,
                 RescueCostUsd: 26_000.0,
                 CatastrophicFailure: true,
@@ -697,7 +682,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.BRAKING_SPEED => new(
                 AlarmCode: "EMS-904",
                 SensorSource: $"Nacelle Trauma Alert & EMS Dispatch ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during brake service. High-speed shaft rotated with guards removed; technician trauma and shattered brake disc. EMS and Technical Rescue dispatched. OSHA fine: $105,000. Rescue: $22,000.",
                 FineUsd: 105_000.0,
                 RescueCostUsd: 22_000.0,
                 CatastrophicFailure: true,
@@ -706,7 +690,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.GENERATOR_STATOR => new(
                 AlarmCode: "EMS-906",
                 SensorSource: $"Generator Thermal/Arc Sensor & EMS Dispatch ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during generator work. Generator energized with stator hatches open; winding flashover ignited fire and injured technician. Fire and EMS dispatched. OSHA fine: $100,000. Rescue: $25,000.",
                 FineUsd: 100_000.0,
                 RescueCostUsd: 25_000.0,
                 CauseFire: true,
@@ -715,7 +698,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.NACELLE_HOUSING_SEAL => new(
                 AlarmCode: "EMS-907",
                 SensorSource: $"Crew Man-Down Radio & High-Angle Rescue ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during nacelle roof sealing. Unexpected yaw/rotor motion left technician suspended on fall-arrest harness; roof hatch damaged. High-Angle Rope Rescue dispatched. OSHA fine: $75,000. Rescue: $20,000.",
                 FineUsd: 75_000.0,
                 RescueCostUsd: 20_000.0,
                 SealDestroyed: true,
@@ -724,7 +706,6 @@ public sealed partial class WorkFleetEmergencyEngine
             WorkOrderSubsystem.CMS_ANCILLARY => new(
                 AlarmCode: "EMS-908",
                 SensorSource: $"Tower-Base Crew Emergency Call & EMS ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during grounds/CMS work. Rotor sweep struck crew beneath tower; technician injured and CMS/LPS sensors damaged. EMS dispatched. OSHA fine: $65,000. Rescue: $16,000.",
                 FineUsd: 65_000.0,
                 RescueCostUsd: 16_000.0,
                 LpsDestroyed: true),
@@ -732,7 +713,6 @@ public sealed partial class WorkFleetEmergencyEngine
             _ => new(
                 AlarmCode: "EMS-905",
                 SensorSource: $"Nacelle Yaw-Deck Emergency Radio & Rescue ({wo.TargetEntityId})",
-                Summary: $"{wo.TargetEntityId}: LOTO breach during nacelle/yaw work. Yaw drive engaged while crew occupied yaw ring; technician pinned and yaw pinion sheared. High-Angle Rescue and EMS dispatched. OSHA fine: $85,000. Rescue: $22,000.",
                 FineUsd: 85_000.0,
                 RescueCostUsd: 22_000.0,
                 CatastrophicFailure: true,
@@ -783,7 +763,7 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         return incomingEvents.Any(static e =>
-            e.Visibility == EventVisibility.PLAYER_SCADA
+            e.Channel == EventChannel.ALERT
             && e.SourceEngine != EngineId.CHAOS_ENGINE
             && e.Severity >= AlarmSeverity.WARNING
             && !string.Equals(e.AlarmCode, "MAINT-205", StringComparison.OrdinalIgnoreCase)
@@ -847,17 +827,13 @@ public sealed partial class WorkFleetEmergencyEngine
         bool isEntryCode = zone.AccessKind == SafetyInspectionAccessKind.PACS_ENTRY_CODE;
 
         // Internal bus signal updates live PACS sensor status (ACCESS_GRANTED) across site/substation/BESS without cross-engine imports.
-        emitted.Add(new EventEnvelope(
-            EventId: $"crew-pacs-entry-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: zone.LocationEntityId,
-            EventType: "CREW_PACS_ACCESS",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"{crewName} PACS entry at {zone.LocationEntityId} ({zone.DisplayLabel}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"crew-pacs-entry-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+            tick: tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: zone.LocationEntityId,
+            eventType: "CREW_PACS_ACCESS",
+            metadata: new Dictionary<string, string>
             {
                 ["phase"] = "ENTRY",
                 ["doorHeldOpen"] = "false",
@@ -866,19 +842,15 @@ public sealed partial class WorkFleetEmergencyEngine
             }));
 
         // Non-Sensor Operational Event: Authorized crew per-location PACS arrival log (never silenciable).
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-crew-in-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: zone.LocationEntityId,
-            EventType: "AUTHORIZED_CREW_PACS_ENTRY",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "SEC-101",
-            Summary: isEntryCode
-                ? $"{zone.LocationEntityId}: Authorized PACS entry code accepted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId})."
-                : $"{zone.LocationEntityId}: Authorized PACS badge access granted for {crewName} at {zone.DisplayLabel} ({wo.WorkOrderId}).",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitNtcWorkPacsEntry(
+            eventId: $"sec-crew-in-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+            tick: tick,
+            targetEntityId: zone.LocationEntityId,
+            targetId: zone.LocationEntityId,
+            pacsMethodKey: isEntryCode ? "work.pacs_method.entry_code" : "work.pacs_method.badge",
+            crewName: crewName,
+            workOrderId: wo.WorkOrderId,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "Site PACS Access Audit Log (Authorized Crew)",
                 ["workOrderId"] = wo.WorkOrderId,
@@ -992,17 +964,13 @@ public sealed partial class WorkFleetEmergencyEngine
         // For open-field / offshore patrol zones, emit a single patrol-clear report with no PACS event.
         if (zone.AccessKind != SafetyInspectionAccessKind.OPEN_FIELD)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"crew-pacs-exit-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: zone.LocationEntityId,
-                EventType: "CREW_PACS_ACCESS",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: $"{crewName} PACS exit at {zone.LocationEntityId} ({zone.DisplayLabel}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"crew-pacs-exit-{wo.WorkOrderId}-{zone.ZoneKey}-t{tick}",
+                tick: tick,
+                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                targetEntityId: zone.LocationEntityId,
+                eventType: "CREW_PACS_ACCESS",
+                metadata: new Dictionary<string, string>
                 {
                     ["phase"] = "EXIT",
                     ["doorHeldOpen"] = "false",
@@ -1012,15 +980,11 @@ public sealed partial class WorkFleetEmergencyEngine
         }
 
         bool isOffshore = weather.SiteAccessMode == SiteAccessMode.OFFSHORE;
-        string zoneClearSummary = zone.AccessKind switch
+        string zoneActionKey = zone.AccessKind switch
         {
-            SafetyInspectionAccessKind.PACS_ENTRY_CODE =>
-                $"{zone.LocationEntityId}: {crewName} exited {zone.DisplayLabel} (PACS secured) and verified area clear ({zIdx + 1}/{zones.Length}).",
-            SafetyInspectionAccessKind.PACS_BADGE_GATE =>
-                $"{zone.LocationEntityId}: {crewName} exited {zone.DisplayLabel} via PACS and verified area secure ({zIdx + 1}/{zones.Length}).",
-            _ => isOffshore
-                ? $"{zone.LocationEntityId}: {crewName} completed vessel patrol sweep of {zone.DisplayLabel} and verified area clear ({zIdx + 1}/{zones.Length})."
-                : $"{zone.LocationEntityId}: {crewName} completed open drive-through patrol of {zone.DisplayLabel} and verified area clear ({zIdx + 1}/{zones.Length})."
+            SafetyInspectionAccessKind.PACS_ENTRY_CODE => "work.safe_zone.pacs_code",
+            SafetyInspectionAccessKind.PACS_BADGE_GATE => "work.safe_zone.pacs_badge",
+            _ => isOffshore ? "work.safe_zone.vessel_patrol" : "work.safe_zone.drive_patrol"
         };
 
         var zoneClearMeta = new Dictionary<string, string>
@@ -1035,17 +999,18 @@ public sealed partial class WorkFleetEmergencyEngine
             zoneClearMeta["pacsExitLogged"] = "true";
         }
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"safe-insp-z{zIdx + 1}-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: zone.LocationEntityId,
-            EventType: "PLANT_SAFETY_INSPECTION_ZONE_CLEAR",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: $"SAFE-10{zIdx + 1}",
-            Summary: zoneClearSummary,
-            Metadata: zoneClearMeta));
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkSafetyInspectionZoneClear(
+            eventId: $"safe-insp-z{zIdx + 1}-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: zone.LocationEntityId,
+            targetId: zone.LocationEntityId,
+            crewName: crewName,
+            zoneActionKey: zoneActionKey,
+            zoneLabel: zone.DisplayLabel,
+            zoneNumber: zIdx + 1,
+            zoneTotal: zones.Length,
+            referenceCodeOverride: $"SAFE-10{zIdx + 1}",
+            metadata: zoneClearMeta));
 
         if (zIdx + 1 < zones.Length)
         {
@@ -1104,32 +1069,22 @@ public sealed partial class WorkFleetEmergencyEngine
             ReleaseAssignedCrew(roster, wo, completedWork: true, tick, emitted);
         }
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"safe-insp-pass-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "PLANT",
-            EventType: "PLANT_SAFETY_INSPECTION_PASSED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "SAFE-100",
-            Summary: "PLANT: Plant-wide safety inspection passed across all 7 areas. Crew returning to BAY-001. SYS ARM required.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitMsgWorkSafetyInspectionPassed(
+            eventId: $"safe-insp-pass-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: "PLANT",
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
                 ["workOrderId"] = wo.WorkOrderId
             }));
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"int-safe-insp-pass-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "PLANT",
-            EventType: "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: "Internal bus broadcast: 7-area plant-wide safety inspection passed."));
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"int-safe-insp-pass-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+            targetEntityId: "PLANT",
+            eventType: "INTERNAL_PLANT_SAFETY_INSPECTION_PASSED"));
     }
 
     private static void FailSafetyInspectionAtZone(
@@ -1158,17 +1113,13 @@ public sealed partial class WorkFleetEmergencyEngine
         };
         UpdateCrewTaskSummary(roster, wo.AssignedCrewId, $"Inspection Failed ({zone.DisplayLabel}) -> Returning to Bay");
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"safe-insp-fail-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: "PLANT",
-            EventType: "PLANT_SAFETY_INSPECTION_FAILED",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "SAFE-301",
-            Summary: $"PLANT: Plant-wide safety inspection failed at {zone.DisplayLabel} ({hazardReason}). Resolve active hazard or 911 response and restart safety inspection.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkSafetyInspectionFailed(
+            eventId: $"safe-insp-fail-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: "PLANT",
+            zoneLabel: zone.DisplayLabel,
+            hazardReason: hazardReason,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = "On-Site Plant Field Crew Safety Inspection",
                 ["workOrderId"] = wo.WorkOrderId,
@@ -1510,35 +1461,35 @@ public sealed partial class WorkFleetEmergencyEngine
             {
                 InspectionReportSummary = cleanSummary
             };
-            emitted.Add(new EventEnvelope(
-                EventId: $"int-pi-clr-{wo.WorkOrderId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: clearTargetId,
-                EventType: "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: cleanSummary,
-                Metadata: new Dictionary<string, string>
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"int-pi-clr-{wo.WorkOrderId}-t{tick}",
+                tick: tick,
+                sourceEngine: EngineId.WORK_FLEET_EMERGENCY,
+                targetEntityId: clearTargetId,
+                eventType: "INTERNAL_POST_INCIDENT_INSPECTION_CLEAR",
+                metadata: new Dictionary<string, string>
                 {
                     ["workOrderId"] = wo.WorkOrderId
                 }));
-            emitted.Add(new EventEnvelope(
-                EventId: $"insp-106-{wo.WorkOrderId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: clearTargetId,
-                EventType: "POST_INCIDENT_INSPECTION_REPORT",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "INSP-106",
-                Summary: cleanSummary,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
-                    ["workOrderId"] = wo.WorkOrderId
-                }));
+            var cleanMeta = new Dictionary<string, string>
+            {
+                ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
+                ["workOrderId"] = wo.WorkOrderId
+            };
+            emitted.Add(softGlitchCount > 0
+                ? ScadaEventEmitter.WorkEmergency.EmitMsgWorkPostIncidentCleanGlitches(
+                    eventId: $"insp-106-{wo.WorkOrderId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: clearTargetId,
+                    targetId: clearTargetId,
+                    glitchCount: softGlitchCount,
+                    metadata: cleanMeta)
+                : ScadaEventEmitter.WorkEmergency.EmitMsgWorkPostIncidentClean(
+                    eventId: $"insp-106-{wo.WorkOrderId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: clearTargetId,
+                    targetId: clearTargetId,
+                    metadata: cleanMeta));
             return;
         }
 
@@ -1642,7 +1593,6 @@ public sealed partial class WorkFleetEmergencyEngine
                 tick,
                 childOrder,
                 sourceLabel: $"Post-Incident Safety Survey ({wo.WorkOrderId})",
-                detailSuffix: " Queued pending operator approval.",
                 extraMetadata: new Dictionary<string, string>
                 {
                     ["parentWorkOrderId"] = wo.WorkOrderId,
@@ -1654,17 +1604,15 @@ public sealed partial class WorkFleetEmergencyEngine
                 existingLinks.Add(childId);
             }
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"wo-pend-{childId}-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                TargetEntityId: spec.TargetEntityId,
-                EventType: "WORK_ORDER_PENDING_APPROVAL",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WO-205",
-                Summary: $"{spec.TargetEntityId}: Follow-up repair order {childId} ({title}, est. ${estCost:N0}) queued. Pending operator approval.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkFollowupOrderPending(
+                eventId: $"wo-pend-{childId}-t{tick}",
+                tick: tick,
+                targetEntityId: spec.TargetEntityId,
+                targetId: spec.TargetEntityId,
+                workOrderId: childId,
+                title: title,
+                estimatedCostUsd: estCost,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
                     ["workOrderId"] = childId,
@@ -1673,9 +1621,11 @@ public sealed partial class WorkFleetEmergencyEngine
                 }));
         }
 
-        string finalSummary = createdChildIds.Count > 0
-            ? $"{reportSummary} Queued {createdChildIds.Count} follow-up order(s) pending operator approval: {string.Join(", ", createdChildIds)}."
-            : $"{reportSummary} Matching follow-up repair order(s) already active.";
+        string findingsBody = string.Join(" ", findings);
+        string findingsWithOrders = createdChildIds.Count > 0
+            ? $"{findingsBody} Queued {createdChildIds.Count} follow-up order(s) pending operator approval: {string.Join(", ", createdChildIds)}."
+            : $"{findingsBody} Matching follow-up repair order(s) already active.";
+        string finalSummary = $"{clearTargetId}: Post-incident inspection found damage. {findingsWithOrders}";
 
         orders[inspectionOrderIndex] = orders[inspectionOrderIndex] with
         {
@@ -1683,17 +1633,13 @@ public sealed partial class WorkFleetEmergencyEngine
             LinkedChildWorkOrderIds = existingLinks.Count > 0 ? existingLinks : null
         };
 
-        emitted.Add(new EventEnvelope(
-            EventId: $"insp-206-{wo.WorkOrderId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-            TargetEntityId: clearTargetId,
-            EventType: "POST_INCIDENT_INSPECTION_REPORT",
-            Severity: AlarmSeverity.WARNING,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: "INSP-206",
-            Summary: finalSummary,
-            Metadata: new Dictionary<string, string>
+        emitted.Add(ScadaEventEmitter.WorkEmergency.EmitAltWorkPostIncidentDamageReport(
+            eventId: $"insp-206-{wo.WorkOrderId}-t{tick}",
+            tick: tick,
+            targetEntityId: clearTargetId,
+            targetId: clearTargetId,
+            findingsSummary: findingsWithOrders,
+            metadata: new Dictionary<string, string>
             {
                 ["sensorSource"] = $"Post-Incident Safety Survey ({wo.WorkOrderId})",
                 ["workOrderId"] = wo.WorkOrderId

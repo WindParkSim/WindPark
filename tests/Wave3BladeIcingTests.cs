@@ -121,7 +121,10 @@ public sealed class Wave3BladeIcingTests
 
         var t1 = await orch.StepTickAsync();
         Assert.True(orch.CurrentState.WeatherSite.IceThrowExclusionActive);
-        Assert.Contains(t1.EmittedEvents, e => e.AlarmCode == "ICE-102" && e.Metadata!["controllerModuleId"] == "MET-001-RTU");
+        Assert.Contains(t1.EmittedEvents, e =>
+            e.MessageId == ScadaEventEmitter.WeatherSite.NtcWxIceExclusionUpdated
+            && e.Channel == EventChannel.NOTICE
+            && e.Metadata!["controllerModuleId"] == "MET-001-RTU");
 
         // Dispatch a non-LOTO visual inspection to iced spinning TUR-001 -> must hold in WAITING_WEATHER_GATE!
         orch.EnqueueCommand(new CommandEnvelope(

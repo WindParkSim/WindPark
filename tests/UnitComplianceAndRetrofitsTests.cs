@@ -122,10 +122,10 @@ public sealed class UnitComplianceAndRetrofitsTests
         var turEngine = new TurbineSubsystemsEngine(turbineModels: bundle.TurbineModels, enforceSubmoduleWatchdog: false);
         var installEvents = new[]
         {
-            new EventEnvelope("ev-rtrf-1", 2, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "TURBINE_RETROFIT_INSTALLED",
+            TestEventFactory.Create("ev-rtrf-1", 2, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "TURBINE_RETROFIT_INSTALLED",
                 AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Installed YAW_BACKUP_BATTERY",
                 new Dictionary<string, string> { ["retrofitId"] = "YAW_BACKUP_BATTERY" }),
-            new EventEnvelope("ev-rtrf-2", 2, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "TURBINE_RETROFIT_INSTALLED",
+            TestEventFactory.Create("ev-rtrf-2", 2, EngineId.WORK_FLEET_EMERGENCY, "TUR-001", "TURBINE_RETROFIT_INSTALLED",
                 AlarmSeverity.INFO, EventVisibility.INTERNAL_BUS_ONLY, null, "Installed HIGH_TEMP_COOLING",
                 new Dictionary<string, string> { ["retrofitId"] = "HIGH_TEMP_COOLING" })
         };

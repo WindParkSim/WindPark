@@ -70,6 +70,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         var windDynamics = prevWxInt.SafeWindDynamics;
         bool manualWindStyleOverride = false;
         var emitted = new List<EventEnvelope>();
+        foreach (var incomingEv in input.IncomingEvents)
+        {
+            if (input.IsFreshEvent(incomingEv, EngineId.WEATHER_SITE)
+                && ChaosDirectiveProtocol.TryEmitMatchingDirective(incomingEv, EngineId.WEATHER_SITE, "weather-site", input.Tick, out var directiveEvent)
+                && directiveEvent is not null)
+            {
+                emitted.Add(directiveEvent);
+            }
+        }
 
         // 0. Advance 24-hour simulation clock (1 tick = SimulatedMinutesPerTick, default 1 min).
         int stepMinutes = Math.Max(1, input.SimulatedMinutesPerTick);
@@ -203,17 +212,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 && double.TryParse(rawCost, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double parsedCost)
                 ? parsedCost
                 : discoveredCount * 18000.0;
-            emitted.Add(new EventEnvelope(
-                EventId: $"wild-301-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "site-wide",
-                EventType: "WILDLIFE_PROTECTED_SPECIES_FINE",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WILD-301",
-                Summary: $"SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass(es) beneath active pads. USFWS regulatory fine levied (${fineUsd:N0}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxWildlifeSpeciesFine(
+                eventId: $"wild-301-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "site-wide",
+                discoveredCount: discoveredCount,
+                fineUsd: fineUsd,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Routine Grounds & USFWS Wildlife Compliance Audit",
                     ["costUsd"] = fineUsd.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
@@ -234,17 +239,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 string summary = nextAvianEnabled
                     ? "MET-001: Avian radar auto-curtailment enabled."
                     : "MET-001: Avian radar auto-curtailment disabled.";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wild-101-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "AVIAN_CURTAILMENT_POLICY_UPDATED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WILD-101",
-                    Summary: summary,
-                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxAvianPolicyUpdated(
+                    eventId: $"wild-101-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    stateKey: nextAvianEnabled ? "wx_policy.enabled" : "wx_policy.disabled",
+                    metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, summary));
             }
@@ -256,17 +256,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 string summary = nextBatEnabled
                     ? "MET-001: Bat corridor smart curtailment enabled."
                     : "MET-001: Bat corridor smart curtailment disabled.";
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wild-103-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "BAT_CURTAILMENT_POLICY_UPDATED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WILD-103",
-                    Summary: summary,
-                    Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxBatPolicyUpdated(
+                    eventId: $"wild-103-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    stateKey: nextBatEnabled ? "wx_policy.enabled" : "wx_policy.disabled",
+                    metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, summary));
             }
@@ -285,17 +280,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             string iceSummary = nextIceExclusion
                 ? "SITE: Ice-throw safety exclusion zone engaged. Field crews held clear of iced rotors."
                 : "SITE: Ice-throw safety exclusion zone cleared. Normal site crew access restored.";
-            emitted.Add(new EventEnvelope(
-                EventId: $"ice-excl-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "ICE_THROW_EXCLUSION_UPDATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "ICE-102",
-                Summary: iceSummary,
-                Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxIceExclusionUpdated(
+                eventId: $"ice-excl-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                statusKey: nextIceExclusion ? "wx_ice_excl.engaged" : "wx_ice_excl.cleared",
+                metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.WEATHER_SITE, cmd, ActuatorProgressState.COMPLETED, iceSummary));
         }
@@ -324,17 +314,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             {
                 meta["targetEntityId"] = cmd.TargetEntityId;
             }
-            emitted.Add(new EventEnvelope(
-                EventId: $"int-dbg-chaos-{cmd.CommandId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: cmd.TargetEntityId ?? "site-wide",
-                EventType: "INTERNAL_DEBUG_CHAOS_TRIGGER",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: "Internal debug Chaos trigger handoff bypassing map hold periods.",
-                Metadata: meta));
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"int-dbg-chaos-{cmd.CommandId}-t{input.Tick}",
+                tick: input.Tick,
+                sourceEngine: EngineId.WEATHER_SITE,
+                targetEntityId: cmd.TargetEntityId ?? "site-wide",
+                eventType: "INTERNAL_DEBUG_CHAOS_TRIGGER",
+                metadata: meta));
         }
 
         // 1. Handle explicit DEBUG_SET_WEATHER commands first.
@@ -438,17 +424,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     nextBatActivity = 0.0;
                     nextWildfireFront = false;
                     nextDir = prev.PrevailingWindCorridorDeg;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-clear-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "WEATHER_CONDITIONS_CLEARED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "WX-100",
-                        Summary: "MET-001: Weather conditions cleared to nominal baseline (9.5 m/s, dry).",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxConditionsCleared(
+                        eventId: $"wx-clear-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Debug Simulation Console Override"
                         }));
@@ -761,17 +741,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 fcstMeta["workOrderId"] = woId;
             }
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-nws-fcst72-t{input.Tick}-{req.EventId}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "NWS_72HR_FORECAST_BRIEFING",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-105",
-                Summary: forecastText,
-                Metadata: fcstMeta));
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitMsgWxNws72hrBriefing(
+                eventId: $"wx-nws-fcst72-t{input.Tick}-{req.EventId}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                agencyTag: agencyTag,
+                briefingText: forecastText,
+                metadata: fcstMeta));
         }
 
         // Directional wake geometry (canonical world-space basis shared with 2D SCADA renderer).
@@ -817,17 +793,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
         //    Blue INFO = Light rain; Yellow WARNING = Moderate rain / High wind; Red CRITICAL = Severe rain / Flood / Gale.
         if (nextPrecip < CautionRainThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.LightRain, nextPrecip, LightRainThresholdMmph, 0.3))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-lightrain-start-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "LIGHT_RAIN_DETECTED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-102",
-                Summary: $"MET-001: Light rain detected ({nextPrecip:F1} mm/h).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxLightRainDetected(
+                eventId: $"wx-lightrain-start-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                precipMmph: nextPrecip,
+                sensorId: WeatherSensorIds.Met1Rain,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextPrecip,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Met Mast #1: Tipping-Bucket Rain Gauge",
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h"
@@ -840,17 +814,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (nextPrecip < SevereRainThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.ModerateRain, nextPrecip, CautionRainThresholdMmph, 2.5))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-rain-start-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "RAIN_EVENT_STARTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-201",
-                Summary: $"MET-001: Moderate rainfall active ({nextPrecip:F1} mm/h). Wet site road surfaces.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxModerateRainStarted(
+                eventId: $"wx-rain-start-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                precipMmph: nextPrecip,
+                sensorId: WeatherSensorIds.Met1Rain,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextPrecip,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Met Mast #1: Tipping-Bucket Rain Gauge",
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h"
@@ -863,17 +835,16 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (nextPrecip < ExtremeFloodThresholdMmph && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.SevereRain, nextPrecip, SevereRainThresholdMmph, 9.0))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-rain-severe-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "SEVERE_RAINFALL_ALERT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-402",
-                Summary: $"MET-001: Severe rainfall active ({nextPrecip:F1} mm/h). Surface runoff and reduced access speeds (transit x{roadMultiplier:F2}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSevereRainfall(
+                eventId: $"wx-rain-severe-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                precipMmph: nextPrecip,
+                roadMultiplier: roadMultiplier,
+                sensorId: WeatherSensorIds.Met1Rain,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextPrecip,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Met Mast #1: Tipping-Bucket Rain Gauge",
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h",
@@ -887,17 +858,16 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.ExtremeFlood, nextPrecip, ExtremeFloodThresholdMmph, 14.0))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-flood-extreme-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "CLV-001",
-                EventType: "EXTREME_FLOODING_ALERT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-403",
-                Summary: $"CLV-001: Extreme rainfall and site flooding ({nextPrecip:F1} mm/h). South culvert overflow/washout (transit x{roadMultiplier:F2}).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxExtremeFlooding(
+                eventId: $"wx-flood-extreme-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "CLV-001",
+                precipMmph: nextPrecip,
+                roadMultiplier: roadMultiplier,
+                sensorId: WeatherSensorIds.Clv1Flood,
+                controllerModuleId: WeatherControllerIds.Clv1Rtu,
+                readingValue: nextPrecip,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "South Culvert Flood Gauge & Field Crew Report",
                     ["precipitationMmph"] = $"{nextPrecip:F1} mm/h",
@@ -907,17 +877,16 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (nextWind < SevereWindThresholdMps && AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.HighWind, nextWind, CautionWindThresholdMps, 12.0))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-wind-high-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "HIGH_WIND_EVENT_STARTED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-202",
-                Summary: $"MET-001: High-wind advisory ({nextWind:F1} m/s, gusts {nextGust:F1} m/s). Crane mobilization wind threshold exceeded.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxHighWindStarted(
+                eventId: $"wx-wind-high-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                windMps: nextWind,
+                gustMps: nextGust,
+                sensorId: WeatherSensorIds.Met1Anem90,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextWind,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Met Mast #1: Hub-Height Anemometer (90m)",
                     ["windSpeedMps"] = $"{nextWind:F1} m/s",
@@ -931,17 +900,16 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
         if (AlarmHysteresis.EvaluateRising(ref wxHystMask, (uint)WeatherAlarmHysteresisFlags.SevereGale, nextWind, SevereWindThresholdMps, 19.0))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-wind-severe-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-002",
-                EventType: "SEVERE_HIGH_WIND_ALERT",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-401",
-                Summary: $"MET-002: Severe wind gale ({nextWind:F1} m/s, gusts {nextGust:F1} m/s). Approaching turbine cut-out threshold.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSevereGale(
+                eventId: $"wx-wind-severe-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-002",
+                windMps: nextWind,
+                gustMps: nextGust,
+                sensorId: WeatherSensorIds.Met2Lidar,
+                controllerModuleId: WeatherControllerIds.Met2Rtu,
+                readingValue: nextWind,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "Site LiDAR Profiler / Met Mast #1",
                     ["windSpeedMps"] = $"{nextWind:F1} m/s",
@@ -1027,17 +995,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 && nextTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotWarnC
                 && nextTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wx-heat-warn-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "AMBIENT_HEAT_WARNING",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WX-204",
-                    Summary: $"MET-001: Site ambient heat wave ({nextTempC:F1} °C). Fleet thermal derating possible.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAmbientHeatWarn(
+                    eventId: $"wx-heat-warn-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    tempC: nextTempC,
+                    sensorId: WeatherSensorIds.Met1Temp,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    readingValue: nextTempC,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                         ["sensorSource"] = WeatherSensorIds.Met1Temp
@@ -1046,17 +1012,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             if (prev.AmbientTempC < WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC
                 && nextTempC >= WeatherAndSecuritySensorDescriptors.AmbientTempHotCritC)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wx-heat-crit-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "EXTREME_HEAT_ALERT",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WX-404",
-                    Summary: $"MET-001: Extreme ambient heat wave ({nextTempC:F1} °C). Severe thermal derating active.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxExtremeHeatCrit(
+                    eventId: $"wx-heat-crit-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    tempC: nextTempC,
+                    sensorId: WeatherSensorIds.Met1Temp,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    readingValue: nextTempC,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                         ["sensorSource"] = WeatherSensorIds.Met1Temp
@@ -1065,17 +1029,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             if (prev.AmbientTempC > WeatherAndSecuritySensorDescriptors.AmbientTempColdWarnC
                 && nextTempC <= WeatherAndSecuritySensorDescriptors.AmbientTempColdWarnC)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wx-cold-warn-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "EXTREME_COLD_ADVISORY",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WX-205",
-                    Summary: $"MET-001: Site extreme cold advisory ({nextTempC:F1} °C). Cold-weather icing and lube stress elevated.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxExtremeColdWarn(
+                    eventId: $"wx-cold-warn-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    tempC: nextTempC,
+                    sensorId: WeatherSensorIds.Met1Temp,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    readingValue: nextTempC,
+                    metadata: new Dictionary<string, string>
                     {
                         ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                         ["sensorSource"] = WeatherSensorIds.Met1Temp
@@ -1092,17 +1054,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             && nextSmokePct >= WeatherAndSecuritySensorDescriptors.SmokePlumeWarnPct
             && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-209", StringComparison.OrdinalIgnoreCase)))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-smoke-plume-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "REGIONAL_WILDFIRE_SMOKE_PLUME",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-209",
-                Summary: $"MET-001: Regional wildfire smoke plume detected ({nextSmokePct:F0}% density).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSmokePlumeWarn(
+                eventId: $"wx-smoke-plume-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                densityPct: nextSmokePct,
+                sensorId: WeatherSensorIds.Met1Smoke,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextSmokePct,
+                metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                     ["sensorSource"] = WeatherSensorIds.Met1Smoke
@@ -1116,17 +1076,15 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
             && nextDustPct >= WeatherAndSecuritySensorDescriptors.DustStormWarnPct
             && !emitted.Any(static e => string.Equals(e.AlarmCode, "WX-208", StringComparison.OrdinalIgnoreCase)))
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"wx-haboob-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "MET-001",
-                EventType: "HABOOB_DUST_STORM_WARNING",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "WX-208",
-                Summary: $"MET-001: Airborne dust storm particulate warning active ({nextDustPct:F0}% density).",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxDustStormWarn(
+                eventId: $"wx-haboob-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "MET-001",
+                densityPct: nextDustPct,
+                sensorId: WeatherSensorIds.Met1Dust,
+                controllerModuleId: WeatherControllerIds.Met1Rtu,
+                readingValue: nextDustPct,
+                metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                     ["sensorSource"] = WeatherSensorIds.Met1Dust
@@ -1188,17 +1146,12 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 {
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 1.8);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-swell-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "OFFSHORE_SWELL_ADVISORY",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "MAR-201",
-                        Summary: "MET-001: Atlantic groundswell spike (> 1.8 m) and marine fog. CTV landings and Jack-Up Vessel lifts held.",
-                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxOffshoreSwell(
+                        eventId: $"wx-swell-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else
                 {
@@ -1210,17 +1163,13 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     string alarmText = ev.Metadata.TryGetValue("alarmText", out var at) && !string.IsNullOrWhiteSpace(at)
                         ? at
                         : "Transient convective wind gust / weather pulse detected at Met Mast.";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-pulse-{wid}-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "WEATHER_PULSE_DETECTED",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "MET-201",
-                        Summary: $"MET-001: {alarmText}",
-                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxWeatherPulse(
+                        eventId: $"wx-pulse-{wid}-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        pulseDetail: alarmText,
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
             }
             else if (ev.EventType == "INTERNAL_EVENT_EFFECT" && ev.Metadata!.TryGetValue("eventId", out var eid))
@@ -1232,65 +1181,46 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     nextPrecip = Math.Max(nextPrecip, 4.8);
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 1.85);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-ice-ev-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "FREEZING_PRECIP_ICING_ALERT",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "ICE-202",
-                        Summary: $"MET-001: Freezing precipitation and blade icing front active ({nextTempC:F1} °C, {nextPrecip:F1} mm/h).",
-                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxFreezingPrecipIcing(
+                        eventId: $"wx-ice-ev-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        tempC: nextTempC,
+                        precipMmph: nextPrecip,
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "coastal-tsunami-advisory", StringComparison.OrdinalIgnoreCase))
                 {
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 2.2);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-tsunami-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "COASTAL_TSUNAMI_ADVISORY",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "MAR-405",
-                        Summary: "MET-001: NOAA coastal tsunami surge warning. Offshore marine transfers and Jack-Up Vessel lifts suspended.",
-                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxCoastalTsunami(
+                        eventId: $"wx-tsunami-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "spring-frost-road-weight-ban", StringComparison.OrdinalIgnoreCase))
                 {
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 1.6);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-frostban-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "ROD-001",
-                        EventType: "SPRING_FROST_ROAD_BAN",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "ROAD-205",
-                        Summary: "ROD-001: County DOT spring frost-law weight restriction active. Overweight heavy crane and blade deliveries deferred.",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "County DOT / Site Access Logistics" }));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSpringFrostRoadBan(
+                        eventId: $"wx-frostban-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "ROD-001",
+                        metadata: new Dictionary<string, string> { ["sensorSource"] = "County DOT / Site Access Logistics" }));
                 }
                 else if (string.Equals(eid, "brush-wildfire-front", StringComparison.OrdinalIgnoreCase))
                 {
                     nextWildfireFront = true;
                     nextSmokePlume = Math.Max(nextSmokePlume, 0.90);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-wildfire-front-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "SITE_WILDFIRE_FRONT_ACTIVE",
-                        Severity: AlarmSeverity.EMERGENCY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "FIRE-405",
-                        Summary: "Active brush wildfire front approaching plant perimeter. Dispatch Emergency Services (Fire / 911).",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxWildfireFrontEmergency(
+                        eventId: $"wx-wildfire-front-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                             ["sensorSource"] = "Emergency Fire Notice"
@@ -1327,33 +1257,23 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                     nextWind = Math.Max(nextWind, 17.5);
                     nextGust = Math.Max(nextGust, 22.5);
                     craneAllowed = false;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-santaana-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "DRY_SANTA_ANA_WINDS",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "MET-302",
-                        Summary: "MET-001: Extreme dry Santa Ana wind event active. Elevated high-wind and wildfire risk.",
-                        Metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSantaAnaWinds(
+                        eventId: $"wx-santaana-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: OtMetadata.ForController(WeatherControllerIds.Met1Rtu)));
                 }
                 else if (string.Equals(eid, "seismic-tremor-inspection-lockout", StringComparison.OrdinalIgnoreCase))
                 {
                     craneAllowed = false;
                     roadMultiplier = Math.Max(roadMultiplier, 1.5);
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-seis-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "MET-001",
-                        EventType: "SEISMIC_TREMOR_LOCKOUT",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SEIS-401",
-                        Summary: "MET-001: Regional seismic tremor detected. Mandatory post-seismic structural inspection hold active.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSeismicTremorLockout(
+                        eventId: $"wx-seis-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "MET-001",
+                        controllerModuleId: WeatherControllerIds.Met1Rtu,
+                        metadata: new Dictionary<string, string>
                         {
                             ["controllerModuleId"] = WeatherControllerIds.Met1Rtu,
                             ["sensorSource"] = "USGS Seismic Telemetry & Site Structural Monitor"
@@ -1361,17 +1281,11 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
                 }
                 else if (string.Equals(eid, "faa-compliance-audit-sweep", StringComparison.OrdinalIgnoreCase))
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"wx-comp-audit-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "ADM-001",
-                        EventType: "COMPLIANCE_AUDIT_ACTIVE",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "COMP-201",
-                        Summary: "ADM-001: Surprise FAA / State regulatory compliance audit active (24h review window).",
-                        Metadata: new Dictionary<string, string> { ["sensorSource"] = "Regulatory Compliance Desk" }));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxFaaComplianceAudit(
+                        eventId: $"wx-comp-audit-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "ADM-001",
+                        metadata: new Dictionary<string, string> { ["sensorSource"] = "Regulatory Compliance Desk" }));
                 }
             }
         }
@@ -1457,34 +1371,31 @@ public sealed partial class WeatherSiteEngine : ISimulationEngine
 
             if (avianSensorOnline && prev.AvianFlockActivityRatio < 0.55 && nextAvianActivity >= 0.55)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wild-201-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "AVIAN_MIGRATION_CORRIDOR_ALERT",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WILD-201",
-                    Summary: prev.SiteAccessMode == SiteAccessMode.OFFSHORE
-                        ? $"MET-001: High pelagic seabird flock density ({nextAvianActivity * 100.0:F0}%) detected in rotor corridor."
-                        : $"MET-001: High migratory raptor flock density ({nextAvianActivity * 100.0:F0}%) detected on Avian Radar.",
-                    Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1AvianRdr, WeatherControllerIds.Met1Rtu)));
+                bool isOffshoreSite = prev.SiteAccessMode == SiteAccessMode.OFFSHORE;
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAvianCorridorAlert(
+                    eventId: $"wild-201-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    speciesKey: isOffshoreSite ? "wx_avian.offshore_pelagic" : "wx_avian.onshore_raptor",
+                    activityPct: nextAvianActivity * 100.0,
+                    locationKey: isOffshoreSite ? "wx_avian.offshore_corridor" : "wx_avian.onshore_radar",
+                    sensorId: WeatherSensorIds.Met1AvianRdr,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    readingValue: nextAvianActivity * 100.0,
+                    metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1AvianRdr, WeatherControllerIds.Met1Rtu)));
             }
 
             if (batProfile.Enabled && batSensorOnline && prev.BatActivityRatio < 0.55 && nextBatActivity >= 0.55)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"wild-202-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: "MET-001",
-                    EventType: "BAT_ACTIVITY_CORRIDOR_ALERT",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "WILD-202",
-                    Summary: $"MET-001: High evening bat activity ({nextBatActivity * 100.0:F0}%) detected on Acoustic Bat Detector.",
-                    Metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxBatCorridorAlert(
+                    eventId: $"wild-202-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "MET-001",
+                    activityPct: nextBatActivity * 100.0,
+                    sensorId: WeatherSensorIds.Met1BatDet,
+                    controllerModuleId: WeatherControllerIds.Met1Rtu,
+                    readingValue: nextBatActivity * 100.0,
+                    metadata: OtMetadata.ForSensor(WeatherSensorIds.Met1BatDet, WeatherControllerIds.Met1Rtu)));
             }
 
             nextAvianCurtailActive = nextAvianEnabled && avianSensorOnline && nextAvianActivity >= 0.55;

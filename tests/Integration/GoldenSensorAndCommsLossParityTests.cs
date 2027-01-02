@@ -448,12 +448,14 @@ public sealed class GoldenSensorAndCommsLossParityTests
     // 22. Scaled main XFMR thermal load base from hardcoded 24.0 MW to Math.Max(24.0, TotalFleetRatedMw);
     //     all sensor counts, weather hashes, and turbine hashes unchanged while NE/VA/CA plant hashes
     //     reflect accurate rated transformer load ratios.
+    // 23. BL-184 aligned ROTOR-501 OEM sensor alert severity (CRITICAL -> EMERGENCY) to match engine
+    //     ALT_TURB_ROTOR_OVERSPEED_EMERGENCY; all sensor counts, weather hashes, and plant hashes unchanged.
     [Theory]
-    [InlineData("nebraska-great-plains", false, 28, "72247D66014B240FDA58C8D6ACD5A7C975BB6ADB4C432C4B098B61E7B9A314D1", 104, "55296932DD0CFA5D997BE8B06F15CD81FEA45D5A1332F7531F0F8AD770246A2B", 350, "5478D12626210CF847CF82C9424B6DAC48FAE730616BCF33AB72CA6F998E7178")]
-    [InlineData("nebraska-great-plains", true, 28, "72247D66014B240FDA58C8D6ACD5A7C975BB6ADB4C432C4B098B61E7B9A314D1", 105, "50B243EE3198711465ECA89620DDB2A4F5D34E81B23F061012EFD98784F9CC59", 350, "5478D12626210CF847CF82C9424B6DAC48FAE730616BCF33AB72CA6F998E7178")]
-    [InlineData("virginia-atlantic-offshore", false, 28, "055495D25BA955F332A535AE523391668A9FB050DF5B9EA8CE6858326904A55A", 104, "5A7479049DD0E01046C270F5B927472189E8FE044AAFD589706D76F111D0183B", 234, "8A89185B88CCB51BEF26CE5944A931D74382E6BAAC8294A7C32D6BBD493CD46A")]
+    [InlineData("nebraska-great-plains", false, 28, "72247D66014B240FDA58C8D6ACD5A7C975BB6ADB4C432C4B098B61E7B9A314D1", 104, "55296932DD0CFA5D997BE8B06F15CD81FEA45D5A1332F7531F0F8AD770246A2B", 350, "88C025960DECF155846C34C9F43930394C01A6A79BFD0714F191CE03305D8427")]
+    [InlineData("nebraska-great-plains", true, 28, "72247D66014B240FDA58C8D6ACD5A7C975BB6ADB4C432C4B098B61E7B9A314D1", 105, "50B243EE3198711465ECA89620DDB2A4F5D34E81B23F061012EFD98784F9CC59", 350, "88C025960DECF155846C34C9F43930394C01A6A79BFD0714F191CE03305D8427")]
+    [InlineData("virginia-atlantic-offshore", false, 28, "055495D25BA955F332A535AE523391668A9FB050DF5B9EA8CE6858326904A55A", 104, "5A7479049DD0E01046C270F5B927472189E8FE044AAFD589706D76F111D0183B", 234, "24F88EC0318F78727A9B88DC4369ED9F6F6F53810283EEC194679C7667A622E6")]
     [InlineData("nevada-mojave-desert", false, 28, "3A9D013288B84F1ADC13429533F0ABEF55F6B9F1F8038FF9D340351B38A9D005", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", 0, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855")]
-    [InlineData("california-coastal-basin", false, 28, "146C8348CACDC1B2D3617933100B116ED9355FDD1978EA52FF8ABBEA9F7CD765", 128, "9DEBE9A194754C8D543BA0669DAE8ED9A1D97D5DFAC825441DFDCB49F8DB7649", 974, "AB09EE3D8FCEF6B67E7DB7B67BE051BE11BCB8A5B08B84206E305AF28ADA15F0")]
+    [InlineData("california-coastal-basin", false, 28, "146C8348CACDC1B2D3617933100B116ED9355FDD1978EA52FF8ABBEA9F7CD765", 128, "9DEBE9A194754C8D543BA0669DAE8ED9A1D97D5DFAC825441DFDCB49F8DB7649", 974, "B57B75B04C3DFE2C2F9271A1554F2AF7B8BE5021941132AFBAEA6104AC2F2886")]
     public async Task GoldenPerFamilySensorParityBaseline_LocksAllEmittedMetadataReadingsAndOemAlerts(
         string mapId,
         bool includePoiDlr,
@@ -487,12 +489,18 @@ public sealed class GoldenSensorAndCommsLossParityTests
 
     private static string ComputeFullParitySignature(IReadOnlyList<ScadaSensorStatusItem> sensors)
     {
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         var sb = new StringBuilder();
         foreach (var s in sensors.OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}:{o.Description}");
+                .Select(o =>
+                {
+                    string alertName = catalog.FormatTitle(o.MessageId) ?? string.Empty;
+                    string desc = catalog.FormatDetail(o.MessageId) ?? string.Empty;
+                    return $"{o.AlarmCode}:{o.Severity}:{alertName}:{o.ConditionDisplay}:{desc}";
+                });
             sb.Append(s.SensorId).Append('|')
               .Append(s.HostEntityId).Append('|')
               .Append(s.ComponentKey).Append('|')
@@ -527,12 +535,13 @@ public sealed class GoldenSensorAndCommsLossParityTests
 
     private static string ComputeStructuralSignature(ScadaSnapshot snap)
     {
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         var sb = new StringBuilder();
         foreach (var s in ScadaSensorStatusBuilder.BuildAllSensors(snap).OrderBy(static x => x.SensorId, StringComparer.OrdinalIgnoreCase))
         {
             var oems = SensorOemAlertCatalog.GetPredefinedAlertsForSensor(s.SensorId)
                 .OrderBy(static o => o.AlarmCode, StringComparer.OrdinalIgnoreCase)
-                .Select(static o => $"{o.AlarmCode}:{o.Severity}:{o.AlertName}:{o.ConditionDisplay}");
+                .Select(o => $"{o.AlarmCode}:{o.Severity}:{catalog.FormatTitle(o.MessageId) ?? string.Empty}:{o.ConditionDisplay}");
             sb.AppendLine($"{s.SensorId}|{s.HostEntityId}|{s.ComponentKey}|{s.ControllerModuleId}|{s.Category}|{s.SensorName}|{s.Unit}|{s.WarningThreshold:G17}|{s.CriticalThreshold:G17}|{s.ThresholdIsLowerBound}|{s.HealthLevel}|{s.StatusLabel}|{s.CurrentValueDisplay}|{string.Join(",", oems)}");
         }
 
@@ -551,21 +560,26 @@ public sealed class GoldenSensorAndCommsLossParityTests
             .Concat(WeatherAndSecuritySensorDescriptors.All)
             .ToList();
 
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         int alertCount = 0;
         foreach (var desc in allDescriptors)
         {
             foreach (var oem in desc.OemAlerts)
             {
                 alertCount++;
-                Assert.False(string.IsNullOrWhiteSpace(oem.AlertName), $"[{desc.Key}/{oem.AlarmCode}] Missing AlertName.");
+                Assert.False(string.IsNullOrWhiteSpace(oem.MessageId), $"[{desc.Key}/{oem.AlarmCode}] Missing MessageId.");
+                string? alertName = catalog.FormatTitle(oem.MessageId);
+                string? alertDesc = catalog.FormatDetail(oem.MessageId);
+                Assert.False(string.IsNullOrWhiteSpace(alertName), $"[{desc.Key}/{oem.AlarmCode}] Missing catalog titleTemplate for {oem.MessageId}.");
+                Assert.False(string.IsNullOrWhiteSpace(alertDesc), $"[{desc.Key}/{oem.AlarmCode}] Missing catalog detailTemplate for {oem.MessageId}.");
                 Assert.False(
-                    oem.AlertName.StartsWith(">=", StringComparison.Ordinal)
-                    || oem.AlertName.StartsWith("<=", StringComparison.Ordinal)
-                    || oem.AlertName.StartsWith('>')
-                    || oem.AlertName.StartsWith('<')
-                    || oem.AlertName.StartsWith('='),
-                    $"[{desc.Key}/{oem.AlarmCode}] AlertName '{oem.AlertName}' should not start with a comparison operator.");
-                Assert.False(oem.AlertName.Contains('—'), $"[{desc.Key}/{oem.AlarmCode}] AlertName must not contain em-dashes.");
+                    alertName!.StartsWith(">=", StringComparison.Ordinal)
+                    || alertName.StartsWith("<=", StringComparison.Ordinal)
+                    || alertName.StartsWith('>')
+                    || alertName.StartsWith('<')
+                    || alertName.StartsWith('='),
+                    $"[{desc.Key}/{oem.AlarmCode}] AlertName '{alertName}' should not start with a comparison operator.");
+                Assert.False(alertName.Contains('—'), $"[{desc.Key}/{oem.AlarmCode}] AlertName must not contain em-dashes.");
                 Assert.True(
                     validPrefixes.Any(p => oem.ConditionDisplay.StartsWith(p, StringComparison.Ordinal)),
                     $"[{desc.Key}/{oem.AlarmCode}] ConditionDisplay '{oem.ConditionDisplay}' must start with a standard comparison operator (>=, <=, >, <, =).");

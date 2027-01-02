@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windpark.local/schemas/presets/message-registry.schema.json",
+  "title": "WindPark Domain-Sharded Authoritative Message Registry Schema (en-US)",
+  "description": "Validates sole checked-in en-US message registry shards under data/messages/registry/*.json (BL-184). Drives code generation of ScadaEventEmitter.<Domain>.g.cs, data/messages/INDEX.md, and UI-edge MessageCatalog rendering.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "domainShard",
+    "csharpClassSuffix",
+    "ownerEngines",
+    "allowedPrefixes",
+    "entries"
+  ],
+  "$defs": {
+    "PluralTemplateObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["countParam", "one", "other"],
+      "description": "Zero-dependency CLDR plural template table keyed off an INT count parameter.",
+      "properties": {
+        "countParam": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_]{0,47}$"
+        },
+        "zero": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "one": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "two": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "few": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "many": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "other": { "type": "string", "minLength": 1, "maxLength": 360 }
+      }
+    },
+    "TemplateValue": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 360 },
+        { "$ref": "#/$defs/PluralTemplateObject" }
+      ]
+    },
+    "ParamSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9_]{0,47}$"
+        },
+        "kind": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/MessageArgKind"
+        },
+        "format": {
+          "oneOf": [
+            { "type": "string", "maxLength": 16 },
+            { "type": "null" }
+          ],
+          "description": "Optional default numeric format token (e.g., '0', '1', '2', 'usd0') validated against template placeholders."
+        },
+        "description": {
+          "oneOf": [
+            { "type": "string", "maxLength": 180 },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "ActionLinkSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sourceParam"],
+      "description": "Declarative link generator binding targetEntityId ('$target') or a typed ENTITY_ID parameter into EventEnvelope.links[].",
+      "properties": {
+        "kind": {
+          "$ref": "../common/units-and-ids.schema.json#/$defs/EventEntityLinkKind"
+        },
+        "sourceParam": {
+          "type": "string",
+          "pattern": "^(\\$target|[a-z][A-Za-z0-9_]{0,47})$"
+        },
+        "parentSourceParam": {
+          "oneOf": [
+            { "type": "string", "pattern": "^(\\$target|[a-z][A-Za-z0-9_]{0,47})$" },
+            { "type": "null" }
+          ]
+        },
+        "role": {
+          "oneOf": [
+            { "type": "string", "enum": ["PRIMARY", "CONTROLLER", "SOURCE", "CONTEXT"] },
+            { "type": "null" }
+          ]
+        },
+        "labelTermKey": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/LocaleTermKey" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "AlertDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alarmCode", "defaultSeverity", "originKind"],
+      "properties": {
+        "alarmCode": { "$ref": "../common/units-and-ids.schema.json#/$defs/AlertAlarmCode" },
+        "defaultSeverity": { "$ref": "../common/units-and-ids.schema.json#/$defs/AlarmSeverity" },
+        "originKind": { "$ref": "../common/units-and-ids.schema.json#/$defs/AlertOriginKind" },
+        "isLoto": { "type": "boolean" },
+        "autoClearOnNormal": { "type": "boolean" },
+        "readingUnitKey": {
+          "oneOf": [
+            { "type": "string", "maxLength": 32 },
+            { "type": "null" }
+          ]
+        },
+        "allowConditionalSeverity": {
+          "type": "boolean",
+          "description": "Strictly false by default; true only for the narrow documented conditional-severity allowlist (e.g., BRAKE-201, MAINT-104)."
+        },
+        "allowDynamicAlarmCode": {
+          "type": "boolean",
+          "description": "Strictly false by default; true only for operator-authored USR-* rules (USR-000) and SaveGameMigrator historical wrappers (EVT-000)."
+        }
+      }
+    },
+    "MessageDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["defaultUrgency", "senderKind", "defaultSenderId"],
+      "properties": {
+        "defaultUrgency": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageUrgency" },
+        "senderKind": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageSenderKind" },
+        "defaultSenderId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "referenceCode": {
+          "oneOf": [
+            { "$ref": "../common/units-and-ids.schema.json#/$defs/AlertAlarmCode" },
+            { "type": "null" }
+          ]
+        },
+        "requiresAction": { "type": "boolean" },
+        "allowUrgencyOverride": { "type": "boolean" }
+      }
+    },
+    "NoticeDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["noticeTag", "noticePriority", "defaultActorKind"],
+      "properties": {
+        "noticeTag": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticeTag" },
+        "noticePriority": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticePriority" },
+        "defaultActorKind": { "$ref": "../common/units-and-ids.schema.json#/$defs/NoticeActorKind" },
+        "allowDynamicClassification": {
+          "type": "boolean",
+          "description": "Strictly false by default; true only for SaveGameMigrator historical notice migration."
+        }
+      }
+    },
+    "MessageRegistryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageId", "channel", "requiredParams", "template"],
+      "properties": {
+        "messageId": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageId" },
+        "channel": { "$ref": "../common/units-and-ids.schema.json#/$defs/PlayerEventChannel" },
+        "defaultEventType": {
+          "oneOf": [
+            { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{2,63}$" },
+            { "type": "null" }
+          ]
+        },
+        "alertDefaults": {
+          "oneOf": [
+            { "$ref": "#/$defs/AlertDefaults" },
+            { "type": "null" }
+          ]
+        },
+        "messageDefaults": {
+          "oneOf": [
+            { "$ref": "#/$defs/MessageDefaults" },
+            { "type": "null" }
+          ]
+        },
+        "noticeDefaults": {
+          "oneOf": [
+            { "$ref": "#/$defs/NoticeDefaults" },
+            { "type": "null" }
+          ]
+        },
+        "requiredParams": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ParamSpec" }
+        },
+        "actionLinks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ActionLinkSpec" }
+        },
+        "defaultAttributes": {
+          "type": "array",
+          "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/EventAttribute" }
+        },
+        "titleTemplate": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "maxLength": 120 },
+            { "type": "null" }
+          ],
+          "description": "Optional concise static/templated title (used by Tier-4 OEM sensor alert cards in SensorDetailWindow and AlertsManagementWindow so OEM AlertName and live row copy share one single registry owner)."
+        },
+        "template": {
+          "$ref": "#/$defs/TemplateValue"
+        },
+        "detailTemplate": {
+          "oneOf": [
+            { "$ref": "#/$defs/TemplateValue" },
+            { "type": "null" }
+          ],
+          "description": "Optional expanded accordion-drawer or OEM monitor description template."
+        },
+        "sampleArgs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "integer"]
+          },
+          "description": "Deterministic sample parameter values exercised by MessageCatalogContractTests across plural boundaries and max-length gates."
+        }
+      }
+    }
+  },
+  "properties": {
+    "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
+    "domainShard": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageDomainShard" },
+    "csharpClassSuffix": {
+      "type": "string",
+      "enum": [
+        "Turbine",
+        "PlantBessGrid",
+        "WeatherSite",
+        "WorkEmergency",
+        "SensorOemTurbine",
+        "SensorOemPlantSite",
+        "SessionUi"
+      ]
+    },
+    "ownerEngines": {
+      "type": "array",
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/PlayerEngineId" },
+      "description": "Player-facing engines authorized to call this generated ScadaEventEmitter shard directly (empty for session/UI/adapter-only shards)."
+    },
+    "allowedPrefixes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "../common/units-and-ids.schema.json#/$defs/MessageDomainCode" }
+    },
+    "localeTerms": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "description": "Authoritative en-US lookup table for reusable {@termKey} tokens (e.g., subsystems, curtailment causes, sender display names)."
+    },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/MessageRegistryEntry" }
+    }
+  }
+}

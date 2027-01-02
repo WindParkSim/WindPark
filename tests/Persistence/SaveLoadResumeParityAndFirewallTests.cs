@@ -187,7 +187,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 Assert.True(double.IsFinite(snap.PlantBessGrid.CashBalanceUsd), $"[{scenario}] Non-finite CashBalanceUsd after reload.");
                 Assert.True(double.IsFinite(snap.PlantBessGrid.PoiExportMw), $"[{scenario}] Non-finite PoiExportMw after reload.");
                 Assert.InRange(snap.PlantBessGrid.BessSocPct, 0.0, 100.0);
-                Assert.DoesNotContain(snap.ActiveAlarms, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
+                Assert.DoesNotContain(snap.ActiveAlerts, static a => a.SourceEngine == EngineId.CHAOS_ENGINE);
                 Assert.DoesNotContain(snap.SystemHealth, static h => h.OwnerEngine == EngineId.CHAOS_ENGINE);
             }
 
@@ -267,7 +267,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.True(migrated.State.ChaosInternal.DayOneTriggerFired, "Day > 1 migrated saves must not re-fire Day-1 challenge.");
         Assert.NotNull(migrated.State.PlantBessGrid.InstalledPlantUpgrades);
         Assert.NotNull(migrated.State.WorkEmergency.ActivePlantUpgrades);
-        Assert.Equal("0.8.0", migrated.SchemaVersion);
+        Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, migrated.SchemaVersion);
         Assert.True(migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct > 0.0);
         Assert.True(migrated.State.PlantBessGrid.DieselStarterBatteryVoltageV >= 20.0);
 
@@ -351,7 +351,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
                 })
         };
 
-        var chaosEvent = new EventEnvelope(
+        var chaosEvent = TestEventFactory.Create(
             "ev-chaos-sentinel", 1, EngineId.CHAOS_ENGINE, t0.TurbineId, "INTERNAL_CHAOS",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "CHAOS-999", "SENTINEL_CHAOS_ALARM_TEXT");
         var chaosSupervision = new SubsystemSupervisionRecord(
@@ -604,7 +604,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         Assert.DoesNotContain("domainInternal", raw040Json, StringComparison.OrdinalIgnoreCase);
 
         var loaded = SaveGameSerializer.Deserialize(raw040Json);
-        Assert.Equal("0.8.0", loaded.SchemaVersion);
+        Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, loaded.SchemaVersion);
         var dom = loaded.State.DomainInternal;
         Assert.NotNull(dom);
         Assert.Equal("INTERNAL_ONLY", dom!.VisibilityClassification);
@@ -696,7 +696,7 @@ public sealed class SaveLoadResumeParityAndFirewallTests
         t2["emergencySysArmTicksRemaining"] = 4;
 
         var migrated = SaveGameSerializer.Deserialize(root.ToJsonString());
-        Assert.Equal("0.8.0", migrated.SchemaVersion);
+        Assert.Equal(SaveGameMigrator.CurrentSchemaVersion, migrated.SchemaVersion);
         Assert.Equal(68.5, migrated.State.PlantBessGrid.DieselFuelReservePct);
         Assert.Equal(84.0, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselHealthPct);
         Assert.Equal(77.5, migrated.State.SafeDomainInternal.SafePlantBessGrid.DieselLifespanPct);

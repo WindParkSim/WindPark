@@ -273,24 +273,30 @@ public static partial class SensorCatalog
         // 1. Field crew work order completion (Inspect / Test / Service)
         if (servicedCompleted)
         {
-            string teamLabel = completedTeamType == SensorServiceType.CONTRACTOR ? "Contractor" : "Plant crew";
+            string teamKey = completedTeamType == SensorServiceType.CONTRACTOR
+                ? "sensor_team.contractor"
+                : "sensor_team.plant_crew";
+            var svcMeta = new Dictionary<string, string>
+            {
+                ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
+                ["sensorId"] = sensor.SensorId
+            };
             if (completedAction == SensorServiceAction.INSPECTED)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sens-inspected-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_INSPECTED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-104",
-                    Summary: $"{sensor.HostEntityId}: {teamLabel} visually inspected {sensor.DisplayName} ({sensor.SensorId}). {(sensor.HardwareFaultActive || sensor.HealthPct <= 0.0 ? "Hardware fault present." : (sensor.SoftGlitchActive ? "Comms timeout present." : "Housing and wiring intact."))}",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
-                        ["sensorId"] = sensor.SensorId
-                    }));
+                string findingKey = sensor.HardwareFaultActive || sensor.HealthPct <= 0.0
+                    ? "sensor_insp.hw_fault"
+                    : (sensor.SoftGlitchActive ? "sensor_insp.comms_timeout" : "sensor_insp.nominal");
+                emitted.Add(ScadaEventEmitter.SessionUi.EmitMsgSysSensorInspected(
+                    sourceEngine: ownerEngine,
+                    eventId: $"sens-inspected-{sensor.SensorId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: sensor.HostEntityId,
+                    hostId: sensor.HostEntityId,
+                    teamKey: teamKey,
+                    sensorName: sensor.DisplayName,
+                    sensorId: sensor.SensorId,
+                    findingKey: findingKey,
+                    metadata: svcMeta));
 
                 return sensor with
                 {
@@ -304,23 +310,28 @@ public static partial class SensorCatalog
             if (completedAction == SensorServiceAction.TESTED)
             {
                 bool hardFaultPersists = sensor.HardwareFaultActive || sensor.HealthPct <= 0.0;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sens-tested-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_TESTED",
-                    Severity: hardFaultPersists ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: hardFaultPersists ? "SENS-202" : "SENS-105",
-                    Summary: hardFaultPersists
-                        ? $"{sensor.HostEntityId}: {teamLabel} loop-tested {sensor.DisplayName} ({sensor.SensorId}). Hardware fault persists."
-                        : $"{sensor.HostEntityId}: {teamLabel} loop-tested {sensor.DisplayName} ({sensor.SensorId}). Signal polling verified.",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
-                        ["sensorId"] = sensor.SensorId
-                    }));
+                emitted.Add(hardFaultPersists
+                    ? ScadaEventEmitter.SessionUi.EmitAltSysSensorTestHwPersists(
+                        sourceEngine: ownerEngine,
+                        eventId: $"sens-tested-{sensor.SensorId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: sensor.HostEntityId,
+                        hostId: sensor.HostEntityId,
+                        teamKey: teamKey,
+                        sensorName: sensor.DisplayName,
+                        sensorId: sensor.SensorId,
+                        controllerModuleId: sensor.ControllerModuleId,
+                        metadata: svcMeta)
+                    : ScadaEventEmitter.SessionUi.EmitMsgSysSensorTestedOk(
+                        sourceEngine: ownerEngine,
+                        eventId: $"sens-tested-{sensor.SensorId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: sensor.HostEntityId,
+                        hostId: sensor.HostEntityId,
+                        teamKey: teamKey,
+                        sensorName: sensor.DisplayName,
+                        sensorId: sensor.SensorId,
+                        metadata: svcMeta));
 
                 return sensor with
                 {
@@ -333,21 +344,16 @@ public static partial class SensorCatalog
                 };
             }
 
-            emitted.Add(new EventEnvelope(
-                EventId: $"sens-replaced-{sensor.SensorId}-t{tick}",
-                Tick: tick,
-                SourceEngine: ownerEngine,
-                TargetEntityId: sensor.HostEntityId,
-                EventType: "SENSOR_SERVICED_REPLACED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SENS-103",
-                Summary: $"{sensor.HostEntityId}: {teamLabel} calibrated/replaced {sensor.DisplayName} ({sensor.SensorId}). Service interval reset and telemetry verified nominal.",
-                Metadata: new Dictionary<string, string>
-                {
-                    ["sensorSource"] = "SCADA Instrumentation & Field Maintenance",
-                    ["sensorId"] = sensor.SensorId
-                }));
+            emitted.Add(ScadaEventEmitter.SessionUi.EmitMsgSysSensorServicedReplaced(
+                sourceEngine: ownerEngine,
+                eventId: $"sens-replaced-{sensor.SensorId}-t{tick}",
+                tick: tick,
+                targetEntityId: sensor.HostEntityId,
+                hostId: sensor.HostEntityId,
+                teamKey: teamKey,
+                sensorName: sensor.DisplayName,
+                sensorId: sensor.SensorId,
+                metadata: svcMeta));
 
             return sensor with
             {
@@ -371,17 +377,15 @@ public static partial class SensorCatalog
         if (rebootRequested && rebootRem == 0)
         {
             rebootRem = RebootDurationTicks;
-            emitted.Add(new EventEnvelope(
-                EventId: $"sens-reboot-start-{sensor.SensorId}-t{tick}",
-                Tick: tick,
-                SourceEngine: ownerEngine,
-                TargetEntityId: sensor.HostEntityId,
-                EventType: "SENSOR_REBOOT_INITIATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SENS-101",
-                Summary: $"{sensor.HostEntityId}: Remote SCADA reboot command sent to {sensor.DisplayName} ({sensor.SensorId}). Running power-cycle & self-diagnostics.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.SessionUi.EmitNtcSysSensorRebootInitiated(
+                sourceEngine: ownerEngine,
+                eventId: $"sens-reboot-start-{sensor.SensorId}-t{tick}",
+                tick: tick,
+                targetEntityId: sensor.HostEntityId,
+                hostId: sensor.HostEntityId,
+                sensorName: sensor.DisplayName,
+                sensorId: sensor.SensorId,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
                     ["sensorId"] = sensor.SensorId
@@ -392,46 +396,39 @@ public static partial class SensorCatalog
             rebootRem = Math.Max(0, rebootRem - 1);
             if (rebootRem == 0)
             {
+                var rbMeta = new Dictionary<string, string>
+                {
+                    ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
+                    ["sensorId"] = sensor.SensorId
+                };
                 if (hardFault || health <= 0.0)
                 {
                     // Hardware wear fault cannot be cleared by a remote reboot!
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sens-reboot-fail-{sensor.SensorId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: ownerEngine,
-                        TargetEntityId: sensor.HostEntityId,
-                        EventType: "SENSOR_REBOOT_HARDWARE_FAULT_PERSISTS",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SENS-202",
-                        Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Hardware fault persists.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
-                            ["sensorId"] = sensor.SensorId
-                        }));
+                    emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorRebootHwPersists(
+                        sourceEngine: ownerEngine,
+                        eventId: $"sens-reboot-fail-{sensor.SensorId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: sensor.HostEntityId,
+                        hostId: sensor.HostEntityId,
+                        sensorName: sensor.DisplayName,
+                        sensorId: sensor.SensorId,
+                        controllerModuleId: sensor.ControllerModuleId,
+                        metadata: rbMeta));
                 }
                 else
                 {
                     bool clearedGlitch = softGlitch;
                     softGlitch = false;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sens-reboot-ok-{sensor.SensorId}-t{tick}",
-                        Tick: tick,
-                        SourceEngine: ownerEngine,
-                        TargetEntityId: sensor.HostEntityId,
-                        EventType: "SENSOR_REBOOT_COMPLETED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "SENS-102",
-                        Summary: clearedGlitch
-                            ? $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Telemetry communications restored."
-                            : $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) reboot complete. Self-test passed, telemetry nominal.",
-                        Metadata: new Dictionary<string, string>
-                        {
-                            ["sensorSource"] = "SCADA RTU / Sensor Diagnostics",
-                            ["sensorId"] = sensor.SensorId
-                        }));
+                    emitted.Add(ScadaEventEmitter.SessionUi.EmitNtcSysSensorRebootCompleted(
+                        sourceEngine: ownerEngine,
+                        eventId: $"sens-reboot-ok-{sensor.SensorId}-t{tick}",
+                        tick: tick,
+                        targetEntityId: sensor.HostEntityId,
+                        hostId: sensor.HostEntityId,
+                        sensorName: sensor.DisplayName,
+                        sensorId: sensor.SensorId,
+                        outcomeKey: clearedGlitch ? "sensor_reboot.comms_restored" : "sensor_reboot.nominal",
+                        metadata: rbMeta));
                 }
             }
         }
@@ -446,17 +443,16 @@ public static partial class SensorCatalog
         // Threshold crossings: <= 25% Degraded WARNING, 0% Hard Hardware Fault CRITICAL
         if (prevHealth > DegradedHealthWarningPct && health <= DegradedHealthWarningPct && !hardFault)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"sens-degraded-{sensor.SensorId}-t{tick}",
-                Tick: tick,
-                SourceEngine: ownerEngine,
-                TargetEntityId: sensor.HostEntityId,
-                EventType: "SENSOR_HEALTH_DEGRADED",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SENS-201",
-                Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded / calibration drift detected.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorHealthDegraded(
+                sourceEngine: ownerEngine,
+                eventId: $"sens-degraded-{sensor.SensorId}-t{tick}",
+                tick: tick,
+                targetEntityId: sensor.HostEntityId,
+                hostId: sensor.HostEntityId,
+                sensorName: sensor.DisplayName,
+                sensorId: sensor.SensorId,
+                controllerModuleId: sensor.ControllerModuleId,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = sensor.DisplayName,
                     ["sensorId"] = sensor.SensorId
@@ -467,17 +463,19 @@ public static partial class SensorCatalog
         {
             hardFault = true;
             softGlitch = false;
-            emitted.Add(new EventEnvelope(
-                EventId: $"sens-hard-fault-{sensor.SensorId}-t{tick}",
-                Tick: tick,
-                SourceEngine: ownerEngine,
-                TargetEntityId: sensor.HostEntityId,
-                EventType: "SENSOR_HARDWARE_FAILED",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "SENS-401",
-                Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE. Signal lost.{(sensor.IsCriticalControlSensor ? " Critical control telemetry unavailable." : string.Empty)}",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorHardwareFailed(
+                sourceEngine: ownerEngine,
+                eventId: $"sens-hard-fault-{sensor.SensorId}-t{tick}",
+                tick: tick,
+                targetEntityId: sensor.HostEntityId,
+                hostId: sensor.HostEntityId,
+                sensorName: sensor.DisplayName,
+                sensorId: sensor.SensorId,
+                failureDetailKey: sensor.IsCriticalControlSensor
+                    ? "sensor_fail.critical"
+                    : "sensor_fail.standard",
+                controllerModuleId: sensor.ControllerModuleId,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = sensor.DisplayName,
                     ["sensorId"] = sensor.SensorId
@@ -495,17 +493,16 @@ public static partial class SensorCatalog
             if (glitchRoll01 < prob)
             {
                 softGlitch = true;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sens-glitch-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_SOFT_GLITCH",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-201",
-                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout. No response from sensor.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorSoftGlitch(
+                    sourceEngine: ownerEngine,
+                    eventId: $"sens-glitch-{sensor.SensorId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: sensor.HostEntityId,
+                    hostId: sensor.HostEntityId,
+                    sensorName: sensor.DisplayName,
+                    sensorId: sensor.SensorId,
+                    controllerModuleId: sensor.ControllerModuleId,
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = sensor.DisplayName,
                         ["sensorId"] = sensor.SensorId
@@ -533,60 +530,53 @@ public static partial class SensorCatalog
         int currentDay,
         List<EventEnvelope> emitted)
     {
+        var dbgMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
+            ["sensorId"] = sensor.SensorId
+        };
         switch (action.Trim().ToUpperInvariant())
         {
             case "GLITCH":
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dbg-sens-glitch-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_SOFT_GLITCH",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-201",
-                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) telemetry comms timeout (Debug Injected).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
-                        ["sensorId"] = sensor.SensorId
-                    }));
+                emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorSoftGlitch(
+                    sourceEngine: ownerEngine,
+                    eventId: $"dbg-sens-glitch-{sensor.SensorId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: sensor.HostEntityId,
+                    hostId: sensor.HostEntityId,
+                    sensorName: sensor.DisplayName,
+                    sensorId: sensor.SensorId,
+                    controllerModuleId: sensor.ControllerModuleId,
+                    metadata: dbgMeta));
                 return sensor with { SoftGlitchActive = true, HardwareFaultActive = false, RebootTicksRemaining = 0 };
 
             case "FAIL":
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dbg-sens-fail-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_HARDWARE_FAILED",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-401",
-                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) HARDWARE FAILURE (Debug Injected).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
-                        ["sensorId"] = sensor.SensorId
-                    }));
+                emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorHardwareFailed(
+                    sourceEngine: ownerEngine,
+                    eventId: $"dbg-sens-fail-{sensor.SensorId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: sensor.HostEntityId,
+                    hostId: sensor.HostEntityId,
+                    sensorName: sensor.DisplayName,
+                    sensorId: sensor.SensorId,
+                    failureDetailKey: sensor.IsCriticalControlSensor
+                        ? "sensor_fail.critical"
+                        : "sensor_fail.standard",
+                    controllerModuleId: sensor.ControllerModuleId,
+                    metadata: dbgMeta));
                 return sensor with { HealthPct = 0.0, SoftGlitchActive = false, HardwareFaultActive = true, RebootTicksRemaining = 0 };
 
             case "DEGRADE_LOW":
-                emitted.Add(new EventEnvelope(
-                    EventId: $"dbg-sens-deg-{sensor.SensorId}-t{tick}",
-                    Tick: tick,
-                    SourceEngine: ownerEngine,
-                    TargetEntityId: sensor.HostEntityId,
-                    EventType: "SENSOR_HEALTH_DEGRADED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "SENS-201",
-                    Summary: $"{sensor.HostEntityId}: {sensor.DisplayName} ({sensor.SensorId}) signal quality degraded (Debug Injected).",
-                    Metadata: new Dictionary<string, string>
-                    {
-                        ["sensorSource"] = $"{sensor.DisplayName} [Debug]",
-                        ["sensorId"] = sensor.SensorId
-                    }));
+                emitted.Add(ScadaEventEmitter.SessionUi.EmitAltSysSensorHealthDegraded(
+                    sourceEngine: ownerEngine,
+                    eventId: $"dbg-sens-deg-{sensor.SensorId}-t{tick}",
+                    tick: tick,
+                    targetEntityId: sensor.HostEntityId,
+                    hostId: sensor.HostEntityId,
+                    sensorName: sensor.DisplayName,
+                    sensorId: sensor.SensorId,
+                    controllerModuleId: sensor.ControllerModuleId,
+                    metadata: dbgMeta));
                 return sensor with { HealthPct = 18.0, SoftGlitchActive = false, HardwareFaultActive = false, RebootTicksRemaining = 0 };
 
             case "HEAL":

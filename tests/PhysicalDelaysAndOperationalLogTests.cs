@@ -110,12 +110,13 @@ public sealed class PhysicalDelaysAndOperationalLogTests
         // Step 3 ticks so gradual derate ramp (2 ticks) & feathering slew (2 ticks) both finish and emit completion milestones.
         for (int i = 0; i < 3; i++) await session.StepOnceAsync();
 
-        var log = session.CurrentSnapshot.OperationalLog!;
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.OPERATOR_NOTE && e.Summary.Contains("Shift handoff: Monitoring TUR-001"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("derate cap 70%"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.ADJUSTMENT && e.Summary.Contains("CONSERVATIVE_LOW_WEAR"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.SYSTEM_MILESTONE && e.Summary.Contains("derate cap ramp complete"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.SYSTEM_MILESTONE && e.Summary.Contains("Blade pitch profile applied"));
+        var history = session.CurrentSnapshot.MasterHistory;
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
+        Assert.Contains(history, e => e.Notice?.NoticeTag == NoticeTag.OPERATOR_NOTE && catalog.FormatSummary(e).Contains("Shift handoff: Monitoring TUR-001"));
+        Assert.Contains(history, e => e.Notice?.NoticeTag == NoticeTag.ADJUSTMENT && catalog.FormatSummary(e).Contains("Output derate ceiling set to 70%"));
+        Assert.Contains(history, e => e.Notice?.NoticeTag == NoticeTag.ADJUSTMENT && catalog.FormatSummary(e).Contains("CONSERVATIVE_LOW_WEAR"));
+        Assert.Contains(history, e => e.Channel == EventChannel.NOTICE && catalog.FormatSummary(e).Contains("derate cap ramp complete"));
+        Assert.Contains(history, e => e.Channel == EventChannel.NOTICE && catalog.FormatSummary(e).Contains("Blade pitch profile applied"));
     }
 
     [Fact]
@@ -143,8 +144,8 @@ public sealed class PhysicalDelaysAndOperationalLogTests
 
         // Initial session milestone must still record PLANT-WIDE.
         Assert.Contains(
-            session.CurrentSnapshot.OperationalLog!,
-            e => e.Category == OperationalLogCategory.SYSTEM_MILESTONE && e.TargetEntityId == "PLANT-WIDE");
+            session.CurrentSnapshot.MasterHistory,
+            e => e.Notice?.NoticeTag == NoticeTag.SYSTEM && e.TargetEntityId == "PLANT-WIDE");
 
         // Plant-wide operator note (checked Plant-Wide checkbox -> null TargetEntityId -> recorded as PLANT-WIDE).
         var plantWideRes = session.SubmitCommand(new CommandEnvelope(
@@ -158,8 +159,9 @@ public sealed class PhysicalDelaysAndOperationalLogTests
             CommandType.ADD_OPERATIONAL_LOG_NOTE, new Dictionary<string, string> { ["note"] = "Visual oil gauge check nominal at main transformer." }));
         Assert.True(substationRes.IsValid);
 
-        var log = session.CurrentSnapshot.OperationalLog!;
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.OPERATOR_NOTE && e.TargetEntityId == "PLANT-WIDE" && e.Summary.Contains("All site gates secured"));
-        Assert.Contains(log, e => e.Category == OperationalLogCategory.OPERATOR_NOTE && e.TargetEntityId == "SUB-001" && e.Summary.Contains("Visual oil gauge check nominal"));
+        var history = session.CurrentSnapshot.MasterHistory;
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
+        Assert.Contains(history, e => e.Notice?.NoticeTag == NoticeTag.OPERATOR_NOTE && e.TargetEntityId == "PLANT-WIDE" && catalog.FormatSummary(e).Contains("All site gates secured"));
+        Assert.Contains(history, e => e.Notice?.NoticeTag == NoticeTag.OPERATOR_NOTE && e.TargetEntityId == "SUB-001" && catalog.FormatSummary(e).Contains("Visual oil gauge check nominal"));
     }
 }

@@ -109,7 +109,9 @@ public sealed class TurbineDetailTransitionAnimationTests
                 TickOpexUsd: 0.5,
                 ElectricalAssets: DispatchPricingPolicy.CreateDefaultElectricalAssets()),
             WorkEmergency: new WorkEmergencyState("0.2.0", tick, 5.0, 2, 0, 0),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
             PlantKpis: new PlantKpis(unit.ActivePowerMw, 100.0, 80.0, 0, 0));
     }
@@ -349,7 +351,9 @@ public sealed class TurbineDetailTransitionAnimationTests
                 TurbineFleet: world.TurbineFleet with { Turbines = [unit] },
                 PlantBessGrid: world.PlantBessGrid,
                 WorkEmergency: world.WorkEmergency,
-                ActiveAlarms: Array.Empty<EventEnvelope>(),
+                ActiveAlerts: Array.Empty<EventEnvelope>(),
+                ActiveMessages: Array.Empty<EventEnvelope>(),
+                MasterHistory: Array.Empty<EventEnvelope>(),
                 SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
                 PlantKpis: new PlantKpis(unit.ActivePowerMw, 100.0, 0.0, 0, 0));
         }
@@ -410,7 +414,9 @@ public sealed class TurbineDetailTransitionAnimationTests
             TurbineFleet: world.TurbineFleet with { Turbines = [unit] },
             PlantBessGrid: world.PlantBessGrid,
             WorkEmergency: world.WorkEmergency,
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>(),
             SystemHealth: health,
             PlantKpis: new PlantKpis(0.0, 100.0, 0.0, 0, 0));
 

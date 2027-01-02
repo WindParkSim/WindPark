@@ -63,34 +63,25 @@ public sealed partial class PlantBessGridEngine
                 postureTicksRemaining = 0;
 
                 // BL-081 Step 1: Immediate GENERAL ALARM EMERGENCY alert (triggers ANSI S3.41 klaxon) + crew evacuation broadcast.
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-init-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-400",
-                    Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyShutdownInitiated(
+                    eventId: $"plant-emerg-init-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: new Dictionary<string, string>
                     {
                         ["commandSource"] = "PLANT EMERGENCY",
                         ["sensorSource"] = "CMD: PLANT EMERGENCY",
                         ["controllerModuleId"] = PlantControllerIds.SubIedPoi
                     }));
 
-                emitted.Add(new EventEnvelope(
-                    EventId: $"int-plant-emerg-evac-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "PLANT",
-                    EventType: "INTERNAL_PLANT_EMERGENCY_EVACUATE",
-                    Severity: AlarmSeverity.CRITICAL,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: "Internal bus broadcast: Plant Emergency GENERAL ALARM evacuation initiated.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(EventEnvelope.CreateInternal(
+                    eventId: $"int-plant-emerg-evac-t{input.Tick}",
+                    tick: input.Tick,
+                    sourceEngine: EngineId.PLANT_BESS_GRID,
+                    targetEntityId: "PLANT",
+                    eventType: "INTERNAL_PLANT_EMERGENCY_EVACUATE",
+                    metadata: new Dictionary<string, string>
                     {
                         ["initiatedTick"] = input.Tick.ToString(CultureInfo.InvariantCulture)
                     }));
@@ -112,17 +103,11 @@ public sealed partial class PlantBessGridEngine
             }
             if (plantEmergencyPhase != PlantEmergencyPhase.STEP_8_READY_FOR_RESET || !plantSafetyInspectionPassed)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-rst-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_RESET_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-204",
-                    Summary: "PLANT: SYS ARM blocked. Plant-wide safety inspection required before arming.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyResetBlocked(
+                    eventId: $"plant-emerg-rst-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Plant Emergency Shutdown Controller",
                         ["phase"] = plantEmergencyPhase.ToString()
@@ -150,17 +135,13 @@ public sealed partial class PlantBessGridEngine
         {
             if (plantEmergencyActive)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"emerg-ramp-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-203",
-                    Summary: "SUB-001: Sequential ramp-in command failed. Plant Emergency isolation is active.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyCmdBlocked(
+                    eventId: $"emerg-ramp-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    assetId: "SUB-001",
+                    actionKey: "plant_emerg_blk.ramp_in",
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Plant Emergency isolation active."));
                 return true;
@@ -169,16 +150,10 @@ public sealed partial class PlantBessGridEngine
             bool subClosed = subCur is null || (subCur.BreakerClosed && !subCur.LotoLocked && !subCur.Faulted);
             if (nextUtilityBlackout || !subClosed)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ramp-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SEQUENTIAL_RAMP_IN_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-204",
-                    Summary: "SUB-001: Sequential Ramp-In rejected. Utility 138 kV line de-energized or POI breaker open."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantSequentialRampInBlocked(
+                    eventId: $"ramp-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001"));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "SUB-001: Utility 138 kV line or POI breaker open."));
             }
@@ -198,16 +173,10 @@ public sealed partial class PlantBessGridEngine
                 {
                     bessMode = BessPcsMode.IDLE;
                 }
-                emitted.Add(new EventEnvelope(
-                    EventId: $"ramp-start-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "SEQUENTIAL_RAMP_IN_STARTED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "GRID-103",
-                    Summary: "SUB-001: Sequential Ramp-In initiated. Staging plant export to 138 kV POI over 10 min."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantSequentialRampInStarted(
+                    eventId: $"ramp-start-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001"));
             }
         }
         else if (cmd.CommandType == CommandType.SET_PLANT_POSTURE
@@ -239,17 +208,18 @@ public sealed partial class PlantBessGridEngine
             string econSummary = nextEconCurtailEnabled
                 ? $"SUB-001: PPC Economic Curtailment enabled (floor: ${nextEconCurtailFloor:F0}/MWh)."
                 : "SUB-001: PPC Economic Curtailment disabled.";
-            emitted.Add(new EventEnvelope(
-                EventId: $"econ-curt-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "ECONOMIC_CURTAILMENT_RULE_UPDATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-105",
-                Summary: econSummary,
-                Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+            emitted.Add(nextEconCurtailEnabled
+                ? ScadaEventEmitter.PlantBessGrid.EmitNtcPlantEconCurtailEnabled(
+                    eventId: $"econ-curt-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    floorUsd: nextEconCurtailFloor,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi))
+                : ScadaEventEmitter.PlantBessGrid.EmitNtcPlantEconCurtailDisabled(
+                    eventId: $"econ-curt-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, econSummary));
         }
@@ -269,39 +239,36 @@ public sealed partial class PlantBessGridEngine
                 nextManualPoiCap = null;
             }
             string poiSummary = nextManualPoiCap.HasValue
-                ? $"Manual POI export ceiling set to {nextManualPoiCap.Value:F1} MW."
-                : "Manual POI export ceiling cleared.";
-            emitted.Add(new EventEnvelope(
-                EventId: $"manual-poi-cap-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "SUB-001",
-                EventType: "MANUAL_POI_CAP_UPDATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "GRID-106",
-                Summary: poiSummary,
-                Metadata: new Dictionary<string, string>
-                {
-                    ["commandSource"] = "SET_MANUAL_POI_CAP",
-                    ["sensorSource"] = "CMD: SET_MANUAL_POI_CAP"
-                }));
+                ? $"SUB-001: Manual POI export ceiling set to {nextManualPoiCap.Value:F1} MW."
+                : "SUB-001: Manual POI export ceiling cleared.";
+            var poiMeta = new Dictionary<string, string>
+            {
+                ["commandSource"] = "SET_MANUAL_POI_CAP",
+                ["sensorSource"] = "CMD: SET_MANUAL_POI_CAP"
+            };
+            emitted.Add(nextManualPoiCap.HasValue
+                ? ScadaEventEmitter.PlantBessGrid.EmitNtcPlantManualPoiCapSet(
+                    eventId: $"manual-poi-cap-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    capMw: nextManualPoiCap.Value,
+                    metadata: poiMeta)
+                : ScadaEventEmitter.PlantBessGrid.EmitNtcPlantManualPoiCapCleared(
+                    eventId: $"manual-poi-cap-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    metadata: poiMeta));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, poiSummary));
         }
         else if (cmd.CommandType == CommandType.EXPAND_BESS_BLOCK)
         {
-            emitted.Add(new EventEnvelope(
-                EventId: $"bess-exp-dep-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "BES-001",
-                EventType: "BESS_EXPANSION_DEPRECATED",
-                Severity: AlarmSeverity.ADVISORY,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-203",
-                Summary: "BES-001: Legacy instant BESS expansion command deprecated. Sequential 3-day BESS rack construction active.",
-                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessExpansionDeprecated(
+                eventId: $"bess-exp-dep-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                controllerModuleId: PlantControllerIds.BesPlcBms,
+                metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
         }
         return true;
     }
@@ -339,50 +306,37 @@ public sealed partial class PlantBessGridEngine
                         or BessPcsMode.CHARGE_CURTAILMENT);
             if (plantEmergencyActive && !allowedDuringPlantEmergency)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"emerg-bess-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "PLANT_EMERGENCY_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-203",
-                    Summary: "BES-001: PCS energize command failed. Plant Emergency isolation is active.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyCmdBlocked(
+                    eventId: $"emerg-bess-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    assetId: "BES-001",
+                    actionKey: "plant_emerg_blk.pcs_energize",
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "Plant Emergency Shutdown Controller" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: Plant Emergency active."));
                 return true;
             }
             bool bessLockedOut = bessAssetPre is not null && (!bessAssetPre.BreakerClosed || bessAssetPre.LotoLocked || bessAssetPre.Faulted);
             if (bessLockedOut)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-locked-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-202",
-                    Summary: "BES-001: PCS mode change blocked. BESS breaker open, faulted, or in electrical LOTO.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessCommandBlocked(
+                    eventId: $"bess-locked-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    reasonKey: "plant_bess_blk.breaker_or_loto",
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS breaker open, faulted, or in LOTO."));
             }
             else if (nextThermalLockout && parsedBess != BessPcsMode.IDLE)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-therm-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-202",
-                    Summary: "BES-001: PCS mode change blocked. BMS thermal lockout active.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessCommandBlocked(
+                    eventId: $"bess-therm-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    reasonKey: "plant_bess_blk.thermal_lockout",
+                    controllerModuleId: PlantControllerIds.BesPlcBms,
+                    metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BMS thermal lockout active."));
             }
@@ -390,51 +344,37 @@ public sealed partial class PlantBessGridEngine
                 && nextAtsMode == AtsTransferMode.MANUAL_BESS
                 && parsedBess != BessPcsMode.ISLANDED_BLACK_START)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-isl-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_COMMAND_BLOCKED",
-                    Severity: AlarmSeverity.ADVISORY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-202",
-                    Summary: "BES-001: PCS mode change blocked. ATS-001 is locked to Manual BESS.",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessCommandBlocked(
+                    eventId: $"bess-isl-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    reasonKey: "plant_bess_blk.ats_manual_bess",
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: ATS-001 is locked to Manual BESS."));
             }
             else if (parsedBess == BessPcsMode.ISLANDED_BLACK_START && nextBessSocPct <= 10.0)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-blk-lowsoc-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "AUX_BUS_SWITCH_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-202",
-                    Summary: "BES-001: Aux Bus transfer to BESS Islanded PCS blocked. BESS SoC <= 10%."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantAuxBessTransferBlocked(
+                    eventId: $"bess-blk-lowsoc-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    reasonKey: "plant_aux_bess_blk.low_soc"));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.REJECTED, "BES-001: BESS SoC too low for black-start."));
             }
             else
             {
                 bessMode = parsedBess;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"bess-mode-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "BESS_PCS_MODE_CHANGED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "BESS-101",
-                    Summary: $"BES-001: PCS operating mode switched to {bessMode} (SoC {nextBessSocPct:F1}%).",
-                    Metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantBessPcsModeChanged(
+                    eventId: $"bess-mode-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    modeKey: ResolveBessPcsModeLocaleKey(bessMode),
+                    socPct: nextBessSocPct,
+                    metadata: new Dictionary<string, string> { ["sensorSource"] = "BESS Power Conversion System (PCS)" }));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
-                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"BES-001: PCS mode set to {bessMode}."));
+                    input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED, $"BES-001: PCS mode set to {FormatBessPcsModeLabel(bessMode)}."));
             }
         }
         else if (cmd.CommandType == CommandType.SET_BESS_EMS_RULES)
@@ -448,17 +388,22 @@ public sealed partial class PlantBessGridEngine
             }
 
             emsRules = ParseBessEmsRulesCommand(cmd, emsRules);
-            emitted.Add(new EventEnvelope(
-                EventId: $"bess-ems-rules-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.PLANT_BESS_GRID,
-                TargetEntityId: "BES-001",
-                EventType: "BESS_EMS_RULES_UPDATED",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "BESS-102",
-                Summary: $"BES-001: Rules updated (Arbitrage {(emsRules.AutoArbitrageEnabled ? "ON" : "OFF")}, {emsRules.ChargeSourcePriority}, SoC {emsRules.ReserveSocFloorPct:F0}%-{emsRules.MaxAutoSocPct:F0}%, ${emsRules.ChargeBelowUsdPerMwh:F0}/${emsRules.DischargeAboveUsdPerMwh:F0}, Thermal {(emsRules.ThermalManagementEnabled ? "ON" : "OFF")} {emsRules.MaxChargePowerPct:F0}%/{emsRules.MaxDischargePowerPct:F0}% Pause {emsRules.ThermalAutoPauseTempC:F0}°C, Loop {emsRules.ThermalLoopMode}).",
-                Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
+            emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantBessEmsRulesUpdated(
+                eventId: $"bess-ems-rules-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: "BES-001",
+                arbKey: emsRules.AutoArbitrageEnabled ? "plant_toggle.on" : "plant_toggle.off",
+                prioKey: ResolveChargePriorityLocaleKey(emsRules.ChargeSourcePriority),
+                minSoc: emsRules.ReserveSocFloorPct,
+                maxSoc: emsRules.MaxAutoSocPct,
+                chgUsd: emsRules.ChargeBelowUsdPerMwh,
+                disUsd: emsRules.DischargeAboveUsdPerMwh,
+                tmKey: emsRules.ThermalManagementEnabled ? "plant_toggle.on" : "plant_toggle.off",
+                maxChgPct: emsRules.MaxChargePowerPct,
+                maxDisPct: emsRules.MaxDischargePowerPct,
+                pauseTempC: emsRules.ThermalAutoPauseTempC,
+                loopKey: ResolveThermalLoopModeLocaleKey(emsRules.ThermalLoopMode),
+                metadata: OtMetadata.ForController(PlantControllerIds.BesPlcBms)));
             emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                 input.Tick, EngineId.PLANT_BESS_GRID, cmd, ActuatorProgressState.COMPLETED,
                 "BES-001: Rules updated."));
@@ -650,17 +595,12 @@ public sealed partial class PlantBessGridEngine
 
             if (parsedAux == AuxBusSource.BESS_ISLANDED_PCS && !bessAvailForBlackStart)
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-bess-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "AUX_BUS_SWITCH_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-202",
-                    Summary: "Aux bus transfer to BESS Islanded PCS rejected. BESS unavailable, fault interlock engaged, or SoC <= 10.0 %.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantAuxBessTransferBlocked(
+                    eventId: $"aux-bess-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    reasonKey: "plant_aux_bess_blk.unavailable",
+                    metadata: new Dictionary<string, string>
                     {
                         ["commandSource"] = "SET_AUX_BUS",
                         ["sensorSource"] = "CMD: SET_AUX_BUS"
@@ -704,17 +644,11 @@ public sealed partial class PlantBessGridEngine
                 {
                     nextDieselSpoolUpTicks = 3;
                     dieselSpoolUpJustStartedThisTick = true;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"aux-dsl-start-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "DIESEL_GEN_STARTING",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "AUX-103",
-                        Summary: "SUB-001: Backup diesel generator start initiated. Engine cranking and synchronizing to station auxiliary bus.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitNtcPlantDieselGenStarting(
+                        eventId: $"aux-dsl-start-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.GenDslRun, PlantControllerIds.GenRtuAux)));
                 }
                 else
                 {
@@ -732,18 +666,11 @@ public sealed partial class PlantBessGridEngine
             }
             else if (parsedAux == AuxBusSource.GRID_STATION_SERVICE && (nextUtilityBlackout || subOpenPre))
             {
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-grid-blk-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "AUX_BUS_SWITCH_BLOCKED",
-                    Severity: AlarmSeverity.WARNING,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-203",
-                    Summary: nextUtilityBlackout
-                        ? "SUB-001: Aux Bus transfer to utility grid blocked. 138 kV transmission line de-energized."
-                        : "SUB-001: Aux Bus transfer to utility grid blocked. Main substation breaker open or isolated."));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantAuxGridTransferBlocked(
+                    eventId: $"aux-grid-blk-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    reasonKey: nextUtilityBlackout ? "plant_aux_grid_blk.line_deenergized" : "plant_aux_grid_blk.breaker_open"));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
@@ -779,27 +706,29 @@ public sealed partial class PlantBessGridEngine
                 {
                     bessMode = BessPcsMode.IDLE;
                 }
-                emitted.Add(new EventEnvelope(
-                    EventId: $"aux-bus-sw-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "AUX_BUS_SOURCE_CHANGED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "AUX-101",
-                    Summary: dieselWasActive
-                        ? $"SUB-001: Station auxiliary bus transferred to {auxBusSource}. Backup diesel generator shut down."
-                        : $"SUB-001: Station auxiliary black-start bus transferred to {auxBusSource}.",
-                    Metadata: nextSubstationTier >= 1
+                var auxSwMeta = nextSubstationTier >= 1
                     ? OtMetadata.ForController(PlantControllerIds.SubRtuAux)
-                    : new Dictionary<string, string> { ["sensorSource"] = "Plant Control Room Interlock" }));
+                    : new Dictionary<string, string> { ["sensorSource"] = "Plant Control Room Interlock" };
+                string srcKey = ResolveAuxSourceLocaleKey(auxBusSource);
+                emitted.Add(dieselWasActive
+                    ? ScadaEventEmitter.PlantBessGrid.EmitNtcPlantAuxBusSwitchedDieselStop(
+                        eventId: $"aux-bus-sw-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sourceKey: srcKey,
+                        metadata: auxSwMeta)
+                    : ScadaEventEmitter.PlantBessGrid.EmitNtcPlantAuxBusSwitched(
+                        eventId: $"aux-bus-sw-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sourceKey: srcKey,
+                        metadata: auxSwMeta));
                 emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                     input.Tick,
                     EngineId.PLANT_BESS_GRID,
                     cmd,
                     ActuatorProgressState.COMPLETED,
-                    $"SUB-001: Station auxiliary bus transferred to {auxBusSource}."));
+                    $"SUB-001: Station auxiliary bus transferred to {FormatAuxSourceLabel(auxBusSource)}."));
             }
         }
         return true;
@@ -900,17 +829,13 @@ public sealed partial class PlantBessGridEngine
                     {
                         assets[subIdx] = assets[subIdx] with { BreakerClosed = false };
                     }
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"dbg-grid-blackout-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "GRID_POI_BLACKOUT_DEBUG",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-401",
-                        Summary: "SUB-001: 138 kV utility grid blackout active. POI breaker opened, station aux bus on 125 V UPS.",
-                        Metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantDebugGridBlackout(
+                        eventId: $"dbg-grid-blackout-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        sensorId: PlantSensorIds.SubPoiSync,
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        metadata: OtMetadata.ForSensor(PlantSensorIds.SubPoiSync, PlantControllerIds.SubIedPoi)));
                     break;
                 case "TOGGLE_BESS_HVAC_FAULT":
                     if (nextBessCapacityMwh <= 0.01)
@@ -918,18 +843,16 @@ public sealed partial class PlantBessGridEngine
                         break;
                     }
                     nextHvacFaulted = !nextHvacFaulted;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"dbg-bess-hvac-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "BES-001",
-                        EventType: "BESS_HVAC_STATE_CHANGED",
-                        Severity: nextHvacFaulted ? AlarmSeverity.WARNING : AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: nextHvacFaulted ? "BESS-201" : "BESS-103",
-                        Summary: nextHvacFaulted
-                            ? "BES-001: Container HVAC chiller fault active. Rack temperatures rising."
-                            : "BES-001: Container HVAC chiller restored to nominal."));
+                    emitted.Add(nextHvacFaulted
+                        ? ScadaEventEmitter.PlantBessGrid.EmitAltPlantBessHvacDegradation(
+                            eventId: $"dbg-bess-hvac-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "BES-001",
+                            eventTypeOverride: "BESS_HVAC_STATE_CHANGED")
+                        : ScadaEventEmitter.PlantBessGrid.EmitNtcPlantBessHvacRestored(
+                            eventId: $"dbg-bess-hvac-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "BES-001"));
                     break;
                 case "RESTORE_GRID":
                     nextUtilityBlackout = false;
@@ -984,17 +907,15 @@ public sealed partial class PlantBessGridEngine
                     nextBaseloadPriceMult = cmd.Payload.TryGetValue("priceMultiplier", out var rawPm) && double.TryParse(rawPm, CultureInfo.InvariantCulture, out double pm) ? Math.Clamp(pm, 1.0, 3.0) : 1.45;
                     nextBaseloadTicks = cmd.Payload.TryGetValue("durationTicks", out var rawDt) && int.TryParse(rawDt, CultureInfo.InvariantCulture, out int dt) ? Math.Max(10, dt) : 720;
                     nextBaseloadLabel = cmd.Payload.TryGetValue("label", out var rawLbl) && !string.IsNullOrWhiteSpace(rawLbl) ? rawLbl : "Regional Baseload Outage Capacity Request";
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"grid-209-dbg-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "ISO_BASELOAD_CAPACITY_REQUEST",
-                        Severity: AlarmSeverity.ADVISORY,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "GRID-209",
-                        Summary: $"SYSOP: ISO capacity call active. {nextBaseloadLabel} (+{nextBaseloadBoostMw:F1} MW demand, {nextBaseloadPriceMult:F2}x spot LMP).",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantIsoCapacityCallCustom(
+                        eventId: $"grid-209-dbg-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        callLabel: nextBaseloadLabel,
+                        boostMw: nextBaseloadBoostMw,
+                        priceMult: nextBaseloadPriceMult,
+                        controllerModuleId: PlantControllerIds.SubIedPoi,
+                        metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi)));
                     break;
             }
         }

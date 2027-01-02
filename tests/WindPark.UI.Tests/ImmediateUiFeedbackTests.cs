@@ -128,9 +128,11 @@ public sealed class ImmediateUiFeedbackTests
                 TargetPlantPosture: targetPosture,
                 ElectricalAssets: assets),
             WorkEmergency: new WorkEmergencyState("0.2.0", tick, 5.0, 1, 0, 0),
-            ActiveAlarms: Array.Empty<EventEnvelope>(),
             SystemHealth: Array.Empty<PlayerSystemHealthRecord>(),
-            PlantKpis: new PlantKpis(2.4, 100.0, 80.0, 0, 0));
+            PlantKpis: new PlantKpis(2.4, 100.0, 80.0, 0, 0),
+            ActiveAlerts: Array.Empty<EventEnvelope>(),
+            ActiveMessages: Array.Empty<EventEnvelope>(),
+            MasterHistory: Array.Empty<EventEnvelope>());
     }
 
     [Fact]
@@ -422,7 +424,7 @@ public sealed class ImmediateUiFeedbackTests
             OperationalState = TurbineOperationalState.DERATED,
             Sensors = SensorCatalog.CreateDefaultTurbineSensors("TUR-002", DrivetrainArchetype.GEARED_DFIG)
         };
-        var alarm = new EventEnvelope(
+        var alarm = TestEventFactory.Create(
             EventId: "evt-tur2-warn",
             Tick: 10,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -436,7 +438,7 @@ public sealed class ImmediateUiFeedbackTests
         var snap = baseSnap with
         {
             TurbineFleet = baseSnap.TurbineFleet with { Turbines = [tur1, tur2] },
-            ActiveAlarms = [alarm]
+            ActiveAlerts = [alarm]
         };
 
         var session = new FakeSessionHost(snap);
@@ -476,7 +478,7 @@ public sealed class ImmediateUiFeedbackTests
     public void ScadaAlarm_SwitchesFromBoldToNormalWhenClicked_WithoutAcknowledging_AndPersistsAcrossTicks()
     {
         var baseSnap = CreateSnapshot(tick: 10);
-        var alarm1 = new EventEnvelope(
+        var alarm1 = TestEventFactory.Create(
             EventId: "evt-read-1",
             Tick: 10,
             SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
@@ -486,7 +488,7 @@ public sealed class ImmediateUiFeedbackTests
             Visibility: EventVisibility.PLAYER_SCADA,
             AlarmCode: "GEAR-201",
             Summary: "[TUR-001] Gearbox temp warning.");
-        var alarm2 = new EventEnvelope(
+        var alarm2 = TestEventFactory.Create(
             EventId: "evt-unread-2",
             Tick: 10,
             SourceEngine: EngineId.PLANT_BESS_GRID,
@@ -497,7 +499,7 @@ public sealed class ImmediateUiFeedbackTests
             AlarmCode: "GRID-101",
             Summary: "[SUB-001] Grid advisory.");
 
-        var snap = baseSnap with { ActiveAlarms = [alarm1, alarm2] };
+        var snap = baseSnap with { ActiveAlerts = [alarm1, alarm2] };
         var session = new FakeSessionHost(snap);
         using var vm = new ScadaMainViewModel(session);
 
@@ -540,14 +542,18 @@ public sealed class ImmediateUiFeedbackTests
         var baseSnap = CreateSnapshot(tick: 10);
         var alarms = new List<EventEnvelope>
         {
-            new("evt-crit", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_FIRE", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-901", "[TUR-001] Fire alarm."),
-            new("evt-warn", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_WARNING", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "GEAR-201", "[TUR-001] Gearbox temp warning."),
-            new("evt-info", 10, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102", "[PLT-01] Crew on site."),
-            new("evt-loto", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_INTERLOCK", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "[TUR-001] LOTO interlock active.", new Dictionary<string, string> { ["isLoto"] = "true" }),
-            new("evt-adv", 10, EngineId.PLANT_BESS_GRID, "SUB-001", "GRID_ADVISORY", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-101", "[SUB-001] Grid advisory.")
+            TestEventFactory.Create("evt-crit", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "TURBINE_FIRE", AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "FIRE-901", "[TUR-001] Fire alarm."),
+            TestEventFactory.Create("evt-warn", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "GEARBOX_WARNING", AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "GEAR-201", "[TUR-001] Gearbox temp warning."),
+            TestEventFactory.Create("evt-info", 10, EngineId.WORK_FLEET_EMERGENCY, "PLT-01", "CREW_REPORT", AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "CREW-102", "[PLT-01] Crew on site."),
+            TestEventFactory.Create("evt-loto", 10, EngineId.TURBINE_SUBSYSTEMS, "TUR-001", "LOTO_INTERLOCK", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202", "[TUR-001] LOTO interlock active.", new Dictionary<string, string> { ["isLoto"] = "true" }),
+            TestEventFactory.Create("evt-adv", 10, EngineId.PLANT_BESS_GRID, "SUB-001", "GRID_ADVISORY", AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-101", "[SUB-001] Grid advisory.")
         };
 
-        var snap = baseSnap with { ActiveAlarms = alarms };
+        var snap = baseSnap with
+        {
+            ActiveAlerts = alarms.Where(static e => e.Channel == EventChannel.ALERT).ToList(),
+            ActiveMessages = alarms.Where(static e => e.Channel == EventChannel.MESSAGE).ToList()
+        };
         var session = new FakeSessionHost(snap);
         using var vm = new ScadaMainViewModel(session);
 

@@ -28,7 +28,7 @@ public sealed class FlatHmiStage1And2Tests
 
     private static List<EventEnvelope> CreateSampleAlarms(long tick, string turbineId) =>
     [
-        new("s2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
+        TestEventFactory.Create("s2-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "THRM-201",
             "Main Step-Up Transformer T1 top-oil temperature exceeded 90.0 C high threshold (91.4 C).",
             new Dictionary<string, string>
@@ -37,17 +37,17 @@ public sealed class FlatHmiStage1And2Tests
                 ["sensorId"] = "SUB-001-XFMR-OIL",
                 ["readingDisplay"] = "91.4 C (crit >= 90.0)"
             }),
-        new("s2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
+        TestEventFactory.Create("s2-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
             AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BESS-101",
             "BESS Rack 3 thermal delta +6.8 C above fleet mean during discharge."),
-        new("s2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
+        TestEventFactory.Create("s2-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
             "Regional ISO advisory active: peak demand forecast +12 MW."),
-        new("s2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
+        TestEventFactory.Create("s2-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "LOTO_REQUIRES_PARK_FIRST",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "LOTO-202",
             "Lock-Out / Tag-Out interlock held prior to scheduled inspection.",
             new Dictionary<string, string> { ["isLoto"] = "true" }),
-        new("s2-info", tick, EngineId.WORK_FLEET_EMERGENCY, turbineId, "CREW_LOTO_REQUESTED",
+        TestEventFactory.Create("s2-info", tick, EngineId.WORK_FLEET_EMERGENCY, turbineId, "CREW_LOTO_REQUESTED",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-103",
             "Crew entered turbine zone under verified LOTO.")
     ];
@@ -165,7 +165,12 @@ public sealed class FlatHmiStage1And2Tests
                 var vm = Assert.IsType<ScadaMainViewModel>(win.DataContext);
                 var baseSnap = session.CurrentSnapshot;
                 string uid = baseSnap.TurbineFleet.Turbines[0].TurbineId;
-                var richSnap = baseSnap with { ActiveAlarms = CreateSampleAlarms(baseSnap.Tick, uid) };
+                var samples = CreateSampleAlarms(baseSnap.Tick, uid);
+                var richSnap = baseSnap with
+                {
+                    ActiveAlerts = samples.Where(static e => e.Channel == EventChannel.ALERT).ToList(),
+                    ActiveMessages = samples.Where(static e => e.Channel == EventChannel.MESSAGE).ToList()
+                };
                 vm.ApplySnapshot(richSnap);
                 // Rev 6 3-layer routing: 4 actionable alerts + 1 field message (WO-100).
                 Assert.Equal(4, vm.ActiveAlarms.Count);
@@ -173,7 +178,7 @@ public sealed class FlatHmiStage1And2Tests
                 Assert.Equal(1, vm.CritAlarmCount);
                 Assert.Equal(1, vm.WarnAlarmCount);
                 Assert.Equal(1, vm.AdvAlarmCount);
-                Assert.Equal(1, vm.InfoAlarmCount);
+                Assert.Equal(0, vm.InfoAlarmCount);
                 Assert.Equal(1, vm.LotoAlarmCount);
                 vm.SelectedAlarm = vm.ActiveAlarms[0];
 

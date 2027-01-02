@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -197,23 +198,38 @@ public static class ScadaAlarmPresentation
     public static ScadaAlarmCardModel FromEventEnvelope(
         EventEnvelope ev,
         ScadaSnapshot snapshot,
-        ICommand? reactivateCommand = null)
+        ICommand? reactivateCommand = null,
+        MessageCatalog? messageCatalog = null)
     {
+        var catalog = messageCatalog ?? MessageCatalog.Default;
+        string renderedSummary = catalog.FormatSummary(ev);
         var (day, min) = ResolveEventClock(
-            ev.Tick,
+            ev.LastUpdatedTick ?? ev.Tick,
             snapshot.Tick,
             snapshot.WeatherSite.DayNumber,
             snapshot.WeatherSite.MinuteOfDay);
 
         string code = string.IsNullOrWhiteSpace(ev.AlarmCode) ? "EVT-000" : ev.AlarmCode.Trim().ToUpperInvariant();
-        bool isLoto = ScadaAlarmPalette.ResolveIsLoto(ev.Severity, code, ev.Metadata);
+        bool isLoto = (ev.Alert?.IsLoto ?? false) || ScadaAlarmPalette.ResolveIsLoto(ev.Severity, code, ev.Metadata);
         var palette = ScadaAlarmPalette.Resolve(ev.Severity, isLoto);
         string asset = NormalizeAssetDisplay(ev.TargetEntityId);
 
-        // Resolve canonical sensor / controller / work order / command metadata
-        string? explicitSensorId = GetMeta(ev.Metadata, "sensorId");
+        // Resolve canonical sensor / controller / work order / command links and metadata
+        string? explicitSensorId = ev.Alert?.SensorId ?? GetMeta(ev.Metadata, "sensorId");
         string? workOrderId = GetMeta(ev.Metadata, "workOrderId");
         string? commandSource = GetMeta(ev.Metadata, "commandSource");
+        for (int i = 0; i < ev.Links.Length; i++)
+        {
+            var lnk = ev.Links[i];
+            if (lnk.Kind == EventEntityLinkKind.SENSOR && string.IsNullOrWhiteSpace(explicitSensorId))
+            {
+                explicitSensorId = lnk.EntityId;
+            }
+            else if (lnk.Kind == EventEntityLinkKind.WORK_ORDER && string.IsNullOrWhiteSpace(workOrderId))
+            {
+                workOrderId = lnk.EntityId;
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(explicitSensorId))
         {
@@ -228,9 +244,9 @@ public static class ScadaAlarmPresentation
             }
         }
 
-        if (string.IsNullOrWhiteSpace(workOrderId) && !string.IsNullOrWhiteSpace(ev.Summary))
+        if (string.IsNullOrWhiteSpace(workOrderId) && !string.IsNullOrWhiteSpace(renderedSummary))
         {
-            var m = EmbeddedWorkOrderRegex.Match(ev.Summary);
+            var m = EmbeddedWorkOrderRegex.Match(renderedSummary);
             if (m.Success)
             {
                 workOrderId = m.Groups[1].Value.ToUpperInvariant();
@@ -240,7 +256,18 @@ public static class ScadaAlarmPresentation
         {
             workOrderId = workOrderId.Trim().ToUpperInvariant();
         }
-        string? controllerId = GetMeta(ev.Metadata, "controllerModuleId");
+        string? controllerId = ev.Alert?.ControllerModuleId ?? GetMeta(ev.Metadata, "controllerModuleId");
+        if (string.IsNullOrWhiteSpace(controllerId))
+        {
+            for (int i = 0; i < ev.Links.Length; i++)
+            {
+                if (ev.Links[i].Kind == EventEntityLinkKind.CONTROLLER)
+                {
+                    controllerId = ev.Links[i].EntityId;
+                    break;
+                }
+            }
+        }
         if (!string.IsNullOrWhiteSpace(controllerId))
         {
             controllerId = controllerId.Trim().ToUpperInvariant();
@@ -327,7 +354,7 @@ public static class ScadaAlarmPresentation
             SourceLinkKind: sourceLinkKind,
             SourceLinkEntityId: sourceLinkId,
             ReadingDisplay: readingDisplay,
-            Summary: ev.Summary,
+            Summary: renderedSummary,
             DebugLineDisplay: debugLine,
             Palette: palette,
             ReactivateCommand: reactivateCommand);

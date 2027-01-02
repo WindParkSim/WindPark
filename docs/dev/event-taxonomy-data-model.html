@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WindPark SCADA — BL-184 Event Taxonomy &amp; Extensible Data Model Specification</title>
+<style>
+/* ==========================================================================
+   WINDPARK SCADA — BL-184 EVENT TAXONOMY & DATA MODEL SPECIFICATION
+   Self-contained zero-dependency ISA-101 3-theme interactive architecture doc
+   Themes: Dark (default), Warm, Light
+   ========================================================================== */
+:root,
+[data-theme="dark"] {
+  --bg-chrome:       #1B1F24;
+  --bg-panel:        #171B20;
+  --bg-canvas:       #121519;
+  --bg-well:         #0E1114;
+  --bg-btn:          #262D35;
+  --bg-btn-hover:    #303842;
+  --bg-row-sel:      #1B354B;
+  --border-major:    #414B56;
+  --border-minor:    #2C343D;
+  --border-grid:     #222830;
+  --text-primary:    #D5DCE3;
+  --text-secondary:  #94A1AE;
+  --text-muted:      #707E8C;
+  --text-hdr:        #C8D2DC;
+  --accent-steel:    #58A4D6;
+  --p1-bg:           #CF343C;
+  --p1-fg:           #FFFFFF;
+  --p2-bg:           #D98A16;
+  --p2-fg:           #121519;
+  --p3-bg:           #CBB23B;
+  --p3-fg:           #121519;
+  --p4-bg:           #4E94C4;
+  --p4-fg:           #FFFFFF;
+  --loto-bg:         #6E7A86;
+  --loto-fg:         #FFFFFF;
+  --ok-fg:           #4ADE80;
+  --code-key:        #7CC4F8;
+  --code-str:        #A5D6A7;
+  --code-num:        #FACC15;
+}
+
+[data-theme="warm"] {
+  --bg-chrome:       #CBC6BE;
+  --bg-panel:        #DFDBD4;
+  --bg-canvas:       #E6E2DC;
+  --bg-well:         #ECE9E3;
+  --bg-btn:          #DCD7CF;
+  --bg-btn-hover:    #E7E3DC;
+  --bg-row-sel:      #CFD7DF;
+  --border-major:    #8B867E;
+  --border-minor:    #BEB9B0;
+  --border-grid:     #CFCAC1;
+  --text-primary:    #1F1D1A;
+  --text-secondary:  #4F4B45;
+  --text-muted:      #6D6860;
+  --text-hdr:        #24211D;
+  --accent-steel:    #2C5E80;
+  --p1-bg:           #BA3238;
+  --p1-fg:           #FAF7F2;
+  --p2-bg:           #C47A12;
+  --p2-fg:           #FAF7F2;
+  --p3-bg:           #B59B28;
+  --p3-fg:           #1F1D1A;
+  --p4-bg:           #2C5E80;
+  --p4-fg:           #FAF7F2;
+  --loto-bg:         #6F6B64;
+  --loto-fg:         #F5F2EC;
+  --ok-fg:           #166534;
+  --code-key:        #1E4E79;
+  --code-str:        #1E5E2F;
+  --code-num:        #8A5100;
+}
+
+[data-theme="light"] {
+  --bg-chrome:       #CFD5DB;
+  --bg-panel:        #E7EBEF;
+  --bg-canvas:       #F5F7F8;
+  --bg-well:         #FFFFFF;
+  --bg-btn:          #E1E6EB;
+  --bg-btn-hover:    #EEF2F6;
+  --bg-row-sel:      #C5DCF0;
+  --border-major:    #85919E;
+  --border-minor:    #BEC6CF;
+  --border-grid:     #D2D8DF;
+  --text-primary:    #151A1F;
+  --text-secondary:  #47535E;
+  --text-muted:      #63707C;
+  --text-hdr:        #1B242D;
+  --accent-steel:    #185A87;
+  --p1-bg:           #C9242D;
+  --p1-fg:           #FFFFFF;
+  --p2-bg:           #D68100;
+  --p2-fg:           #FFFFFF;
+  --p3-bg:           #C2A418;
+  --p3-fg:           #151A1F;
+  --p4-bg:           #1A5C8A;
+  --p4-fg:           #FFFFFF;
+  --loto-bg:         #6E7A86;
+  --loto-fg:         #FFFFFF;
+  --ok-fg:           #15803D;
+  --code-key:        #0D4F8B;
+  --code-str:        #166534;
+  --code-num:        #9A5B00;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.mono {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+header.topbar {
+  background: var(--bg-chrome);
+  border-bottom: 1px solid var(--border-major);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.title-group h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: var(--text-hdr);
+}
+.title-group .subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button.btn {
+  background: var(--bg-btn);
+  color: var(--text-primary);
+  border: 1px solid var(--border-major);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.btn:hover { background: var(--bg-btn-hover); }
+button.btn.active {
+  background: var(--bg-row-sel);
+  border-color: var(--accent-steel);
+  box-shadow: inset 0 2px 0 var(--accent-steel);
+}
+nav.tabstrip {
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-major);
+  padding: 0 16px;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+}
+nav.tabstrip button {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-top: 3px solid transparent;
+  border-right: 1px solid var(--border-minor);
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+nav.tabstrip button:hover { color: var(--text-primary); background: var(--bg-btn); }
+nav.tabstrip button.active {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  border-top-color: var(--accent-steel);
+}
+main {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+.grid-2 {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 14px;
+}
+.grid-equal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+@media (max-width: 980px) {
+  .grid-2, .grid-equal { grid-template-columns: 1fr; }
+}
+.card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-major);
+  padding: 12px;
+}
+.card-hdr {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-hdr);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-minor);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.well {
+  background: var(--bg-well);
+  border: 1px solid var(--border-minor);
+  padding: 10px;
+}
+.node-btn {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border-major);
+  background: var(--bg-well);
+}
+.badge-p1 { background: var(--p1-bg); color: var(--p1-fg); border-color: var(--p1-bg); }
+.badge-p2 { background: var(--p2-bg); color: var(--p2-fg); border-color: var(--p2-bg); }
+.badge-p3 { background: var(--p3-bg); color: var(--p3-fg); border-color: var(--p3-bg); }
+.badge-p4 { background: var(--p4-bg); color: var(--p4-fg); border-color: var(--p4-bg); }
+.badge-loto { background: var(--loto-bg); color: var(--loto-fg); border-color: var(--loto-bg); }
+
+table.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.spec-table th,
+table.spec-table td {
+  border: 1px solid var(--border-grid);
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+table.spec-table th {
+  background: var(--bg-chrome);
+  color: var(--text-hdr);
+  font-weight: 700;
+}
+pre.json-box {
+  margin: 0;
+  background: var(--bg-well);
+  border: 1px solid var(--border-minor);
+  padding: 10px;
+  overflow-x: auto;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.scada-row {
+  background: var(--bg-well);
+  border: 1px solid var(--border-major);
+  display: grid;
+  grid-template-columns: 6px 1fr;
+  margin-bottom: 8px;
+}
+.scada-gutter { width: 6px; }
+.scada-row-body { padding: 8px 10px; }
+.scada-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scada-drawer {
+  margin-top: 8px;
+  padding-top: 8px;
+  padding-left: 26px;
+  border-top: 1px solid var(--border-grid);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.entity-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-major);
+  background: var(--bg-btn);
+  color: var(--accent-steel);
+  font-family: Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+.lane-bar-track {
+  width: 100%;
+  height: 10px;
+  background: var(--bg-well);
+  border: 1px solid var(--border-minor);
+  margin-top: 4px;
+}
+.lane-bar-fill {
+  height: 100%;
+  background: var(--accent-steel);
+  transition: width 120ms ease-out;
+}
+.callout {
+  background: var(--bg-well);
+  border-left: 4px solid var(--accent-steel);
+  border-top: 1px solid var(--border-minor);
+  border-right: 1px solid var(--border-minor);
+  border-bottom: 1px solid var(--border-minor);
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="title-group">
+    <h1>WINDPARK SCADA // BL-184 EXTENSIBLE EVENT TAXONOMY &amp; DATA MODEL</h1>
+    <div class="subtitle">Contract-First Schema Gate 1 Reference: Base Event Spine + Typed Channel Facets + 3-Tier Message Urgency + 7-Lane Retention Queues</div>
+  </div>
+  <div class="toolbar-controls">
+    <span class="mono" style="font-size:11px;color:var(--text-secondary);">ISA-101 THEME:</span>
+    <button class="btn active" id="theme-dark" onclick="setTheme('dark')">Dark (Default)</button>
+    <button class="btn" id="theme-warm" onclick="setTheme('warm')">Warm</button>
+    <button class="btn" id="theme-light" onclick="setTheme('light')">Light</button>
+  </div>
+</header>
+
+<nav class="tabstrip">
+  <button class="active" onclick="selectTab('spine', this)">1. UNIFIED SPINE &amp; EXTENSIBILITY</button>
+  <button onclick="selectTab('payloads', this)">2. URGENT MESSAGES, ALERTS &amp; OPLOG LAB</button>
+  <button onclick="selectTab('queues', this)">3. 7-LANE QUEUE &amp; OPLOG FLOOD SIMULATOR</button>
+  <button onclick="selectTab('registry', this)">4. SHARDED REGISTRY, CODEGEN &amp; FIREWALL</button>
+  <button onclick="selectTab('migration', this)">5. SAVE MIGRATION &amp; 100X PERF CONTRACT</button>
+</nav>
+
+<main>
+  <!-- TAB 1: SPINE & EXTENSIBILITY -->
+  <section id="tab-spine" class="tab-pane active">
+    <div class="callout">
+      <strong>Architectural Principle:</strong> Every player-facing event shares one canonical <span class="mono">EventEnvelope</span> spine (<span class="mono">sequenceId</span>, <span class="mono">tick</span>, <span class="mono">channel</span>, <span class="mono">messageId</span>, zero-boxing <span class="mono">args[]</span>, <span class="mono">conditionKey</span>, <span class="mono">links[]</span>, and <span class="mono">attributes[]</span>) paired with at most one strict <span class="mono">additionalProperties: false</span> channel facet (<span class="mono">alert</span>, <span class="mono">message</span>, or <span class="mono">notice</span>). Engines never format English prose.
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-hdr"><span>Schema Layers (Click to Inspect)</span><span class="mono">Draft 2020-12</span></div>
+        <button class="btn node-btn active" onclick="inspectLayer('base', this)">
+          <span><strong>Base Event Spine</strong> (<span class="mono">EventEnvelope</span>)</span>
+          <span class="pill mono">16 fields</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('alert', this)">
+          <span><strong>AlertFacet</strong> (<span class="mono">channel == ALERT</span>)</span>
+          <span class="pill badge-p1 mono">P1-P4 / LOTO</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('message', this)">
+          <span><strong>MessageFacet</strong> (<span class="mono">channel == MESSAGE</span>)</span>
+          <span class="pill badge-p4 mono">ROUTINE..URGENT</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('notice', this)">
+          <span><strong>NoticeFacet</strong> (<span class="mono">channel == NOTICE</span>)</span>
+          <span class="pill mono">OP_LOG..NOTE</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('args', this)">
+          <span><strong>MessageArg[]</strong> (Zero-Boxing Tokens)</span>
+          <span class="pill mono">readonly struct</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('attributes', this)">
+          <span><strong>EventAttribute[]</strong> (Open Property Bag)</span>
+          <span class="pill mono">Extensible</span>
+        </button>
+        <button class="btn node-btn" onclick="inspectLayer('links', this)">
+          <span><strong>EventEntityLink[]</strong> (UI Jump Targets)</span>
+          <span class="pill mono">7 Link Kinds</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span id="layer-title">Base Event Spine (schemas/common/event-envelope.schema.json)</span><span id="layer-csharp" class="mono">sealed record EventEnvelope</span></div>
+        <p id="layer-desc" style="margin-top:0;color:var(--text-secondary);"></p>
+        <div style="overflow-x:auto;">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Schema / C# Type</th>
+                <th>Owner &amp; Semantics</th>
+              </tr>
+            </thead>
+            <tbody id="layer-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <div class="card-hdr"><span>3-Tier Extensibility Strategy: How Future Properties &amp; Mechanics Slot In Cleanly</span><span class="mono">Zero Schema Paint-In</span></div>
+      <div class="grid-equal" style="grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));">
+        <div class="well">
+          <strong>1. New Channel-Specific Capability</strong>
+          <p style="color:var(--text-secondary);margin:6px 0;">Need interactive reply choices on <span class="mono">Message</span>, an SLA deadline tick on <span class="mono">Alert</span>, or a compliance audit code on <span class="mono">Notice</span>? Add an optional property directly inside <span class="mono">MessageFacet</span>, <span class="mono">AlertFacet</span>, or <span class="mono">NoticeFacet</span>. Sibling channels remain untouched and <span class="mono">additionalProperties: false</span> stays strict.</p>
+        </div>
+        <div class="well">
+          <strong>2. Ad-Hoc Domain / Feature Properties (<span class="mono">attributes[]</span>)</strong>
+          <p style="color:var(--text-secondary);margin:6px 0;">Need to tag an event with <span class="mono">osha.recordable = true</span>, <span class="mono">rescue.elevationM = 95</span>, <span class="mono">weather.frontId = "NOR-04"</span>, or <span class="mono">ui.pinned = true</span> without changing core schemas? Attach a zero-boxing <span class="mono">EventAttribute</span> (<span class="mono">STRING | NUMBER | INT | BOOL</span>) in registry <span class="mono">defaultAttributes[]</span> or at emission time.</p>
+        </div>
+        <div class="well">
+          <strong>3. Contextual Window Shortcuts (<span class="mono">links[]</span>)</strong>
+          <p style="color:var(--text-secondary);margin:6px 0;">Instead of regex-scraping English text for <span class="mono">WO-0042</span> or <span class="mono">TUR-004</span>, registry <span class="mono">actionLinks[]</span> bind typed parameters directly into <span class="mono">EventEntityLink[]</span> (<span class="mono">ASSET</span>, <span class="mono">CONTROLLER</span>, <span class="mono">SENSOR</span>, <span class="mono">WORK_ORDER</span>, <span class="mono">CONTRACT</span>, <span class="mono">CREW</span>, <span class="mono">CONSOLE</span>), powering <span class="mono">BL-179</span> row shortcuts out of the box.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: URGENT MESSAGES, ALERTS & OPLOG LAB -->
+  <section id="tab-payloads" class="tab-pane">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-hdr">
+        <span>Interactive Scenario &amp; Live UI-Edge Locale Renderer</span>
+        <div class="toolbar-controls">
+          <span class="mono" style="font-size:11px;color:var(--text-secondary);">RENDER LOCALE:</span>
+          <button class="btn active" id="loc-en" onclick="setLocale('en-US')">en-US (Registry)</button>
+          <button class="btn" id="loc-ploc" onclick="setLocale('qps-ploc')">qps-ploc (Pseudo-Locale +35%)</button>
+          <button class="btn" id="loc-es" onclick="setLocale('es-ES')">es-ES (Overlay Demo)</button>
+        </div>
+      </div>
+
+      <div class="toolbar-controls" style="margin-bottom:12px;" id="scenario-buttons"></div>
+
+      <div id="plural-slider-bar" class="well" style="display:none;margin-bottom:12px;">
+        <label class="mono" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span><strong>Fleet Coalescing Count (<span class="mono">count</span> arg):</strong></span>
+          <input type="range" id="coalesce-count" min="1" max="12" value="6" oninput="updateCoalesceCount(this.value)">
+          <span id="coalesce-readout" class="pill mono">6 turbines (CLDR 'other' branch, same sequenceId #1042)</span>
+        </label>
+      </div>
+
+      <div class="grid-equal">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">RENDERED SCADA TRIAGE ROW &amp; ACCORDION DRAWER (UI EDGE)</div>
+          <div id="rendered-row-host"></div>
+          <div class="well" style="margin-top:10px;">
+            <div style="font-size:11px;font-weight:700;color:var(--text-hdr);margin-bottom:4px;">CONTROL-ROOM &amp; QUEUE BEHAVIOR</div>
+            <div id="scenario-behavior" style="color:var(--text-secondary);font-size:12px;"></div>
+          </div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin:10px 0 6px;">GENERATED C# CALL SITE (ZERO PROSE IN ENGINE)</div>
+          <pre class="json-box" id="scenario-csharp"></pre>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin-bottom:6px;">WIRE / SAVE ENVELOPE JSON (<span class="mono">EventEnvelope</span>)</div>
+          <pre class="json-box" id="scenario-envelope-json"></pre>
+          <div style="font-size:11px;font-weight:700;color:var(--text-secondary);margin:10px 0 6px;">AUTHORITATIVE SHARD ENTRY (<span class="mono">data/messages/registry/*.json</span>)</div>
+          <pre class="json-box" id="scenario-registry-json"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 7-LANE QUEUE & OPLOG FLOOD SIMULATOR -->
+  <section id="tab-queues" class="tab-pane">
+    <div class="callout">
+      <strong>Why 7 Isolated Lanes &amp; Strict <span class="mono">OP_LOG</span> Scope?</strong> <span class="mono">Notice (noticePriority: OP_LOG)</span> records <strong>only actions/commands that mutate simulation state</strong> (e.g., <span class="mono">TUR-001: Spin-Up / Start Activated</span>, <span class="mono">FDR-002: Breaker Opened</span>, derate/BESS mode setpoints, fleet-automation control activations) — <strong>never</strong> UI navigation clicks (row selection, tab switches, drawer toggles, filter edits) and <strong>never</strong> hidden/Chaos internal properties. Isolating <span class="mono">OP_LOG</span> (<span class="mono">cap 300</span>) from <span class="mono">OPERATIONAL</span> (<span class="mono">cap 200</span>), <span class="mono">MILESTONE_NOTE</span> (<span class="mono">cap 100</span>), <span class="mono">Alerts</span> (<span class="mono">250 + 200</span>), and <span class="mono">Messages</span> (<span class="mono">250 + 200</span>) guarantees high-frequency control commands can <strong>never</strong> evict operator shift notes, commissioning milestones, field messages, or alarms.
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-hdr">
+        <span>Interactive Queue Stress &amp; Eviction Isolation Simulator</span>
+        <div class="mono" style="font-size:12px;">
+          nextSequenceId: <strong id="sim-seq">1</strong> &nbsp;|&nbsp; historyVersion: <strong id="sim-ver">1</strong>
+        </div>
+      </div>
+      <div class="toolbar-controls" style="margin-bottom:12px;">
+        <button class="btn" onclick="simBurst('oplog', 120)">+120 OP_LOG Actions (Flood Test)</button>
+        <button class="btn" onclick="simBurst('operational', 30)">+30 OPERATIONAL Notices</button>
+        <button class="btn" onclick="simBurst('note', 3)">+3 Protected Operator Shift Notes</button>
+        <button class="btn" onclick="simBurst('alert', 5)">+5 Active Alerts</button>
+        <button class="btn" onclick="simRefireCondition()">Re-Fire Active ConditionKey (In-Place Update)</button>
+        <button class="btn" onclick="simBurst('urgentMsg', 1)">+1 URGENT Radio Message</button>
+        <button class="btn" onclick="simBurst('routineMsg', 4)">+4 Routine Crew Messages</button>
+        <button class="btn" onclick="simReset()">Reset Queues</button>
+      </div>
+
+      <div id="lane-cards" class="grid-equal" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));margin-bottom:14px;"></div>
+
+      <div class="card-hdr" style="margin-top:8px;">
+        <span>Projected Master History View (Merged by Monotonic <span class="mono">sequenceId</span> Desc)</span>
+        <div class="toolbar-controls">
+          <button class="btn active" id="flt-all" onclick="setHistFilter('ALL')">All</button>
+          <button class="btn" id="flt-alert" onclick="setHistFilter('ALERT')">Alerts</button>
+          <button class="btn" id="flt-notice" onclick="setHistFilter('NOTICE')">Notices</button>
+          <button class="btn" id="flt-message" onclick="setHistFilter('MESSAGE')">Messages</button>
+          <label class="mono" style="font-size:11px;display:flex;align-items:center;gap:4px;margin-left:8px;">
+            <input type="checkbox" id="chk-include-oplog" checked onchange="renderSim()"> Include OP_LOG lane
+          </label>
+        </div>
+      </div>
+      <div id="sim-history-list" class="well" style="max-height:300px;overflow-y:auto;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SHARDED REGISTRY, CODEGEN & FIREWALL -->
+  <section id="tab-registry" class="tab-pane">
+    <div class="grid-equal">
+      <div class="card">
+        <div class="card-hdr"><span>7 Authoritative Domain Registry Shards (<span class="mono">en-US</span> Only in Git)</span><span class="mono">data/messages/registry/</span></div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Shard File</th>
+              <th>Prefixes</th>
+              <th>Authorized Caller(s)</th>
+              <th>Generated Partial C#</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">turbine.json</td>
+              <td class="mono">TURB</td>
+              <td class="mono">TURBINE_SUBSYSTEMS</td>
+              <td class="mono">ScadaEventEmitter.Turbine.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">plant-bess-grid.json</td>
+              <td class="mono">PLANT</td>
+              <td class="mono">PLANT_BESS_GRID</td>
+              <td class="mono">ScadaEventEmitter.PlantBessGrid.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">weather-site.json</td>
+              <td class="mono">WX</td>
+              <td class="mono">WEATHER_SITE</td>
+              <td class="mono">ScadaEventEmitter.WeatherSite.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">work-emergency.json</td>
+              <td class="mono">WORK</td>
+              <td class="mono">WORK_FLEET_EMERGENCY</td>
+              <td class="mono">ScadaEventEmitter.WorkEmergency.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">sensor-oem-turbine.json</td>
+              <td class="mono">OEM</td>
+              <td class="mono">TURBINE_SUBSYSTEMS + Catalog</td>
+              <td class="mono">ScadaEventEmitter.SensorOemTurbine.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">sensor-oem-plant-site.json</td>
+              <td class="mono">OEM, USR</td>
+              <td class="mono">PLANT_BESS_GRID, WEATHER_SITE, UserSensorAlarmStore</td>
+              <td class="mono">ScadaEventEmitter.SensorOemPlantSite.g.cs</td>
+            </tr>
+            <tr>
+              <td class="mono">session-ui.json</td>
+              <td class="mono">UI, SYS</td>
+              <td class="mono">SimulationSessionHost, SaveGameMigrator</td>
+              <td class="mono">ScadaEventEmitter.SessionUi.g.cs</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>Strict Boundary Separation &amp; Chaos Firewall</span><span class="mono">Compile-Time + CI</span></div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Concern</th>
+              <th>Canonical Owner</th>
+              <th>Hard Invariant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Internal Bus &amp; Financial Ledger</strong></td>
+              <td class="mono">EventEnvelope.EventType (EventTypes.*)</td>
+              <td><span class="mono">FinancialSettlement.cs</span> and cross-engine inboxes never inspect <span class="mono">MessageId</span>.</td>
+            </tr>
+            <tr>
+              <td><strong>Player Presentation &amp; Localization</strong></td>
+              <td class="mono">MessageId + Channel + MessageArg[]</td>
+              <td><span class="mono">WindPark.Contracts</span> has zero <span class="mono">System.IO</span> and zero prose rendering; <span class="mono">MessageTemplateRenderer</span> lives strictly in <span class="mono">WindPark.Adapters</span>.</td>
+            </tr>
+            <tr>
+              <td><strong>Tier-4 OEM Hardware Thresholds vs. Copy</strong></td>
+              <td class="mono">SensorDescriptors.*.cs vs. sensor-oem-*.json</td>
+              <td>Thresholds/severity/alarmCode live once in <span class="mono">SensorDescriptors</span>; <span class="mono">titleTemplate</span>, <span class="mono">template</span>, and <span class="mono">detailTemplate</span> live once in the registry.</td>
+            </tr>
+            <tr>
+              <td><strong>Hidden Chaos Directives</strong></td>
+              <td class="mono">playerOutputs[] -&gt; INTERNAL_BUS_ONLY</td>
+              <td><span class="mono">CHAOS_ENGINE</span> never emits <span class="mono">PLAYER_SCADA</span>; receiving owning engines invoke <span class="mono">ScadaEventEmitter.EmitFromDirective</span>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SAVE MIGRATION & 100X PERF -->
+  <section id="tab-migration" class="tab-pane">
+    <div class="grid-equal">
+      <div class="card">
+        <div class="card-hdr"><span>Legacy Save Migration (<span class="mono">0.4.0..0.8.0 -&gt; 0.9.0</span>)</span><span class="mono">SaveGameMigrator</span></div>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>Legacy 0.8.0 Buffer</th>
+              <th>0.9.0 Target Queue</th>
+              <th>Catalog Wrapper Entry</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">activeAlarms (Alert route)</td>
+              <td class="mono">eventQueues.activeAlerts (ACTIVE)</td>
+              <td class="mono">ALT_SYS_LEGACY_MIGRATED ({rawText})</td>
+            </tr>
+            <tr>
+              <td class="mono">activeAlarms (Message route)</td>
+              <td class="mono">eventQueues.activeMessages (ACTIVE)</td>
+              <td class="mono">MSG_SYS_LEGACY_MIGRATED ({rawText})</td>
+            </tr>
+            <tr>
+              <td class="mono">acknowledgedAlarms</td>
+              <td class="mono">historicalAlerts / archivedMessages</td>
+              <td class="mono">ALT_SYS_LEGACY_MIGRATED / MSG_SYS_LEGACY_MIGRATED</td>
+            </tr>
+            <tr>
+              <td class="mono">operationalLog (OPERATOR_NOTE)</td>
+              <td class="mono">noticeMilestoneQueue (LOG_ONLY)</td>
+              <td class="mono">NTC_UI_OPERATOR_NOTE ({noteText})</td>
+            </tr>
+            <tr>
+              <td class="mono">operationalLog (COMMAND / ADJUSTMENT)</td>
+              <td class="mono">noticeOpLogQueue (LOG_ONLY)</td>
+              <td class="mono">NTC_SYS_LEGACY_MIGRATED ({rawText})</td>
+            </tr>
+            <tr>
+              <td class="mono">operationalLog (WORK_ORDER / MILESTONE)</td>
+              <td class="mono">noticeOperationalQueue / noticeMilestoneQueue</td>
+              <td class="mono">NTC_SYS_LEGACY_MIGRATED ({rawText})</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr"><span>100X Fast-Forward Quiet-Tick Zero-Alloc Contract</span><span class="mono">historyVersion</span></div>
+        <div class="well" style="margin-bottom:10px;">
+          <strong>1. Copy-on-Write Session Snapshot Lists:</strong>
+          <p style="color:var(--text-secondary);margin:4px 0 0;"><span class="mono">SimulationSessionHost</span> caches immutable <span class="mono">ActiveAlerts</span>, <span class="mono">ActiveMessages</span>, and <span class="mono">MasterHistory</span> lists and rebuilds them <strong>only</strong> when <span class="mono">_historyVersion</span> increments. Quiet simulation ticks perform zero <span class="mono">.ToList()</span> clones across ~1,250 history records.</p>
+        </div>
+        <div class="well" style="margin-bottom:10px;">
+          <strong>2. O(1) WPF ViewModel Delta Skip &amp; In-Place Keyed Sync:</strong>
+          <p style="color:var(--text-secondary);margin:4px 0 0;"><span class="mono">ScadaMainViewModel</span> and <span class="mono">ReportsDetailViewModel</span> short-circuit Master History refresh whenever <span class="mono">snapshot.HistoryVersion == _lastRenderedHistoryVersion</span>, and sync changes in place by <span class="mono">SequenceId</span> via <span class="mono">ObservableCollectionSync.SyncByKey</span>.</p>
+        </div>
+        <div class="well">
+          <strong>3. Zero Per-Row Event Subscriptions:</strong>
+          <p style="color:var(--text-secondary);margin:4px 0 0;">Top-level <span class="mono">IDisposable</span> ViewModels own the injected immutable <span class="mono">MessageCatalog</span> and active locale; row items never subscribe to static <span class="mono">LocaleChanged</span> or <span class="mono">ThemeChanged</span> events.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const LAYERS = {
+  base: {
+    title: "Base Event Spine (schemas/common/event-envelope.schema.json)",
+    csharp: "sealed record EventEnvelope",
+    desc: "Universal fields carried by every event record across Alert, Message, Notice, and Internal Bus envelopes.",
+    rows: [
+      ["eventId", "EntityId (string)", "Deterministic unique event identifier (zero Guid.NewGuid in engines)."],
+      ["sequenceId", "SequenceIndex (long >= 0)", "0 on raw engine output; globally monotonic >= 1 stamped centrally by SimulationSessionHost on ingestion."],
+      ["tick / lastUpdatedTick", "TickIndex (long >= 0)", "Initial occurrence tick plus in-place refresh tick when conditionKey updates without bumping sequenceId."],
+      ["occurrenceCount", "int >= 1", "Coalesced affected-unit or repeat count (defaults to 1)."],
+      ["sourceEngine", "EngineId", "Emitting engine; CHAOS_ENGINE is strictly blocked from PLAYER_SCADA visibility."],
+      ["visibility", "EventVisibility", "PLAYER_SCADA | INTERNAL_BUS_ONLY | DEV_DIAGNOSTIC_ONLY."],
+      ["eventType", "string (EventTypes.*)", "Internal bus & FinancialSettlement discriminator; accounting never keys off messageId."],
+      ["channel", "EventChannel", "ALERT | MESSAGE | NOTICE for PLAYER_SCADA; INTERNAL for internal bus events."],
+      ["messageId", "MessageId | null", "<CHANNEL>_<DOMAIN>_<NAME> catalog lookup key resolved at the UI edge."],
+      ["args", "ImmutableArray<MessageArg>", "Zero-boxing typed interpolation & pluralization arguments."],
+      ["targetEntityId", "EntityId | null", "Primary Tier-2 asset/location (e.g., TUR-004, SUB-001) or PLANT-WIDE."],
+      ["conditionKey / groupKey", "string | null", "Active condition deduplication identity and simultaneous fleet-burst coalescing key."],
+      ["inboxState / isRead", "EventInboxState + bool", "ACTIVE | SHELVED | ARCHIVED | CLEARED | LOG_ONLY plus persisted operator read flag."],
+      ["links", "ImmutableArray<EventEntityLink>", "Structured UI jump shortcuts to Asset, Controller, Sensor, WorkOrder, Contract, Crew, or Console."],
+      ["attributes", "ImmutableArray<EventAttribute>", "Extensible zero-boxing typed key-value property bag (STRING | NUMBER | INT | BOOL)."],
+      ["alert / message / notice", "Typed Channel Facet", "Exactly one populated matching channel for PLAYER_SCADA events (strict additionalProperties: false)."]
+    ]
+  },
+  alert: {
+    title: "AlertFacet (event.alert when channel == ALERT)",
+    csharp: "sealed record AlertFacet",
+    desc: "Actionable plant, equipment, grid, safety-interlock, compliance-fine, or involuntary curtailment conditions.",
+    rows: [
+      ["alarmCode", "AlertAlarmCode (^[A-Z]{2,6}-[0-9]{1,4}$)", "Baked into generated emitter (1:1 code-to-severity invariant; supports USR-1..USR-9999)."],
+      ["severity", "AlarmSeverity", "ADVISORY (P3), WARNING (P2), CRITICAL / EMERGENCY (P1), or INFO (welcome SCADA-100 only)."],
+      ["isLoto", "bool", "Explicit LOTO padlock tier flag (replaces string-prefix guessing)."],
+      ["originKind", "AlertOriginKind", "NON_SENSOR_OPERATIONAL | OEM_SENSOR_LIMIT | USER_SENSOR_RULE | CONTROLLER_SUPERVISION | SAFETY_INTERLOCK."],
+      ["autoClearOnNormal", "bool", "True for self-clearing operational advisories (e.g., BL-185 shadow flicker or HWRT derate)."],
+      ["sensorId / controllerModuleId", "EntityId | null", "1:1 Tier-4 physical sensor and supervised Tier-3 OT controller linkage."],
+      ["readingValue / readingUnitKey", "double? + string?", "Numeric snapshot at trigger/update time for live MAI bar & structured telemetry display."],
+      ["shelvedAtTick", "TickIndex | null", "Populated when shelved to HistoricalAlerts; cleared if restored to ActiveAlerts."]
+    ]
+  },
+  message: {
+    title: "MessageFacet (event.message when channel == MESSAGE)",
+    csharp: "sealed record MessageFacet",
+    desc: "Communications from humans or external organizations with 3-tier urgency, threading, and action-awaited flags.",
+    rows: [
+      ["urgency", "MessageUrgency (ROUTINE | PRIORITY | URGENT)", "URGENT pins to top of MESSAGES while unread, plays radio dispatch cue, and triggers safety auto-1X slowdown; PRIORITY highlights awaiting-operator requests without speed drop."],
+      ["senderKind", "MessageSenderKind", "PLANT_CREW | EXTERNAL_CONTRACTOR | EMERGENCY_911 | ISO_GRID_DISPATCH | NWS_WEATHER | HQ_CONTRACTS | LOGISTICS_CRANE | SITE_SECURITY | SITE_HR."],
+      ["senderId", "string", "Crew/contractor unit code (PLT-01, EXT-04) or localized sender term (@sender.iso_dispatch)."],
+      ["referenceCode", "AlertAlarmCode | null", "Optional protocol/radio tag (e.g., LOTO-200, INSP-106, CONT-101) without making the message a sensor alarm."],
+      ["requiresAction", "bool", "True when sender is waiting on an operator action (e.g., LOTO engagement or 911 responder dispatch)."],
+      ["threadKey", "string | null", "Groups related multi-step radio/work-order messages (e.g., wo:WO-0042)."],
+      ["expiresAtTick", "TickIndex | null", "Optional validity horizon for weather watches or seasonal readiness windows."],
+      ["archivedAtTick", "TickIndex | null", "Populated when archived to ArchivedMessages; cleared on Restore."]
+    ]
+  },
+  notice: {
+    title: "NoticeFacet (event.notice when channel == NOTICE)",
+    csharp: "sealed record NoticeFacet",
+    desc: "Immutable factual operational log entries routed into 3 priority-isolated Notice queues (retiring SYSTEM_MILESTONE).",
+    rows: [
+      ["noticeTag", "NoticeTag", "COMMAND | ADJUSTMENT | WORK_ORDER | CONSTRUCTION | PLANT_STATE | AUTOMATION | SYSTEM | OPERATOR_NOTE."],
+      ["noticePriority", "NoticePriority", "OP_LOG (simulation-state-changing commands/control actions only, cap 300; never UI clicks or hidden properties) | OPERATIONAL (WO & state transitions, cap 200) | MILESTONE_NOTE (protected operator notes & commissioning, cap 100)."],
+      ["actorKind", "NoticeActorKind", "OPERATOR | FLEET_AUTOMATION | PPC_AUTO | DISPATCH_SYSTEM | SCADA_SYSTEM | DEBUG_TOOLS."],
+      ["actorId", "string | null", "Optional automation program ID or specific subsystem actor identifier."]
+    ]
+  },
+  args: {
+    title: "MessageArg (Zero-Boxing Discriminated Value Struct)",
+    csharp: "readonly record struct MessageArg",
+    desc: "Eliminates Dictionary<string, object> primitive boxing and JsonElement quirks across hot simulation ticks.",
+    rows: [
+      ["key", "string", "CamelCase parameter identifier matching requiredParams[].name in message-registry.schema.json."],
+      ["kind", "MessageArgKind", "STRING | NUMBER | INT | LOCALE_KEY | ENTITY_ID."],
+      ["stringValue", "string | null", "Populated for STRING, LOCALE_KEY (resolved via {@termKey}), and ENTITY_ID."],
+      ["numberValue", "double?", "Populated for floating-point telemetry/currency values formatted at UI edge ({mw:1}, {usd:0})."],
+      ["intValue", "long?", "Populated for integer counts and CLDR plural category selection."]
+    ]
+  },
+  attributes: {
+    title: "EventAttribute (Extensible Typed Property Tag)",
+    csharp: "readonly record struct EventAttribute",
+    desc: "Allows future backlog items to attach structured queryable properties to Alerts, Messages, or Notices without schema breaks.",
+    rows: [
+      ["key", "string (^[a-z][A-Za-z0-9_.-]{0,63}$)", "Namespaced property key (e.g., safety.oshaRecordable, rescue.elevationM, weather.frontId)."],
+      ["kind", "EventAttributeKind", "STRING | NUMBER | INT | BOOL."],
+      ["stringValue / numberValue / intValue / boolValue", "Typed scalar", "Zero-boxing typed value preserved across JSON save serialization and UI filtering."]
+    ]
+  },
+  links: {
+    title: "EventEntityLink (Declarative Contextual Navigation)",
+    csharp: "sealed record EventEntityLink",
+    desc: "Materialized automatically from registry actionLinks[] so rows open referenced consoles directly with Option A OpenInNew chips.",
+    rows: [
+      ["kind", "EventEntityLinkKind", "ASSET | CONTROLLER | SENSOR | WORK_ORDER | CONTRACT | CREW | CONSOLE."],
+      ["entityId", "EntityId", "Canonical target ID (e.g., TUR-007, TUR-007-IO-DRVT, TUR-007-OIL-TEMP, WO-0108, PLT-02)."],
+      ["parentAssetId", "EntityId | null", "Optional enclosing Tier-2 host asset for scoped console opening."],
+      ["role / labelTermKey", "string? / LocaleTermKey?", "PRIMARY | CONTROLLER | SOURCE | CONTEXT plus optional localized chip caption."]
+    ]
+  }
+};
+
+function setTheme(mode) {
+  document.documentElement.setAttribute("data-theme", mode);
+  ["dark", "warm", "light"].forEach(m => {
+    document.getElementById("theme-" + m).classList.toggle("active", m === mode);
+  });
+}
+
+function selectTab(id, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.getElementById("tab-" + id).classList.add("active");
+  document.querySelectorAll("nav.tabstrip button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function inspectLayer(key, btn) {
+  document.querySelectorAll(".node-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const layer = LAYERS[key];
+  document.getElementById("layer-title").textContent = layer.title;
+  document.getElementById("layer-csharp").textContent = layer.csharp;
+  document.getElementById("layer-desc").textContent = layer.desc;
+  const tbody = document.getElementById("layer-rows");
+  tbody.innerHTML = layer.rows.map(r =>
+    `<tr><td class="mono"><strong>${r[0]}</strong></td><td class="mono">${r[1]}</td><td>${r[2]}</td></tr>`
+  ).join("");
+}
+
+let activeLocale = "en-US";
+let activeScenarioIdx = 0;
+let coalesceCount = 6;
+
+function pseudoLocalize(text) {
+  const map = { a:"áǎ", e:"éě", i:"íǐ", o:"óǒ", u:"úǔ", A:"ÁǍ", E:"ÉĚ", I:"ÍǏ", O:"ÓǑ", U:"ÚǓ" };
+  let parts = text.split(/(\b[A-Z]{2,5}-\d{2,4}(?:-[A-Z0-9-]+)?\b)/g);
+  let out = parts.map((seg, idx) => {
+    if (idx % 2 === 1) return seg;
+    let swapped = seg.replace(/(\d+)\.(\d+)/g, "$1,$2");
+    return swapped.replace(/[aeiouAEIOU]/g, ch => map[ch] || ch);
+  }).join("");
+  return "[⟪ " + out + " ⟫]";
+}
+
+const SCENARIOS = [
+  {
+    label: "1. URGENT Message (Crew Rescue Radio)",
+    hasSlider: false,
+    badgeClass: "badge-p1",
+    badgeText: "URGENT",
+    gutterColor: "var(--p1-bg)",
+    clock: "D14 11:42",
+    headerMeta: "FROM: PLT-02  •  REF: EMS-911  •  ACTION REQUIRED",
+    chips: ["ASSET: TUR-007 [Open]", "WO: WO-0108 [Open]", "CREW: PLT-02 [Open]", "911 DISPATCH [Open]"],
+    renderText: (loc) => {
+      const en = "PLT-02 radio emergency at TUR-007: technician suspended in fall-arrest harness at 95 m during WO-0108. Immediate 911 high-angle rescue and EMS dispatch required.";
+      if (loc === "es-ES") return "Emergencia por radio de PLT-02 en TUR-007: tecnico suspendido en arnes anticaidas a 95 m durante WO-0108. Se requiere despacho inmediato del 911 de rescate vertical y EMS.";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    renderDrawer: (loc) => {
+      const en = "Thread: wo:WO-0108  •  Attributes: rescue.elevationM=95, safety.preventable=false  •  Inbox: ACTIVE (Top-Pinned Unread)";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    behavior: "Routed to Lane 3 (ActiveMessages). Because message.urgency == URGENT and isRead == false: (1) pins above PRIORITY/ROUTINE messages in MESSAGES tab, (2) triggers urgent radio dispatch cue on Channel A/B, and (3) drops simulation speed from 10x/50x/100x to 1x automatically.",
+    csharp: `ScadaEventEmitter.WorkEmergency.EmitMsgWorkFieldMedicalEmergency(
+    tick: input.Tick,
+    targetEntityId: "TUR-007",
+    senderId: "PLT-02",
+    workOrderId: "WO-0108",
+    elevationM: 95,
+    threadKey: "wo:WO-0108",
+    attributes: [
+        EventAttribute.Int("rescue.elevationM", 95),
+        EventAttribute.Bool("safety.preventable", false)
+    ]);`,
+    envelope: () => ({
+      eventId: "msg-emerg-tur-007-t20862",
+      sequenceId: 1041,
+      tick: 20862,
+      occurrenceCount: 1,
+      sourceEngine: "WORK_FLEET_EMERGENCY",
+      visibility: "PLAYER_SCADA",
+      eventType: "WORKER_MEDICAL_EMERGENCY_RADIO",
+      channel: "MESSAGE",
+      messageId: "MSG_WORK_FIELD_MEDICAL_EMERGENCY",
+      targetEntityId: "TUR-007",
+      inboxState: "ACTIVE",
+      isRead: false,
+      args: [
+        { key: "unitCode", kind: "ENTITY_ID", stringValue: "PLT-02" },
+        { key: "assetId", kind: "ENTITY_ID", stringValue: "TUR-007" },
+        { key: "workOrderId", kind: "ENTITY_ID", stringValue: "WO-0108" },
+        { key: "elevationM", kind: "INT", intValue: 95 }
+      ],
+      links: [
+        { kind: "ASSET", entityId: "TUR-007", role: "PRIMARY" },
+        { kind: "WORK_ORDER", entityId: "WO-0108", parentAssetId: "TUR-007", role: "SOURCE" },
+        { kind: "CREW", entityId: "PLT-02", role: "CONTEXT" }
+      ],
+      attributes: [
+        { key: "rescue.elevationM", kind: "INT", intValue: 95 },
+        { key: "safety.preventable", kind: "BOOL", boolValue: false }
+      ],
+      message: {
+        urgency: "URGENT",
+        senderKind: "PLANT_CREW",
+        senderId: "PLT-02",
+        referenceCode: "EMS-911",
+        requiresAction: true,
+        threadKey: "wo:WO-0108",
+        expiresAtTick: null,
+        archivedAtTick: null
+      }
+    }),
+    registry: {
+      messageId: "MSG_WORK_FIELD_MEDICAL_EMERGENCY",
+      channel: "MESSAGE",
+      defaultEventType: "WORKER_MEDICAL_EMERGENCY_RADIO",
+      messageDefaults: {
+        defaultUrgency: "URGENT",
+        senderKind: "PLANT_CREW",
+        defaultSenderId: "{unitCode}",
+        referenceCode: "EMS-911",
+        requiresAction: true
+      },
+      requiredParams: [
+        { name: "unitCode", kind: "ENTITY_ID" },
+        { name: "assetId", kind: "ENTITY_ID" },
+        { name: "workOrderId", kind: "ENTITY_ID" },
+        { name: "elevationM", kind: "INT" }
+      ],
+      actionLinks: [
+        { kind: "ASSET", sourceParam: "assetId", role: "PRIMARY" },
+        { kind: "WORK_ORDER", sourceParam: "workOrderId", parentSourceParam: "assetId", role: "SOURCE" },
+        { kind: "CREW", sourceParam: "unitCode", role: "CONTEXT" }
+      ],
+      template: "{unitCode} radio emergency at {assetId}: technician suspended in fall-arrest harness at {elevationM} m during {workOrderId}. Immediate 911 high-angle rescue and EMS dispatch required."
+    }
+  },
+  {
+    label: "2. PRIORITY Message (LOTO-200 Crew Request)",
+    hasSlider: false,
+    badgeClass: "badge-p3",
+    badgeText: "PRIORITY",
+    gutterColor: "var(--p3-bg)",
+    clock: "D14 11:44",
+    headerMeta: "FROM: PLT-01  •  REF: LOTO-200  •  AWAITING LOTO",
+    chips: ["ASSET: TUR-004 [Open]", "WO: WO-0042 [Open]", "CREW: PLT-01 [Open]"],
+    renderText: (loc) => {
+      const en = "PLT-01 staged at TUR-004 pad for WO-0042. Requesting Turbine LOTO isolation prior to tower entry.";
+      if (loc === "es-ES") return "PLT-01 en plataforma de TUR-004 para WO-0042. Solicita aislamiento LOTO de turbina antes del ingreso.";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    renderDrawer: (loc) => {
+      const en = "Thread: wo:WO-0042  •  Urgency: PRIORITY (No speed drop; soft INBOX_MESSAGE chime)";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    behavior: "Routed to Lane 3 (ActiveMessages) with urgency: PRIORITY and requiresAction: true. Highlights that PLT-01 is waiting on operator LOTO action and plays soft Option A rising-fifth inbox chime without dropping 50x/100x simulation speed.",
+    csharp: `ScadaEventEmitter.WorkEmergency.EmitMsgWorkCrewLotoRequested(
+    tick: input.Tick,
+    targetEntityId: "TUR-004",
+    senderId: "PLT-01",
+    workOrderId: "WO-0042",
+    threadKey: "wo:WO-0042");`,
+    envelope: () => ({
+      eventId: "msg-loto-req-wo-0042-t20864",
+      sequenceId: 1042,
+      tick: 20864,
+      occurrenceCount: 1,
+      sourceEngine: "WORK_FLEET_EMERGENCY",
+      visibility: "PLAYER_SCADA",
+      eventType: "CREW_LOTO_REQUESTED",
+      channel: "MESSAGE",
+      messageId: "MSG_WORK_CREW_LOTO_REQUESTED",
+      targetEntityId: "TUR-004",
+      inboxState: "ACTIVE",
+      isRead: false,
+      args: [
+        { key: "unitCode", kind: "ENTITY_ID", stringValue: "PLT-01" },
+        { key: "assetId", kind: "ENTITY_ID", stringValue: "TUR-004" },
+        { key: "workOrderId", kind: "ENTITY_ID", stringValue: "WO-0042" }
+      ],
+      links: [
+        { kind: "ASSET", entityId: "TUR-004", role: "PRIMARY" },
+        { kind: "WORK_ORDER", entityId: "WO-0042", parentAssetId: "TUR-004", role: "SOURCE" },
+        { kind: "CREW", entityId: "PLT-01", role: "CONTEXT" }
+      ],
+      attributes: [],
+      message: {
+        urgency: "PRIORITY",
+        senderKind: "PLANT_CREW",
+        senderId: "PLT-01",
+        referenceCode: "LOTO-200",
+        requiresAction: true,
+        threadKey: "wo:WO-0042",
+        expiresAtTick: null,
+        archivedAtTick: null
+      }
+    }),
+    registry: {
+      messageId: "MSG_WORK_CREW_LOTO_REQUESTED",
+      channel: "MESSAGE",
+      defaultEventType: "CREW_LOTO_REQUESTED",
+      messageDefaults: {
+        defaultUrgency: "PRIORITY",
+        senderKind: "PLANT_CREW",
+        defaultSenderId: "{unitCode}",
+        referenceCode: "LOTO-200",
+        requiresAction: true
+      },
+      requiredParams: [
+        { name: "unitCode", kind: "ENTITY_ID" },
+        { name: "assetId", kind: "ENTITY_ID" },
+        { name: "workOrderId", kind: "ENTITY_ID" }
+      ],
+      template: "{unitCode} staged at {assetId} pad for {workOrderId}. Requesting Turbine LOTO isolation prior to tower entry."
+    }
+  },
+  {
+    label: "3. Coalesced Fleet ALERT (Plural + conditionKey)",
+    hasSlider: true,
+    badgeClass: "badge-p3",
+    badgeText: "P3 ADV",
+    gutterColor: "var(--p3-bg)",
+    clock: "D14 17:50",
+    headerMeta: "CODE: ENV-304  •  NON-SENSOR OPERATIONAL  •  AUTO-CLEAR ON NORMAL",
+    chips: ["ASSET: PLANT-WIDE", "POLICY: ENVIRONMENTAL [Open]"],
+    renderText: (loc) => {
+      const c = coalesceCount;
+      const mw = (c * 2.4).toFixed(1);
+      const en = c === 1
+        ? `Shadow flicker protection paused 1 turbine (TUR-002); plant output reduced by ${mw} MW.`
+        : `Shadow flicker protection paused ${c} turbines (TUR-002..TUR-${String(c + 1).padStart(3, "0")}); plant output reduced by ${mw} MW.`;
+      if (loc === "es-ES") {
+        return c === 1
+          ? `Proteccion por parpadeo de sombra pauso 1 turbina (TUR-002); salida reducida en ${mw} MW.`
+          : `Proteccion por parpadeo de sombra pauso ${c} turbinas (TUR-002..TUR-${String(c + 1).padStart(3, "0")}); salida reducida en ${mw} MW.`;
+      }
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    renderDrawer: (loc) => {
+      const en = `conditionKey: curtail:SHADOW_FLICKER  •  groupKey: burst:SHADOW_FLICKER  •  occurrenceCount: ${coalesceCount} (in-place refresh keeps sequenceId #1043)`;
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    behavior: "Demonstrates conditionKey + groupKey coalescing and zero-dependency CLDR plural rendering. As additional turbines enter shadow flicker curtailment, ActiveAlerts updates args and lastUpdatedTick in place without creating alarm-flood spam or bumping sequenceId.",
+    csharp: `ScadaEventEmitter.Turbine.EmitAltTurbShadowFlickerCurtailment(
+    tick: input.Tick,
+    targetEntityId: "PLANT-WIDE",
+    conditionKey: "curtail:SHADOW_FLICKER",
+    groupKey: "burst:SHADOW_FLICKER",
+    count: ${coalesceCount},
+    unitRange: "${coalesceCount === 1 ? "TUR-002" : "TUR-002..TUR-" + String(coalesceCount + 1).padStart(3, "0")}",
+    curtailedMw: ${(coalesceCount * 2.4).toFixed(1)});`,
+    envelope: () => ({
+      eventId: "alt-flicker-t21230",
+      sequenceId: 1043,
+      tick: 21225,
+      lastUpdatedTick: 21230,
+      occurrenceCount: coalesceCount,
+      sourceEngine: "TURBINE_SUBSYSTEMS",
+      visibility: "PLAYER_SCADA",
+      eventType: "SHADOW_FLICKER_CURTAILMENT_ACTIVE",
+      channel: "ALERT",
+      messageId: "ALT_TURB_SHADOW_FLICKER_CURTAILMENT",
+      targetEntityId: "PLANT-WIDE",
+      conditionKey: "curtail:SHADOW_FLICKER",
+      groupKey: "burst:SHADOW_FLICKER",
+      inboxState: "ACTIVE",
+      isRead: true,
+      args: [
+        { key: "count", kind: "INT", intValue: coalesceCount },
+        { key: "unitRange", kind: "STRING", stringValue: coalesceCount === 1 ? "TUR-002" : `TUR-002..TUR-${String(coalesceCount + 1).padStart(3, "0")}` },
+        { key: "curtailedMw", kind: "NUMBER", numberValue: Number((coalesceCount * 2.4).toFixed(1)) }
+      ],
+      links: [],
+      attributes: [
+        { key: "curtailment.cause", kind: "STRING", stringValue: "SHADOW_FLICKER" }
+      ],
+      alert: {
+        alarmCode: "ENV-304",
+        severity: "ADVISORY",
+        isLoto: false,
+        originKind: "NON_SENSOR_OPERATIONAL",
+        autoClearOnNormal: true,
+        sensorId: null,
+        controllerModuleId: null,
+        readingValue: Number((coalesceCount * 2.4).toFixed(1)),
+        readingUnitKey: "mw",
+        shelvedAtTick: null
+      }
+    }),
+    registry: {
+      messageId: "ALT_TURB_SHADOW_FLICKER_CURTAILMENT",
+      channel: "ALERT",
+      defaultEventType: "SHADOW_FLICKER_CURTAILMENT_ACTIVE",
+      alertDefaults: {
+        alarmCode: "ENV-304",
+        defaultSeverity: "ADVISORY",
+        originKind: "NON_SENSOR_OPERATIONAL",
+        autoClearOnNormal: true,
+        readingUnitKey: "mw"
+      },
+      requiredParams: [
+        { name: "count", kind: "INT" },
+        { name: "unitRange", kind: "STRING" },
+        { name: "curtailedMw", kind: "NUMBER", format: "1" }
+      ],
+      template: {
+        countParam: "count",
+        one: "Shadow flicker protection paused {count} turbine ({unitRange}); plant output reduced by {curtailedMw:1} MW.",
+        other: "Shadow flicker protection paused {count} turbines ({unitRange}); plant output reduced by {curtailedMw:1} MW."
+      }
+    }
+  },
+  {
+    label: "4. Tier-4 OEM Sensor ALERT (Single-Owner Prose)",
+    hasSlider: false,
+    badgeClass: "badge-p2",
+    badgeText: "P2 WARN",
+    gutterColor: "var(--p2-bg)",
+    clock: "D14 12:08",
+    headerMeta: "CODE: GEAR-201  •  OEM SENSOR LIMIT  •  READING: 92.4 degC",
+    chips: ["ASSET: TUR-003 [Open]", "TIER-3: TUR-003-IO-DRVT [Open]", "SENSOR: TUR-003-OIL-TEMP [Open]"],
+    renderText: (loc) => {
+      const en = "TUR-003: Gearbox sump oil temperature 92.4 °C exceeded 90.0 °C warning threshold.";
+      if (loc === "es-ES") return "TUR-003: Temperatura de aceite de multiplicadora 92.4 °C supero el umbral de advertencia de 90.0 °C.";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    renderDrawer: (loc) => {
+      const en = "Catalog Title: Gearbox Oil Over-Temperature (Warning)  •  Detail: Sustained sump oil temperature above 90.0 °C degrades lubricant viscosity and accelerates bearing wear.";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    behavior: "Physical threshold (90.0 °C) and GEAR-201 live solely in SensorDescriptors.Turbine.cs. titleTemplate, template, and detailTemplate live solely in sensor-oem-turbine.json so SensorDetailWindow, AlertsManagementWindow, and live Alert rows never drift.",
+    csharp: `ScadaEventEmitter.SensorOemTurbine.EmitAltOemGearOilTempWarn(
+    tick: input.Tick,
+    targetEntityId: "TUR-003",
+    conditionKey: "oem:TUR-003-OIL-TEMP:GEAR-201",
+    sensorId: "TUR-003-OIL-TEMP",
+    controllerModuleId: "TUR-003-IO-DRVT",
+    readingC: 92.4,
+    thresholdC: 90.0);`,
+    envelope: () => ({
+      eventId: "alt-oem-tur-003-oil-t20888",
+      sequenceId: 1044,
+      tick: 20888,
+      occurrenceCount: 1,
+      sourceEngine: "TURBINE_SUBSYSTEMS",
+      visibility: "PLAYER_SCADA",
+      eventType: "TURBINE_OEM_SENSOR_WARNING",
+      channel: "ALERT",
+      messageId: "ALT_OEM_GEAR_OIL_TEMP_WARN",
+      targetEntityId: "TUR-003",
+      conditionKey: "oem:TUR-003-OIL-TEMP:GEAR-201",
+      inboxState: "ACTIVE",
+      isRead: false,
+      args: [
+        { key: "hostId", kind: "ENTITY_ID", stringValue: "TUR-003" },
+        { key: "readingC", kind: "NUMBER", numberValue: 92.4 },
+        { key: "thresholdC", kind: "NUMBER", numberValue: 90.0 }
+      ],
+      links: [
+        { kind: "ASSET", entityId: "TUR-003", role: "PRIMARY" },
+        { kind: "CONTROLLER", entityId: "TUR-003-IO-DRVT", parentAssetId: "TUR-003", role: "CONTROLLER" },
+        { kind: "SENSOR", entityId: "TUR-003-OIL-TEMP", parentAssetId: "TUR-003", role: "SOURCE" }
+      ],
+      attributes: [],
+      alert: {
+        alarmCode: "GEAR-201",
+        severity: "WARNING",
+        isLoto: false,
+        originKind: "OEM_SENSOR_LIMIT",
+        autoClearOnNormal: false,
+        sensorId: "TUR-003-OIL-TEMP",
+        controllerModuleId: "TUR-003-IO-DRVT",
+        readingValue: 92.4,
+        readingUnitKey: "degC",
+        shelvedAtTick: null
+      }
+    }),
+    registry: {
+      messageId: "ALT_OEM_GEAR_OIL_TEMP_WARN",
+      channel: "ALERT",
+      alertDefaults: {
+        alarmCode: "GEAR-201",
+        defaultSeverity: "WARNING",
+        originKind: "OEM_SENSOR_LIMIT",
+        readingUnitKey: "degC"
+      },
+      requiredParams: [
+        { name: "hostId", kind: "ENTITY_ID" },
+        { name: "readingC", kind: "NUMBER", format: "1" },
+        { name: "thresholdC", kind: "NUMBER", format: "1" }
+      ],
+      titleTemplate: "Gearbox Oil Over-Temperature (Warning)",
+      template: "{hostId}: Gearbox sump oil temperature {readingC:1} °C exceeded {thresholdC:1} °C warning threshold.",
+      detailTemplate: "Sustained sump oil temperature above {thresholdC:1} °C degrades lubricant viscosity and accelerates bearing wear."
+    }
+  },
+  {
+    label: "5. OP_LOG Notice (Sim-State Command)",
+    hasSlider: false,
+    badgeClass: "",
+    badgeText: "OP_LOG",
+    gutterColor: "var(--border-major)",
+    clock: "D14 12:10",
+    headerMeta: "NOTICE • TAG: COMMAND • PRIORITY: OP_LOG • ACTOR: OPERATOR",
+    chips: ["ASSET: TUR-001 [Open]"],
+    renderText: (loc) => {
+      const en = "TUR-001: Spin-Up / Start Activated.";
+      if (loc === "es-ES") return "TUR-001: Arranque / Giro de puesta en marcha activado.";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    renderDrawer: (loc) => {
+      const en = "Lane 5 (noticeOpLogQueue, cap 300)  •  Simulation-state mutation only (never UI clicks or hidden properties)";
+      return loc === "qps-ploc" ? pseudoLocalize(en) : en;
+    },
+    behavior: "Strictly records commands and control actions that change simulation state (e.g., turbine spin-up/park, breaker switching, derate/BESS mode changes, fleet-automation control transitions) in Lane 5 (noticeOpLogQueue, cap 300). Pure UI interactions (selecting rows, opening windows, changing filters) and hidden/Chaos properties are never logged.",
+    csharp: `ScadaEventEmitter.Turbine.EmitNtcTurbSpinUpActivated(
+    tick: input.Tick,
+    targetEntityId: "TUR-001",
+    actorKind: NoticeActorKind.OPERATOR);`,
+    envelope: () => ({
+      eventId: "ntc-cmd-tur-001-t20890",
+      sequenceId: 1045,
+      tick: 20890,
+      occurrenceCount: 1,
+      sourceEngine: "TURBINE_SUBSYSTEMS",
+      visibility: "PLAYER_SCADA",
+      eventType: "TURBINE_SPIN_UP_ACTIVATED",
+      channel: "NOTICE",
+      messageId: "NTC_TURB_SPIN_UP_ACTIVATED",
+      targetEntityId: "TUR-001",
+      inboxState: "LOG_ONLY",
+      isRead: true,
+      args: [
+        { key: "unitId", kind: "ENTITY_ID", stringValue: "TUR-001" }
+      ],
+      links: [
+        { kind: "ASSET", entityId: "TUR-001", role: "PRIMARY" }
+      ],
+      attributes: [
+        { key: "command.type", kind: "STRING", stringValue: "COMMAND_TURBINE_RESTART" }
+      ],
+      notice: {
+        noticeTag: "COMMAND",
+        noticePriority: "OP_LOG",
+        actorKind: "OPERATOR",
+        actorId: null
+      }
+    }),
+    registry: {
+      messageId: "NTC_TURB_SPIN_UP_ACTIVATED",
+      channel: "NOTICE",
+      noticeDefaults: {
+        noticeTag: "COMMAND",
+        noticePriority: "OP_LOG",
+        defaultActorKind: "OPERATOR"
+      },
+      requiredParams: [
+        { name: "unitId", kind: "ENTITY_ID" }
+      ],
+      template: "{unitId}: Spin-Up / Start Activated."
+    }
+  },
+  {
+    label: "6. Protected MILESTONE_NOTE Notice (Shift Note)",
+    hasSlider: false,
+    badgeClass: "badge-p4",
+    badgeText: "NOTE",
+    gutterColor: "var(--accent-steel)",
+    clock: "D14 12:15",
+    headerMeta: "NOTICE • TAG: OPERATOR_NOTE • PRIORITY: MILESTONE_NOTE • PROTECTED LANE 7",
+    chips: ["ASSET: TUR-003 [Open]"],
+    renderText: (loc) => {
+      const note = "Monitoring TUR-003 gearbox sump trend until night wind lull before scheduling oil cooler service.";
+      return note;
+    },
+    renderDrawer: () => "Lane 7 (noticeMilestoneQueue, cap 100)  •  Protected from OP_LOG and OPERATIONAL ring-buffer turnover",
+    behavior: "Manual operator shift notes and major commissioning completions use noticePriority: MILESTONE_NOTE (Lane 7, cap 100). Even 10,000 rapid OP_LOG clicks or automation adjustments cannot evict a single entry from Lane 7.",
+    csharp: `ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
+    tick: snap.Tick,
+    targetEntityId: "TUR-003",
+    noteText: noteText.Trim());`,
+    envelope: () => ({
+      eventId: "ntc-note-12-t20895",
+      sequenceId: 1046,
+      tick: 20895,
+      occurrenceCount: 1,
+      sourceEngine: "PLANT_BESS_GRID",
+      visibility: "PLAYER_SCADA",
+      eventType: "OPERATOR_LOG_NOTE_ADDED",
+      channel: "NOTICE",
+      messageId: "NTC_UI_OPERATOR_NOTE",
+      targetEntityId: "TUR-003",
+      inboxState: "LOG_ONLY",
+      isRead: true,
+      args: [
+        { key: "noteText", kind: "STRING", stringValue: "Monitoring TUR-003 gearbox sump trend until night wind lull before scheduling oil cooler service." }
+      ],
+      links: [
+        { kind: "ASSET", entityId: "TUR-003", role: "PRIMARY" }
+      ],
+      attributes: [],
+      notice: {
+        noticeTag: "OPERATOR_NOTE",
+        noticePriority: "MILESTONE_NOTE",
+        actorKind: "OPERATOR",
+        actorId: null
+      }
+    }),
+    registry: {
+      messageId: "NTC_UI_OPERATOR_NOTE",
+      channel: "NOTICE",
+      noticeDefaults: {
+        noticeTag: "OPERATOR_NOTE",
+        noticePriority: "MILESTONE_NOTE",
+        defaultActorKind: "OPERATOR"
+      },
+      requiredParams: [
+        { name: "noteText", kind: "STRING" }
+      ],
+      template: "{noteText}"
+    }
+  }
+];
+
+function initScenarios() {
+  const host = document.getElementById("scenario-buttons");
+  host.innerHTML = SCENARIOS.map((s, idx) =>
+    `<button class="btn ${idx === activeScenarioIdx ? "active" : ""}" onclick="selectScenario(${idx})">${s.label}</button>`
+  ).join("");
+  renderScenario();
+}
+
+function selectScenario(idx) {
+  activeScenarioIdx = idx;
+  initScenarios();
+}
+
+function setLocale(loc) {
+  activeLocale = loc;
+  document.getElementById("loc-en").classList.toggle("active", loc === "en-US");
+  document.getElementById("loc-ploc").classList.toggle("active", loc === "qps-ploc");
+  document.getElementById("loc-es").classList.toggle("active", loc === "es-ES");
+  renderScenario();
+}
+
+function updateCoalesceCount(val) {
+  coalesceCount = Number(val);
+  const branch = coalesceCount === 1 ? "one" : "other";
+  document.getElementById("coalesce-readout").textContent =
+    `${coalesceCount} turbine${coalesceCount === 1 ? "" : "s"} (CLDR '${branch}' branch, same sequenceId #1043)`;
+  renderScenario();
+}
+
+function renderScenario() {
+  const s = SCENARIOS[activeScenarioIdx];
+  document.getElementById("plural-slider-bar").style.display = s.hasSlider ? "block" : "none";
+  const chipsHtml = s.chips.map(c => `<span class="entity-chip">${c}</span>`).join(" ");
+  document.getElementById("rendered-row-host").innerHTML = `
+    <div class="scada-row">
+      <div class="scada-gutter" style="background:${s.gutterColor};"></div>
+      <div class="scada-row-body">
+        <div class="scada-row-top">
+          <span class="pill ${s.badgeClass} mono">${s.badgeText}</span>
+          <span class="mono" style="font-size:11px;color:var(--text-secondary);">${s.clock}</span>
+          <span class="mono" style="font-size:11px;font-weight:700;color:var(--text-hdr);">${s.headerMeta}</span>
+        </div>
+        <div style="margin-top:6px;font-size:13px;font-weight:600;">${s.renderText(activeLocale)}</div>
+        <div class="scada-drawer">
+          <div style="margin-bottom:6px;">${s.renderDrawer(activeLocale)}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">${chipsHtml}</div>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("scenario-behavior").textContent = s.behavior;
+  document.getElementById("scenario-csharp").textContent = s.csharp;
+  document.getElementById("scenario-envelope-json").textContent = JSON.stringify(s.envelope(), null, 2);
+  document.getElementById("scenario-registry-json").textContent = JSON.stringify(s.registry, null, 2);
+}
+
+/* TAB 3: 7-LANE QUEUE SIMULATOR */
+const LANES = [
+  { key: "activeAlerts", label: "1. Active Alerts", channel: "ALERT", cap: 250, evictions: 0, items: [] },
+  { key: "histAlerts", label: "2. Historical Alerts", channel: "ALERT", cap: 200, evictions: 0, items: [] },
+  { key: "activeMsgs", label: "3. Active Messages", channel: "MESSAGE", cap: 250, evictions: 0, items: [] },
+  { key: "archMsgs", label: "4. Archived Messages", channel: "MESSAGE", cap: 200, evictions: 0, items: [] },
+  { key: "opLog", label: "5. Notice.OP_LOG", channel: "NOTICE", prio: "OP_LOG", cap: 300, evictions: 0, items: [] },
+  { key: "operational", label: "6. Notice.OPERATIONAL", channel: "NOTICE", prio: "OPERATIONAL", cap: 200, evictions: 0, items: [] },
+  { key: "milestone", label: "7. Notice.MILESTONE_NOTE", channel: "NOTICE", prio: "MILESTONE_NOTE", cap: 100, evictions: 0, items: [] }
+];
+let simSeq = 1;
+let simVer = 1;
+let simHistFilter = "ALL";
+
+function pushLane(laneKey, entry) {
+  const lane = LANES.find(l => l.key === laneKey);
+  entry.seq = simSeq++;
+  simVer++;
+  lane.items.unshift(entry);
+  if (lane.items.length > lane.cap) {
+    lane.items.pop();
+    lane.evictions++;
+  }
+}
+
+function simReset() {
+  LANES.forEach(l => { l.items = []; l.evictions = 0; });
+  simSeq = 1;
+  simVer = 1;
+  pushLane("milestone", { channel: "NOTICE", badge: "SYSTEM", text: "SCADA session initialized for Texas High Plains." });
+  pushLane("milestone", { channel: "NOTICE", badge: "NOTE", text: "Operator Shift Note: Watching TUR-003 oil temperature after midday ramp." });
+  pushLane("operational", { channel: "NOTICE", badge: "WORK_ORDER", text: "WO-0041 created for TUR-003 cooling radiator wash." });
+  pushLane("activeAlerts", { channel: "ALERT", badge: "P2 WARN", cond: "oem:TUR-003-OIL-TEMP:GEAR-201", count: 1, text: "TUR-003: Gearbox oil temp 91.2 degC exceeded 90.0 degC limit." });
+  pushLane("activeMsgs", { channel: "MESSAGE", badge: "PRIORITY", urgent: false, text: "PLT-01 staged at TUR-003 requesting LOTO-200 clearance." });
+  pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: "TUR-001: Spin-Up / Start Activated." });
+  renderSim();
+}
+
+function simBurst(kind, count) {
+  for (let i = 0; i < count; i++) {
+    if (kind === "oplog") {
+      const unitNum = String((i % 12) + 1).padStart(3, "0");
+      pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: `TUR-${unitNum}: Derate Ceiling Set to 85% (Sim-State Command #${simSeq}).` });
+    } else if (kind === "operational") {
+      pushLane("operational", { channel: "NOTICE", badge: "OPERATIONAL", text: `Work order / feeder operational transition #${simSeq} completed.` });
+    } else if (kind === "note") {
+      pushLane("milestone", { channel: "NOTICE", badge: "NOTE", text: `Protected Operator Shift Note #${simSeq}: Manual handover log entry.` });
+    } else if (kind === "alert") {
+      pushLane("activeAlerts", { channel: "ALERT", badge: "P3 ADV", count: 1, text: `Operational advisory alert #${simSeq} raised on collector feeder.` });
+    } else if (kind === "urgentMsg") {
+      pushLane("activeMsgs", { channel: "MESSAGE", badge: "URGENT", urgent: true, text: `URGENT 911 / Crew radio call #${simSeq} (Top-Pinned while unread + Auto-1X).` });
+    } else if (kind === "routineMsg") {
+      pushLane("activeMsgs", { channel: "MESSAGE", badge: "ROUTINE", urgent: false, text: `Field crew routine completion report #${simSeq}.` });
+    }
+  }
+  renderSim();
+}
+
+function simRefireCondition() {
+  const lane = LANES.find(l => l.key === "activeAlerts");
+  const existing = lane.items.find(it => it.cond === "oem:TUR-003-OIL-TEMP:GEAR-201");
+  if (existing) {
+    existing.count = (existing.count || 1) + 1;
+    existing.text = `TUR-003: Gearbox oil temp ${(91.2 + existing.count * 0.4).toFixed(1)} degC (in-place update #${existing.count}; sequenceId #${existing.seq} preserved!).`;
+    simVer++;
+  } else {
+    pushLane("activeAlerts", { channel: "ALERT", badge: "P2 WARN", cond: "oem:TUR-003-OIL-TEMP:GEAR-201", count: 1, text: "TUR-003: Gearbox oil temp 91.2 degC exceeded 90.0 degC limit." });
+  }
+  renderSim();
+}
+
+function setHistFilter(flt) {
+  simHistFilter = flt;
+  ["ALL", "ALERT", "NOTICE", "MESSAGE"].forEach(k => {
+    const id = k === "ALL" ? "flt-all" : "flt-" + k.toLowerCase();
+    document.getElementById(id).classList.toggle("active", k === flt);
+  });
+  renderSim();
+}
+
+function renderSim() {
+  document.getElementById("sim-seq").textContent = simSeq;
+  document.getElementById("sim-ver").textContent = simVer;
+
+  document.getElementById("lane-cards").innerHTML = LANES.map(l => {
+    const pct = Math.min(100, Math.round((l.items.length / l.cap) * 100));
+    return `<div class="well">
+      <div style="display:flex;justify-content:space-between;font-size:12px;">
+        <strong>${l.label}</strong>
+        <span class="mono">${l.items.length} / ${l.cap}</span>
+      </div>
+      <div class="lane-bar-track"><div class="lane-bar-fill" style="width:${pct}%;"></div></div>
+      <div class="mono" style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+        Ring wrap evictions: <strong>${l.evictions}</strong>
+      </div>
+    </div>`;
+  }).join("");
+
+  const includeOpLog = document.getElementById("chk-include-oplog").checked;
+  let merged = [];
+  LANES.forEach(l => {
+    if (l.key === "opLog" && !includeOpLog) return;
+    l.items.forEach(it => merged.push({ ...it, laneLabel: l.label }));
+  });
+  merged.sort((a, b) => b.seq - a.seq);
+  if (simHistFilter !== "ALL") {
+    merged = merged.filter(it => it.channel === simHistFilter);
+  }
+
+  document.getElementById("sim-history-list").innerHTML = merged.slice(0, 60).map(it => {
+    const cls = it.badge === "URGENT" || it.badge === "P1 CRIT" ? "badge-p1"
+      : it.badge === "P2 WARN" ? "badge-p2"
+      : it.badge === "P3 ADV" || it.badge === "PRIORITY" ? "badge-p3"
+      : it.badge === "NOTE" || it.badge === "SYSTEM" ? "badge-p4" : "";
+    return `<div style="padding:5px 6px;border-bottom:1px solid var(--border-grid);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;">
+      <span class="mono" style="color:var(--text-muted);min-width:54px;">#${it.seq}</span>
+      <span class="pill ${cls} mono">${it.badge}</span>
+      <span class="mono" style="font-size:11px;color:var(--text-secondary);">${it.laneLabel}</span>
+      <span>${it.text}</span>
+    </div>`;
+  }).join("");
+}
+
+inspectLayer("base", document.querySelector(".node-btn"));
+initScenarios();
+simReset();
+</script>
+</body>
+</html>

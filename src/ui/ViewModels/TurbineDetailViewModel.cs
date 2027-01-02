@@ -54,6 +54,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
     private System.Windows.Threading.Dispatcher? _ownerDispatcher;
     private readonly IReadOnlyDictionary<string, TurbineModelPreset> _turbineModels;
     private readonly MapPreset? _mapPreset;
+    private MessageCatalog _messageCatalog;
     private string _estimatedRepowerSalvageDisplay = "$0";
     private string _activeRetrofitSummaryText = string.Empty;
     private bool _hasActiveRetrofit;
@@ -284,6 +285,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         _session = session;
         _turbineId = turbineId;
         _lastSnapshot = session.CurrentSnapshot;
+        _messageCatalog = MessageCatalog.ForLocale(session.ActiveLocale);
         _turbineModels = MapCatalogAdapter.LoadTurbineModelsSafe(session.MapId);
         _mapPreset = MapCatalogAdapter.TryGetMapPreset(session.MapId);
 
@@ -304,6 +306,7 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         _session.WatchedSensorsChanged += OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged += OnActionButtonStatesChanged;
         _session.PlaybackStateChanged += OnPlaybackStateChanged;
+        _session.ActiveLocaleChanged += OnActiveLocaleChanged;
         InitializeTabViews();
         _ownerDispatcher = UiDispatcher.CaptureOwner(UnitInspectionsView, UnitWorkOrdersView);
         InitializeBl166Commands();
@@ -574,8 +577,16 @@ public sealed partial class TurbineDetailViewModel : ObservableBase, IDisposable
         _session.WatchedSensorsChanged -= OnWatchedSensorsChanged;
         _session.ActionButtons.StatesChanged -= OnActionButtonStatesChanged;
         _session.PlaybackStateChanged -= OnPlaybackStateChanged;
+        _session.ActiveLocaleChanged -= OnActiveLocaleChanged;
         CleanupTabViews();
     }
+
+    private void OnActiveLocaleChanged(string locale) =>
+        UiDispatcher.Marshal(_ownerDispatcher, () =>
+        {
+            _messageCatalog = MessageCatalog.ForLocale(locale);
+            ApplySnapshot(_lastSnapshot);
+        }, () => _cleanedUp);
 
     private void OnPlaybackStateChanged() =>
         UiDispatcher.Marshal(_ownerDispatcher, () =>

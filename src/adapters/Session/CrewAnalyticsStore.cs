@@ -922,7 +922,7 @@ public sealed class CrewAnalyticsStore
         {
             bool preempted = emittedEvents.Any(e =>
                 string.Equals(e.EventType, "WORK_ORDER_ABORTED_PENALTY", StringComparison.Ordinal)
-                && e.Summary.Contains(wo.WorkOrderId, StringComparison.OrdinalIgnoreCase));
+                && EventReferencesWorkOrder(e, wo.WorkOrderId));
             if (preempted) return CrewJobOutcome.PREEMPTED;
             return wo.StatusReasonCode is WorkOrderStatusReason.FAILED_CREW_FATIGUE
                 or WorkOrderStatusReason.FAILED_SAFETY_INSPECTION_HAZARD
@@ -943,14 +943,49 @@ public sealed class CrewAnalyticsStore
         foreach (var ev in emittedEvents)
         {
             if (ev.Metadata is null) continue;
-            bool match = (ev.Metadata.TryGetValue("workOrderId", out var wid) && string.Equals(wid, workOrderId, StringComparison.OrdinalIgnoreCase))
-                || ev.Summary.Contains(workOrderId, StringComparison.OrdinalIgnoreCase);
-            if (match && ev.Metadata.TryGetValue("costUsd", out var raw) && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
+            if (EventReferencesWorkOrder(ev, workOrderId)
+                && ev.Metadata.TryGetValue("costUsd", out var raw)
+                && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double val))
             {
                 return Math.Max(0.0, val);
             }
         }
         return fallback;
+    }
+
+    private static bool EventReferencesWorkOrder(EventEnvelope ev, string workOrderId)
+    {
+        if (string.IsNullOrWhiteSpace(workOrderId))
+        {
+            return false;
+        }
+
+        if (ev.Metadata is not null
+            && ev.Metadata.TryGetValue("workOrderId", out var wid)
+            && string.Equals(wid, workOrderId, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        for (int i = 0; i < ev.Links.Length; i++)
+        {
+            if (ev.Links[i].Kind == EventEntityLinkKind.WORK_ORDER
+                && string.Equals(ev.Links[i].EntityId, workOrderId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        for (int i = 0; i < ev.Args.Length; i++)
+        {
+            var s = ev.Args[i].StringValue;
+            if (!string.IsNullOrEmpty(s) && s.Contains(workOrderId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return Catalog.MessageCatalog.Default.FormatSummary(ev).Contains(workOrderId, StringComparison.OrdinalIgnoreCase);
     }
 
     private static double ParseMetaDouble(IReadOnlyDictionary<string, string>? metadata, string key, double fallback) =>

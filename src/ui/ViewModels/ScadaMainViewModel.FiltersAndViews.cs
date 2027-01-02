@@ -584,16 +584,10 @@ public sealed partial class ScadaMainViewModel
         get => _alarmsHistoryFilterText;
         set
         {
-            if (SetProperty(ref _alarmsHistoryFilterText, value))
-            {
-                UiDispatcher.Marshal(_ownerDispatcher, () =>
-                {
-                    lock (_collectionSync)
-                    {
-                        AcknowledgedAlarmsView?.Refresh();
-                    }
-                }, () => _disposed);
-            }
+        if (SetProperty(ref _alarmsHistoryFilterText, value))
+        {
+            RefreshMasterHistoryFilterView();
+        }
         }
     }
 
@@ -714,14 +708,8 @@ public sealed partial class ScadaMainViewModel
 
         AcknowledgedAlarmsView = UiDispatcher.CreateSynchronizedView(AcknowledgedAlarms, _collectionSync, item =>
         {
-            if (string.IsNullOrWhiteSpace(_alarmsHistoryFilterText)) return true;
-            if (item is not AlarmHistoryRowItem a) return true;
-            string q = _alarmsHistoryFilterText.Trim();
-            return a.AlarmCode.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || a.Severity.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || a.Unit.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || a.SensorSource.Contains(q, StringComparison.OrdinalIgnoreCase)
-                || a.Summary.Contains(q, StringComparison.OrdinalIgnoreCase);
+            if (item is not AlarmHistoryRowItem row) return true;
+            return MasterHistoryRowBuilder.MatchesFilter(row, _historyChannelFilter, _historyIncludeOpLog, _alarmsHistoryFilterText);
         });
 
         InspectionsView = UiDispatcher.CreateSynchronizedView(Inspections, _collectionSync, item =>

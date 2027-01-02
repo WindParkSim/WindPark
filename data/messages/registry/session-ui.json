@@ -1,0 +1,1040 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "session-ui",
+  "csharpClassSuffix": "SessionUi",
+  "ownerEngines": [],
+  "allowedPrefixes": ["UI", "SYS"],
+  "localeTerms": {
+    "sender.scada_ops": "SCADA OPS",
+    "sender.field_ops": "FIELD OPS",
+    "sender.site_hr": "SITE HR",
+    "breaker_state.open": "OPEN",
+    "breaker_state.closed": "CLOSED",
+    "sensor_team.contractor": "Contractor",
+    "sensor_team.plant_crew": "Plant crew",
+    "sensor_insp.hw_fault": "Hardware fault present.",
+    "sensor_insp.comms_timeout": "Comms timeout present.",
+    "sensor_insp.nominal": "Housing and wiring intact.",
+    "sensor_reboot.comms_restored": "Telemetry communications restored.",
+    "sensor_reboot.nominal": "Self-test passed, telemetry nominal.",
+    "sensor_fail.critical": "hardware failure. Signal lost. Critical control telemetry unavailable.",
+    "sensor_fail.standard": "hardware failure. Signal lost.",
+    "ot_ctrl_offline.plc": "PLC offline or rebooting.",
+    "ot_ctrl_offline.rtu": "RTU offline or rebooting.",
+    "ot_ctrl_offline.ot_ids": "OT-IDS gateway offline or rebooting.",
+    "ot_ctrl_offline.ied": "IED offline or rebooting.",
+    "ot_ctrl_offline.pids": "PIDS panel offline or rebooting.",
+    "ot_ctrl_offline.pacs": "Panel faulted or rebooting.",
+    "op_cmd.bess_ems_rules": "BESS EMS arbitrage and thermal rules updated.",
+    "op_cmd.seq_ramp_in": "Sequential feeder and turbine ramp-in initiated.",
+    "op_cmd.econ_curtail_rule": "Economic curtailment price floor rule updated.",
+    "op_cmd.wildlife_policy": "Site wildlife curtailment policy updated.",
+    "op_cmd.ice_exclusion": "Site ice-throw exclusion zone posture updated.",
+    "op_cmd.pitch_manual_feather": "Manual blade feather setpoint updated.",
+    "op_cmd.pitch_exercise": "Blade pitch actuator exercise cycle activated.",
+    "op_cmd.rotor_lock_pin": "Mechanical rotor lock pin command issued.",
+    "op_cmd.rotor_index": "Rotor indexing turn command activated.",
+    "op_cmd.blade_heater_mode": "Blade anti-ice heater mode updated.",
+    "op_cmd.hvac_mode": "Nacelle HVAC damper mode updated.",
+    "op_cmd.hvac_cooling_mode": "Nacelle active chiller mode updated.",
+    "op_cmd.cooling_loop_mode": "Thermal cooling loop mode updated.",
+    "op_cmd.standby_pump_switch": "Standby cooling pump switchover activated.",
+    "op_cmd.high_wind_mode": "High-wind ride-through mode updated.",
+    "op_cmd.reactive_mode": "Converter reactive power mode updated.",
+    "op_cmd.env_overrides": "Unit environmental control overrides updated.",
+    "op_cmd.fleet_auto_programs": "Fleet automation program configuration updated.",
+    "op_cmd.remote_control": "Unit remote/local control authority updated.",
+    "op_cmd.yaw_untwist": "Nacelle yaw cable untwist cycle activated.",
+    "op_cmd.wake_steering": "Wake-steering yaw offset setpoint updated.",
+    "op_cmd.plc_reboot": "Local PLC controller reboot activated.",
+    "op_cmd.unit_estop": "Unit Emergency Stop activated.",
+    "op_cmd.unit_sys_arm": "Unit Emergency SYS ARM ordered.",
+    "op_cmd.plant_estop": "Plant Emergency Shutdown activated.",
+    "op_cmd.plant_sys_arm": "Plant Emergency SYS ARM ordered.",
+    "op_cmd.hire_crew": "Additional on-site plant crew hire ordered.",
+    "op_cmd.dismiss_crew": "Idle on-site plant crew dismissal ordered.",
+    "op_cmd.crew_rest": "Mandatory 24-hour crew rest ordered.",
+    "op_cmd.rename_crew": "Plant crew callsign updated.",
+    "op_cmd.rename_turbine": "Turbine display alias updated.",
+    "op_cmd.accept_contract": "Power delivery contract accepted.",
+    "op_cmd.abandon_contract": "Power delivery contract terminated.",
+    "op_cmd.debug_clear_faults": "[DEBUG] Unit faults cleared and nominal state restored.",
+    "op_set.posture": "Global posture ordered:",
+    "op_set.bess_pcs_mode": "BESS PCS operating mode ordered:",
+    "op_set.aux_source": "Station auxiliary power source ordered:",
+    "op_set.aux_unit_mode": "Auxiliary unit mode updated:",
+    "op_set.ats_mode": "ATS transfer mode set to",
+    "op_set.poi_cap": "Manual POI export cap set (MW):",
+    "op_set.pitch_algo": "Blade pitch algorithm set to",
+    "op_set.open_pos": "Open position posted for",
+    "op_set.capital_order": "Capital project order submitted:",
+    "op_set.generic_cmd": "Command activated:",
+    "op_ctrl.reboot": "Tier-3 controller reboot activated on",
+    "op_ctrl.diag": "PLC self-test diagnostic activated on",
+    "op_ctrl.poll": "RTU force poll and buffer flush activated on",
+    "op_ctrl.reset_86": "ANSI 86 lockout reset ordered on",
+    "op_ctrl.reboot_sensor": "Remote SCADA reboot activated on sensor",
+    "op_ctrl_p.pids_bypass": "PIDS zone bypass set to",
+    "op_ctrl_p.pacs_access": "PACS access control issued:",
+    "op_ctrl_p.ot_ids_iso": "OT-IDS segment isolation set to",
+    "op_wo.update_meta": "ticket details updated",
+    "op_wo.expedite": "expedited",
+    "op_wo.approve": "approved and dispatched",
+    "op_wo.cancel": "cancelled",
+    "op_wo.cancel_posting": "posting cancelled",
+    "op_dbg.weather": "Weather preset activated:",
+    "op_dbg.wind_style": "Wind regime override activated:",
+    "op_dbg.inject_fault": "Fault injected:",
+    "op_dbg.workforce": "Workforce override:",
+    "op_dbg.grid_economy": "Grid/economy override:",
+    "op_dbg.security": "Security override:",
+    "op_dbg_t.sensor": "Sensor override",
+    "op_dbg_t.controller": "Controller override"
+  },
+  "entries": [
+    {
+      "messageId": "ALT_SYS_LEGACY_MIGRATED",
+      "channel": "ALERT",
+      "defaultEventType": "LEGACY_MIGRATED_ALERT",
+      "alertDefaults": {
+        "alarmCode": "EVT-000",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL",
+        "allowConditionalSeverity": true,
+        "allowDynamicAlarmCode": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical alert summary from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "TUR-001: Gearbox oil sump high-temperature advisory."
+      }
+    },
+    {
+      "messageId": "MSG_SYS_LEGACY_MIGRATED",
+      "channel": "MESSAGE",
+      "defaultEventType": "LEGACY_MIGRATED_MESSAGE",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "allowUrgencyOverride": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical field/external message summary from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "PLT-01 completed visual inspection at TUR-002. Within specification."
+      }
+    },
+    {
+      "messageId": "NTC_SYS_LEGACY_MIGRATED",
+      "channel": "NOTICE",
+      "defaultEventType": "LEGACY_MIGRATED_NOTICE",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM",
+        "allowDynamicClassification": true
+      },
+      "requiredParams": [
+        { "name": "rawText", "kind": "STRING", "description": "Preserved historical operational log entry from pre-BL-184 save or strangler bridge." }
+      ],
+      "template": "{rawText}",
+      "sampleArgs": {
+        "rawText": "Work order WO-0012 completed on TUR-002."
+      }
+    },
+    {
+      "messageId": "NTC_UI_OPERATOR_NOTE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_LOG_NOTE_ADDED",
+      "noticeDefaults": {
+        "noticeTag": "OPERATOR_NOTE",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "noteText", "kind": "STRING", "description": "Manual operator shift log note stored in protected MILESTONE_NOTE queue." }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }
+      ],
+      "template": "{noteText}",
+      "sampleArgs": {
+        "noteText": "Monitoring TUR-003 gearbox sump temperature trend during afternoon ramp."
+      }
+    },
+    {
+      "messageId": "NTC_SYS_SESSION_INITIALIZED",
+      "channel": "NOTICE",
+      "defaultEventType": "SCADA_SESSION_INITIALIZED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "plantName", "kind": "STRING" }
+      ],
+      "template": "SCADA session initialized for '{plantName}'.",
+      "sampleArgs": {
+        "plantName": "Texas High Plains"
+      }
+    },
+    {
+      "messageId": "NTC_SYS_SESSION_RESUMED",
+      "channel": "NOTICE",
+      "defaultEventType": "SCADA_SESSION_RESUMED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "slotId", "kind": "STRING" },
+        { "name": "dayNumber", "kind": "INT" }
+      ],
+      "template": "Resumed saved session ({slotId}) at Day {dayNumber}.",
+      "sampleArgs": {
+        "slotId": "slot-1",
+        "dayNumber": 14
+      }
+    },
+    {
+      "messageId": "NTC_UI_PLANT_NAME_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "PLANT_DISPLAY_NAME_UPDATED",
+      "noticeDefaults": {
+        "noticeTag": "SYSTEM",
+        "noticePriority": "MILESTONE_NOTE",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "plantName", "kind": "STRING" }
+      ],
+      "template": "Plant display name updated to '{plantName}'.",
+      "sampleArgs": {
+        "plantName": "Panhandle Wind Power Plant"
+      }
+    },
+    {
+      "messageId": "ALT_SYS_WELCOME_WALKTHROUGH",
+      "channel": "ALERT",
+      "defaultEventType": "SCADA_SYSTEM_ONLINE",
+      "alertDefaults": {
+        "alarmCode": "SCADA-100",
+        "defaultSeverity": "INFO",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [],
+      "template": "Welcome to WindPark SCADA. All systems online.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_SYS_SUBSYSTEM_COMMS_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSYSTEM_COMMS_LOSS",
+      "alertDefaults": {
+        "alarmCode": "SYS-902",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "moduleId", "kind": "ENTITY_ID" },
+        { "name": "faultSummary", "kind": "STRING" }
+      ],
+      "template": "{moduleId}: {faultSummary}",
+      "sampleArgs": {
+        "moduleId": "engine-weather-site",
+        "faultSummary": "Telemetry communication lost with controller engine-weather-site. Child sensors reporting COMMS_LOSS."
+      }
+    },
+    {
+      "messageId": "ALT_SYS_SUBSYSTEM_WATCHDOG_FAULT",
+      "channel": "ALERT",
+      "defaultEventType": "SUBSYSTEM_WATCHDOG_FAULT",
+      "alertDefaults": {
+        "alarmCode": "SYS-901",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "moduleId", "kind": "ENTITY_ID" },
+        { "name": "faultSummary", "kind": "STRING" }
+      ],
+      "template": "{moduleId}: {faultSummary}",
+      "sampleArgs": {
+        "moduleId": "engine-weather-site",
+        "faultSummary": "Controller engine-weather-site entered WATCHDOG_FAULT. Child sensors reporting COMMS_LOSS."
+      }
+    },
+    {
+      "messageId": "NTC_SYS_OT_CTRL_REBOOT_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "OT_CONTROLLER_REBOOT_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Remote reboot completed. Controller online.",
+      "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH" }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_HW_FAULT_PERSISTS",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_HW_FAULT_PERSISTS",
+      "alertDefaults": {
+        "alarmCode": "SYS-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Remote reboot completed, but hardware fault persists.",
+      "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH" }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_OFFLINE_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_OFFLINE_COMMAND_REJECTED",
+      "alertDefaults": {
+        "alarmCode": "SYS-213",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "reasonKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {@reasonKey}",
+      "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH", "reasonKey": "ot_ctrl_offline.plc" }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_COMMS_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_COMMS_LOSS",
+      "alertDefaults": {
+        "alarmCode": "SYS-205",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "TUR-001-IO-NENV", "detailText": "Controller communications fault active (child telemetry blind)." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_HW_FAILURE",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_HARDWARE_FAULT",
+      "alertDefaults": {
+        "alarmCode": "SYS-410",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "TUR-001-IO-DRVT", "detailText": "Hardware card failure detected." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_BUFFER_STALL",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_BUFFER_STALL",
+      "alertDefaults": {
+        "alarmCode": "SYS-214",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "MET-001-RTU", "detailText": "Telemetry polling buffer stalled." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_DC_BROWNOUT",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_DC_BUS_BROWNOUT",
+      "alertDefaults": {
+        "alarmCode": "SYS-310",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "prefixId", "kind": "ENTITY_ID" },
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{prefixId}: {detailText}",
+      "sampleArgs": { "prefixId": "SUB-001", "controllerModuleId": "SUB-001-RTU-AUX", "detailText": "OT control cabinet 24V DC brownout stalled SUB-001-RTU-AUX telemetry buffer." }
+    },
+    {
+      "messageId": "ALT_SYS_OT_CTRL_REBOOT_SAFESTOP",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_REBOOT_SAFE_STOP",
+      "alertDefaults": {
+        "alarmCode": "SYS-210",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "detailText", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {detailText}",
+      "sampleArgs": { "controllerModuleId": "BES-001-PLC-PCS", "detailText": "Live reboot of control-critical PLC forced BESS PCS to IDLE." }
+    },
+    {
+      "messageId": "NTC_SYS_OT_PLC_SELFTEST_PASSED",
+      "channel": "NOTICE",
+      "defaultEventType": "OT_CONTROLLER_SELF_TEST",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "channelCount", "kind": "INT" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": {
+        "countParam": "channelCount",
+        "one": "{controllerModuleId}: PLC self-test passed ({channelCount} channel nominal).",
+        "other": "{controllerModuleId}: PLC self-test passed ({channelCount} channels nominal)."
+      },
+      "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH", "channelCount": 6 }
+    },
+    {
+      "messageId": "ALT_SYS_OT_PLC_SELFTEST_ANOMALY",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CONTROLLER_SELF_TEST",
+      "alertDefaults": {
+        "alarmCode": "SYS-212",
+        "defaultSeverity": "ADVISORY",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "anomalyCount", "kind": "INT" },
+        { "name": "softFaultPrefix", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": {
+        "countParam": "anomalyCount",
+        "one": "{controllerModuleId}: PLC self-test flagged {softFaultPrefix}{anomalyCount} sensor anomaly.",
+        "other": "{controllerModuleId}: PLC self-test flagged {softFaultPrefix}{anomalyCount} sensor anomalies."
+      },
+      "sampleArgs": { "controllerModuleId": "TUR-001-PLC-PTCH", "anomalyCount": 2, "softFaultPrefix": "soft logic fault, " }
+    },
+    {
+      "messageId": "ALT_SYS_OT_IDS_SEGMENT_ISOLATED",
+      "channel": "ALERT",
+      "defaultEventType": "OT_IDS_SEGMENT_ISOLATED",
+      "alertDefaults": {
+        "alarmCode": "CYB-215",
+        "defaultSeverity": "WARNING",
+        "originKind": "CONTROLLER_SUPERVISION"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "isolationDetail", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {isolationDetail}",
+      "sampleArgs": { "controllerModuleId": "SUB-001-IDS-GW", "isolationDetail": "Substation OT segment isolated." }
+    },
+    {
+      "messageId": "NTC_SYS_OT_IDS_SEGMENT_RESTORED",
+      "channel": "NOTICE",
+      "defaultEventType": "OT_IDS_SEGMENT_RESTORED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "segmentLabel", "kind": "STRING" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "$target", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: {segmentLabel} OT segment restored online.",
+      "sampleArgs": { "controllerModuleId": "SUB-001-IDS-GW", "segmentLabel": "Substation" }
+    },
+    {
+      "messageId": "MSG_SYS_SENSOR_INSPECTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "SENSOR_INSPECTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "SENS-104"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "teamKey", "kind": "LOCALE_KEY" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "findingKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {@teamKey} visually inspected {sensorName} ({sensorId}). {@findingKey}",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "teamKey": "sensor_team.plant_crew",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "findingKey": "sensor_insp.nominal"
+      }
+    },
+    {
+      "messageId": "MSG_SYS_SENSOR_TESTED_OK",
+      "channel": "MESSAGE",
+      "defaultEventType": "SENSOR_TESTED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "SENS-105"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "teamKey", "kind": "LOCALE_KEY" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {@teamKey} loop-tested {sensorName} ({sensorId}). Signal polling verified.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "teamKey": "sensor_team.plant_crew",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP"
+      }
+    },
+    {
+      "messageId": "ALT_SYS_SENSOR_TEST_HW_PERSISTS",
+      "channel": "ALERT",
+      "defaultEventType": "SENSOR_TESTED",
+      "alertDefaults": {
+        "alarmCode": "SENS-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "teamKey", "kind": "LOCALE_KEY" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {@teamKey} loop-tested {sensorName} ({sensorId}). Hardware fault persists.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "teamKey": "sensor_team.plant_crew",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP"
+      }
+    },
+    {
+      "messageId": "MSG_SYS_SENSOR_SERVICED_REPLACED",
+      "channel": "MESSAGE",
+      "defaultEventType": "SENSOR_SERVICED_REPLACED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "@sender.field_ops",
+        "referenceCode": "SENS-103"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "teamKey", "kind": "LOCALE_KEY" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {@teamKey} calibrated/replaced {sensorName} ({sensorId}). Service interval reset and telemetry verified nominal.",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "teamKey": "sensor_team.plant_crew",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP"
+      }
+    },
+    {
+      "messageId": "NTC_SYS_SENSOR_REBOOT_INITIATED",
+      "channel": "NOTICE",
+      "defaultEventType": "SENSOR_REBOOT_INITIATED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: Remote SCADA reboot started on {sensorName} ({sensorId}).",
+      "sampleArgs": { "hostId": "TUR-001", "sensorName": "Gearbox Sump Oil Temperature", "sensorId": "TUR-001-OIL-TEMP" }
+    },
+    {
+      "messageId": "ALT_SYS_SENSOR_REBOOT_HW_PERSISTS",
+      "channel": "ALERT",
+      "defaultEventType": "SENSOR_REBOOT_HARDWARE_FAULT_PERSISTS",
+      "alertDefaults": {
+        "alarmCode": "SENS-202",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} ({sensorId}) reboot complete. Hardware fault persists.",
+      "sampleArgs": { "hostId": "TUR-001", "sensorName": "Gearbox Sump Oil Temperature", "sensorId": "TUR-001-OIL-TEMP" }
+    },
+    {
+      "messageId": "NTC_SYS_SENSOR_REBOOT_COMPLETED",
+      "channel": "NOTICE",
+      "defaultEventType": "SENSOR_REBOOT_COMPLETED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OPERATIONAL",
+        "defaultActorKind": "SCADA_SYSTEM"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "outcomeKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} ({sensorId}) reboot complete. {@outcomeKey}",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "outcomeKey": "sensor_reboot.comms_restored"
+      }
+    },
+    {
+      "messageId": "ALT_SYS_SENSOR_HEALTH_DEGRADED",
+      "channel": "ALERT",
+      "defaultEventType": "SENSOR_HEALTH_DEGRADED",
+      "alertDefaults": {
+        "alarmCode": "SENS-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} ({sensorId}) signal quality degraded / calibration drift detected.",
+      "sampleArgs": { "hostId": "TUR-001", "sensorName": "Gearbox Sump Oil Temperature", "sensorId": "TUR-001-OIL-TEMP" }
+    },
+    {
+      "messageId": "ALT_SYS_SENSOR_SOFT_GLITCH",
+      "channel": "ALERT",
+      "defaultEventType": "SENSOR_SOFT_GLITCH",
+      "alertDefaults": {
+        "alarmCode": "SENS-201",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} ({sensorId}) telemetry comms timeout. No response from sensor.",
+      "sampleArgs": { "hostId": "TUR-001", "sensorName": "Gearbox Sump Oil Temperature", "sensorId": "TUR-001-OIL-TEMP" }
+    },
+    {
+      "messageId": "ALT_SYS_SENSOR_HARDWARE_FAILED",
+      "channel": "ALERT",
+      "defaultEventType": "SENSOR_HARDWARE_FAILED",
+      "alertDefaults": {
+        "alarmCode": "SENS-401",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorName", "kind": "STRING" },
+        { "name": "sensorId", "kind": "ENTITY_ID" },
+        { "name": "failureDetailKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: {sensorName} ({sensorId}) {@failureDetailKey}",
+      "sampleArgs": {
+        "hostId": "TUR-001",
+        "sensorName": "Gearbox Sump Oil Temperature",
+        "sensorId": "TUR-001-OIL-TEMP",
+        "failureDetailKey": "sensor_fail.critical"
+      }
+    },
+    {
+      "messageId": "NTC_UI_CMD_TURBINE_SPIN_UP",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": { "noticeTag": "COMMAND", "noticePriority": "OP_LOG", "defaultActorKind": "OPERATOR" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Spin-Up / Start Activated.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_TURBINE_SPIN_DOWN_PARK",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": { "noticeTag": "COMMAND", "noticePriority": "OP_LOG", "defaultActorKind": "OPERATOR" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Spin-Down / Park Activated.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_TURBINE_DERATE_CAP",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": { "noticeTag": "ADJUSTMENT", "noticePriority": "OP_LOG", "defaultActorKind": "OPERATOR" },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "capPct", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Output derate ceiling set to {capPct}%.",
+      "sampleArgs": { "targetId": "TUR-001", "capPct": "80" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_BREAKER_ISOLATE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": { "noticeTag": "COMMAND", "noticePriority": "OP_LOG", "defaultActorKind": "OPERATOR" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Breaker Open / Electrical Isolation Activated.",
+      "sampleArgs": { "targetId": "FDR-001" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_BREAKER_RESTORE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": { "noticeTag": "COMMAND", "noticePriority": "OP_LOG", "defaultActorKind": "OPERATOR" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Breaker Close / Re-Energize Activated.",
+      "sampleArgs": { "targetId": "FDR-001" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_SIMPLE_ACTION",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "COMMAND",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR",
+        "allowDynamicClassification": true
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: {@actionKey}",
+      "sampleArgs": { "targetId": "TUR-001", "actionKey": "op_cmd.plc_reboot" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_VALUE_SET",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR",
+        "allowDynamicClassification": true
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "settingKey", "kind": "LOCALE_KEY" },
+        { "name": "value", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: {@settingKey} {value}.",
+      "sampleArgs": { "targetId": "BES-001", "settingKey": "op_set.bess_pcs_mode", "value": "CHARGE_ARBITRAGE" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_CTRL_ACTION",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "COMMAND",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" },
+        { "name": "controllerId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: {@actionKey} {controllerId}.",
+      "sampleArgs": { "targetId": "TUR-001", "actionKey": "op_ctrl.reboot", "controllerId": "TUR-001-PLC-PTCH" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_CTRL_PARAM",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "COMMAND",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" },
+        { "name": "value", "kind": "STRING" },
+        { "name": "controllerId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: {@actionKey} {value} on {controllerId}.",
+      "sampleArgs": { "targetId": "FNC-001", "actionKey": "op_ctrl_p.pids_bypass", "value": "true", "controllerId": "FNC-001-PIDS-PNL" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_WORK_ORDER_ACTION",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "workOrderId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: Work order {workOrderId} {@actionKey}.",
+      "sampleArgs": { "targetId": "TUR-001", "workOrderId": "WO-0042", "actionKey": "op_wo.approve" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_WORK_ORDER_PRIORITY",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "workOrderId", "kind": "ENTITY_ID" },
+        { "name": "priority", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: Work order {workOrderId} priority updated to {priority}.",
+      "sampleArgs": { "targetId": "TUR-001", "workOrderId": "WO-0042", "priority": "URGENT" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_WORK_ORDER_CREATED",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "workType", "kind": "STRING" },
+        { "name": "subsystem", "kind": "STRING" },
+        { "name": "schedulingMode", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: Work order submitted ({workType}, {subsystem}, {schedulingMode}).",
+      "sampleArgs": { "targetId": "TUR-001", "workType": "CORRECTIVE", "subsystem": "GEARBOX", "schedulingMode": "PLANNED" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_INSPECTION_BOOKED",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "WORK_ORDER",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "subsystem", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: Field inspection booked ({subsystem}).",
+      "sampleArgs": { "targetId": "TUR-001", "subsystem": "NACELLE" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_EMERGENCY_DISPATCHED",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "PLANT_STATE",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "OPERATOR"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "agency", "kind": "STRING" },
+        { "name": "role", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: Emergency Services ({agency} / {role}) dispatched.",
+      "sampleArgs": { "targetId": "TUR-001", "agency": "FIRE", "role": "BRUSH_UNIT" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_DEBUG_OVERRIDE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "DEBUG_TOOLS"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" },
+        { "name": "value", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: [DEBUG] {@actionKey} {value}.",
+      "sampleArgs": { "targetId": "SITE", "actionKey": "op_dbg.weather", "value": "STORM" }
+    },
+    {
+      "messageId": "NTC_UI_CMD_DEBUG_TARGET_OVERRIDE",
+      "channel": "NOTICE",
+      "defaultEventType": "OPERATOR_COMMAND_DISPATCHED",
+      "noticeDefaults": {
+        "noticeTag": "ADJUSTMENT",
+        "noticePriority": "OP_LOG",
+        "defaultActorKind": "DEBUG_TOOLS"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "actionKey", "kind": "LOCALE_KEY" },
+        { "name": "subjectId", "kind": "ENTITY_ID" },
+        { "name": "action", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{targetId}: [DEBUG] {@actionKey} {subjectId}: {action}.",
+      "sampleArgs": { "targetId": "TUR-001", "actionKey": "op_dbg_t.sensor", "subjectId": "TUR-001-OIL-LVL", "action": "FAIL" }
+    },
+    {
+      "messageId": "NTC_UI_DEBUG_CLOCK_JUMP",
+      "channel": "NOTICE",
+      "defaultEventType": "DEBUG_CLOCK_JUMPED",
+      "noticeDefaults": { "noticeTag": "ADJUSTMENT", "noticePriority": "OP_LOG", "defaultActorKind": "DEBUG_TOOLS" },
+      "requiredParams": [
+        { "name": "hoursDelta", "kind": "NUMBER", "format": "1" },
+        { "name": "dayNumber", "kind": "INT" }
+      ],
+      "template": "[DEBUG] Fast-forwarded clock by +{hoursDelta:1} hours to Day {dayNumber}.",
+      "sampleArgs": { "hoursDelta": 24.0, "dayNumber": 2 }
+    }
+  ]
+}

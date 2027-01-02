@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -116,7 +117,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             Payload: new Dictionary<string, string> { ["action"] = "INJECT_NUISANCE", ["zoneId"] = "FNC-001" }));
 
         var snap = await session.StepOnceAsync();
-        Assert.Contains(snap.ActiveAlarms, static e => e.AlarmCode == "SEC-201" && e.Severity == AlarmSeverity.WARNING);
+        Assert.Contains(snap.ActiveAlerts, static e => e.AlarmCode == "SEC-201" && e.Severity == AlarmSeverity.WARNING);
         Assert.Equal(1, session.SpeedMultiplier); // Benign nuisance WARNING triggers normal 1X auto-slowdown!
 
         var westPids = ScadaSensorStatusBuilder.FindSensorById(snap, "FNC-001-PIDS");
@@ -137,7 +138,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         {
             await session.StepOnceAsync();
         }
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static e => e.AlarmCode == "AUTH-201" && e.EventType == "AUTHORITY_FALSE_DISPATCH_WARNING");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, static e => e.AlarmCode == "AUTH-201" && e.EventType == "AUTHORITY_FALSE_DISPATCH_WARNING");
 
         // Operator can silence SEC-201 on FNC-001-PIDS cleanly, preventing further 1X slowdowns on that nuisance!
         Assert.True(session.SetOemSensorAlertSilenced("FNC-001-PIDS", "SEC-201", true));
@@ -192,8 +193,8 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         var t1 = afterVand.TurbineFleet.Turbines.First(t => t.TurbineId == "TUR-001");
         Assert.Equal(TurbineOperationalState.FAULT_TRIP, t1.OperationalState);
         Assert.Equal(SecuritySensorStatus.DOOR_FORCED, t1.SafeSecurityPacs.SecurityStatus);
-        Assert.Contains(afterVand.ActiveAlarms, static e => e.AlarmCode == "SEC-408");
-        Assert.Contains(afterVand.ActiveAlarms, static e => e.EventType == "SECURITY_VANDALISM_DAMAGE");
+        Assert.Contains(afterVand.ActiveAlerts, static e => e.AlarmCode == "SEC-408");
+        Assert.Contains(afterVand.ActiveAlerts, static e => e.EventType == "SECURITY_VANDALISM_DAMAGE");
         Assert.Contains(afterVand.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.ForensicEvidencePending && i.EstimatedLossUsd >= 12_000.0);
 
         double cashAfterVandalism = afterVand.PlantBessGrid.CashBalanceUsd;
@@ -215,8 +216,8 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
         }
 
         var postInv = session.CurrentSnapshot;
-        Assert.DoesNotContain(postInv.ActiveAlarms, static e => e.AlarmCode == "AUTH-201" || e.AlarmCode == "AUTH-401");
-        Assert.Contains(postInv.ActiveAlarms, static e => e.AlarmCode == "POL-201" && e.EventType == "POLICE_FORENSIC_REPORT");
+        Assert.DoesNotContain(postInv.ActiveAlerts, static e => e.AlarmCode == "AUTH-201" || e.AlarmCode == "AUTH-401");
+        Assert.Contains(postInv.ActiveMessages, static e => e.AlarmCode == "POL-201" && e.EventType == "POLICE_FORENSIC_REPORT");
         Assert.True(postInv.WeatherSite.SafeSiteSecurity.TotalForensicRecoveries >= 1);
         Assert.True(postInv.PlantBessGrid.CashBalanceUsd > cashAfterVandalism + 5_000.0);
     }
@@ -241,7 +242,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             Payload: new Dictionary<string, string> { ["action"] = "TRIGGER_TUNNELING", ["zoneId"] = "FNC-001" }));
 
         var snap = await session.StepOnceAsync();
-        Assert.Contains(snap.ActiveAlarms, static e => e.AlarmCode == "SEC-215");
+        Assert.Contains(snap.ActiveAlerts, static e => e.AlarmCode == "SEC-215");
         Assert.Equal("MOTION ALERT", ScadaSensorStatusBuilder.FindSensorById(snap, "FNC-001-SEISMIC")!.StatusLabel);
 
         // 2. Lateral OT-IDS cybersecurity probe triggers CYB-201 (Admin), CYB-202 (Substation), CYB-203 (BESS)
@@ -256,9 +257,9 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
 
         await session.StepOnceAsync();
         var afterCyber = await session.StepOnceAsync();
-        Assert.Contains(afterCyber.ActiveAlarms, static e => e.AlarmCode == "CYB-201");
-        Assert.Contains(afterCyber.ActiveAlarms, static e => e.AlarmCode == "CYB-202");
-        Assert.Contains(afterCyber.ActiveAlarms, static e => e.AlarmCode == "CYB-203");
+        Assert.Contains(afterCyber.ActiveAlerts, static e => e.AlarmCode == "CYB-201");
+        Assert.Contains(afterCyber.ActiveAlerts, static e => e.AlarmCode == "CYB-202");
+        Assert.Contains(afterCyber.ActiveAlerts, static e => e.AlarmCode == "CYB-203");
 
         // 3. Biometric reader taken offline makes Admin HQ door breachable immediately (SEC-405)
         session.SubmitCommand(new CommandEnvelope(
@@ -280,7 +281,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             CommandType: CommandType.DEBUG_SECURITY_OVERRIDE,
             Payload: new Dictionary<string, string> { ["action"] = "TRIGGER_ADMIN_BREACH" }));
         var afterAdmin = await session.StepOnceAsync();
-        Assert.Contains(afterAdmin.ActiveAlarms, static e => e.AlarmCode == "SEC-405");
+        Assert.Contains(afterAdmin.ActiveAlerts, static e => e.AlarmCode == "SEC-405");
 
         // 4. Armed assault activates ShelterInPlaceActive (SEC-902) and Police Squad lifts lockdown cleanly (POL-101)
         session.SubmitCommand(new CommandEnvelope(
@@ -294,7 +295,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
 
         var assaultSnap = await session.StepOnceAsync();
         Assert.True(assaultSnap.WeatherSite.SafeSiteSecurity.ShelterInPlaceActive);
-        Assert.Contains(assaultSnap.ActiveAlarms, static e => e.AlarmCode == "SEC-902" && e.Severity == AlarmSeverity.EMERGENCY);
+        Assert.Contains(assaultSnap.ActiveAlerts, static e => e.AlarmCode == "SEC-902" && e.Severity == AlarmSeverity.EMERGENCY);
 
         session.SubmitCommand(new CommandEnvelope(
             CommandId: "pol-squad-clear",
@@ -354,7 +355,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
                 debugUiEnabled: true);
 
             var firstSnap = await session.StepOnceAsync();
-            Assert.Contains(firstSnap.ActiveAlarms, static e => e.AlarmCode == "THRM-402");
+            Assert.Contains(firstSnap.ActiveAlerts, static e => e.AlarmCode == "THRM-402");
             Assert.True(firstSnap.PlantBessGrid.SafeSubstationTelemetry.BessThermalCamMaxTempC >= 68.0);
 
             double initialSentiment = session.GetDebugHiddenDiagnostics()!.PublicSentimentScore;
@@ -450,7 +451,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
                 break;
             }
         }
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.AlarmCode == "SEC-104" && a.EventType == "SECURITY_PATROL_ALL_CLEAR");
+        Assert.Contains(session.CurrentSnapshot.ActiveMessages, static a => a.AlarmCode == "SEC-104" && a.EventType == "SECURITY_PATROL_ALL_CLEAR");
 
         // 3. Security Sensor Test & Physical Inspection on FNC-001 with FNC-001-RADAR FAILED:
         //    Must fire live [TEST] alarms for healthy FNC-001-PIDS (SEC-201) & FNC-001-SEISMIC (SEC-215),
@@ -491,10 +492,10 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             }
         }
         var afterTest = session.CurrentSnapshot;
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && a.Summary.Contains("[TEST]"));
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && a.Summary.Contains("[TEST]"));
-        Assert.DoesNotContain(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-213");
-        Assert.Contains(afterTest.ActiveAlarms, static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT" && a.AlarmCode == "SEC-210" && a.Summary.Contains("FNC-001-RADAR"));
+        Assert.Contains(afterTest.ActiveAlerts, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-201" && MessageCatalog.Default.FormatSummary(a).Contains("[TEST]"));
+        Assert.Contains(afterTest.ActiveAlerts, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-215" && MessageCatalog.Default.FormatSummary(a).Contains("[TEST]"));
+        Assert.DoesNotContain(afterTest.ActiveAlerts, static a => a.EventType == "SECURITY_SENSOR_LIVE_TEST_TRIGGERED" && a.AlarmCode == "SEC-213");
+        Assert.Contains(afterTest.ActiveAlerts, static a => a.EventType == "SECURITY_TEST_INSPECTION_REPORT" && a.AlarmCode == "SEC-210" && MessageCatalog.Default.FormatSummary(a).Contains("FNC-001-RADAR"));
         var radarAfterTest = afterTest.WeatherSite.SensorHealth!.First(s => s.SensorId == "FNC-001-RADAR");
         Assert.True(radarAfterTest.HardwareFaultActive, "Security Test & Inspection must NOT auto-repair failed sensors — separate repair WO required!");
 
@@ -543,7 +544,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             CommandType: CommandType.CANCEL_WORK_ORDER,
             Payload: new Dictionary<string, string> { ["workOrderId"] = sentryOrder.WorkOrderId }));
         var afterCancelAttempt = await session.StepOnceAsync();
-        Assert.Contains(afterCancelAttempt.ActiveAlarms, static a => a.EventType == "WORK_ORDER_CANCEL_REJECTED" && a.AlarmCode == "WO-202");
+        Assert.Contains(afterCancelAttempt.ActiveAlerts, static a => a.EventType == "WORK_ORDER_CANCEL_REJECTED" && a.AlarmCode == "WO-202");
         Assert.NotEqual(WorkOrderStatus.CANCELLED, afterCancelAttempt.WorkEmergency.WorkOrders!.First(o => o.WorkOrderId == sentryOrder.WorkOrderId).Status);
 
         // Advance until Sentry is IN_PROGRESS (up to 45m emergency mobilization + 2 ticks), then inject an intrusion on FNC-001!
@@ -573,7 +574,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             }));
         await session.StepOnceAsync();
         await session.StepOnceAsync();
-        Assert.Contains(session.CurrentSnapshot.ActiveAlarms, static a => a.EventType == "SENTRY_INTRUDER_DETERRED" && a.AlarmCode == "SEC-210");
+        Assert.Contains(session.CurrentSnapshot.ActiveAlerts, static a => a.EventType == "SENTRY_INTRUDER_DETERRED");
         Assert.DoesNotContain(session.CurrentSnapshot.WeatherSite.SafeSiteSecurity.ActiveIncidents, static i => i.Unresolved);
 
         // Complete the full 3-hour (180-tick) sentry shift + return transit to bay and verify crew enters longer post-sentry recovery cooldown!
@@ -604,7 +605,7 @@ public sealed class SecuritySensorsAndPoliceDispatchTests
             Payload: new Dictionary<string, string> { ["action"] = "INJECT_NUISANCE", ["zoneId"] = "FNC-001" }));
 
         var snap = await session.StepOnceAsync();
-        var pidsAlarms = snap.ActiveAlarms
+        var pidsAlarms = snap.ActiveAlerts
             .Where(static a => a.AlarmCode is "SEC-201" or "SEC-202")
             .ToList();
         Assert.NotEmpty(pidsAlarms);

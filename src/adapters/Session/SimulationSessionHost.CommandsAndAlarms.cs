@@ -34,19 +34,16 @@ public sealed partial class SimulationSessionHost
 
             lock (_bufferLock)
             {
-                AppendOperationalLogLocked(
-                    tick: _currentSnapshot.Tick,
-                    dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                    minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.OPERATOR_NOTE,
-                    actor: "Operator Note",
-                    targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
-                    summary: noteText.Trim());
-
-                _currentSnapshot = _currentSnapshot with
-                {
-                    OperationalLog = _operationalLog.ToList()
-                };
+                string target = string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId;
+                IngestPlayerEventLocked(
+                    ScadaEventEmitter.SessionUi.EmitNtcUiOperatorNote(
+                        sourceEngine: EngineId.PLANT_BESS_GRID,
+                        eventId: $"ntc-note-{Interlocked.Increment(ref _logSequence)}",
+                        tick: _currentSnapshot.Tick,
+                        targetEntityId: target,
+                        noteText: noteText.Trim()),
+                    out _);
+                _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
             }
 
             SnapshotUpdated?.Invoke(_currentSnapshot);
@@ -58,75 +55,25 @@ public sealed partial class SimulationSessionHost
             lock (_bufferLock)
             {
                 long ackTick = _currentSnapshot.Tick;
-                string opLogSummary;
                 if (command.Payload.TryGetValue("eventId", out string? eventId) && !string.IsNullOrWhiteSpace(eventId))
                 {
-                    var match = _activeAlarms.FirstOrDefault(a => a.EventId == eventId);
-                    if (match is not null)
-                    {
-                        _activeAlarms.Remove(match);
-                        _acknowledgedAlarms.Insert(0, new AcknowledgedAlarmRecord(match, ackTick));
-                    }
-                    opLogSummary = $"Acknowledged SCADA alarm ({eventId}).";
+                    var single = new HashSet<string>(StringComparer.Ordinal) { eventId.Trim() };
+                    ShelveOrArchiveByIdsLocked(single, shelveAllAlerts: false, archiveAllMessages: false, ackTick);
                 }
                 else if (command.Payload.TryGetValue("eventIds", out string? rawEventIds) && !string.IsNullOrWhiteSpace(rawEventIds))
                 {
                     var targetIds = rawEventIds
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .ToHashSet(StringComparer.Ordinal);
-                    int ackedCount = 0;
-                    for (int i = _activeAlarms.Count - 1; i >= 0; i--)
-                    {
-                        if (targetIds.Contains(_activeAlarms[i].EventId))
-                        {
-                            _acknowledgedAlarms.Insert(0, new AcknowledgedAlarmRecord(_activeAlarms[i], ackTick));
-                            _activeAlarms.RemoveAt(i);
-                            ackedCount++;
-                        }
-                    }
-                    opLogSummary = $"Acknowledged {ackedCount} visible SCADA alarm(s).";
-                }
-                else if (_activeAlarms.Count > 0)
-                {
-                    // Move all active alarms to acknowledged history preserving newest-first order.
-                    for (int i = _activeAlarms.Count - 1; i >= 0; i--)
-                    {
-                        _acknowledgedAlarms.Insert(0, new AcknowledgedAlarmRecord(_activeAlarms[i], ackTick));
-                    }
-
-                    _activeAlarms.Clear();
-                    opLogSummary = "Acknowledged all active SCADA alarms.";
+                    ShelveOrArchiveByIdsLocked(targetIds, shelveAllAlerts: false, archiveAllMessages: false, ackTick);
                 }
                 else
                 {
-                    opLogSummary = "Acknowledged all active SCADA alarms.";
+                    ShelveOrArchiveByIdsLocked(null, shelveAllAlerts: true, archiveAllMessages: false, ackTick);
                 }
 
-                if (_acknowledgedAlarms.Count > MaxRetainedAcknowledgedAlarms)
-                {
-                    _acknowledgedAlarms.RemoveRange(MaxRetainedAcknowledgedAlarms, _acknowledgedAlarms.Count - MaxRetainedAcknowledgedAlarms);
-                }
-
-                AppendOperationalLogLocked(
-                    tick: _currentSnapshot.Tick,
-                    dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                    minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.COMMAND,
-                    actor: "Operator",
-                    targetEntityId: "SCADA-ALARMS",
-                    summary: opLogSummary);
-
-                _currentSnapshot = _currentSnapshot with
-                {
-                    ActiveAlarms = _activeAlarms.ToList(),
-                    AcknowledgedAlarms = _acknowledgedAlarms.ToList(),
-                    OperationalLog = _operationalLog.ToList(),
-                    PlantKpis = _currentSnapshot.PlantKpis with
-                    {
-                        ActiveAlarmCount = _activeAlarms.Count,
-                        CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                };
+                // Silent inbox disposition update: relies on inboxState + shelvedAtTick / archivedAtTick (zero OP_LOG noise).
+                _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
             }
 
             SnapshotUpdated?.Invoke(_currentSnapshot);
@@ -149,89 +96,23 @@ public sealed partial class SimulationSessionHost
 
             lock (_bufferLock)
             {
-                string targetEntity = "SCADA-ALARMS";
-                string logSummary;
-
-                if (restoreAll)
+                HashSet<string>? targetIds = null;
+                if (hasBatch)
                 {
-                    int restoredCount = 0;
-                    for (int i = _acknowledgedAlarms.Count - 1; i >= 0; i--)
-                    {
-                        var alarm = _acknowledgedAlarms[i].Alarm;
-                        if (_activeAlarms.All(a => a.EventId != alarm.EventId))
-                        {
-                            _activeAlarms.Insert(0, alarm);
-                        }
-                        restoredCount++;
-                    }
-                    _acknowledgedAlarms.Clear();
-                    logSummary = $"Restored {restoredCount} shelved/archived item(s) from History.";
-                }
-                else if (hasBatch)
-                {
-                    var targetIds = rawEventIds!
+                    targetIds = rawEventIds!
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                         .ToHashSet(StringComparer.Ordinal);
-                    int restoredCount = 0;
-                    for (int i = _acknowledgedAlarms.Count - 1; i >= 0; i--)
-                    {
-                        var alarm = _acknowledgedAlarms[i].Alarm;
-                        if (!targetIds.Contains(alarm.EventId)) continue;
-                        _acknowledgedAlarms.RemoveAt(i);
-                        if (_activeAlarms.All(a => a.EventId != alarm.EventId))
-                        {
-                            _activeAlarms.Insert(0, alarm);
-                        }
-                        restoredCount++;
-                    }
-                    logSummary = $"Restored {restoredCount} item(s) from History.";
                 }
-                else
+                else if (hasSingle)
                 {
-                    var match = _acknowledgedAlarms.FirstOrDefault(a => a.Alarm.EventId == eventId);
-                    if (match is null)
-                    {
-                        logSummary = string.Empty;
-                    }
-                    else
-                    {
-                        _acknowledgedAlarms.Remove(match);
-                        if (_activeAlarms.All(a => a.EventId != match.Alarm.EventId))
-                        {
-                            _activeAlarms.Insert(0, match.Alarm);
-                        }
-                        targetEntity = string.IsNullOrWhiteSpace(match.Alarm.TargetEntityId) ? "PLANT-WIDE" : match.Alarm.TargetEntityId;
-                        logSummary = $"Restored acknowledged alarm [{match.Alarm.AlarmCode ?? "EVT"}] back to Active SCADA Alarms.";
-                    }
+                    targetIds = new HashSet<string>(StringComparer.Ordinal) { eventId!.Trim() };
                 }
 
-                if (_activeAlarms.Count > MaxRetainedAlarms)
+                int restored = RestoreFromHistoryLocked(targetIds, restoreAll);
+                if (restored > 0)
                 {
-                    _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                }
-
-                if (!string.IsNullOrEmpty(logSummary))
-                {
-                    AppendOperationalLogLocked(
-                        tick: _currentSnapshot.Tick,
-                        dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                        minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                        category: OperationalLogCategory.COMMAND,
-                        actor: "Operator",
-                        targetEntityId: targetEntity,
-                        summary: logSummary);
-
-                    _currentSnapshot = _currentSnapshot with
-                    {
-                        ActiveAlarms = _activeAlarms.ToList(),
-                        AcknowledgedAlarms = _acknowledgedAlarms.ToList(),
-                        OperationalLog = _operationalLog.ToList(),
-                        PlantKpis = _currentSnapshot.PlantKpis with
-                        {
-                            ActiveAlarmCount = _activeAlarms.Count,
-                            CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                        }
-                    };
+                    // Silent inbox disposition restore: clears shelvedAtTick / archivedAtTick (zero OP_LOG noise).
+                    _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
                 }
             }
 
@@ -239,51 +120,33 @@ public sealed partial class SimulationSessionHost
             return new CommandValidationResult(true);
         }
 
-        // Record every operator/automation command in the Operational Log immediately when dispatched!
-        // For PLANT_EMERGENCY_STOP and EMERGENCY_STOP_TURBINE, also raise the canonical EMERG-400 / EMERG-401
-        // alarm immediately at t = 0 ms so SCADA Alarms and audible alert cues fire simultaneously (even while paused),
-        // and deduplicate the engine's matching event on the next tick.
+        // Record simulation-state-mutating commands in the OP_LOG Notice queue immediately when dispatched
+        // (excluding LOTO commands which log via authoritative engine LOTO-101/104 notices, UI ack/dismiss clicks,
+        // and hidden Chaos debug triggers).
         EventEnvelope? immediateEmergencyAlarm = null;
         bool slowedTo1xImmediate = false;
         lock (_bufferLock)
         {
-            // Deduplicate LOTO-101/LOTO-104 against the authoritative engine completion event so LOTO logs once (Playtest #6/#22).
-            if (command.CommandType is not (CommandType.ENGAGE_TURBINE_LOTO
-                or CommandType.REMOVE_TURBINE_LOTO
-                or CommandType.ENGAGE_ELECTRICAL_LOTO
-                or CommandType.REMOVE_ELECTRICAL_LOTO))
+            var opLogNotice = TryBuildDispatchedCommandOpLogNotice(
+                command,
+                _currentSnapshot.Tick,
+                Interlocked.Increment(ref _logSequence));
+            if (opLogNotice is not null)
             {
-                var (cat, summary) = DescribeDispatchedCommand(command);
-                AppendOperationalLogLocked(
-                    tick: _currentSnapshot.Tick,
-                    dayNumber: _currentSnapshot.WeatherSite.DayNumber,
-                    minuteOfDay: _currentSnapshot.WeatherSite.MinuteOfDay,
-                    category: cat,
-                    actor: command.Issuer == CommandIssuer.PLAYER_OPERATOR ? "Operator" : command.Issuer.ToString(),
-                    targetEntityId: string.IsNullOrWhiteSpace(command.TargetEntityId) ? "PLANT-WIDE" : command.TargetEntityId,
-                    summary: summary);
+                IngestPlayerEventLocked(opLogNotice, out _);
             }
 
             if (command.CommandType == CommandType.PLANT_EMERGENCY_STOP
                 && !_currentSnapshot.PlantBessGrid.PlantEmergencyActive
                 && !_pendingImmediatePlantEmergencyAlarm)
             {
-                immediateEmergencyAlarm = new EventEnvelope(
-                    EventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
-                    Tick: _currentSnapshot.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_SHUTDOWN_INITIATED",
-                    Severity: AlarmSeverity.EMERGENCY,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-400",
-                    Summary: "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi));
-                _activeAlarms.Insert(0, immediateEmergencyAlarm);
-                if (_activeAlarms.Count > MaxRetainedAlarms)
-                {
-                    _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                }
+                var rawEmerg = ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyShutdownInitiated(
+                    eventId: $"plant-emerg-init-t{_currentSnapshot.Tick}",
+                    tick: _currentSnapshot.Tick,
+                    targetEntityId: "SUB-001",
+                    controllerModuleId: PlantControllerIds.SubIedPoi,
+                    metadata: OtMetadata.ForController(PlantControllerIds.SubIedPoi));
+                immediateEmergencyAlarm = IngestPlayerEventLocked(rawEmerg, out _);
                 _sensorAlertHistory.RecordEvent(
                     immediateEmergencyAlarm,
                     _currentSnapshot.WeatherSite.DayNumber,
@@ -312,26 +175,17 @@ public sealed partial class SimulationSessionHost
                     && !targetUnit.NacelleFireActive
                     && !_pendingImmediateUnitEmergencyAlarms.Contains(targetUnit.TurbineId))
                 {
-                    immediateEmergencyAlarm = new EventEnvelope(
-                        EventId: $"emerg-401-init-{targetUnit.TurbineId}-t{_currentSnapshot.Tick}",
-                        Tick: _currentSnapshot.Tick,
-                        SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                        TargetEntityId: targetUnit.TurbineId,
-                        EventType: "TURBINE_EMERGENCY_STOP_LOCKOUT",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EMERG-401",
-                        Summary: "Unit Emergency Stop safety lockout active. Complete mandatory safety inspection, brake/drivetrain repair, and SYS ARM before returning unit to service.",
-                        Metadata: new Dictionary<string, string>
+                    var rawUnitEmerg = ScadaEventEmitter.Turbine.EmitAltTurbEmergencyStopLockout(
+                        eventId: $"emerg-401-init-{targetUnit.TurbineId}-t{_currentSnapshot.Tick}",
+                        tick: _currentSnapshot.Tick,
+                        targetEntityId: targetUnit.TurbineId,
+                        unitId: targetUnit.TurbineId,
+                        metadata: new Dictionary<string, string>
                         {
                             ["commandSource"] = "UNIT EMERGENCY",
                             ["sensorSource"] = $"Safety Interlock & E-Stop Panel ({targetUnit.TurbineId})"
                         });
-                    _activeAlarms.Insert(0, immediateEmergencyAlarm);
-                    if (_activeAlarms.Count > MaxRetainedAlarms)
-                    {
-                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                    }
+                    immediateEmergencyAlarm = IngestPlayerEventLocked(rawUnitEmerg, out _);
                     _sensorAlertHistory.RecordEvent(
                         immediateEmergencyAlarm,
                         _currentSnapshot.WeatherSite.DayNumber,
@@ -376,52 +230,29 @@ public sealed partial class SimulationSessionHost
                         ? $"{Math.Max(1.0, minD * leadScale):F1}-{Math.Max(Math.Max(1.0, minD * leadScale), maxD * leadScale):F1}"
                         : $"{minD}-{maxD}";
 
-                    immediateEmergencyAlarm = new EventEnvelope(
-                        EventId: $"crew-posted-init-{unitCode}-t{snap.Tick}",
-                        Tick: snap.Tick,
-                        SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
-                        TargetEntityId: unitCode,
-                        EventType: "CREW_POSITION_POSTED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "CREW-107",
-                        Summary: $"OPS: Open position posted for {tierTitle} ({unitCode}). Escrow: ${escrowedUsd:N0}. Estimated arrival: {leadText} days. Payroll on arrival: ${hourlyPayrollUsd:F0}/hr.",
-                        Metadata: new Dictionary<string, string>
+                    var rawPosted = ScadaEventEmitter.WorkEmergency.EmitMsgWorkOpenPositionPosted(
+                        eventId: $"crew-posted-init-{unitCode}-t{snap.Tick}",
+                        tick: snap.Tick,
+                        targetEntityId: unitCode,
+                        tierTitle: tierTitle,
+                        unitCode: unitCode,
+                        escrowUsd: escrowedUsd,
+                        leadDaysText: leadText,
+                        hourlyPayrollUsd: hourlyPayrollUsd,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Site Operations HR & Shift Desk",
                             ["unitCode"] = unitCode,
                             ["targetTier"] = targetTier.ToString(),
                             ["costUsd"] = escrowedUsd.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         });
-                    _activeAlarms.Insert(0, immediateEmergencyAlarm);
-                    if (_activeAlarms.Count > MaxRetainedAlarms)
-                    {
-                        _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-                    }
-                    _sensorAlertHistory.RecordEvent(
-                        immediateEmergencyAlarm,
-                        snap.WeatherSite.DayNumber,
-                        snap.WeatherSite.MinuteOfDay);
+                    immediateEmergencyAlarm = IngestPlayerEventLocked(rawPosted, out _);
                     _pendingImmediateOpenPositionUnitCodes.Add(unitCode);
                     _pendingImmediateOpenPositionEventIds[unitCode] = immediateEmergencyAlarm.EventId;
                 }
             }
 
-            _currentSnapshot = immediateEmergencyAlarm is not null
-                ? _currentSnapshot with
-                {
-                    ActiveAlarms = _activeAlarms.ToList(),
-                    OperationalLog = _operationalLog.ToList(),
-                    PlantKpis = _currentSnapshot.PlantKpis with
-                    {
-                        ActiveAlarmCount = _activeAlarms.Count,
-                        CriticalAlarmCount = _activeAlarms.Count(a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                }
-                : _currentSnapshot with
-                {
-                    OperationalLog = _operationalLog.ToList()
-                };
+            _currentSnapshot = ApplyCachedEventQueuesToSnapshotLocked(_currentSnapshot);
         }
 
         var effectiveCommand = _orchestrator.EnqueueCommandForNextTick(command);
@@ -533,9 +364,6 @@ public sealed partial class SimulationSessionHost
             IngestOrchestratorReport(
                 report,
                 out var historianCopy,
-                out var alarmsCopy,
-                out var ackCopy,
-                out var opLogCopy,
                 out var autoSlowTrigger,
                 out bool customInspectionsReset);
 
@@ -553,11 +381,9 @@ public sealed partial class SimulationSessionHost
             {
                 projected = ScadaSnapshotProjector.Project(
                     report.WorldState,
-                    alarmsCopy,
+                    Array.Empty<EventEnvelope>(),
                     report.SupervisionRecords,
                     historianCopy,
-                    ackCopy,
-                    opLogCopy,
                     report.EmittedEvents);
             }
 
@@ -574,20 +400,7 @@ public sealed partial class SimulationSessionHost
             projected = BindLedgerCashBalance(projected);
             lock (_bufferLock)
             {
-                var latestAlarms = _activeAlarms.ToList();
-                var latestAck = _acknowledgedAlarms.ToList();
-                var latestOpLog = _operationalLog.ToList();
-                projected = projected with
-                {
-                    ActiveAlarms = latestAlarms,
-                    AcknowledgedAlarms = latestAck,
-                    OperationalLog = latestOpLog,
-                    PlantKpis = projected.PlantKpis with
-                    {
-                        ActiveAlarmCount = latestAlarms.Count,
-                        CriticalAlarmCount = latestAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                };
+                projected = ApplyCachedEventQueuesToSnapshotLocked(projected);
                 _currentSnapshot = projected;
             }
             _actionButtons.ReconcileSnapshot(projected);
@@ -649,9 +462,6 @@ public sealed partial class SimulationSessionHost
                 IngestOrchestratorReport(
                     report,
                     out var historianCopy,
-                    out var alarmsCopy,
-                    out var ackCopy,
-                    out var opLogCopy,
                     out var autoSlowIgnored,
                     out bool stepCustomReset);
                 if (stepCustomReset)
@@ -664,11 +474,9 @@ public sealed partial class SimulationSessionHost
                 {
                     var candidate = ScadaSnapshotProjector.Project(
                         report.WorldState,
-                        alarmsCopy,
+                        Array.Empty<EventEnvelope>(),
                         report.SupervisionRecords,
                         historianCopy,
-                        ackCopy,
-                        opLogCopy,
                         report.EmittedEvents);
                     if (EvaluateAndApplyCustomSensorAlarms(ref candidate, report.WorldState, ref autoSlowIgnored))
                     {
@@ -681,27 +489,16 @@ public sealed partial class SimulationSessionHost
 
             lock (_bufferLock)
             {
-                AppendOperationalLogLocked(
-                    tick: projected.Tick,
-                    dayNumber: projected.WeatherSite.DayNumber,
-                    minuteOfDay: projected.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.ADJUSTMENT,
-                    actor: "DEBUG_TOOLS",
-                    targetEntityId: "SIM-CLOCK",
-                    summary: $"[DEBUG] Fast-forwarded simulation clock by +{clamped} ticks ({clamped / 60.0:F1} game hours) to Day {projected.WeatherSite.DayNumber}.");
-                var latestAlarms = _activeAlarms.ToList();
-                var latestAck = _acknowledgedAlarms.ToList();
-                projected = projected with
-                {
-                    ActiveAlarms = latestAlarms,
-                    AcknowledgedAlarms = latestAck,
-                    OperationalLog = _operationalLog.ToList(),
-                    PlantKpis = projected.PlantKpis with
-                    {
-                        ActiveAlarmCount = latestAlarms.Count,
-                        CriticalAlarmCount = latestAlarms.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-                    }
-                };
+                IngestPlayerEventLocked(
+                    ScadaEventEmitter.SessionUi.EmitNtcUiDebugClockJump(
+                        sourceEngine: EngineId.WEATHER_SITE,
+                        eventId: $"oplog-{Interlocked.Increment(ref _logSequence)}",
+                        tick: projected.Tick,
+                        targetEntityId: "SIM-CLOCK",
+                        hoursDelta: clamped / 60.0,
+                        dayNumber: projected.WeatherSite.DayNumber),
+                    out _);
+                projected = ApplyCachedEventQueuesToSnapshotLocked(projected);
                 _currentSnapshot = projected;
             }
 
@@ -726,9 +523,6 @@ public sealed partial class SimulationSessionHost
     private void IngestOrchestratorReport(
         TickExecutionReport report,
         out IReadOnlyList<HistorianSample> historianCopy,
-        out IReadOnlyList<EventEnvelope> alarmsCopy,
-        out IReadOnlyList<AcknowledgedAlarmRecord> ackCopy,
-        out IReadOnlyList<OperationalLogEntry> opLogCopy,
         out EventEnvelope? autoSlowTrigger,
         out bool customInspectionsReset)
     {
@@ -788,16 +582,18 @@ public sealed partial class SimulationSessionHost
                         && _pendingImmediateOpenPositionUnitCodes.Remove(ev.TargetEntityId))
                     {
                         _pendingImmediateOpenPositionEventIds.Remove(ev.TargetEntityId);
-                        int existingIdx = _activeAlarms.FindIndex(a =>
-                            string.Equals(a.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
-                            && string.Equals(a.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
+                        int existingIdx = _activeMessages.FindIndex(m =>
+                            string.Equals(m.AlarmCode, "CREW-107", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(m.TargetEntityId, ev.TargetEntityId, StringComparison.OrdinalIgnoreCase));
                         if (existingIdx >= 0)
                         {
-                            _activeAlarms[existingIdx] = _activeAlarms[existingIdx] with
+                            _activeMessages[existingIdx] = _activeMessages[existingIdx] with
                             {
-                                Summary = ev.Summary,
+                                Args = ev.Args,
+                                MessageId = ev.MessageId,
                                 Metadata = ev.Metadata
                             };
+                            BumpHistoryVersionLocked();
                         }
                         continue; // Already raised instantaneously at t = 0 ms; updated in place with exact rolled arrival days.
                     }
@@ -809,49 +605,20 @@ public sealed partial class SimulationSessionHost
                     }
                     if (!IsOemSensorEventSilencedLocked(ev))
                     {
-                        _activeAlarms.Insert(0, ev);
-                        _sensorAlertHistory.RecordEvent(
-                            ev,
-                            report.WorldState.WeatherSite.DayNumber,
-                            report.WorldState.WeatherSite.MinuteOfDay);
-                        if (ev.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
+                        var ingested = IngestPlayerEventLocked(ev, out bool triggersSlow);
+                        if (ingested.Channel == EventChannel.ALERT
+                            || (ingested.Metadata is not null && ingested.Metadata.ContainsKey(EventMetadataKeys.SensorId)))
                         {
-                            autoSlowTrigger = ev;
+                            _sensorAlertHistory.RecordEvent(
+                                ingested,
+                                report.WorldState.WeatherSite.DayNumber,
+                                report.WorldState.WeatherSite.MinuteOfDay);
+                        }
+                        if (triggersSlow && autoSlowTrigger is null)
+                        {
+                            autoSlowTrigger = ingested;
                         }
                     }
-                }
-
-                if (ShouldRecordEventInOperationalLog(ev))
-                {
-                    bool isNonHumanWorkEvent = ev.EventType is "WORK_ORDER_CREATED"
-                        or "WORK_ORDER_APPROVED"
-                        or "WORK_ORDER_PENDING_APPROVAL"
-                        or "WORK_ORDER_COMPLETED"
-                        or "WORK_ORDER_PRIORITY_UPDATED"
-                        or "WORK_ORDER_CANCELLED"
-                        or "WORK_ORDER_METADATA_UPDATED"
-                        or "CRANE_RELEASED"
-                        or "CONSTRUCTION_STAGE_ADVANCED"
-                        or "TURBINE_COMMISSIONED"
-                        or "TURBINE_REPOWERED"
-                        or "BESS_RACK_COMMISSIONED"
-                        or "SUBSTATION_UPGRADED"
-                        or "PLANT_UPGRADE_COMMISSIONED"
-                        or "AUTHORIZED_CREW_PACS_ENTRY"
-                        or "AUTHORIZED_CREW_PACS_EXIT"
-                        or "CREW_PACS_ACCESS";
-                    AppendOperationalLogLocked(
-                        tick: ev.Tick,
-                        dayNumber: report.WorldState.WeatherSite.DayNumber,
-                        minuteOfDay: report.WorldState.WeatherSite.MinuteOfDay,
-                        category: ev.EventType.StartsWith("WORK_ORDER", StringComparison.Ordinal) || ev.EventType.StartsWith("ROUTINE_", StringComparison.Ordinal)
-                            ? OperationalLogCategory.WORK_ORDER
-                            : (ev.Severity == AlarmSeverity.EMERGENCY ? OperationalLogCategory.EMERGENCY : OperationalLogCategory.SYSTEM_MILESTONE),
-                        actor: isNonHumanWorkEvent
-                            ? "Dispatch System"
-                            : (ev.SourceEngine == EngineId.WORK_FLEET_EMERGENCY ? "Field Crew" : "SCADA System"),
-                        targetEntityId: string.IsNullOrWhiteSpace(ev.TargetEntityId) ? "PLANT-WIDE" : ev.TargetEntityId,
-                        summary: ev.Summary);
                 }
             }
 
@@ -861,16 +628,9 @@ public sealed partial class SimulationSessionHost
                 report.WorldState.WeatherSite.DayNumber);
 
             ReconcileUnconfirmedOptimisticAlarmsLocked(report.WorldState);
-
-            if (_activeAlarms.Count > MaxRetainedAlarms)
-            {
-                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-            }
+            EnsureEventProjectionsFreshLocked();
 
             historianCopy = _historian.ToList();
-            alarmsCopy = _activeAlarms.ToList();
-            ackCopy = _acknowledgedAlarms.ToList();
-            opLogCopy = _operationalLog.ToList();
         }
     }
 
@@ -931,51 +691,25 @@ public sealed partial class SimulationSessionHost
             return false;
         }
 
-        IReadOnlyList<EventEnvelope> alarmsCopy;
-        IReadOnlyList<OperationalLogEntry> opLogCopy;
         lock (_bufferLock)
         {
             foreach (var customEv in customAlarmEvents)
             {
-                _activeAlarms.Insert(0, customEv);
+                var ingested = IngestPlayerEventLocked(customEv, out bool triggersSlow);
                 _sensorAlertHistory.RecordEvent(
-                    customEv,
+                    ingested,
                     worldState.WeatherSite.DayNumber,
                     worldState.WeatherSite.MinuteOfDay);
-                AppendOperationalLogLocked(
-                    tick: customEv.Tick,
-                    dayNumber: worldState.WeatherSite.DayNumber,
-                    minuteOfDay: worldState.WeatherSite.MinuteOfDay,
-                    category: OperationalLogCategory.SYSTEM_MILESTONE,
-                    actor: customEv.AlarmCode ?? "USR-ALARM",
-                    targetEntityId: string.IsNullOrWhiteSpace(customEv.TargetEntityId) ? "PLANT-WIDE" : customEv.TargetEntityId,
-                    summary: customEv.Summary);
 
-                if (customEv.Severity >= AlarmSeverity.WARNING && autoSlowTrigger is null)
+                if (triggersSlow && autoSlowTrigger is null)
                 {
-                    autoSlowTrigger = customEv;
+                    autoSlowTrigger = ingested;
                 }
             }
 
-            if (_activeAlarms.Count > MaxRetainedAlarms)
-            {
-                _activeAlarms.RemoveRange(MaxRetainedAlarms, _activeAlarms.Count - MaxRetainedAlarms);
-            }
-
-            alarmsCopy = _activeAlarms.ToList();
-            opLogCopy = _operationalLog.ToList();
+            projected = ApplyCachedEventQueuesToSnapshotLocked(projected);
         }
 
-        projected = projected with
-        {
-            ActiveAlarms = alarmsCopy,
-            OperationalLog = opLogCopy,
-            PlantKpis = projected.PlantKpis with
-            {
-                ActiveAlarmCount = alarmsCopy.Count,
-                CriticalAlarmCount = alarmsCopy.Count(static a => a.Severity is AlarmSeverity.CRITICAL or AlarmSeverity.EMERGENCY)
-            }
-        };
         return true;
     }
 
@@ -1014,7 +748,7 @@ public sealed partial class SimulationSessionHost
             return;
         }
 
-        _activeAlarms.RemoveAll(a => string.Equals(a.EventId, eventId, StringComparison.Ordinal));
+        RemoveEventByIdAcrossActiveLanesLocked(eventId);
         _sensorAlertHistory.RemoveEventById(eventId);
     }
 }

@@ -92,7 +92,7 @@ public sealed class SensorDescriptorCoreTests
                 ReadValue = static (e, _) => e.TempC,
                 OemAlerts =
                 [
-                    new SensorOemAlertSpec("GBX-204", AlarmSeverity.WARNING, "Oil Temp High", ">= 85.0 °C", "Gearbox sump oil temperature elevated")
+                    new SensorOemAlertSpec("GBX-204", AlarmSeverity.WARNING, ScadaEventEmitter.SensorOemTurbine.AltOemGbx204OilTempHigh, ">= 85.0 °C")
                 ]
             },
             new()

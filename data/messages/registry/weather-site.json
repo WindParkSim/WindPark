@@ -1,0 +1,1237 @@
+{
+  "schemaVersion": "0.1.0",
+  "domainShard": "weather-site",
+  "csharpClassSuffix": "WeatherSite",
+  "ownerEngines": ["WEATHER_SITE"],
+  "allowedPrefixes": ["WX"],
+  "localeTerms": {
+    "wx_policy.enabled": "enabled",
+    "wx_policy.disabled": "disabled",
+    "wx_ice_excl.engaged": "Ice-throw safety exclusion zone engaged. Field crews held clear of iced rotors.",
+    "wx_ice_excl.cleared": "Ice-throw safety exclusion zone cleared. Normal site crew access restored.",
+    "wx_avian.offshore_pelagic": "pelagic seabird flock density",
+    "wx_avian.onshore_raptor": "migratory raptor flock density",
+    "wx_avian.offshore_corridor": "in rotor corridor",
+    "wx_avian.onshore_radar": "on Avian Radar",
+    "wx_sev_fcst.rain": "Severe rainfall cell",
+    "wx_sev_fcst.flood": "Extreme rainfall and flood-risk system",
+    "wx_sev_fcst.gale": "Severe gale-force wind system",
+    "wx_gate.offshore_port": "Onshore O&M Port Terminal Gate",
+    "wx_gate.onshore_south": "South Entry Gate",
+    "wx_adm_door.forced": "Admin HQ exterior door forced open.",
+    "wx_adm_door.breached_biom_offline": "Admin HQ door breached while biometric access reader offline.",
+    "wx_adm_door.forced_interior": "Admin HQ forced entry and interior motion detected."
+  },
+  "entries": [
+    {
+      "messageId": "ALT_WX_WILDLIFE_SPECIES_FINE",
+      "channel": "ALERT",
+      "defaultEventType": "WILDLIFE_PROTECTED_SPECIES_FINE",
+      "alertDefaults": {
+        "alarmCode": "WILD-301",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "discoveredCount", "kind": "INT" },
+        { "name": "fineUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "template": {
+        "countParam": "discoveredCount",
+        "one": "SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcass beneath active pads. USFWS regulatory fine levied ({fineUsd:usd0}).",
+        "other": "SITE: Grounds wildlife audit discovered {discoveredCount} protected avian/bat carcasses beneath active pads. USFWS regulatory fine levied ({fineUsd:usd0})."
+      },
+      "sampleArgs": { "discoveredCount": 2, "fineUsd": 36000 }
+    },
+    {
+      "messageId": "NTC_WX_AVIAN_POLICY_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "AVIAN_CURTAILMENT_POLICY_UPDATED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [{ "name": "stateKey", "kind": "LOCALE_KEY" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Avian radar auto-curtailment {@stateKey}.",
+      "sampleArgs": { "stateKey": "wx_policy.enabled" }
+    },
+    {
+      "messageId": "NTC_WX_BAT_POLICY_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "BAT_CURTAILMENT_POLICY_UPDATED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [{ "name": "stateKey", "kind": "LOCALE_KEY" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Bat corridor smart curtailment {@stateKey}.",
+      "sampleArgs": { "stateKey": "wx_policy.enabled" }
+    },
+    {
+      "messageId": "NTC_WX_ICE_EXCLUSION_UPDATED",
+      "channel": "NOTICE",
+      "defaultEventType": "ICE_THROW_EXCLUSION_UPDATED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [{ "name": "statusKey", "kind": "LOCALE_KEY" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "SITE: {@statusKey}",
+      "sampleArgs": { "statusKey": "wx_ice_excl.engaged" }
+    },
+    {
+      "messageId": "NTC_WX_CONDITIONS_CLEARED",
+      "channel": "NOTICE",
+      "defaultEventType": "WEATHER_CONDITIONS_CLEARED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "DEBUG_TOOLS" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Weather conditions cleared to nominal baseline (9.5 m/s, dry).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "MSG_WX_NWS_72HR_BRIEFING",
+      "channel": "MESSAGE",
+      "defaultEventType": "NWS_72HR_FORECAST_BRIEFING",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "NWS_WEATHER",
+        "defaultSenderId": "{agencyTag}",
+        "referenceCode": "WX-105"
+      },
+      "requiredParams": [
+        { "name": "agencyTag", "kind": "STRING" },
+        { "name": "briefingText", "kind": "STRING" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{briefingText}",
+      "sampleArgs": {
+        "agencyTag": "NWS WFO AMA",
+        "briefingText": "NWS AMA 72-HR BRIEFING: D1:FEW 10m/s 22C RH38% | D2:SCT 11m/s 23C RH40% | D3:CLR 9m/s 24C RH36%. SYNOPTIC: Stable ABL."
+      }
+    },
+    {
+      "messageId": "MSG_WX_LIGHT_RAIN_FORECAST",
+      "channel": "MESSAGE",
+      "defaultEventType": "LIGHT_RAIN_FORECAST",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "NWS_WEATHER",
+        "defaultSenderId": "NWS FORECAST",
+        "referenceCode": "WX-101"
+      },
+      "requiredParams": [
+        { "name": "leadText", "kind": "STRING" },
+        { "name": "etaClockText", "kind": "STRING" }
+      ],
+      "template": "WX Report: Light rain forecast to arrive in ~{leadText} (ETA {etaClockText}).",
+      "sampleArgs": { "leadText": "12.0 hr", "etaClockText": "Day 2 06:00" }
+    },
+    {
+      "messageId": "MSG_WX_HIGH_WIND_FORECAST",
+      "channel": "MESSAGE",
+      "defaultEventType": "HIGH_WIND_FORECAST",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "NWS_WEATHER",
+        "defaultSenderId": "NWS FORECAST",
+        "referenceCode": "WX-103"
+      },
+      "requiredParams": [
+        { "name": "leadText", "kind": "STRING" },
+        { "name": "etaClockText", "kind": "STRING" }
+      ],
+      "template": "WX Report: Elevated wind corridor forecast in ~{leadText} (ETA {etaClockText}).",
+      "sampleArgs": { "leadText": "18.0 hr", "etaClockText": "Day 2 12:00" }
+    },
+    {
+      "messageId": "MSG_WX_MODERATE_RAIN_FORECAST",
+      "channel": "MESSAGE",
+      "defaultEventType": "MODERATE_RAIN_FORECAST",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "NWS_WEATHER",
+        "defaultSenderId": "NWS FORECAST",
+        "referenceCode": "WX-104"
+      },
+      "requiredParams": [
+        { "name": "leadText", "kind": "STRING" },
+        { "name": "etaClockText", "kind": "STRING" }
+      ],
+      "template": "WX Report: Moderate rain front forecast in ~{leadText} (ETA {etaClockText}).",
+      "sampleArgs": { "leadText": "14.5 hr", "etaClockText": "Day 2 08:30" }
+    },
+    {
+      "messageId": "MSG_WX_GENERAL_SHIFT_FORECAST",
+      "channel": "MESSAGE",
+      "defaultEventType": "WEATHER_FORECAST",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "NWS_WEATHER",
+        "defaultSenderId": "NWS FORECAST",
+        "referenceCode": "WX-101"
+      },
+      "requiredParams": [
+        { "name": "leadText", "kind": "STRING" },
+        { "name": "etaClockText", "kind": "STRING" }
+      ],
+      "template": "WX Report: Weather shift forecast in ~{leadText} (ETA {etaClockText}).",
+      "sampleArgs": { "leadText": "12.0 hr", "etaClockText": "Day 2 06:00" }
+    },
+    {
+      "messageId": "ALT_WX_SEVERE_FORECAST",
+      "channel": "ALERT",
+      "defaultEventType": "SEVERE_WEATHER_FORECAST",
+      "alertDefaults": {
+        "alarmCode": "WX-203",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [
+        { "name": "systemKey", "kind": "LOCALE_KEY" },
+        { "name": "leadText", "kind": "STRING" },
+        { "name": "etaClockText", "kind": "STRING" }
+      ],
+      "template": "WX Advisory: {@systemKey} forecast in ~{leadText} (ETA {etaClockText}).",
+      "sampleArgs": { "systemKey": "wx_sev_fcst.rain", "leadText": "24.0 hr", "etaClockText": "Day 3 04:00" }
+    },
+    {
+      "messageId": "ALT_WX_NWS_WEATHER_WATCH",
+      "channel": "ALERT",
+      "defaultEventType": "NWS_WEATHER_WATCH",
+      "alertDefaults": {
+        "alarmCode": "WX-210",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [{ "name": "bulletinText", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{bulletinText}",
+      "sampleArgs": { "bulletinText": "NWS OAX TORNADO WATCH (SPC): Omaha/Valley CWA NE. Damaging gusts 34 m/s possible." }
+    },
+    {
+      "messageId": "ALT_WX_NWS_WEATHER_ADVISORY",
+      "channel": "ALERT",
+      "defaultEventType": "NWS_WEATHER_ADVISORY",
+      "alertDefaults": {
+        "alarmCode": "WX-211",
+        "defaultSeverity": "WARNING",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [{ "name": "bulletinText", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{bulletinText}",
+      "sampleArgs": { "bulletinText": "NWS OAX TORNADO ADVISORY (AWIPS): Omaha/Valley CWA NE. Supercells expected within 24h." }
+    },
+    {
+      "messageId": "ALT_WX_NWS_WEATHER_WARNING",
+      "channel": "ALERT",
+      "defaultEventType": "NWS_WEATHER_WARNING",
+      "alertDefaults": {
+        "alarmCode": "WX-410",
+        "defaultSeverity": "CRITICAL",
+        "originKind": "NON_SENSOR_OPERATIONAL"
+      },
+      "requiredParams": [{ "name": "bulletinText", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "{bulletinText}",
+      "sampleArgs": { "bulletinText": "NWS OAX TORNADO WARNING (WSR-88D): Omaha/Valley CWA NE NOW! Destructive RFD gusts 34 m/s." }
+    },
+    {
+      "messageId": "ALT_WX_LIGHT_RAIN_DETECTED",
+      "channel": "ALERT",
+      "defaultEventType": "LIGHT_RAIN_DETECTED",
+      "alertDefaults": { "alarmCode": "WX-102", "defaultSeverity": "INFO", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "precipMmph", "kind": "NUMBER", "format": "1" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Light rain detected ({precipMmph:1} mm/h).",
+      "sampleArgs": { "precipMmph": 1.8 }
+    },
+    {
+      "messageId": "ALT_WX_MODERATE_RAIN_STARTED",
+      "channel": "ALERT",
+      "defaultEventType": "RAIN_EVENT_STARTED",
+      "alertDefaults": { "alarmCode": "WX-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "precipMmph", "kind": "NUMBER", "format": "1" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Moderate rainfall active ({precipMmph:1} mm/h). Wet site road surfaces.",
+      "sampleArgs": { "precipMmph": 6.2 }
+    },
+    {
+      "messageId": "ALT_WX_SEVERE_RAINFALL",
+      "channel": "ALERT",
+      "defaultEventType": "SEVERE_RAINFALL_ALERT",
+      "alertDefaults": { "alarmCode": "WX-402", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "precipMmph", "kind": "NUMBER", "format": "1" },
+        { "name": "roadMultiplier", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Severe rainfall active ({precipMmph:1} mm/h). Surface runoff and reduced access speeds (transit x{roadMultiplier:2}).",
+      "sampleArgs": { "precipMmph": 14.2, "roadMultiplier": 1.65 }
+    },
+    {
+      "messageId": "ALT_WX_EXTREME_FLOODING",
+      "channel": "ALERT",
+      "defaultEventType": "EXTREME_FLOODING_ALERT",
+      "alertDefaults": { "alarmCode": "WX-403", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "precipMmph", "kind": "NUMBER", "format": "1" },
+        { "name": "roadMultiplier", "kind": "NUMBER", "format": "2" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "CLV-001: Extreme rainfall and site flooding ({precipMmph:1} mm/h). South culvert overflow/washout (transit x{roadMultiplier:2}).",
+      "sampleArgs": { "precipMmph": 19.8, "roadMultiplier": 2.4 }
+    },
+    {
+      "messageId": "ALT_WX_HIGH_WIND_STARTED",
+      "channel": "ALERT",
+      "defaultEventType": "HIGH_WIND_EVENT_STARTED",
+      "alertDefaults": { "alarmCode": "WX-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "windMps", "kind": "NUMBER", "format": "1" },
+        { "name": "gustMps", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: High-wind advisory ({windMps:1} m/s, gusts {gustMps:1} m/s). Crane mobilization wind threshold exceeded.",
+      "sampleArgs": { "windMps": 16.5, "gustMps": 19.2 }
+    },
+    {
+      "messageId": "ALT_WX_SEVERE_GALE",
+      "channel": "ALERT",
+      "defaultEventType": "SEVERE_HIGH_WIND_ALERT",
+      "alertDefaults": { "alarmCode": "WX-401", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "windMps", "kind": "NUMBER", "format": "1" },
+        { "name": "gustMps", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-002: Severe wind gale ({windMps:1} m/s, gusts {gustMps:1} m/s). Approaching turbine cut-out threshold.",
+      "sampleArgs": { "windMps": 24.8, "gustMps": 29.1 }
+    },
+    {
+      "messageId": "ALT_WX_AMBIENT_HEAT_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "AMBIENT_HEAT_WARNING",
+      "alertDefaults": { "alarmCode": "WX-204", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "tempC", "kind": "NUMBER", "format": "1" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Site ambient heat wave ({tempC:1} °C). Fleet thermal derating possible.",
+      "sampleArgs": { "tempC": 36.4 }
+    },
+    {
+      "messageId": "ALT_WX_EXTREME_HEAT_CRIT",
+      "channel": "ALERT",
+      "defaultEventType": "EXTREME_HEAT_ALERT",
+      "alertDefaults": { "alarmCode": "WX-404", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "tempC", "kind": "NUMBER", "format": "1" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Extreme ambient heat wave ({tempC:1} °C). Severe thermal derating active.",
+      "sampleArgs": { "tempC": 43.2 }
+    },
+    {
+      "messageId": "ALT_WX_EXTREME_COLD_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "EXTREME_COLD_ADVISORY",
+      "alertDefaults": { "alarmCode": "WX-205", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "tempC", "kind": "NUMBER", "format": "1" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Site extreme cold advisory ({tempC:1} °C). Cold-weather icing and lube stress elevated.",
+      "sampleArgs": { "tempC": -18.5 }
+    },
+    {
+      "messageId": "ALT_WX_SMOKE_PLUME_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "REGIONAL_WILDFIRE_SMOKE_PLUME",
+      "alertDefaults": { "alarmCode": "WX-209", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "densityPct", "kind": "NUMBER", "format": "0" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Regional wildfire smoke plume detected ({densityPct:0}% density).",
+      "sampleArgs": { "densityPct": 72 }
+    },
+    {
+      "messageId": "ALT_WX_DUST_STORM_WARN",
+      "channel": "ALERT",
+      "defaultEventType": "HABOOB_DUST_STORM_WARNING",
+      "alertDefaults": { "alarmCode": "WX-208", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "densityPct", "kind": "NUMBER", "format": "0" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Airborne dust storm particulate warning active ({densityPct:0}% density).",
+      "sampleArgs": { "densityPct": 85 }
+    },
+    {
+      "messageId": "ALT_WX_OFFSHORE_SWELL",
+      "channel": "ALERT",
+      "defaultEventType": "OFFSHORE_SWELL_ADVISORY",
+      "alertDefaults": { "alarmCode": "MAR-201", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Atlantic groundswell spike (> 1.8 m) and marine fog. CTV landings and Jack-Up Vessel lifts held.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_WEATHER_PULSE",
+      "channel": "ALERT",
+      "defaultEventType": "WEATHER_PULSE_DETECTED",
+      "alertDefaults": { "alarmCode": "MET-201", "defaultSeverity": "ADVISORY", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "pulseDetail", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: {pulseDetail}",
+      "sampleArgs": { "pulseDetail": "Transient convective wind gust / weather pulse detected at Met Mast." }
+    },
+    {
+      "messageId": "ALT_WX_WEATHER_PULSE_QUEUED",
+      "channel": "ALERT",
+      "defaultEventType": "WEATHER_PULSE_DETECTED",
+      "alertDefaults": { "alarmCode": "MET-201", "defaultSeverity": "ADVISORY", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [
+        { "name": "peakWindMps", "kind": "NUMBER", "format": "1" },
+        { "name": "peakPrecipMmph", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Weather pulse active ({peakWindMps:1} m/s wind / {peakPrecipMmph:1} mm/h precip).",
+      "sampleArgs": { "peakWindMps": 15.2, "peakPrecipMmph": 2.4 }
+    },
+    {
+      "messageId": "ALT_WX_FREEZING_PRECIP_ICING",
+      "channel": "ALERT",
+      "defaultEventType": "FREEZING_PRECIP_ICING_ALERT",
+      "alertDefaults": { "alarmCode": "ICE-202", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [
+        { "name": "tempC", "kind": "NUMBER", "format": "1" },
+        { "name": "precipMmph", "kind": "NUMBER", "format": "1" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Freezing precipitation and blade icing front active ({tempC:1} °C, {precipMmph:1} mm/h).",
+      "sampleArgs": { "tempC": -3.8, "precipMmph": 4.8 }
+    },
+    {
+      "messageId": "ALT_WX_COASTAL_TSUNAMI",
+      "channel": "ALERT",
+      "defaultEventType": "COASTAL_TSUNAMI_ADVISORY",
+      "alertDefaults": { "alarmCode": "MAR-405", "defaultSeverity": "CRITICAL", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: NOAA coastal tsunami surge warning. Offshore marine transfers and Jack-Up Vessel lifts suspended.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SPRING_FROST_ROAD_BAN",
+      "channel": "ALERT",
+      "defaultEventType": "SPRING_FROST_ROAD_BAN",
+      "alertDefaults": { "alarmCode": "ROAD-205", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ROD-001: County DOT spring frost-law weight restriction active. Overweight heavy crane and blade deliveries deferred.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_WILDFIRE_FRONT_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "SITE_WILDFIRE_FRONT_ACTIVE",
+      "alertDefaults": { "alarmCode": "FIRE-405", "defaultSeverity": "EMERGENCY", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Active brush wildfire front approaching plant perimeter. Call 911 emergency services.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SANTA_ANA_WINDS",
+      "channel": "ALERT",
+      "defaultEventType": "DRY_SANTA_ANA_WINDS",
+      "alertDefaults": { "alarmCode": "MET-302", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Extreme dry Santa Ana wind event active. Elevated high-wind and wildfire risk.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEISMIC_TREMOR_LOCKOUT",
+      "channel": "ALERT",
+      "defaultEventType": "SEISMIC_TREMOR_LOCKOUT",
+      "alertDefaults": { "alarmCode": "SEIS-401", "defaultSeverity": "CRITICAL", "originKind": "SAFETY_INTERLOCK" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: Regional seismic tremor detected. Mandatory post-seismic structural inspection hold active.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_FAA_COMPLIANCE_AUDIT",
+      "channel": "ALERT",
+      "defaultEventType": "COMPLIANCE_AUDIT_ACTIVE",
+      "alertDefaults": { "alarmCode": "COMP-201", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: Surprise FAA / State regulatory compliance audit active (24h review window).",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_AVIAN_CORRIDOR_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "AVIAN_MIGRATION_CORRIDOR_ALERT",
+      "alertDefaults": { "alarmCode": "WILD-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "speciesKey", "kind": "LOCALE_KEY" },
+        { "name": "activityPct", "kind": "NUMBER", "format": "0" },
+        { "name": "locationKey", "kind": "LOCALE_KEY" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: High {@speciesKey} ({activityPct:0}%) detected {@locationKey}.",
+      "sampleArgs": { "speciesKey": "wx_avian.onshore_raptor", "activityPct": 82, "locationKey": "wx_avian.onshore_radar" }
+    },
+    {
+      "messageId": "ALT_WX_BAT_CORRIDOR_ALERT",
+      "channel": "ALERT",
+      "defaultEventType": "BAT_ACTIVITY_CORRIDOR_ALERT",
+      "alertDefaults": { "alarmCode": "WILD-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "activityPct", "kind": "NUMBER", "format": "0" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "MET-001: High evening bat activity ({activityPct:0}%) detected on Acoustic Bat Detector.",
+      "sampleArgs": { "activityPct": 78 }
+    },
+    {
+      "messageId": "ALT_WX_PIDS_ZONE_BYPASSED",
+      "channel": "ALERT",
+      "defaultEventType": "PIDS_ZONE_BYPASSED",
+      "alertDefaults": { "alarmCode": "SEC-225", "defaultSeverity": "ADVISORY", "originKind": "CONTROLLER_SUPERVISION" },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "zoneId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "zoneId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Perimeter PIDS zone {zoneId} bypassed. Nuisance alerts suppressed; intrusions will not trigger perimeter alarm.",
+      "sampleArgs": { "controllerModuleId": "FNC-001-PIDS-PNL", "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "NTC_WX_PIDS_ZONE_REARMED",
+      "channel": "NOTICE",
+      "defaultEventType": "PIDS_ZONE_REARMED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "zoneId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "zoneId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Perimeter PIDS zone {zoneId} re-armed.",
+      "sampleArgs": { "controllerModuleId": "FNC-001-PIDS-PNL", "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "NTC_WX_PACS_REMOTE_RELOCK",
+      "channel": "NOTICE",
+      "defaultEventType": "PACS_REMOTE_RELOCK",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Remote door/gate relock completed for {hostId}.",
+      "sampleArgs": { "controllerModuleId": "ADM-001-PACS-PNL", "hostId": "ADM-001" }
+    },
+    {
+      "messageId": "ALT_WX_PACS_LOCKDOWN_ENABLED",
+      "channel": "ALERT",
+      "defaultEventType": "PACS_ACCESS_LOCKDOWN_ENABLED",
+      "alertDefaults": { "alarmCode": "SEC-226", "defaultSeverity": "ADVISORY", "originKind": "CONTROLLER_SUPERVISION" },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Access Lockdown active at {hostId}. Contractor ingress slowed.",
+      "sampleArgs": { "controllerModuleId": "GAT-001-PACS-PNL", "hostId": "GAT-001" }
+    },
+    {
+      "messageId": "NTC_WX_PACS_LOCKDOWN_CLEARED",
+      "channel": "NOTICE",
+      "defaultEventType": "PACS_ACCESS_LOCKDOWN_CLEARED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [
+        { "name": "controllerModuleId", "kind": "ENTITY_ID" },
+        { "name": "hostId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "CONTROLLER", "sourceParam": "controllerModuleId", "parentSourceParam": "hostId", "role": "CONTROLLER" }
+      ],
+      "template": "{controllerModuleId}: Access Lockdown lifted at {hostId}.",
+      "sampleArgs": { "controllerModuleId": "GAT-001-PACS-PNL", "hostId": "GAT-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_PIDS_VIBRATION_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_NUISANCE",
+      "alertDefaults": { "alarmCode": "SEC-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: Perimeter fence PIDS vibration detected ({sensorId}).",
+      "sampleArgs": { "hostId": "FNC-001", "sensorId": "FNC-001-PIDS" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_PIDS_VIBRATION_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_NUISANCE",
+      "alertDefaults": { "alarmCode": "SEC-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "hostId", "kind": "ENTITY_ID" },
+        { "name": "sensorId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "hostId", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "hostId", "role": "SOURCE" }
+      ],
+      "template": "{hostId}: Perimeter fence PIDS vibration detected ({sensorId}).",
+      "sampleArgs": { "hostId": "FNC-002", "sensorId": "FNC-002-PIDS" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_RADAR_CLUTTER_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_RADAR_CLUTTER",
+      "alertDefaults": { "alarmCode": "SEC-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "sensorId", "kind": "ENTITY_ID" }],
+      "actionLinks": [
+        { "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" },
+        { "kind": "SENSOR", "sourceParam": "sensorId", "parentSourceParam": "$target", "role": "SOURCE" }
+      ],
+      "template": "FNC-002: Perimeter surveillance radar clutter detected (windblown debris, {sensorId}).",
+      "sampleArgs": { "sensorId": "FNC-002-RADAR" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_GATE_PROTEST_PACS",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_PROTEST_DETECTED",
+      "alertDefaults": { "alarmCode": "SEC-203", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: South Entry Gate PACS and checkpoint alert. Demonstrators gathered at highway gate. Site vehicle ingress obstructed.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEC_ARMED_ASSAULT_LOCKDOWN",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_ARMED_ASSAULT_LOCKDOWN",
+      "alertDefaults": { "alarmCode": "SEC-902", "defaultSeverity": "EMERGENCY", "originKind": "SAFETY_INTERLOCK" },
+      "requiredParams": [{ "name": "zoneId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Facility Security Lockdown activated. Armed intruder reported on site. All field crews ordered to shelter-in-place.",
+      "sampleArgs": { "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_SENTRY_DETERRED",
+      "channel": "ALERT",
+      "defaultEventType": "SENTRY_INTRUDER_DETERRED",
+      "alertDefaults": { "alarmCode": "SEC-210", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "zoneId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Active sentry sighted and deterred unauthorized trespasser at {zoneId}. Perimeter cleared.",
+      "sampleArgs": { "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_HUNTER_PIDS_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: East Timber Perimeter PIDS and Radar detected individual moving along forested property line.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "MSG_WX_SEC_CREW_ARMED_SIGHTING",
+      "channel": "MESSAGE",
+      "defaultEventType": "STAFF_ARMED_SIGHTING_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "URGENT",
+        "senderKind": "PLANT_CREW",
+        "defaultSenderId": "FIELD CREW",
+        "referenceCode": "SEC-210",
+        "requiresAction": true
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Field crew sighted individual in camouflage carrying rifle near East Timber Fence. Outdoor crews retreating to ADM-001.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEC_HIKER_PIDS_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "MSG_WX_SAR_HIKER_ADVISORY",
+      "channel": "MESSAGE",
+      "defaultEventType": "COUNTY_SAR_HIKER_ADVISORY",
+      "messageDefaults": {
+        "defaultUrgency": "PRIORITY",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SAR / 911",
+        "referenceCode": "SAR-201",
+        "requiresAction": true
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: County SAR bulletin: overdue hiker reported near Front Range West Trailhead in cold, low-visibility weather.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SAILBOAT_EXCLUSION_BREACH",
+      "channel": "ALERT",
+      "defaultEventType": "OFFSHORE_SAILBOAT_EXCLUSION_BREACH",
+      "alertDefaults": { "alarmCode": "MAR-205", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Offshore Marine Radar/AIS alert: recreational sailboat inside 500 m turbine safety exclusion zone.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_URBEX_PIDS_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "zoneId", "kind": "ENTITY_ID" },
+        { "name": "targetId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Perimeter PIDS and Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.",
+      "sampleArgs": { "zoneId": "FNC-001", "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_URBEX_PIDS_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [
+        { "name": "zoneId", "kind": "ENTITY_ID" },
+        { "name": "targetId", "kind": "ENTITY_ID" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Perimeter PIDS and Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.",
+      "sampleArgs": { "zoneId": "FNC-002", "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_URBEX_SIGHTING",
+      "channel": "ALERT",
+      "defaultEventType": "URBAN_EXPLORER_SIGHTING",
+      "alertDefaults": { "alarmCode": "SEC-210", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Field observation: unauthorized individual with camera/tripod sighted near {targetId} tower pad.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_GATE_PROTEST_FIELD",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_PROTEST_DETECTED",
+      "alertDefaults": { "alarmCode": "SEC-210", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "gateLabelKey", "kind": "LOCALE_KEY" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: Field report: organized demonstrators gathered outside {@gateLabelKey}. Contractor staging slowed.",
+      "sampleArgs": { "gateLabelKey": "wx_gate.onshore_south" }
+    },
+    {
+      "messageId": "ALT_WX_SEC_ADM_DOOR_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "PACS_DOOR_HELD_OPEN",
+      "alertDefaults": { "alarmCode": "SEC-205", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: Admin HQ exterior door left propped / held open after shift transit.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEC_SOUTH_GATE_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "PACS_DOOR_HELD_OPEN",
+      "alertDefaults": { "alarmCode": "SEC-203", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: South Entry Gate left unlatched / held open following fatigued crew transit.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEC_NORTH_GATE_HELD_OPEN",
+      "channel": "ALERT",
+      "defaultEventType": "PACS_DOOR_HELD_OPEN",
+      "alertDefaults": { "alarmCode": "SEC-204", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-002: North Service Gate left unlatched / held open following fatigued crew transit.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEC_DRONE_FLYOVER",
+      "channel": "ALERT",
+      "defaultEventType": "UNAUTHORIZED_DRONE_FLYOVER",
+      "alertDefaults": { "alarmCode": "DRN-204", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Unauthorized drone flyover detected near rotor plane.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "MSG_WX_POLICE_FORENSIC_CREDIT",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_FORENSIC_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SHERIFF / 911",
+        "referenceCode": "POL-201"
+      },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "recoveredUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Police Investigative Unit completed site forensics (tool marks, PACS/OT-IDS logs). Recovery credit applied (+{recoveredUsd:usd0}).",
+      "sampleArgs": { "targetId": "TUR-001", "recoveredUsd": 7500 }
+    },
+    {
+      "messageId": "MSG_WX_POLICE_FORENSIC_DOCUMENTED",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_FORENSIC_REPORT",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SHERIFF / 911",
+        "referenceCode": "POL-201"
+      },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Police Investigative Unit documented scene evidence and lateral tamper clues for incident ledger.",
+      "sampleArgs": { "targetId": "PLANT-SITE" }
+    },
+    {
+      "messageId": "MSG_WX_POLICE_SQUAD_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_INCIDENT_RESOLVED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SHERIFF / 911",
+        "referenceCode": "POL-101"
+      },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Police Squad cleared active security incident, dispersed unauthorized personnel, and lifted site security lockdown.",
+      "sampleArgs": { "targetId": "PLANT-SITE" }
+    },
+    {
+      "messageId": "MSG_WX_POLICE_K9_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_INCIDENT_RESOLVED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SHERIFF / 911",
+        "referenceCode": "POL-102"
+      },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Police K9 Unit tracked and apprehended fleeing intruders across obscured field terrain. Perimeter secure.",
+      "sampleArgs": { "targetId": "PLANT-SITE" }
+    },
+    {
+      "messageId": "MSG_WX_POLICE_HUNTER_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_INCIDENT_RESOLVED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SHERIFF / 911",
+        "referenceCode": "POL-102"
+      },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Police All-Clear: Individual confirmed to be a licensed local deer hunter who strayed across unmarked timber line; escorted peacefully back to public state forest. Precautionary shelter-in-place lifted.",
+      "sampleArgs": { "targetId": "FNC-002" }
+    },
+    {
+      "messageId": "MSG_WX_USCG_SAILBOAT_CLEARED",
+      "channel": "MESSAGE",
+      "defaultEventType": "POLICE_INCIDENT_RESOLVED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "US COAST GUARD",
+        "referenceCode": "USCG-102"
+      },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: US Coast Guard Patrol made safe contact with wayward sailboat and escorted vessel clear of the 500 m offshore turbine exclusion zone.",
+      "sampleArgs": { "targetId": "SUB-001" }
+    },
+    {
+      "messageId": "MSG_WX_SAR_HIKER_RESCUED",
+      "channel": "MESSAGE",
+      "defaultEventType": "LOST_HIKER_RESCUED",
+      "messageDefaults": {
+        "defaultUrgency": "ROUTINE",
+        "senderKind": "EMERGENCY_911",
+        "defaultSenderId": "COUNTY SAR / 911",
+        "referenceCode": "SAR-102"
+      },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: County SAR / EMS rescued lost Front Range hiker. Scene cleared.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_WX_HUNTER_DEPARTED",
+      "channel": "NOTICE",
+      "defaultEventType": "HUNTER_DEPARTED_PERIMETER",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Perimeter sweep confirmed individual returned to public forest land. Precautionary shelter-in-place lifted.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_HIKER_EXPOSURE_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "LOST_HIKER_EXPOSURE_EMERGENCY",
+      "alertDefaults": { "alarmCode": "EMS-305", "defaultSeverity": "CRITICAL", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "locationLabel", "kind": "STRING" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Lost mountain hiker in hypothermic distress near {locationLabel}.",
+      "sampleArgs": { "locationLabel": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_SAILBOAT_ESCALATION",
+      "channel": "ALERT",
+      "defaultEventType": "SAILBOAT_EXCLUSION_ESCALATION",
+      "alertDefaults": { "alarmCode": "MAR-302", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Wayward sailboat remains inside offshore turbine array near subsea collector cable.",
+      "sampleArgs": { "targetId": "SUB-001" }
+    },
+    {
+      "messageId": "ALT_WX_PROTEST_GATE_BLOCKADE",
+      "channel": "ALERT",
+      "defaultEventType": "PROTEST_GATE_BLOCKADE",
+      "alertDefaults": { "alarmCode": "OPS-301", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: Protest Phase 2: demonstrators escalated to driveway blockade. Contractor access disrupted; perimeter fence probing detected.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_PROTEST_REGULATORY_FINE",
+      "channel": "ALERT",
+      "defaultEventType": "PROTEST_REGULATORY_FINE",
+      "alertDefaults": { "alarmCode": "OPS-401", "defaultSeverity": "CRITICAL", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "fineUsd", "kind": "NUMBER", "format": "usd0" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: Protest Phase 3: unresolved community blockade triggered county compliance fine ({fineUsd:usd0}).",
+      "sampleArgs": { "fineUsd": 12000 }
+    },
+    {
+      "messageId": "ALT_WX_OT_LATERAL_SCAN",
+      "channel": "ALERT",
+      "defaultEventType": "OT_LATERAL_NETWORK_SCAN",
+      "alertDefaults": { "alarmCode": "CYB-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: Admin SCADA Core OT-IDS detected anomalous lateral Modbus/IEC-61850 scan from onsite field OT segment.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEISMIC_TUNNEL_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_SEISMIC_TUNNELING_ALERT",
+      "alertDefaults": { "alarmCode": "SEC-215", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Buried seismic geophone array detected rhythmic digging/tunneling vibrations beneath perimeter fence.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_SEISMIC_TUNNEL_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_SEISMIC_TUNNELING_ALERT",
+      "alertDefaults": { "alarmCode": "SEC-216", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Buried seismic geophone array detected rhythmic digging/tunneling vibrations beneath perimeter fence.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_RADAR_TRACK_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_RADAR_TRACK",
+      "alertDefaults": { "alarmCode": "SEC-213", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_RADAR_TRACK_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_RADAR_TRACK",
+      "alertDefaults": { "alarmCode": "SEC-214", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_PIDS_CONTACT_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_MOTION",
+      "alertDefaults": { "alarmCode": "SEC-201", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Perimeter fiber-optic PIDS detected sustained fence contact along FNC-001.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_PIDS_CONTACT_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_PIDS_MOTION",
+      "alertDefaults": { "alarmCode": "SEC-202", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Perimeter fiber-optic PIDS detected sustained fence contact along FNC-002.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_GATE_PACS_ANOMALY_SOUTH",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_PACS_ANOMALY",
+      "alertDefaults": { "alarmCode": "SEC-203", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: High-traffic boundary gate PACS reported invalid badge / forced-latch probe.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_GATE_PACS_ANOMALY_NORTH",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_PACS_ANOMALY",
+      "alertDefaults": { "alarmCode": "SEC-204", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-002: High-traffic boundary gate PACS reported invalid badge / forced-latch probe.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_ADM_BIOMETRIC_REJECTED",
+      "channel": "ALERT",
+      "defaultEventType": "ADMIN_BIOMETRIC_REJECTED",
+      "alertDefaults": { "alarmCode": "SEC-217", "defaultSeverity": "WARNING", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: Biometric access reader rejected unauthorized entry attempt. Door remained locked.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_ADM_GLASS_BREAK",
+      "channel": "ALERT",
+      "defaultEventType": "ADMIN_GLASS_BREAK_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-418", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: Acoustic glass-break array triggered. Exterior window breach detected.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_ADM_DOOR_FORCED",
+      "channel": "ALERT",
+      "defaultEventType": "ADMIN_DOOR_FORCED",
+      "alertDefaults": { "alarmCode": "SEC-405", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "detailKey", "kind": "LOCALE_KEY" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "ADM-001: {@detailKey}",
+      "sampleArgs": { "detailKey": "wx_adm_door.forced" }
+    },
+    {
+      "messageId": "ALT_WX_TUNNEL_BREACH_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_TUNNELING_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-415", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: Buried seismic array confirmed sub-grade tunneling breach under FNC-001. Intruder inside perimeter.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_TUNNEL_BREACH_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_TUNNELING_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-416", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: Buried seismic array confirmed sub-grade tunneling breach under FNC-002. Intruder inside perimeter.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_FENCE_BREACH_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_FENCE_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-401", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: West Perimeter Fence PIDS cut/physical breach detected.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_RADAR_BREACH_WEST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_RADAR_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-413", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-001: West Perimeter Radar tracked intruder crossing interior boundary.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_FENCE_BREACH_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_FENCE_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-402", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: East Perimeter Fence PIDS cut/physical breach detected.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_RADAR_BREACH_EAST",
+      "channel": "ALERT",
+      "defaultEventType": "PERIMETER_RADAR_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-414", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "FNC-002: East Perimeter Radar tracked intruder crossing interior boundary.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_GATE_FORCED_SOUTH",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_FORCED_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-403", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-001: South Entry Gate forced open. Unauthorized entry detected.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "ALT_WX_GATE_FORCED_NORTH",
+      "channel": "ALERT",
+      "defaultEventType": "GATE_FORCED_BREACH",
+      "alertDefaults": { "alarmCode": "SEC-404", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "$target", "role": "PRIMARY" }],
+      "template": "GAT-002: North Service Gate forced open. Unauthorized entry near Feeder B.",
+      "sampleArgs": {}
+    },
+    {
+      "messageId": "NTC_WX_SIMPLE_TRESPASS_CLEARED",
+      "channel": "NOTICE",
+      "defaultEventType": "SECURITY_SIMPLE_TRESPASS_CLEARED",
+      "noticeDefaults": { "noticeTag": "PLANT_STATE", "noticePriority": "OPERATIONAL", "defaultActorKind": "SCADA_SYSTEM" },
+      "requiredParams": [{ "name": "zoneId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Trespasser departed site without equipment damage. Perimeter sensors returned to ARMED.",
+      "sampleArgs": { "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "ALT_WX_SENTIMENT_LEAK_IMPACT",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_PUBLIC_SENTIMENT_IMPACT",
+      "alertDefaults": { "alarmCode": "SEC-309", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [{ "name": "zoneId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "zoneId", "role": "PRIMARY" }],
+      "template": "{zoneId}: Unintercepted trespasser photographed avian/bat strikes and published media online.",
+      "sampleArgs": { "zoneId": "FNC-001" }
+    },
+    {
+      "messageId": "ALT_WX_DEFACEMENT_GRAFFITI",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_DEFACEMENT_GRAFFITI",
+      "alertDefaults": { "alarmCode": "SEC-309", "defaultSeverity": "WARNING", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "cleanupUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Unaddressed trespass resulted in graffiti defacement ({cleanupUsd:usd0} remediation cost).",
+      "sampleArgs": { "targetId": "TUR-001", "cleanupUsd": 2500 }
+    },
+    {
+      "messageId": "ALT_WX_THEFT_LOSS",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_THEFT_LOSS",
+      "alertDefaults": { "alarmCode": "SEC-429", "defaultSeverity": "CRITICAL", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "lossUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Copper and equipment theft ({lossUsd:usd0} loss). Grounding/feeder cabling cut.",
+      "sampleArgs": { "targetId": "TUR-001", "lossUsd": 14500 }
+    },
+    {
+      "messageId": "ALT_WX_VANDALISM_DAMAGE",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_VANDALISM_DAMAGE",
+      "alertDefaults": { "alarmCode": "SEC-429", "defaultSeverity": "CRITICAL", "originKind": "NON_SENSOR_OPERATIONAL" },
+      "requiredParams": [
+        { "name": "targetId", "kind": "ENTITY_ID" },
+        { "name": "lossUsd", "kind": "NUMBER", "format": "usd0" }
+      ],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Vandalism damage ({lossUsd:usd0} loss). Control enclosure damaged; breaker automatically opened to isolate unit.",
+      "sampleArgs": { "targetId": "TUR-001", "lossUsd": 18000 }
+    },
+    {
+      "messageId": "ALT_WX_OT_CYBER_SABOTAGE",
+      "channel": "ALERT",
+      "defaultEventType": "OT_CYBER_SABOTAGE_INTRUSION",
+      "alertDefaults": { "alarmCode": "CYB-401", "defaultSeverity": "CRITICAL", "originKind": "OEM_SENSOR_LIMIT" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: OT-IDS detected unauthorized lateral OT sabotage command from field device targeting {targetId}.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_INTRUDER_INJURY_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_INTRUDER_INJURY_EMERGENCY",
+      "alertDefaults": { "alarmCode": "SEC-901", "defaultSeverity": "EMERGENCY", "originKind": "SAFETY_INTERLOCK" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Life-safety emergency: trespasser fall/electrocution injury on {targetId}. Asset locked out.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    },
+    {
+      "messageId": "ALT_WX_ARSON_FIRE_EMERGENCY",
+      "channel": "ALERT",
+      "defaultEventType": "SECURITY_ARSON_EMERGENCY",
+      "alertDefaults": { "alarmCode": "SEC-901", "defaultSeverity": "EMERGENCY", "originKind": "SAFETY_INTERLOCK" },
+      "requiredParams": [{ "name": "targetId", "kind": "ENTITY_ID" }],
+      "actionLinks": [{ "kind": "ASSET", "sourceParam": "targetId", "role": "PRIMARY" }],
+      "template": "{targetId}: Arson fire detected at {targetId}.",
+      "sampleArgs": { "targetId": "TUR-001" }
+    }
+  ]
+}

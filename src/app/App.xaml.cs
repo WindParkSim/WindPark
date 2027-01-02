@@ -363,7 +363,7 @@ public partial class App : Application
                 turbineCount: snap.TurbineFleet.Turbines.Count,
                 sensorCount: cachedSensorCount,
                 controllerCount: snap.SystemHealth.Count,
-                activeAlarmCount: snap.ActiveAlarms.Count,
+                activeAlarmCount: snap.SafeActiveAlerts.Count,
                 workOrderCount: snap.WorkEmergency.ActiveWorkOrderCount,
                 wrenchHistoryCount: 0,
                 uiFrameMs: latestFrameMs);

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
@@ -87,15 +88,18 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
         var snap = ScadaSnapshotProjector.Project(world, [], []);
         var allSensors = ScadaSensorStatusBuilder.BuildAllSensors(snap);
 
+        var catalog = WindPark.Adapters.Catalog.MessageCatalog.Default;
         foreach (var sensor in allSensors)
         {
             foreach (var oem in SensorOemAlertCatalog.GetPredefinedAlertsForSensor(sensor.SensorId))
             {
-                Assert.DoesNotContain("\u2014", oem.Description);
-                Assert.False(Regex.IsMatch(oem.Description, @"wind\s+farm|wind\s+park", RegexOptions.IgnoreCase),
-                    $"Non-IEEE naming in {oem.AlarmCode}: {oem.Description}");
-                Assert.False(Regex.IsMatch(oem.Description, @"\blatched\b|locked\s+out|locked\s+offline", RegexOptions.IgnoreCase),
-                    $"Prohibited phrasing in {oem.AlarmCode}: {oem.Description}");
+                string desc = catalog.FormatDetail(oem.MessageId) ?? string.Empty;
+                Assert.False(string.IsNullOrWhiteSpace(desc), $"Missing detailTemplate for {oem.MessageId}");
+                Assert.DoesNotContain("\u2014", desc);
+                Assert.False(Regex.IsMatch(desc, @"wind\s+farm|wind\s+park", RegexOptions.IgnoreCase),
+                    $"Non-IEEE naming in {oem.AlarmCode}: {desc}");
+                Assert.False(Regex.IsMatch(desc, @"\blatched\b|locked\s+out|locked\s+offline", RegexOptions.IgnoreCase),
+                    $"Prohibited phrasing in {oem.AlarmCode}: {desc}");
             }
         }
     }
@@ -110,7 +114,7 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
         string uid = baseWorld.TurbineFleet.Turbines[0].TurbineId;
 
         // 1. Trigger YAW-301 wrench -> promoted to CRITICAL + emits paired TUR-104 completion INFO!
-        var yawWrench = new EventEnvelope(
+        var yawWrench = TestEventFactory.Create(
             EventId: "w-yaw-301",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -136,9 +140,9 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
             && e.Severity == AlarmSeverity.CRITICAL
             && e.Metadata?["sensorId"] == $"{uid}-YAW-TWIST");
         Assert.Contains(tick1.EmittedEvents, e =>
-            e.AlarmCode == "TUR-104"
-            && e.Severity == AlarmSeverity.INFO
-            && e.Summary.Contains("Automated protective shutdown complete", StringComparison.Ordinal));
+            e.Channel == EventChannel.NOTICE
+            && e.EventType == "TURBINE_PROTECTIVE_SHUTDOWN_COMPLETED"
+            && MessageCatalog.Default.FormatSummary(e).Contains("Automated protective shutdown complete", StringComparison.Ordinal));
 
         // 2. Complete PLC reboot -> emits PLC-101 ("grid resync in progress") then next tick emits paired TUR-105 ("Grid resynchronization complete")!
         var patch1 = tick1.StatePatch!;
@@ -161,7 +165,7 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
             new EngineTickInput(2, 1, worldRebooting, [], [], new DeterministicRng(93001UL, "engine-turbine-subsystems", 2)),
             CancellationToken.None);
 
-        Assert.Contains(tick2.EmittedEvents, e => e.AlarmCode == "PLC-101" && e.Summary.Contains("grid resync in progress", StringComparison.Ordinal));
+        Assert.Contains(tick2.EmittedEvents, e => e.AlarmCode == "PLC-101" && MessageCatalog.Default.FormatSummary(e).Contains("grid resync in progress", StringComparison.Ordinal));
 
         var patch2 = tick2.StatePatch!;
         var worldSyncing = patch2(worldRebooting);
@@ -170,8 +174,8 @@ public sealed class ScadaAlarmGovernanceAndCompletionTests
             CancellationToken.None);
 
         Assert.Contains(tick3.EmittedEvents, e =>
-            e.AlarmCode == "TUR-105"
-            && e.Severity == AlarmSeverity.INFO
-            && e.Summary.Contains("Grid resynchronization complete", StringComparison.Ordinal));
+            e.Channel == EventChannel.NOTICE
+            && e.EventType == "TURBINE_GRID_RESYNC_COMPLETED"
+            && MessageCatalog.Default.FormatSummary(e).Contains("Grid resynchronization complete", StringComparison.Ordinal));
     }
 }

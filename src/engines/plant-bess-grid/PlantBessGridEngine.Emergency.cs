@@ -38,47 +38,32 @@ public sealed partial class PlantBessGridEngine
                 bessMode = BessPcsMode.IDLE;
                 nextRampInActive = false;
                 nextRampInTicks = 0;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-step4-bess-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "BES-001",
-                    EventType: "PLANT_EMERGENCY_BESS_IDLE",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-102",
-                    Summary: "BESS set to idle due to GENERAL ALARM.",
-                    Metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs)));
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyBessIdle(
+                    eventId: $"plant-emerg-step4-bess-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "BES-001",
+                    controllerModuleId: PlantControllerIds.BesPlcPcs,
+                    metadata: OtMetadata.ForController(PlantControllerIds.BesPlcPcs)));
                 break;
 
             case PlantEmergencyPhase.STEP_4_BESS_IDLE:
                 if (bessMode is BessPcsMode.IDLE or BessPcsMode.FAULT_ISOLATED)
                 {
                     plantEmergencyPhase = PlantEmergencyPhase.STEP_5_TURBINE_SPIN_DOWN;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"plant-emerg-step5-tur-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "FLEET",
-                        EventType: "PLANT_EMERGENCY_TURBINES_PARKED",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EMERG-101",
-                        Summary: "All turbines set to Spin-Down / Park due to GENERAL ALARM.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyTurbinesParked(
+                        eventId: $"plant-emerg-step5-tur-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "FLEET",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Plant Emergency Shutdown Controller"
                         }));
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"int-plant-emerg-park-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "FLEET",
-                        EventType: "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                        AlarmCode: null,
-                        Summary: "Internal bus broadcast: Step 5 Spin-Down / Park all turbines."));
+                    emitted.Add(EventEnvelope.CreateInternal(
+                        eventId: $"int-plant-emerg-park-t{input.Tick}",
+                        tick: input.Tick,
+                        sourceEngine: EngineId.PLANT_BESS_GRID,
+                        targetEntityId: "FLEET",
+                        eventType: "INTERNAL_PLANT_EMERGENCY_PARK_TURBINES"));
                 }
                 break;
 
@@ -104,17 +89,12 @@ public sealed partial class PlantBessGridEngine
                             openedBreakers++;
                         }
                     }
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"plant-emerg-step6-iso-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "SUB-001",
-                        EventType: "PLANT_EMERGENCY_ELECTRICAL_ISOLATED",
-                        Severity: AlarmSeverity.WARNING,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EMERG-103",
-                        Summary: "Isolate all electrical stations due to GENERAL ALARM.",
-                        Metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux, extra: [new("openedBreakers", openedBreakers.ToString(CultureInfo.InvariantCulture))])));
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyElectricalIsolated(
+                        eventId: $"plant-emerg-step6-iso-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "SUB-001",
+                        controllerModuleId: PlantControllerIds.SubRtuAux,
+                        metadata: OtMetadata.ForController(PlantControllerIds.SubRtuAux, extra: [new("openedBreakers", openedBreakers.ToString(CultureInfo.InvariantCulture))])));
                 }
                 break;
 
@@ -126,46 +106,30 @@ public sealed partial class PlantBessGridEngine
                     .All(static a => !a.BreakerClosed))
                 {
                     plantEmergencyPhase = PlantEmergencyPhase.STEP_7_NORMALIZE_CONTROLS;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"plant-emerg-step7-norm-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "FLEET",
-                        EventType: "PLANT_EMERGENCY_FLEET_NORMALIZED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "EMERG-104",
-                        Summary: "Normalizing all turbine controls.",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencyFleetNormalized(
+                        eventId: $"plant-emerg-step7-norm-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "FLEET",
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "Plant Emergency Shutdown Controller"
                         }));
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"int-plant-emerg-norm-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.PLANT_BESS_GRID,
-                        TargetEntityId: "PLANT",
-                        EventType: "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                        AlarmCode: null,
-                        Summary: "Internal bus broadcast: Step 7 normalize fleet and compliance controls."));
+                    emitted.Add(EventEnvelope.CreateInternal(
+                        eventId: $"int-plant-emerg-norm-t{input.Tick}",
+                        tick: input.Tick,
+                        sourceEngine: EngineId.PLANT_BESS_GRID,
+                        targetEntityId: "PLANT",
+                        eventType: "INTERNAL_PLANT_EMERGENCY_NORMALIZE_CONTROLS"));
                 }
                 break;
 
             case PlantEmergencyPhase.STEP_7_NORMALIZE_CONTROLS:
                 plantEmergencyPhase = PlantEmergencyPhase.STEP_8_AWAITING_SAFETY_INSPECTION;
-                emitted.Add(new EventEnvelope(
-                    EventId: $"plant-emerg-step8-insp-t{input.Tick}",
-                    Tick: input.Tick,
-                    SourceEngine: EngineId.PLANT_BESS_GRID,
-                    TargetEntityId: "SUB-001",
-                    EventType: "PLANT_EMERGENCY_SAFETY_INSPECTION_REQUIRED",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.PLAYER_SCADA,
-                    AlarmCode: "EMERG-105",
-                    Summary: "Plant-wide safety inspection required.",
-                    Metadata: new Dictionary<string, string>
+                emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencySafetyInspRequired(
+                    eventId: $"plant-emerg-step8-insp-t{input.Tick}",
+                    tick: input.Tick,
+                    targetEntityId: "SUB-001",
+                    metadata: new Dictionary<string, string>
                     {
                         ["sensorSource"] = "Plant Emergency Shutdown Controller"
                     }));
@@ -187,31 +151,21 @@ public sealed partial class PlantBessGridEngine
                         targetPosture = null;
                         postureTicksRemaining = 0;
 
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"plant-emerg-rst-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "SUB-001",
-                            EventType: "PLANT_EMERGENCY_SYSTEM_RESET",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "EMERG-100",
-                            Summary: "PLANT: Plant Emergency System armed and verified across substations, BESS, and fleet interlocks. Global emergency posture cleared; electrical breakers and turbines remain isolated/parked.",
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(ScadaEventEmitter.PlantBessGrid.EmitAltPlantEmergencySystemReset(
+                            eventId: $"plant-emerg-rst-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: "SUB-001",
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorSource"] = "Plant Emergency Shutdown Controller"
                             }));
 
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"int-plant-emerg-rst-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.PLANT_BESS_GRID,
-                            TargetEntityId: "PLANT",
-                            EventType: "INTERNAL_PLANT_EMERGENCY_RESET",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                            AlarmCode: null,
-                            Summary: "Internal bus broadcast: Plant Emergency System armed and cleared."));
+                        emitted.Add(EventEnvelope.CreateInternal(
+                            eventId: $"int-plant-emerg-rst-t{input.Tick}",
+                            tick: input.Tick,
+                            sourceEngine: EngineId.PLANT_BESS_GRID,
+                            targetEntityId: "PLANT",
+                            eventType: "INTERNAL_PLANT_EMERGENCY_RESET"));
 
                         emitted.Add(ActionButtonCatalog.CreateReceiptEvent(
                             input.Tick,

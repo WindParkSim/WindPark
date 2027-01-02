@@ -73,10 +73,10 @@ public sealed class InspectionTrackerSessionTests
         Assert.NotNull(overdueOther);
         Assert.Equal("INSP-002", overdueOther!.TrackerId);
 
-        int alarmsBefore = session.CurrentSnapshot.ActiveAlarms.Count;
+        int alarmsBefore = session.CurrentSnapshot.ActiveAlerts.Count;
         await session.StepOnceAsync();
         // No alarm code mentioning INSP- or inspection tracker should ever be emitted.
-        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlarms, a =>
+        Assert.DoesNotContain(session.CurrentSnapshot.ActiveAlerts, a =>
             (a.AlarmCode ?? string.Empty).StartsWith("INSP", StringComparison.OrdinalIgnoreCase)
             || a.Summary.Contains("First-Aid", StringComparison.OrdinalIgnoreCase));
 

@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -384,7 +385,7 @@ public sealed class Bl183PlaytestBugRegressionTests
         var onshoreWorld = MapPresetLoader.CreateInitialWorld(onshoreBundle);
         var offshoreWorld = MapPresetLoader.CreateInitialWorld(offshoreBundle);
 
-        var frictionEvent = new EventEnvelope(
+        var frictionEvent = TestEventFactory.Create(
             EventId: "ev-crew-friction-1",
             Tick: 1,
             SourceEngine: EngineId.CHAOS_ENGINE,
@@ -413,16 +414,18 @@ public sealed class Bl183PlaytestBugRegressionTests
         var offOps = offOut.EmittedEvents.FirstOrDefault(e => e.AlarmCode == "OPS-105");
 
         Assert.NotNull(onOps);
-        Assert.Equal(AlarmSeverity.INFO, onOps.Severity);
-        Assert.Contains("haul road", onOps.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("marine", onOps.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("CTV", onOps.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(EventChannel.MESSAGE, onOps.Channel);
+        string onSummary = MessageCatalog.Default.FormatSummary(onOps);
+        Assert.Contains("haul road", onSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("marine", onSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CTV", onSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.NotNull(offOps);
-        Assert.Equal(AlarmSeverity.INFO, offOps.Severity);
-        Assert.Contains("marine CTV", offOps.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("haul road", offOps.Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("tire puncture", offOps.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(EventChannel.MESSAGE, offOps.Channel);
+        string offSummary = MessageCatalog.Default.FormatSummary(offOps);
+        Assert.Contains("marine CTV", offSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("haul road", offSummary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("tire puncture", offSummary, StringComparison.OrdinalIgnoreCase);
 
         Assert.DoesNotContain(onOut.EmittedEvents, e => e.AlarmCode == "OPS-201");
         Assert.DoesNotContain(offOut.EmittedEvents, e => e.AlarmCode == "OPS-201");

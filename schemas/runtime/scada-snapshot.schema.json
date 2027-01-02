@@ -2,31 +2,52 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://windpark.local/schemas/runtime/scada-snapshot.schema.json",
   "title": "WindPark Player-Safe SCADA UI Snapshot Schema",
-  "description": "Projected read-only snapshot emitted by src/adapters/snapshot-projector/ to the Windows 11 SCADA UI. Structurally enforces the Chaos Visibility Firewall (additionalProperties: false, zero hidden Chaos fields).",
+  "description": "Projected read-only snapshot emitted by src/adapters/snapshot-projector/ to the Windows 11 SCADA UI. Structurally enforces the Visibility Firewall (additionalProperties: false, zero hidden fields).",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaVersion",
     "tick",
+    "historyVersion",
     "weatherSite",
     "turbineFleet",
     "plantBessGrid",
     "workEmergency",
-    "activeAlarms",
+    "activeAlerts",
+    "activeMessages",
+    "masterHistory",
     "systemHealth",
     "plantKpis"
   ],
   "properties": {
     "schemaVersion": { "$ref": "../common/units-and-ids.schema.json#/$defs/SchemaVersion" },
     "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
+    "historyVersion": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Monotonically increasing revision token incremented only when activeAlerts, activeMessages, or masterHistory mutate, allowing O(1) UI short-circuiting on quiet ticks."
+    },
     "weatherSite": { "$ref": "../domains/weather-site.schema.json" },
     "turbineFleet": { "$ref": "../domains/turbine.schema.json" },
     "plantBessGrid": { "$ref": "../domains/plant-bess-grid.schema.json" },
     "workEmergency": { "$ref": "../domains/work-emergency.schema.json" },
-    "activeAlarms": {
+    "activeAlerts": {
       "type": "array",
+      "maxItems": 250,
       "items": { "$ref": "../common/event-envelope.schema.json" },
-      "description": "Only events where visibility == PLAYER_SCADA are permitted here."
+      "description": "Bounded live Alert inbox (PLAYER_SCADA alerts in ACTIVE state, deduplicated in place by conditionKey)."
+    },
+    "activeMessages": {
+      "type": "array",
+      "maxItems": 250,
+      "items": { "$ref": "../common/event-envelope.schema.json" },
+      "description": "Bounded live Message inbox (PLAYER_SCADA human/external messages in ACTIVE state; unread URGENT messages sort first)."
+    },
+    "masterHistory": {
+      "type": "array",
+      "maxItems": 1250,
+      "items": { "$ref": "../common/event-envelope.schema.json" },
+      "description": "Chronological merge (newest sequenceId first) across bounded Alert, Message, and 3-lane Notice (OP_LOG, OPERATIONAL, MILESTONE_NOTE) queues."
     },
     "systemHealth": {
       "type": "array",
@@ -44,15 +65,7 @@
         ],
         "properties": {
           "moduleId": { "$ref": "../common/units-and-ids.schema.json#/$defs/EntityId" },
-          "ownerEngine": {
-            "type": "string",
-            "enum": [
-              "WEATHER_SITE",
-              "TURBINE_SUBSYSTEMS",
-              "PLANT_BESS_GRID",
-              "WORK_FLEET_EMERGENCY"
-            ]
-          },
+          "ownerEngine": { "$ref": "../common/units-and-ids.schema.json#/$defs/PlayerEngineId" },
           "healthState": { "$ref": "../common/units-and-ids.schema.json#/$defs/SupervisionHealthState" },
           "simulatedLatencyTicks": { "type": "integer", "minimum": 0, "maximum": 60 },
           "lastHeartbeatTick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
@@ -81,34 +94,16 @@
         "plantAvailabilityPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "capacityFactorPct": { "$ref": "../common/units-and-ids.schema.json#/$defs/Percentage" },
         "activeAlarmCount": { "type": "integer", "minimum": 0 },
-        "criticalAlarmCount": { "type": "integer", "minimum": 0 }
-      }
-    },
-    "operationalLog": {
-      "type": "array",
-      "description": "Bounded operator audit trail of all dispatched commands, adjustments, work orders, physical completion milestones, and manual operator notes.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["entryId", "tick", "dayNumber", "minuteOfDay", "category", "actor", "targetEntityId", "summary"],
-        "properties": {
-          "entryId": { "type": "string", "minLength": 1 },
-          "tick": { "$ref": "../common/units-and-ids.schema.json#/$defs/TickIndex" },
-          "dayNumber": { "type": "integer", "minimum": 1 },
-          "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 },
-          "category": {
-            "type": "string",
-            "enum": ["COMMAND", "ADJUSTMENT", "WORK_ORDER", "PLANT_POSTURE", "EMERGENCY", "SYSTEM_MILESTONE", "OPERATOR_NOTE"]
-          },
-          "actor": { "type": "string" },
-          "targetEntityId": { "type": "string" },
-          "summary": { "type": "string" }
-        }
+        "criticalAlarmCount": { "type": "integer", "minimum": 0 },
+        "activeMessageCount": { "type": "integer", "minimum": 0 },
+        "unreadAlertCount": { "type": "integer", "minimum": 0 },
+        "unreadMessageCount": { "type": "integer", "minimum": 0 },
+        "unreadUrgentMessageCount": { "type": "integer", "minimum": 0 }
       }
     },
     "recentHistorian": {
       "type": "array",
-      "description": "Bounded rolling 1-minute plant telemetry historian (up to 120 samples / 2 simulated hours) for live sparklines and dashboards (BL-068). Strictly player-safe; zero Chaos fields.",
+      "description": "Bounded rolling 1-minute plant telemetry historian (up to 120 samples / 2 simulated hours) for live sparklines and dashboards (BL-068). Strictly player-safe.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -132,7 +127,7 @@
     },
     "activeActuators": {
       "type": "array",
-      "description": "Unified player-safe actuator execution and recent completion/rejection records projected from engine state and command receipts for canonical ACTION_BTN UI synchronization. Strictly zero Chaos fields.",
+      "description": "Unified player-safe actuator execution and recent completion/rejection records projected from engine state and command receipts for canonical ACTION_BTN UI synchronization.",
       "items": { "$ref": "../common/action-button-contract.schema.json#/$defs/ActiveActuatorRecord" }
     }
   }

@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.SnapshotProjector;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -186,7 +187,7 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         Assert.NotNull(jammedUnit);
 
         // Completing pw-cooling-filter-service clears HvacDamperJammed, HvacCoolingFaulted, and HvacHoursSinceLastService!
-        var svcEvent = new EventEnvelope(
+        var svcEvent = TestEventFactory.Create(
             EventId: "wo-hvac-svc-1",
             Tick: 2,
             SourceEngine: EngineId.WORK_FLEET_EMERGENCY,
@@ -265,9 +266,10 @@ public sealed class AmbientThermalAndHvacReliabilityTests
         var ambAlarm = Assert.Single(res.EmittedEvents, e => e.AlarmCode == "THERM-203");
         Assert.Equal(AlarmSeverity.WARNING, ambAlarm.Severity);
         Assert.Equal(EventVisibility.PLAYER_SCADA, ambAlarm.Visibility);
-        Assert.Contains(TurbineSensorIds.For("TUR-001").NacEnv, ambAlarm.Summary, StringComparison.Ordinal);
-        Assert.Contains("35.0", ambAlarm.Summary, StringComparison.Ordinal);
-        Assert.DoesNotContain("heatwave", ambAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+        string ambText = MessageCatalog.Default.FormatSummary(ambAlarm);
+        Assert.Contains(TurbineSensorIds.For("TUR-001").NacEnv, ambText, StringComparison.Ordinal);
+        Assert.Contains("35.0", ambText, StringComparison.Ordinal);
+        Assert.DoesNotContain("heatwave", ambText, StringComparison.OrdinalIgnoreCase);
 
         // Rising edge past StatorTempDerateC (102 C) & ConverterTempDerateC (88 C) emits THERM-202 & CONV-203.
         var tHotInternal = t1 with
@@ -293,17 +295,19 @@ public sealed class AmbientThermalAndHvacReliabilityTests
             && nextUnit.SafeTelemetry.StatorWindingTempC < 112.0)
         {
             var statorAlarm = Assert.Single(res2.EmittedEvents, e => e.AlarmCode == "THERM-202");
-            Assert.Contains(TurbineSensorIds.For("TUR-001").StatRtd, statorAlarm.Summary, StringComparison.Ordinal);
-            Assert.Contains("102.0", statorAlarm.Summary, StringComparison.Ordinal);
-            Assert.DoesNotContain("heatwave", statorAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+            string statorText = MessageCatalog.Default.FormatSummary(statorAlarm);
+            Assert.Contains(TurbineSensorIds.For("TUR-001").StatRtd, statorText, StringComparison.Ordinal);
+            Assert.Contains("102.0", statorText, StringComparison.Ordinal);
+            Assert.DoesNotContain("heatwave", statorText, StringComparison.OrdinalIgnoreCase);
         }
         if (nextUnit.SafeTelemetry.ConverterTempC >= TurbineSensorDescriptors.ConverterTempDerateC
             && nextUnit.SafeTelemetry.ConverterTempC < TurbineSensorDescriptors.ConverterTempTripC)
         {
             var convAlarm = Assert.Single(res2.EmittedEvents, e => e.AlarmCode == "CONV-203");
-            Assert.Contains(TurbineSensorIds.For("TUR-001").ConvTmp, convAlarm.Summary, StringComparison.Ordinal);
-            Assert.Contains("88.0", convAlarm.Summary, StringComparison.Ordinal);
-            Assert.DoesNotContain("heatwave", convAlarm.Summary, StringComparison.OrdinalIgnoreCase);
+            string convText = MessageCatalog.Default.FormatSummary(convAlarm);
+            Assert.Contains(TurbineSensorIds.For("TUR-001").ConvTmp, convText, StringComparison.Ordinal);
+            Assert.Contains("88.0", convText, StringComparison.Ordinal);
+            Assert.DoesNotContain("heatwave", convText, StringComparison.OrdinalIgnoreCase);
         }
     }
 

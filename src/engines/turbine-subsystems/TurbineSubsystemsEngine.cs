@@ -59,6 +59,15 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
     public async Task<EngineTickOutput> ExecuteTickAsync(EngineTickInput input, CancellationToken cancellationToken)
     {
         var events = new List<EventEnvelope>();
+        foreach (var incomingEv in input.IncomingEvents)
+        {
+            if (input.IsFreshEvent(incomingEv, EngineId.TURBINE_SUBSYSTEMS)
+                && ChaosDirectiveProtocol.TryEmitMatchingDirective(incomingEv, EngineId.TURBINE_SUBSYSTEMS, "turbine", input.Tick, out var directiveEvent)
+                && directiveEvent is not null)
+            {
+                events.Add(directiveEvent);
+            }
+        }
         var childSupervision = new List<SubsystemSupervisionRecord>();
         var sourceTurbines = input.ReadOnlyWorld.TurbineFleet.Turbines.ToList();
         var fleetAutomation = input.ReadOnlyWorld.TurbineFleet.SafeFleetAutomation;
@@ -422,17 +431,15 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
                     if (!nextTurbine.AviationBeaconFineLevied && elapsedSimMin >= 2880)
                     {
                         nextTurbine = nextTurbine with { AviationBeaconFineLevied = true };
-                        events.Add(new EventEnvelope(
-                            EventId: $"avia-401-{nextTurbine.TurbineId}-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                            TargetEntityId: nextTurbine.TurbineId,
-                            EventType: "FAA_AVIATION_BEACON_FINE",
-                            Severity: AlarmSeverity.CRITICAL,
-                            Visibility: EventVisibility.PLAYER_SCADA,
-                            AlarmCode: "AVIA-401",
-                            Summary: $"{nextTurbine.TurbineId}: FAA compliance fine levied ($20,000). Aviation obstruction beacon unlit past 48-hour grace window.",
-                            Metadata: new Dictionary<string, string>
+                        events.Add(ScadaEventEmitter.Turbine.EmitAltTurbFaaBeaconFine(
+                            eventId: $"avia-401-{nextTurbine.TurbineId}-t{input.Tick}",
+                            tick: input.Tick,
+                            targetEntityId: nextTurbine.TurbineId,
+                            unitId: nextTurbine.TurbineId,
+                            fineUsd: 20_000.0,
+                            sensorId: aviaSensor.SensorId,
+                            controllerModuleId: aviaSensor.ControllerModuleId,
+                            metadata: new Dictionary<string, string>
                             {
                                 ["sensorId"] = aviaSensor.SensorId,
                                 ["controllerModuleId"] = aviaSensor.ControllerModuleId,
@@ -923,21 +930,28 @@ public sealed partial class TurbineSubsystemsEngine : ISimulationEngine
             ConsecutiveFaultCount: 1,
             LastFaultSummary: safeSummary);
 
-        var faultEvent = new EventEnvelope(
-            EventId: $"subfault-{scopedModuleId}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-            TargetEntityId: turbineId,
-            EventType: state == SupervisionHealthState.COMMS_LOSS ? "SUBSYSTEM_COMMS_LOSS" : "SUBSYSTEM_WATCHDOG_FAULT",
-            Severity: AlarmSeverity.CRITICAL,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: $"{turbineId}: Subsystem '{module.SubsystemId}' fault. {safeSummary}",
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = $"SCADA Watchdog Monitor ({scopedModuleId})",
-                ["subsystem"] = module.SubsystemId
-            });
+        var faultMeta = new Dictionary<string, string>
+        {
+            ["sensorSource"] = $"SCADA Watchdog Monitor ({scopedModuleId})",
+            ["subsystem"] = module.SubsystemId
+        };
+        var faultEvent = state == SupervisionHealthState.COMMS_LOSS
+            ? OtControllerPolicy.CreateSubsystemCommsLossAlarm(
+                sourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                eventId: $"subfault-{scopedModuleId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbineId,
+                moduleId: scopedModuleId,
+                faultSummary: safeSummary,
+                metadata: faultMeta)
+            : OtControllerPolicy.CreateSubsystemWatchdogFaultAlarm(
+                sourceEngine: EngineId.TURBINE_SUBSYSTEMS,
+                eventId: $"subfault-{scopedModuleId}-t{tick}",
+                tick: tick,
+                targetEntityId: turbineId,
+                moduleId: scopedModuleId,
+                faultSummary: safeSummary,
+                metadata: faultMeta);
 
         return (null, record, faultEvent);
     }
@@ -1071,13 +1085,6 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
                 Array.Empty<EventEnvelope>()));
         }
 
-        string alarmCode = trigger.Metadata is not null && trigger.Metadata.TryGetValue("alarmCode", out string? code)
-            ? code
-            : "ELEC-402";
-        string alarmText = trigger.Metadata is not null && trigger.Metadata.TryGetValue("scadaAlarmText", out string? text)
-            ? text
-            : "ELECTRICAL GROUND/INSULATION FAULT: PROTECTIVE TRIP";
-
         bool triggerMoisture = trigger.Metadata is not null
             && trigger.Metadata.TryGetValue("triggerMoistureSensor", out string? rawMoist)
             && string.Equals(rawMoist, "true", StringComparison.OrdinalIgnoreCase);
@@ -1087,17 +1094,13 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
 
         var events = new List<EventEnvelope>(2)
         {
-            new(
-                EventId: $"elec402-{input.TurbineId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: input.TurbineId,
-                EventType: "TURBINE_GROUND_FAULT_TRIP",
-                Severity: AlarmSeverity.CRITICAL,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: alarmCode,
-                Summary: $"{input.TurbineId}: {alarmText} Breaker open.",
-                Metadata: new Dictionary<string, string>
+            ScadaEventEmitter.Turbine.EmitAltTurbConverterGroundFaultTrip(
+                eventId: $"elec402-{input.TurbineId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: input.TurbineId,
+                unitId: input.TurbineId,
+                controllerModuleId: TurbineControllerIds.For(input.TurbineId).PlcConv,
+                metadata: new Dictionary<string, string>
                 {
                     ["sensorSource"] = $"Converter Ground-Fault Relay (IED-04 @ {input.TurbineId})",
                     ["subsystem"] = "CONVERTER_ELECTRICAL"
@@ -1106,17 +1109,14 @@ public sealed class ConverterElectricalSubsystemModule : ISubsystemModule
 
         if (triggerMoisture && !moistWasAlert && moistSensorHealthy)
         {
-            events.Add(new EventEnvelope(
-                EventId: $"moist201-{input.TurbineId}-t{input.Tick}",
-                Tick: input.Tick,
-                SourceEngine: EngineId.TURBINE_SUBSYSTEMS,
-                TargetEntityId: input.TurbineId,
-                EventType: "NACELLE_MOISTURE_INGRESS_ALERT",
-                Severity: AlarmSeverity.WARNING,
-                Visibility: EventVisibility.PLAYER_SCADA,
-                AlarmCode: "MOIST-201",
-                Summary: $"{input.TurbineId}: Nacelle moisture ingress detected. Enclosure condensation risk.",
-                Metadata: new Dictionary<string, string>
+            events.Add(ScadaEventEmitter.Turbine.EmitAltTurbNacelleMoistureIngress(
+                eventId: $"moist201-{input.TurbineId}-t{input.Tick}",
+                tick: input.Tick,
+                targetEntityId: input.TurbineId,
+                unitId: input.TurbineId,
+                sensorId: TurbineSensorIds.For(input.TurbineId).MoistPrb,
+                controllerModuleId: TurbineControllerIds.For(input.TurbineId).IoNenv,
+                metadata: new Dictionary<string, string>
                 {
                     ["controllerModuleId"] = TurbineControllerIds.For(input.TurbineId).IoNenv,
                     ["sensorSource"] = TurbineSensorIds.For(input.TurbineId).MoistPrb

@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Adapters.Session;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
@@ -163,7 +164,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.Contains(step1Tick.EmittedEvents, e =>
             e.AlarmCode == "EMERG-400"
             && e.Severity == AlarmSeverity.EMERGENCY
-            && e.Summary == "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.");
+            && WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(e) == "GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.");
 
         // Next tick (Steps 2 & 3 execute first in WorkFleetEmergencyEngine):
         // Dispatched Plant Crew immediately shows RETURNING to maintenance bay,
@@ -204,11 +205,11 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(step6Ev.Tick < step7Ev.Tick, "Step 7 (Normalize Controls) must wait for all breakers to open.");
         Assert.True(step7Ev.Tick < step8Ev.Tick, "Step 8 (Safety Inspection Required) must follow Step 7.");
 
-        Assert.Equal("BESS set to idle due to GENERAL ALARM.", step4Ev.Summary);
-        Assert.Equal("All turbines set to Spin-Down / Park due to GENERAL ALARM.", step5Ev.Summary);
-        Assert.Equal("Isolate all electrical stations due to GENERAL ALARM.", step6Ev.Summary);
-        Assert.Equal("Normalizing all turbine controls.", step7Ev.Summary);
-        Assert.Equal("Plant-wide safety inspection required.", step8Ev.Summary);
+        Assert.Equal("BESS set to idle due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step4Ev));
+        Assert.Equal("All turbines set to Spin-Down / Park due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step5Ev));
+        Assert.Equal("Isolate all electrical stations due to GENERAL ALARM.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step6Ev));
+        Assert.Equal("Normalizing all turbine controls.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step7Ev));
+        Assert.Equal("Plant-wide safety inspection required.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(step8Ev));
 
         var stateAfterIso = orch.CurrentState;
         Assert.True(stateAfterIso.PlantBessGrid.PlantEmergencyActive);
@@ -361,7 +362,7 @@ public sealed class PlantEmergencyShutdownTests
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
-                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.Channel == EventChannel.NOTICE)
                 {
                     pacsEntryEvents.Add(ev);
                 }
@@ -401,13 +402,13 @@ public sealed class PlantEmergencyShutdownTests
         // BL-106: Exact per-location PACS mapping (5 gated zones emit SEC-101; zero generic PLANT/SITE-WIDE; zero PACS on open field zones).
         Assert.Equal(["GAT-001", "ADM-001", "SUB-001", "BES-001", "GAT-002"], pacsEntryEvents.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
         Assert.DoesNotContain(pacsEntryEvents, e => e.TargetEntityId is "PLANT" or "SITE-WIDE" or "FEEDERS" or "TURBINE-FIELD");
-        Assert.Contains("entry code", pacsEntryEvents.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("badge", pacsEntryEvents.Single(e => e.TargetEntityId == "GAT-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entry code", MessageCatalog.Default.FormatSummary(pacsEntryEvents.Single(e => e.TargetEntityId == "ADM-001")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("badge", MessageCatalog.Default.FormatSummary(pacsEntryEvents.Single(e => e.TargetEntityId == "GAT-001")), StringComparison.OrdinalIgnoreCase);
 
         // BL-106: Balanced 12 zone INFO entries (5 gated arrival SEC-101 + 7 zone clear SAFE-101..107), all non-silenciable.
         Assert.Equal(12, pacsEntryEvents.Count + zoneClearEvents.Count);
-        Assert.Contains("drive-through patrol", zoneClearEvents.Single(e => e.TargetEntityId == "FEEDERS").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("exited", zoneClearEvents.Single(e => e.TargetEntityId == "SUB-001").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("drive-through patrol", MessageCatalog.Default.FormatSummary(zoneClearEvents.Single(e => e.TargetEntityId == "FEEDERS")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("exited", MessageCatalog.Default.FormatSummary(zoneClearEvents.Single(e => e.TargetEntityId == "SUB-001")), StringComparison.OrdinalIgnoreCase);
         Assert.All(pacsEntryEvents.Concat(zoneClearEvents), ev =>
             Assert.False(SensorOemAlertCatalog.CanSilence(ev.TargetEntityId ?? "PLANT", ev.AlarmCode ?? string.Empty)));
 
@@ -516,7 +517,7 @@ public sealed class PlantEmergencyShutdownTests
             var r = await orch.StepTickAsync();
             foreach (var ev in r.EmittedEvents)
             {
-                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.AlarmCode == "SEC-101")
+                if (ev.EventType == "AUTHORIZED_CREW_PACS_ENTRY" && ev.Channel == EventChannel.NOTICE)
                 {
                     offshorePacsEntries.Add(ev);
                 }
@@ -545,8 +546,8 @@ public sealed class PlantEmergencyShutdownTests
             visitedZones);
         Assert.Equal(["GAT-001", "ADM-001", "BES-001", "GAT-002", "SUB-001"], offshorePacsEntries.Select(e => e.TargetEntityId ?? string.Empty).ToArray());
         Assert.Equal(12, offshorePacsEntries.Count + offshoreZoneClears.Count);
-        Assert.Contains("entry code", offshorePacsEntries.Single(e => e.TargetEntityId == "ADM-001").Summary, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("vessel patrol sweep", offshoreZoneClears.Single(e => e.TargetEntityId == "TURBINE-FIELD").Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("entry code", MessageCatalog.Default.FormatSummary(offshorePacsEntries.Single(e => e.TargetEntityId == "ADM-001")), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("vessel patrol sweep", MessageCatalog.Default.FormatSummary(offshoreZoneClears.Single(e => e.TargetEntityId == "TURBINE-FIELD")), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(PlantEmergencyPhase.STEP_8_READY_FOR_RESET, orch.CurrentState.PlantBessGrid.PlantEmergencyPhase);
 
         // Offshore crew enters RETURNING to BAY-001 upon Zone 7 clear while SYS ARM is already unlocked, then completes bay return cleanly.
@@ -569,7 +570,7 @@ public sealed class PlantEmergencyShutdownTests
         await using var session = new SimulationSessionHost("West Texas", orch, MapPresetLoader.DefaultMapId);
         session.SetSpeedMultiplier(10);
 
-        Assert.Empty(session.CurrentSnapshot.ActiveAlarms);
+        Assert.Empty(session.CurrentSnapshot.ActiveAlerts);
 
         // Submitting PLANT_EMERGENCY_STOP must immediately raise EMERG-400 in ActiveAlarms (t = 0 ms, before any tick executes)
         // and immediately return speed to 1X.
@@ -584,15 +585,15 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(res.IsValid);
         Assert.Equal(1, session.SpeedMultiplier);
 
-        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        var immediateAlarm = Assert.Single(session.CurrentSnapshot.ActiveAlerts, a => a.AlarmCode == "EMERG-400");
         Assert.Equal(AlarmSeverity.EMERGENCY, immediateAlarm.Severity);
-        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", immediateAlarm.Summary);
+        Assert.Equal("GENERAL ALARM: ALL CREWS EVACUATE TO SAFETY ZONES. IMMEDIATE PLANT ISOLATION AND SHUTDOWN.", WindPark.Adapters.Catalog.MessageCatalog.Default.FormatSummary(immediateAlarm));
         Assert.Equal(1, session.CurrentSnapshot.PlantKpis.CriticalAlarmCount);
 
         // Stepping tick 1 processes the engine command without inserting a duplicate EMERG-400 alarm.
         var tick1 = await session.StepOnceAsync();
         Assert.True(tick1.PlantBessGrid.PlantEmergencyActive);
-        Assert.Single(tick1.ActiveAlarms, a => a.AlarmCode == "EMERG-400");
+        Assert.Single(tick1.ActiveAlerts, a => a.AlarmCode == "EMERG-400");
     }
 
     [Fact]
@@ -628,7 +629,7 @@ public sealed class PlantEmergencyShutdownTests
         Assert.True(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "BES-001").BreakerClosed);
         Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "SUB-001").BreakerClosed);
         Assert.False(orch.CurrentState.PlantBessGrid.ElectricalAssets!.Single(a => a.AssetId == "FDR-001").BreakerClosed);
-        Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "ELEC-102" && e.TargetEntityId == "BES-001");
+        Assert.Contains(rClose.EmittedEvents, e => e.Channel == EventChannel.NOTICE && e.EventType == "ELECTRICAL_ASSET_RESTORED" && e.TargetEntityId == "BES-001");
         Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "SUB-001");
         Assert.Contains(rClose.EmittedEvents, e => e.AlarmCode == "EMERG-203" && e.TargetEntityId == "FDR-001");
 
@@ -781,7 +782,7 @@ public sealed class PlantEmergencyShutdownTests
             CommandType.SET_AUX_BLACK_START_SOURCE, new Dictionary<string, string> { ["source"] = nameof(AuxBusSource.BACKUP_DIESEL_GENERATOR) }));
         var t3 = await orch.StepTickAsync();
         Assert.Equal(2, t3.WorldState.PlantBessGrid.DieselSpoolUpTicksRemaining);
-        Assert.DoesNotContain(t3.EmittedEvents, e => e.AlarmCode == "AUX-103");
+        Assert.DoesNotContain(t3.EmittedEvents, e => e.EventType == "DIESEL_GEN_STARTING");
 
         // Restore grid mid-spool-up on a fresh ATS-auto-started run to confirm clean auto-cancel.
         await using var cancelOrch = new SimulationOrchestrator(76140UL, 1, world, engines, enforceWallClockWatchdog: false);

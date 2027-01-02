@@ -176,13 +176,17 @@ internal static class SiteSecurityCoordinator
                         string sensId = zoneId.Equals("FNC-002", StringComparison.OrdinalIgnoreCase) ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                         bool zoneBypassed = sensId == WeatherSensorIds.Fnc2Pids ? fnc2Bypassed : fnc1Bypassed;
                         if (zoneBypassed) break;
-                        string code = sensId == WeatherSensorIds.Fnc2Pids ? "SEC-202" : "SEC-201";
-                        string host = sensId == WeatherSensorIds.Fnc2Pids ? "FNC-002" : "FNC-001";
+                        bool isEast = sensId == WeatherSensorIds.Fnc2Pids;
+                        string host = isEast ? "FNC-002" : "FNC-001";
                         nuisanceTicks = 6;
                         nuisanceSensorId = sensId;
-                        EmitSensorSecurityEvent(emitted, input.Tick, host, sensId, code, AlarmSeverity.WARNING,
-                            "PERIMETER_PIDS_NUISANCE",
-                            $"{host}: Perimeter fence PIDS vibration detected ({sensId}).");
+                        emitted.Add(isEast
+                            ? ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationEast(
+                                $"sec-{sensId}-sec-202-t{input.Tick}", input.Tick, host, host, sensId,
+                                metadata: SecuritySensorMeta(sensId))
+                            : ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationWest(
+                                $"sec-{sensId}-sec-201-t{input.Tick}", input.Tick, host, host, sensId,
+                                metadata: SecuritySensorMeta(sensId)));
                     }
                     break;
 
@@ -226,9 +230,12 @@ internal static class SiteSecurityCoordinator
                             StartedAtTick: input.Tick,
                             ElapsedTicks: 0,
                             Unresolved: true));
-                        EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-203", AlarmSeverity.WARNING,
-                            "GATE_PROTEST_DETECTED",
-                            "GAT-001: South Entry Gate PACS and checkpoint alert. Demonstrators gathered at highway gate. Site vehicle ingress obstructed.");
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecGateProtestPacs(
+                            $"sec-{WeatherSensorIds.Gat1Pacs}-sec-203-t{input.Tick}",
+                            input.Tick,
+                            "GAT-001",
+                            sensorId: WeatherSensorIds.Gat1Pacs,
+                            metadata: SecuritySensorMeta(WeatherSensorIds.Gat1Pacs)));
                     }
                     break;
 
@@ -250,9 +257,12 @@ internal static class SiteSecurityCoordinator
                             ShelterInPlaceActive: true,
                             ForensicEvidencePending: true);
                         incidents.Add(assault);
-                        EmitOperationalSecurityEvent(emitted, input.Tick, zoneId, "SEC-902", AlarmSeverity.EMERGENCY,
-                            "SECURITY_ARMED_ASSAULT_LOCKDOWN",
-                            $"{zoneId}: Facility Security Lockdown activated. Armed intruder reported. All field crews ordered to shelter-in-place.");
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecArmedAssaultLockdown(
+                            $"sec-op-sec-902-t{input.Tick}-{emitted.Count}",
+                            input.Tick,
+                            zoneId,
+                            zoneId,
+                            metadata: SecurityOpMeta()));
                     }
                     break;
 
@@ -260,16 +270,12 @@ internal static class SiteSecurityCoordinator
                     incidents.Clear();
                     nuisanceTicks = 0;
                     nuisanceSensorId = null;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-cleared-dbg-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "plant-site",
-                        EventType: "POLICE_SECURITY_CLEARED",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                        AlarmCode: null,
-                        Summary: "All active security incidents cleared (Debug Override)."));
+                    emitted.Add(EventEnvelope.CreateInternal(
+                        eventId: $"sec-cleared-dbg-t{input.Tick}",
+                        tick: input.Tick,
+                        sourceEngine: EngineId.WEATHER_SITE,
+                        targetEntityId: "plant-site",
+                        eventType: "POLICE_SECURITY_CLEARED"));
                     break;
             }
         }
@@ -297,9 +303,12 @@ internal static class SiteSecurityCoordinator
             if (!isSailboatEvent && (activeSentryLocations.Contains(zoneId) || activeSentryLocations.Contains(targetId)))
             {
                 string guarded = activeSentryLocations.Contains(zoneId) ? zoneId : targetId;
-                EmitOperationalSecurityEvent(emitted, input.Tick, guarded, "SEC-210", AlarmSeverity.WARNING,
-                    "SENTRY_INTRUDER_DETERRED",
-                    $"{guarded}: Active sentry sighted unauthorized individual(s) approaching {guarded}. Trespasser retreated.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecSentryDeterred(
+                    $"sec-op-sec-210-t{input.Tick}-{emitted.Count}",
+                    input.Tick,
+                    guarded,
+                    guarded,
+                    metadata: SecurityOpMeta()));
                 continue;
             }
 
@@ -317,12 +326,17 @@ internal static class SiteSecurityCoordinator
                         Unresolved: true,
                         ShelterInPlaceActive: true));
                     zoneStatuses[WeatherSensorIds.Fnc2Pids] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", WeatherSensorIds.Fnc2Pids, "SEC-201", AlarmSeverity.WARNING,
-                        "PERIMETER_PIDS_BREACH",
-                        "FNC-002: East Timber Perimeter PIDS and Radar detected individual moving along forested property line.");
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-210", AlarmSeverity.CRITICAL,
-                        "STAFF_ARMED_SIGHTING_REPORT",
-                        "FNC-002: Field crew sighted individual in camouflage carrying rifle near East Timber Fence. Outdoor crews retreating to ADM-001.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecHunterPidsBreach(
+                        $"sec-{WeatherSensorIds.Fnc2Pids}-sec-202-t{input.Tick}",
+                        input.Tick,
+                        "FNC-002",
+                        sensorId: WeatherSensorIds.Fnc2Pids,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Fnc2Pids)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitMsgWxSecCrewArmedSighting(
+                        $"sec-op-sec-210-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "FNC-002",
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (string.Equals(eventId, "lost-mountain-hiker", StringComparison.OrdinalIgnoreCase))
@@ -339,12 +353,17 @@ internal static class SiteSecurityCoordinator
                         Unresolved: true,
                         RequiresEms: true));
                     zoneStatuses[WeatherSensorIds.Fnc1Pids] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-001", WeatherSensorIds.Fnc1Pids, "SEC-201", AlarmSeverity.WARNING,
-                        "PERIMETER_PIDS_BREACH",
-                        "FNC-001: West Trailhead Perimeter PIDS detected slow, erratic movement crossing fence line.");
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SAR-201", AlarmSeverity.WARNING,
-                        "COUNTY_SAR_HIKER_ADVISORY",
-                        "FNC-001: County SAR bulletin: overdue hiker reported near Front Range West Trailhead in cold/low-visibility weather.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecHikerPidsBreach(
+                        $"sec-{WeatherSensorIds.Fnc1Pids}-sec-201-t{input.Tick}",
+                        input.Tick,
+                        "FNC-001",
+                        sensorId: WeatherSensorIds.Fnc1Pids,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Fnc1Pids)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitMsgWxSarHikerAdvisory(
+                        $"sec-op-sar-201-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "FNC-001",
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (isSailboatEvent)
@@ -359,9 +378,12 @@ internal static class SiteSecurityCoordinator
                         StartedAtTick: input.Tick,
                         ElapsedTicks: 0,
                         Unresolved: true));
-                    EmitOperationalSecurityEvent(emitted, input.Tick, targetId, "MAR-205", AlarmSeverity.WARNING,
-                        "OFFSHORE_SAILBOAT_EXCLUSION_BREACH",
-                        $"{targetId}: Offshore Marine Radar/AIS alert: recreational sailboat inside 500 m turbine safety exclusion zone.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSailboatExclusionBreach(
+                        $"sec-op-mar-205-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        targetId,
+                        targetId,
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (string.Equals(eventId, "urban-explorer-trespass", StringComparison.OrdinalIgnoreCase))
@@ -376,14 +398,22 @@ internal static class SiteSecurityCoordinator
                         StartedAtTick: input.Tick,
                         ElapsedTicks: 0,
                         Unresolved: true));
-                    string pidsSensor = zoneId == "FNC-002" ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
+                    bool isEastZone = zoneId == "FNC-002";
+                    string pidsSensor = isEastZone ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                     zoneStatuses[pidsSensor] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, zoneId, pidsSensor, "SEC-201", AlarmSeverity.WARNING,
-                        "PERIMETER_PIDS_BREACH",
-                        $"{zoneId}: Perimeter PIDS and Surveillance Radar detected unauthorized foot trespasser approaching {targetId}.");
-                    EmitOperationalSecurityEvent(emitted, input.Tick, targetId, "SEC-210", AlarmSeverity.WARNING,
-                        "URBAN_EXPLORER_SIGHTING",
-                        $"{targetId}: Field observation: unauthorized individual with camera/tripod sighted near {targetId} tower pad.");
+                    emitted.Add(isEastZone
+                        ? ScadaEventEmitter.WeatherSite.EmitAltWxSecUrbexPidsEast(
+                            $"sec-{pidsSensor}-sec-202-t{input.Tick}", input.Tick, zoneId, zoneId, targetId,
+                            sensorId: pidsSensor, metadata: SecuritySensorMeta(pidsSensor))
+                        : ScadaEventEmitter.WeatherSite.EmitAltWxSecUrbexPidsWest(
+                            $"sec-{pidsSensor}-sec-201-t{input.Tick}", input.Tick, zoneId, zoneId, targetId,
+                            sensorId: pidsSensor, metadata: SecuritySensorMeta(pidsSensor)));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecUrbexSighting(
+                        $"sec-op-sec-210-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        targetId,
+                        targetId,
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (isProtestEvent)
@@ -398,10 +428,12 @@ internal static class SiteSecurityCoordinator
                         StartedAtTick: input.Tick,
                         ElapsedTicks: 0,
                         Unresolved: true));
-                    string gateLabel = isOffshore ? "Onshore O&M Port Terminal Gate" : "South Entry Gate";
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "GAT-001", "SEC-210", AlarmSeverity.WARNING,
-                        "GATE_PROTEST_DETECTED",
-                        $"GAT-001: Field report: organized demonstrators gathered outside {gateLabel}. Contractor staging slowed.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecGateProtestField(
+                        $"sec-op-sec-210-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "GAT-001",
+                        gateLabelKey: isOffshore ? "wx_gate.offshore_port" : "wx_gate.onshore_south",
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (string.Equals(eventId, "ot-network-lateral-probe", StringComparison.OrdinalIgnoreCase))
@@ -445,17 +477,22 @@ internal static class SiteSecurityCoordinator
             if (string.Equals(swId, "fatigued-crew-door-held-open", StringComparison.OrdinalIgnoreCase))
             {
                 zoneStatuses[WeatherSensorIds.Adm1Pacs] = SecuritySensorStatus.DOOR_HELD_OPEN;
-                EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-205", AlarmSeverity.WARNING,
-                    "PACS_DOOR_HELD_OPEN",
-                    "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecAdmDoorHeldOpen(
+                    $"sec-{WeatherSensorIds.Adm1Pacs}-sec-205-t{input.Tick}",
+                    input.Tick,
+                    "ADM-001",
+                    sensorId: WeatherSensorIds.Adm1Pacs,
+                    metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Pacs)));
             }
             else if (string.Equals(swId, "unauthorized-drone-flyover", StringComparison.OrdinalIgnoreCase))
             {
                 if (!isOffshore)
                 {
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-001", "SEC-204", AlarmSeverity.WARNING,
-                        "UNAUTHORIZED_DRONE_FLYOVER",
-                        "FNC-001: Unauthorized drone flyover detected near rotor plane.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecDroneFlyover(
+                        $"sec-op-drn-204-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "FNC-001",
+                        metadata: SecurityOpMeta()));
                 }
             }
             else if (string.Equals(swId, "windblown-debris-radar-clutter", StringComparison.OrdinalIgnoreCase))
@@ -465,9 +502,12 @@ internal static class SiteSecurityCoordinator
                     nuisanceTicks = 25;
                     nuisanceSensorId = WeatherSensorIds.Fnc2Radar;
                     zoneStatuses[WeatherSensorIds.Fnc2Radar] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, "FNC-002", WeatherSensorIds.Fnc2Radar, "SEC-202", AlarmSeverity.WARNING,
-                        "PERIMETER_RADAR_CLUTTER",
-                        $"FNC-002: Perimeter surveillance radar clutter detected (windblown debris, {WeatherSensorIds.Fnc2Radar}).");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecRadarClutterEast(
+                        $"sec-{WeatherSensorIds.Fnc2Radar}-sec-202-t{input.Tick}",
+                        input.Tick,
+                        "FNC-002",
+                        WeatherSensorIds.Fnc2Radar,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Fnc2Radar)));
                 }
             }
             else if (!isOffshore && (nuisanceTicks <= 0 || string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)))
@@ -475,17 +515,21 @@ internal static class SiteSecurityCoordinator
                 string nZone = string.Equals(swId, "wildlife-fence-pids-false-trigger", StringComparison.OrdinalIgnoreCase)
                     ? "FNC-001"
                     : (rng.NextUnitDouble() < 0.5 ? "FNC-001" : "FNC-002");
-                bool zoneBypassed = nZone == "FNC-002" ? fnc2Bypassed : fnc1Bypassed;
+                bool isEastNuis = nZone == "FNC-002";
+                bool zoneBypassed = isEastNuis ? fnc2Bypassed : fnc1Bypassed;
                 if (!zoneBypassed)
                 {
-                    string nSensor = nZone == "FNC-002" ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
-                    string nCode = nZone == "FNC-002" ? "SEC-202" : "SEC-201";
+                    string nSensor = isEastNuis ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
                     nuisanceTicks = 25;
                     nuisanceSensorId = nSensor;
                     zoneStatuses[nSensor] = SecuritySensorStatus.MOTION_ALERT;
-                    EmitSensorSecurityEvent(emitted, input.Tick, nZone, nSensor, nCode, AlarmSeverity.WARNING,
-                        "PERIMETER_NUISANCE_ALERT",
-                        $"{nZone}: Perimeter fence PIDS vibration detected ({nSensor}).");
+                    emitted.Add(isEastNuis
+                        ? ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationEast(
+                            $"sec-{nSensor}-sec-202-t{input.Tick}", input.Tick, nZone, nZone, nSensor,
+                            eventTypeOverride: "PERIMETER_NUISANCE_ALERT", metadata: SecuritySensorMeta(nSensor))
+                        : ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationWest(
+                            $"sec-{nSensor}-sec-201-t{input.Tick}", input.Tick, nZone, nZone, nSensor,
+                            eventTypeOverride: "PERIMETER_NUISANCE_ALERT", metadata: SecuritySensorMeta(nSensor)));
                 }
             }
         }
@@ -505,9 +549,12 @@ internal static class SiteSecurityCoordinator
                 zoneStatuses[WeatherSensorIds.Gat1Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-203", AlarmSeverity.WARNING,
-                        "PACS_DOOR_HELD_OPEN",
-                        "GAT-001: South Entry Gate left unlatched / held open following fatigued crew transit.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecSouthGateHeldOpen(
+                        $"sec-{WeatherSensorIds.Gat1Pacs}-sec-203-t{input.Tick}",
+                        input.Tick,
+                        "GAT-001",
+                        sensorId: WeatherSensorIds.Gat1Pacs,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Gat1Pacs)));
                 }
             }
             else if (target.Equals("GAT-002", StringComparison.OrdinalIgnoreCase) && !isOffshore)
@@ -515,9 +562,12 @@ internal static class SiteSecurityCoordinator
                 zoneStatuses[WeatherSensorIds.Gat2Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "GAT-002", WeatherSensorIds.Gat2Pacs, "SEC-204", AlarmSeverity.WARNING,
-                        "PACS_DOOR_HELD_OPEN",
-                        "GAT-002: North Service Gate left unlatched / held open following fatigued crew transit.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecNorthGateHeldOpen(
+                        $"sec-{WeatherSensorIds.Gat2Pacs}-sec-204-t{input.Tick}",
+                        input.Tick,
+                        "GAT-002",
+                        sensorId: WeatherSensorIds.Gat2Pacs,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Gat2Pacs)));
                 }
             }
             else if (target.Equals("ADM-001", StringComparison.OrdinalIgnoreCase))
@@ -525,9 +575,12 @@ internal static class SiteSecurityCoordinator
                 zoneStatuses[WeatherSensorIds.Adm1Pacs] = doorHeldOpen ? SecuritySensorStatus.DOOR_HELD_OPEN : SecuritySensorStatus.ACCESS_GRANTED;
                 if (doorHeldOpen)
                 {
-                    EmitSensorSecurityEvent(emitted, input.Tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-205", AlarmSeverity.WARNING,
-                        "PACS_DOOR_HELD_OPEN",
-                        "ADM-001: Admin HQ exterior door left propped / held open after shift transit.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecAdmDoorHeldOpen(
+                        $"sec-{WeatherSensorIds.Adm1Pacs}-sec-205-t{input.Tick}",
+                        input.Tick,
+                        "ADM-001",
+                        sensorId: WeatherSensorIds.Adm1Pacs,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Pacs)));
                 }
             }
         }
@@ -562,27 +615,26 @@ internal static class SiteSecurityCoordinator
 
                     if (totalRecovered > 0.0)
                     {
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"sec-forensic-rec-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.WEATHER_SITE,
-                            TargetEntityId: ev.TargetEntityId ?? "plant-site",
-                            EventType: "SECURITY_FORENSIC_RECOVERY",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                            AlarmCode: null,
-                            Summary: $"Forensic recovery credit (${totalRecovered:N0}).",
-                            Metadata: new Dictionary<string, string>
+                        emitted.Add(EventEnvelope.CreateInternal(
+                            eventId: $"sec-forensic-rec-t{input.Tick}",
+                            tick: input.Tick,
+                            sourceEngine: EngineId.WEATHER_SITE,
+                            targetEntityId: ev.TargetEntityId ?? "plant-site",
+                            eventType: "SECURITY_FORENSIC_RECOVERY",
+                            metadata: new Dictionary<string, string>
                             {
                                 ["recoveryUsd"] = totalRecovered.ToString(CultureInfo.InvariantCulture)
                             }));
                     }
 
-                    EmitOperationalSecurityEvent(emitted, input.Tick, ev.TargetEntityId ?? "plant-site", "POL-201", AlarmSeverity.ADVISORY,
-                        "POLICE_FORENSIC_REPORT",
-                        totalRecovered > 0.0
-                            ? $"{ev.TargetEntityId ?? "SITE"}: Police Investigative Unit completed site forensics (tool marks, PACS/OT-IDS logs). Recovery credit applied (+${totalRecovered:N0})."
-                            : $"{ev.TargetEntityId ?? "PLANT-SITE"}: Police Investigative Unit documented scene evidence and lateral tamper clues for incident ledger.");
+                    string polTarget = ev.TargetEntityId ?? "PLANT-SITE";
+                    emitted.Add(totalRecovered > 0.0
+                        ? ScadaEventEmitter.WeatherSite.EmitMsgWxPoliceForensicCredit(
+                            $"sec-op-pol-201-t{input.Tick}-{emitted.Count}", input.Tick, polTarget, polTarget, totalRecovered,
+                            metadata: SecurityOpMeta())
+                        : ScadaEventEmitter.WeatherSite.EmitMsgWxPoliceForensicDocumented(
+                            $"sec-op-pol-201-t{input.Tick}-{emitted.Count}", input.Tick, polTarget, polTarget,
+                            metadata: SecurityOpMeta()));
                 }
                 else
                 {
@@ -637,43 +689,34 @@ internal static class SiteSecurityCoordinator
 
                     if (clearedAny)
                     {
-                        string roleCode = clearedSailboat ? "USCG-102" : (clearedHunter || isK9 ? "POL-102" : "POL-101");
-                        string roleText = clearedHunter
-                            ? "Police All-Clear: Individual confirmed to be a licensed local deer hunter who strayed across unmarked timber line; escorted peacefully back to public state forest. Precautionary shelter-in-place lifted."
-                            : (clearedSailboat
-                                ? "US Coast Guard Patrol made safe contact with wayward sailboat and escorted vessel clear of the 500m offshore turbine exclusion zone."
+                        string resTarget = ev.TargetEntityId ?? "PLANT-SITE";
+                        string resEvId = $"sec-op-pol-res-t{input.Tick}-{emitted.Count}";
+                        EventEnvelope resEv = clearedSailboat
+                            ? ScadaEventEmitter.WeatherSite.EmitMsgWxUscgSailboatCleared(resEvId, input.Tick, resTarget, resTarget, metadata: SecurityOpMeta())
+                            : (clearedHunter
+                                ? ScadaEventEmitter.WeatherSite.EmitMsgWxPoliceHunterCleared(resEvId, input.Tick, resTarget, resTarget, metadata: SecurityOpMeta())
                                 : (isK9
-                                    ? "Police K9 Unit tracked and apprehended fleeing intruder(s) across obscured field terrain. Perimeter secure."
-                                    : "Police Squad cleared active security incident, dispersed unauthorized personnel, and lifted site security lockdown."));
-                        EmitOperationalSecurityEvent(emitted, input.Tick, ev.TargetEntityId ?? "plant-site", roleCode, AlarmSeverity.INFO,
-                            "POLICE_INCIDENT_RESOLVED",
-                            $"{ev.TargetEntityId ?? "PLANT-SITE"}: {roleText}");
+                                    ? ScadaEventEmitter.WeatherSite.EmitMsgWxPoliceK9Cleared(resEvId, input.Tick, resTarget, resTarget, metadata: SecurityOpMeta())
+                                    : ScadaEventEmitter.WeatherSite.EmitMsgWxPoliceSquadCleared(resEvId, input.Tick, resTarget, resTarget, metadata: SecurityOpMeta())));
+                        emitted.Add(resEv);
 
                         if (clearedHunter)
                         {
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"sent-hunter-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.WEATHER_SITE,
-                                TargetEntityId: "plant-site",
-                                EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                AlarmCode: null,
-                                Summary: "Courteous hunter de-escalation goodwill (+2).",
-                                Metadata: new Dictionary<string, string> { ["delta"] = "2.0" }));
+                            emitted.Add(EventEnvelope.CreateInternal(
+                                eventId: $"sent-hunter-t{input.Tick}",
+                                tick: input.Tick,
+                                sourceEngine: EngineId.WEATHER_SITE,
+                                targetEntityId: "plant-site",
+                                eventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                                metadata: new Dictionary<string, string> { ["delta"] = "2.0" }));
                         }
 
-                        emitted.Add(new EventEnvelope(
-                            EventId: $"pol-clr-bus-t{input.Tick}",
-                            Tick: input.Tick,
-                            SourceEngine: EngineId.WEATHER_SITE,
-                            TargetEntityId: ev.TargetEntityId ?? "plant-site",
-                            EventType: "POLICE_SECURITY_CLEARED",
-                            Severity: AlarmSeverity.INFO,
-                            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                            AlarmCode: null,
-                            Summary: "Police cleared security incident across site."));
+                        emitted.Add(EventEnvelope.CreateInternal(
+                            eventId: $"pol-clr-bus-t{input.Tick}",
+                            tick: input.Tick,
+                            sourceEngine: EngineId.WEATHER_SITE,
+                            targetEntityId: ev.TargetEntityId ?? "plant-site",
+                            eventType: "POLICE_SECURITY_CLEARED"));
                     }
                 }
             }
@@ -698,31 +741,25 @@ internal static class SiteSecurityCoordinator
                             totalResolved++;
                             if (isHiker)
                             {
-                                EmitOperationalSecurityEvent(emitted, input.Tick, incidents[i].TargetEntityId ?? "FNC-001", "SAR-102", AlarmSeverity.INFO,
-                                    "LOST_HIKER_RESCUED",
-                                    "FNC-001: County SAR / EMS rescued lost Front Range hiker. Scene cleared.");
-                                emitted.Add(new EventEnvelope(
-                                    EventId: $"sent-hiker-t{input.Tick}",
-                                    Tick: input.Tick,
-                                    SourceEngine: EngineId.WEATHER_SITE,
-                                    TargetEntityId: "plant-site",
-                                    EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
-                                    Severity: AlarmSeverity.INFO,
-                                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                    AlarmCode: null,
-                                    Summary: "Lost hiker rescue community goodwill (+10).",
-                                    Metadata: new Dictionary<string, string> { ["delta"] = "10.0" }));
+                                emitted.Add(ScadaEventEmitter.WeatherSite.EmitMsgWxSarHikerRescued(
+                                    $"sec-op-sar-102-t{input.Tick}-{emitted.Count}",
+                                    input.Tick,
+                                    incidents[i].TargetEntityId ?? "FNC-001",
+                                    metadata: SecurityOpMeta()));
+                                emitted.Add(EventEnvelope.CreateInternal(
+                                    eventId: $"sent-hiker-t{input.Tick}",
+                                    tick: input.Tick,
+                                    sourceEngine: EngineId.WEATHER_SITE,
+                                    targetEntityId: "plant-site",
+                                    eventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                                    metadata: new Dictionary<string, string> { ["delta"] = "10.0" }));
                             }
-                            emitted.Add(new EventEnvelope(
-                                EventId: $"ems-sec-clr-t{input.Tick}",
-                                Tick: input.Tick,
-                                SourceEngine: EngineId.WEATHER_SITE,
-                                TargetEntityId: incidents[i].TargetEntityId ?? incidents[i].ZoneId,
-                                EventType: "POLICE_SECURITY_CLEARED",
-                                Severity: AlarmSeverity.INFO,
-                                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                                AlarmCode: null,
-                                Summary: "EMS/SAR completed rescue and lifted security lockout."));
+                            emitted.Add(EventEnvelope.CreateInternal(
+                                eventId: $"ems-sec-clr-t{input.Tick}",
+                                tick: input.Tick,
+                                sourceEngine: EngineId.WEATHER_SITE,
+                                targetEntityId: incidents[i].TargetEntityId ?? incidents[i].ZoneId,
+                                eventType: "POLICE_SECURITY_CLEARED"));
                         }
                     }
                 }
@@ -768,9 +805,12 @@ internal static class SiteSecurityCoordinator
                         ShelterInPlaceActive = true,
                         ElapsedTicks = inc.ElapsedTicks + 1
                     };
-                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-902", AlarmSeverity.EMERGENCY,
-                        "SECURITY_ARMED_ASSAULT_LOCKDOWN",
-                        "Facility security lockdown active: armed individual reported on site. Field crews sheltering in place.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecArmedAssaultLockdown(
+                        $"sec-op-sec-902-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        inc.ZoneId,
+                        inc.ZoneId,
+                        metadata: SecurityOpMeta()));
                     continue;
                 }
 
@@ -782,9 +822,12 @@ internal static class SiteSecurityCoordinator
                     ElapsedTicks = inc.ElapsedTicks + 1
                 };
                 totalResolved++;
-                EmitOperationalSecurityEvent(emitted, input.Tick, inc.ZoneId, "SEC-210", AlarmSeverity.WARNING,
-                    "SENTRY_INTRUDER_DETERRED",
-                    $"{inc.ZoneId}: ACTIVE SENTRY SIGHTING. Guarding crew spotted and deterred intruder at {inc.ZoneId} before damage occurred. Perimeter cleared.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecSentryDeterred(
+                    $"sec-op-sec-210-t{input.Tick}-{emitted.Count}",
+                    input.Tick,
+                    inc.ZoneId,
+                    inc.ZoneId,
+                    metadata: SecurityOpMeta()));
                 continue;
             }
 
@@ -798,9 +841,11 @@ internal static class SiteSecurityCoordinator
                 {
                     incidents[i] = inc with { Stage = SecurityIncidentStage.RESOLVED, Unresolved = false, ShelterInPlaceActive = false, ElapsedTicks = elapsed };
                     totalResolved++;
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "FNC-002", "SEC-102", AlarmSeverity.INFO,
-                        "HUNTER_DEPARTED_PERIMETER",
-                        "FNC-002: Perimeter sweep confirmed individual returned to public forest land. Precautionary shelter-in-place lifted.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxHunterDeparted(
+                        $"sec-op-sec-102-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "FNC-002",
+                        metadata: SecurityOpMeta()));
                 }
                 else
                 {
@@ -812,20 +857,19 @@ internal static class SiteSecurityCoordinator
             {
                 if (elapsed == 40)
                 {
-                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.TargetEntityId ?? "FNC-001", "EMS-305", AlarmSeverity.CRITICAL,
-                        "LOST_HIKER_EXPOSURE_EMERGENCY",
-                        $"FNC-001: Lost mountain hiker in hypothermic distress near {inc.TargetEntityId ?? "West Trailhead"}.");
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sent-hiker-neg-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "plant-site",
-                        EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                        AlarmCode: null,
-                        Summary: "Delayed hiker rescue sentiment penalty (-12).",
-                        Metadata: new Dictionary<string, string> { ["delta"] = "-12.0" }));
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxHikerExposureEmergency(
+                        $"sec-op-ems-305-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        inc.TargetEntityId ?? "FNC-001",
+                        locationLabel: inc.TargetEntityId ?? "West Trailhead",
+                        metadata: SecurityOpMeta()));
+                    emitted.Add(EventEnvelope.CreateInternal(
+                        eventId: $"sent-hiker-neg-t{input.Tick}",
+                        tick: input.Tick,
+                        sourceEngine: EngineId.WEATHER_SITE,
+                        targetEntityId: "plant-site",
+                        eventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                        metadata: new Dictionary<string, string> { ["delta"] = "-12.0" }));
                 }
                 incidents[i] = inc with { ElapsedTicks = elapsed };
                 continue;
@@ -834,9 +878,13 @@ internal static class SiteSecurityCoordinator
             {
                 if (elapsed == 35)
                 {
-                    EmitOperationalSecurityEvent(emitted, input.Tick, inc.TargetEntityId ?? "SUB-001", "MAR-302", AlarmSeverity.WARNING,
-                        "SAILBOAT_EXCLUSION_ESCALATION",
-                        $"{inc.TargetEntityId ?? "SUB-001"}: Wayward sailboat remains inside offshore turbine array near subsea collector cable.");
+                    string boatTarget = inc.TargetEntityId ?? "SUB-001";
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSailboatEscalation(
+                        $"sec-op-mar-302-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        boatTarget,
+                        boatTarget,
+                        metadata: SecurityOpMeta()));
                 }
                 incidents[i] = inc with { ElapsedTicks = elapsed };
                 continue;
@@ -846,9 +894,11 @@ internal static class SiteSecurityCoordinator
                 int protestEscalateTick = gat1Lockdown ? 20 : 12;
                 if (elapsed == protestEscalateTick)
                 {
-                    EmitOperationalSecurityEvent(emitted, input.Tick, "GAT-001", "OPS-301", AlarmSeverity.WARNING,
-                        "PROTEST_GATE_BLOCKADE",
-                        "GAT-001: Protest Phase 2: demonstrators escalated to driveway blockade. Contractor access disrupted, perimeter fence probing detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxProtestGateBlockade(
+                        $"sec-op-ops-301-t{input.Tick}-{emitted.Count}",
+                        input.Tick,
+                        "GAT-001",
+                        metadata: SecurityOpMeta()));
                     if (!isOffshore && !incidents.Any(x => x.Unresolved && x.Stage == SecurityIncidentStage.PROBE))
                     {
                         StartIncident(incidents, "FNC-001", defaultTurbineTarget, SecurityIncidentStage.PROBE, input.Tick,
@@ -859,17 +909,12 @@ internal static class SiteSecurityCoordinator
                 }
                 else if (elapsed == 24)
                 {
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"protest-fine-t{input.Tick}",
-                        Tick: input.Tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: "GAT-001",
-                        EventType: "PROTEST_REGULATORY_FINE",
-                        Severity: AlarmSeverity.CRITICAL,
-                        Visibility: EventVisibility.PLAYER_SCADA,
-                        AlarmCode: "OPS-401",
-                        Summary: "GAT-001: Protest Phase 3: unresolved community blockade triggered county compliance fine ($12,000).",
-                        Metadata: new Dictionary<string, string>
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxProtestRegulatoryFine(
+                        eventId: $"protest-fine-t{input.Tick}",
+                        tick: input.Tick,
+                        targetEntityId: "GAT-001",
+                        fineUsd: 12000.0,
+                        metadata: new Dictionary<string, string>
                         {
                             ["sensorSource"] = "County Regulatory & Community Operations Notice",
                             ["costUsd"] = "12000"
@@ -918,12 +963,15 @@ internal static class SiteSecurityCoordinator
                     if (IsSensorOnline(sensorHealthById, sid))
                     {
                         string host = east ? "FNC-002" : "FNC-001";
-                        string code = east ? "SEC-202" : "SEC-201";
                         nuisanceTicks = 6;
                         nuisanceSensorId = sid;
-                        EmitSensorSecurityEvent(emitted, input.Tick, host, sid, code, AlarmSeverity.WARNING,
-                            "PERIMETER_PIDS_NUISANCE",
-                            $"{host}: Perimeter fence PIDS vibration detected ({sid}).");
+                        emitted.Add(east
+                            ? ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationEast(
+                                $"sec-{sid}-sec-202-t{input.Tick}", input.Tick, host, host, sid,
+                                metadata: SecuritySensorMeta(sid))
+                            : ScadaEventEmitter.WeatherSite.EmitAltWxSecPidsVibrationWest(
+                                $"sec-{sid}-sec-201-t{input.Tick}", input.Tick, host, host, sid,
+                                metadata: SecuritySensorMeta(sid)));
                     }
                 }
             }
@@ -1011,21 +1059,20 @@ internal static class SiteSecurityCoordinator
         {
             if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1OtIds))
             {
-                EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1OtIds, "CYB-201", AlarmSeverity.WARNING,
-                    "OT_LATERAL_NETWORK_SCAN",
-                    "ADM-001: Admin SCADA Core OT-IDS detected anomalous lateral Modbus/IEC-61850 scan from onsite field OT segment.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxOtLateralScan(
+                    $"sec-{WeatherSensorIds.Adm1OtIds}-cyb-201-t{tick}",
+                    tick,
+                    "ADM-001",
+                    sensorId: WeatherSensorIds.Adm1OtIds,
+                    metadata: SecuritySensorMeta(WeatherSensorIds.Adm1OtIds)));
             }
-            emitted.Add(new EventEnvelope(
-                EventId: $"int-sec-cyber-t{tick}",
-                Tick: tick,
-                SourceEngine: EngineId.WEATHER_SITE,
-                TargetEntityId: "SUB-001",
-                EventType: "INTERNAL_SECURITY_TARGET_IMPACT",
-                Severity: AlarmSeverity.INFO,
-                Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                AlarmCode: null,
-                Summary: "Lateral OT cybersecurity probe targeting substation & BESS VLANs.",
-                Metadata: new Dictionary<string, string>
+            emitted.Add(EventEnvelope.CreateInternal(
+                eventId: $"int-sec-cyber-t{tick}",
+                tick: tick,
+                sourceEngine: EngineId.WEATHER_SITE,
+                targetEntityId: "SUB-001",
+                eventType: "INTERNAL_SECURITY_TARGET_IMPACT",
+                metadata: new Dictionary<string, string>
                 {
                     ["impactKind"] = "CYBER_LATERAL_SCAN",
                     ["zoneId"] = zoneId
@@ -1038,53 +1085,61 @@ internal static class SiteSecurityCoordinator
         // West/East fences are obscured by terrain (~40% PIDS alone, +32% Radar, +24% Seismic = ~96% combined).
         if (zoneId is "FNC-001" or "FNC-002")
         {
-            bool bypassed = (zoneId == "FNC-001" && fnc1Bypassed) || (zoneId == "FNC-002" && fnc2Bypassed);
+            bool isEastFence = zoneId == "FNC-002";
+            bool bypassed = (zoneId == "FNC-001" && fnc1Bypassed) || (isEastFence && fnc2Bypassed);
             if (bypassed)
             {
                 // Zone bypassed: intruder crosses perimeter undetected until interior/equipment sensors trigger.
                 return;
             }
-            string prefix = zoneId;
-            bool pidsOk = IsSensorOnline(sensorHealthById, $"{prefix}-pids");
-            bool radarOk = IsSensorOnline(sensorHealthById, $"{prefix}-radar");
-            bool seismicOk = IsSensorOnline(sensorHealthById, $"{prefix}-seismic");
+            string pidsId = isEastFence ? WeatherSensorIds.Fnc2Pids : WeatherSensorIds.Fnc1Pids;
+            string radarId = isEastFence ? WeatherSensorIds.Fnc2Radar : WeatherSensorIds.Fnc1Radar;
+            string seisId = isEastFence ? WeatherSensorIds.Fnc2Seismic : WeatherSensorIds.Fnc1Seismic;
+            bool pidsOk = IsSensorOnline(sensorHealthById, pidsId);
+            bool radarOk = IsSensorOnline(sensorHealthById, radarId);
+            bool seismicOk = IsSensorOnline(sensorHealthById, seisId);
 
             if (tunnelingAttempt)
             {
                 if (seismicOk)
                 {
-                    string code = prefix == "FNC-001" ? "SEC-215" : "SEC-216";
-                    EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-seismic", code, AlarmSeverity.WARNING,
-                        "PERIMETER_SEISMIC_TUNNELING_ALERT",
-                        $"{zoneId}: Buried seismic geophone array detected rhythmic digging/tunneling vibrations beneath perimeter fence.");
+                    emitted.Add(isEastFence
+                        ? ScadaEventEmitter.WeatherSite.EmitAltWxSeismicTunnelEast(
+                            $"sec-{seisId}-sec-216-t{tick}", tick, zoneId, sensorId: seisId, metadata: SecuritySensorMeta(seisId))
+                        : ScadaEventEmitter.WeatherSite.EmitAltWxSeismicTunnelWest(
+                            $"sec-{seisId}-sec-215-t{tick}", tick, zoneId, sensorId: seisId, metadata: SecuritySensorMeta(seisId)));
                 }
                 return;
             }
 
             if (radarOk)
             {
-                string code = prefix == "FNC-001" ? "SEC-213" : "SEC-214";
-                EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-radar", code, AlarmSeverity.WARNING,
-                    "PERIMETER_RADAR_TRACK",
-                    $"{zoneId}: Perimeter surveillance radar acquired moving human-sized track approaching obscured terrain boundary.");
+                emitted.Add(isEastFence
+                    ? ScadaEventEmitter.WeatherSite.EmitAltWxRadarTrackEast(
+                        $"sec-{radarId}-sec-214-t{tick}", tick, zoneId, sensorId: radarId, metadata: SecuritySensorMeta(radarId))
+                    : ScadaEventEmitter.WeatherSite.EmitAltWxRadarTrackWest(
+                        $"sec-{radarId}-sec-213-t{tick}", tick, zoneId, sensorId: radarId, metadata: SecuritySensorMeta(radarId)));
             }
             if (pidsOk && rng.NextUnitDouble() < (radarOk ? 0.90 : 0.45))
             {
-                string code = prefix == "FNC-001" ? "SEC-201" : "SEC-202";
-                EmitSensorSecurityEvent(emitted, tick, zoneId, $"{prefix}-pids", code, AlarmSeverity.WARNING,
-                    "PERIMETER_PIDS_MOTION",
-                    $"{zoneId}: Perimeter fiber-optic PIDS detected sustained fence contact along {zoneId}.");
+                emitted.Add(isEastFence
+                    ? ScadaEventEmitter.WeatherSite.EmitAltWxPidsContactEast(
+                        $"sec-{pidsId}-sec-202-t{tick}", tick, zoneId, sensorId: pidsId, metadata: SecuritySensorMeta(pidsId))
+                    : ScadaEventEmitter.WeatherSite.EmitAltWxPidsContactWest(
+                        $"sec-{pidsId}-sec-201-t{tick}", tick, zoneId, sensorId: pidsId, metadata: SecuritySensorMeta(pidsId)));
             }
         }
         else if (zoneId is "GAT-001" or "GAT-002")
         {
-            string sid = $"{zoneId}-pacs";
-            string code = zoneId == "GAT-001" ? "SEC-203" : "SEC-204";
+            bool isNorthGate = zoneId == "GAT-002";
+            string sid = isNorthGate ? WeatherSensorIds.Gat2Pacs : WeatherSensorIds.Gat1Pacs;
             if (IsSensorOnline(sensorHealthById, sid))
             {
-                EmitSensorSecurityEvent(emitted, tick, zoneId, sid, code, AlarmSeverity.WARNING,
-                    "GATE_PACS_ANOMALY",
-                    $"{zoneId}: High-traffic boundary gate PACS reported invalid badge / forced-latch probe.");
+                emitted.Add(isNorthGate
+                    ? ScadaEventEmitter.WeatherSite.EmitAltWxGatePacsAnomalyNorth(
+                        $"sec-{sid}-sec-204-t{tick}", tick, zoneId, sensorId: sid, metadata: SecuritySensorMeta(sid))
+                    : ScadaEventEmitter.WeatherSite.EmitAltWxGatePacsAnomalySouth(
+                        $"sec-{sid}-sec-203-t{tick}", tick, zoneId, sensorId: sid, metadata: SecuritySensorMeta(sid)));
             }
         }
     }
@@ -1103,9 +1158,12 @@ internal static class SiteSecurityCoordinator
         if (biometricOnline && rng.NextUnitDouble() < 0.94)
         {
             // Biometric access reader makes unauthorized door entry extremely challenging (~94% blocked)!
-            EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Biom, "SEC-217", AlarmSeverity.WARNING,
-                "ADMIN_BIOMETRIC_REJECTED",
-                "ADM-001: Biometric access reader rejected unauthorized entry attempt. Door remained locked.");
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAdmBiometricRejected(
+                $"sec-{WeatherSensorIds.Adm1Biom}-sec-217-t{tick}",
+                tick,
+                "ADM-001",
+                sensorId: WeatherSensorIds.Adm1Biom,
+                metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Biom)));
 
             // Small chance intruder escalates to smashing a window instead (caught by acoustic glass-break array)
             if (rng.NextUnitDouble() < 0.35)
@@ -1120,9 +1178,12 @@ internal static class SiteSecurityCoordinator
                     Unresolved: true));
                 if (glassOnline)
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Glass, "SEC-418", AlarmSeverity.CRITICAL,
-                        "ADMIN_GLASS_BREAK_BREACH",
-                        "ADM-001: Acoustic glass-break array triggered. Exterior window breach detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAdmGlassBreak(
+                        $"sec-{WeatherSensorIds.Adm1Glass}-sec-418-t{tick}",
+                        tick,
+                        "ADM-001",
+                        sensorId: WeatherSensorIds.Adm1Glass,
+                        metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Glass)));
                 }
             }
             return;
@@ -1140,11 +1201,13 @@ internal static class SiteSecurityCoordinator
 
         if (pacsOnline)
         {
-            EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-405", AlarmSeverity.CRITICAL,
-                "ADMIN_DOOR_FORCED",
-                biometricOnline
-                    ? "ADM-001: Admin HQ exterior door forced open."
-                    : "ADM-001: Admin HQ door breached while biometric access reader offline.");
+            emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAdmDoorForced(
+                $"sec-{WeatherSensorIds.Adm1Pacs}-sec-405-t{tick}",
+                tick,
+                "ADM-001",
+                detailKey: biometricOnline ? "wx_adm_door.forced" : "wx_adm_door.breached_biom_offline",
+                sensorId: WeatherSensorIds.Adm1Pacs,
+                metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Pacs)));
         }
     }
 
@@ -1162,13 +1225,15 @@ internal static class SiteSecurityCoordinator
 
         if (inc.TunnelingAttempt)
         {
-            string sid = inc.ZoneId == "FNC-002" ? WeatherSensorIds.Fnc2Seismic : WeatherSensorIds.Fnc1Seismic;
-            string code = inc.ZoneId == "FNC-002" ? "SEC-416" : "SEC-415";
+            bool eastTunnel = inc.ZoneId == "FNC-002";
+            string sid = eastTunnel ? WeatherSensorIds.Fnc2Seismic : WeatherSensorIds.Fnc1Seismic;
             if (IsSensorOnline(sensorHealthById, sid))
             {
-                EmitSensorSecurityEvent(emitted, tick, inc.ZoneId, sid, code, AlarmSeverity.CRITICAL,
-                    "PERIMETER_TUNNELING_BREACH",
-                    $"{inc.ZoneId}: Buried seismic array confirmed sub-grade tunneling breach under {inc.ZoneId}. Intruder inside perimeter.");
+                emitted.Add(eastTunnel
+                    ? ScadaEventEmitter.WeatherSite.EmitAltWxTunnelBreachEast(
+                        $"sec-{sid}-sec-416-t{tick}", tick, inc.ZoneId, sensorId: sid, metadata: SecuritySensorMeta(sid))
+                    : ScadaEventEmitter.WeatherSite.EmitAltWxTunnelBreachWest(
+                        $"sec-{sid}-sec-415-t{tick}", tick, inc.ZoneId, sensorId: sid, metadata: SecuritySensorMeta(sid)));
             }
             return;
         }
@@ -1178,57 +1243,58 @@ internal static class SiteSecurityCoordinator
             case "FNC-001":
                 if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc1Pids))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", WeatherSensorIds.Fnc1Pids, "SEC-401", AlarmSeverity.CRITICAL,
-                        "PERIMETER_FENCE_BREACH",
-                        "FNC-001: West Perimeter Fence PIDS cut/physical breach detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxFenceBreachWest(
+                        $"sec-{WeatherSensorIds.Fnc1Pids}-sec-401-t{tick}", tick, "FNC-001",
+                        sensorId: WeatherSensorIds.Fnc1Pids, metadata: SecuritySensorMeta(WeatherSensorIds.Fnc1Pids)));
                 }
                 else if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc1Radar))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-001", WeatherSensorIds.Fnc1Radar, "SEC-413", AlarmSeverity.CRITICAL,
-                        "PERIMETER_RADAR_BREACH",
-                        "FNC-001: West Perimeter Radar tracked intruder crossing interior boundary.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxRadarBreachWest(
+                        $"sec-{WeatherSensorIds.Fnc1Radar}-sec-413-t{tick}", tick, "FNC-001",
+                        sensorId: WeatherSensorIds.Fnc1Radar, metadata: SecuritySensorMeta(WeatherSensorIds.Fnc1Radar)));
                 }
                 break;
 
             case "FNC-002":
                 if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc2Pids))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", WeatherSensorIds.Fnc2Pids, "SEC-402", AlarmSeverity.CRITICAL,
-                        "PERIMETER_FENCE_BREACH",
-                        "FNC-002: East Perimeter Fence PIDS cut/physical breach detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxFenceBreachEast(
+                        $"sec-{WeatherSensorIds.Fnc2Pids}-sec-402-t{tick}", tick, "FNC-002",
+                        sensorId: WeatherSensorIds.Fnc2Pids, metadata: SecuritySensorMeta(WeatherSensorIds.Fnc2Pids)));
                 }
                 else if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Fnc2Radar))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "FNC-002", WeatherSensorIds.Fnc2Radar, "SEC-414", AlarmSeverity.CRITICAL,
-                        "PERIMETER_RADAR_BREACH",
-                        "FNC-002: East Perimeter Radar tracked intruder crossing interior boundary.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxRadarBreachEast(
+                        $"sec-{WeatherSensorIds.Fnc2Radar}-sec-414-t{tick}", tick, "FNC-002",
+                        sensorId: WeatherSensorIds.Fnc2Radar, metadata: SecuritySensorMeta(WeatherSensorIds.Fnc2Radar)));
                 }
                 break;
 
             case "GAT-001":
                 if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Gat1Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "GAT-001", WeatherSensorIds.Gat1Pacs, "SEC-403", AlarmSeverity.CRITICAL,
-                        "GATE_FORCED_BREACH",
-                        "GAT-001: South Entry Gate forced open. Unauthorized entry detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxGateForcedSouth(
+                        $"sec-{WeatherSensorIds.Gat1Pacs}-sec-403-t{tick}", tick, "GAT-001",
+                        sensorId: WeatherSensorIds.Gat1Pacs, metadata: SecuritySensorMeta(WeatherSensorIds.Gat1Pacs)));
                 }
                 break;
 
             case "GAT-002":
                 if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Gat2Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "GAT-002", WeatherSensorIds.Gat2Pacs, "SEC-404", AlarmSeverity.CRITICAL,
-                        "GATE_FORCED_BREACH",
-                        "GAT-002: North Service Gate forced open. Unauthorized entry near Feeder B.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxGateForcedNorth(
+                        $"sec-{WeatherSensorIds.Gat2Pacs}-sec-404-t{tick}", tick, "GAT-002",
+                        sensorId: WeatherSensorIds.Gat2Pacs, metadata: SecuritySensorMeta(WeatherSensorIds.Gat2Pacs)));
                 }
                 break;
 
             case "ADM-001":
                 if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1Pacs))
                 {
-                    EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1Pacs, "SEC-405", AlarmSeverity.CRITICAL,
-                        "ADMIN_DOOR_FORCED",
-                        "ADM-001: Admin HQ forced entry / interior motion detected.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxAdmDoorForced(
+                        $"sec-{WeatherSensorIds.Adm1Pacs}-sec-405-t{tick}", tick, "ADM-001",
+                        detailKey: "wx_adm_door.forced_interior",
+                        sensorId: WeatherSensorIds.Adm1Pacs, metadata: SecuritySensorMeta(WeatherSensorIds.Adm1Pacs)));
                 }
                 break;
         }
@@ -1250,9 +1316,8 @@ internal static class SiteSecurityCoordinator
         switch (outcome)
         {
             case SecurityIncidentOutcome.SIMPLE_TRESPASS:
-                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-103", AlarmSeverity.INFO,
-                    "SECURITY_SIMPLE_TRESPASS_CLEARED",
-                    $"{inc.ZoneId}: Trespasser departed site without equipment damage. Perimeter sensors returned to ARMED.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitNtcWxSimpleTrespassCleared(
+                    $"sec-op-sec-103-t{tick}-{emitted.Count}", tick, inc.ZoneId, inc.ZoneId, metadata: SecurityOpMeta()));
                 return inc with
                 {
                     Stage = SecurityIncidentStage.RESOLVED,
@@ -1261,20 +1326,15 @@ internal static class SiteSecurityCoordinator
                 };
 
             case SecurityIncidentOutcome.PUBLIC_SENTIMENT_LEAK:
-                emitted.Add(new EventEnvelope(
-                    EventId: $"sec-sent-leak-t{tick}",
-                    Tick: tick,
-                    SourceEngine: EngineId.WEATHER_SITE,
-                    TargetEntityId: inc.ZoneId,
-                    EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
-                    Severity: AlarmSeverity.INFO,
-                    Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                    AlarmCode: null,
-                    Summary: "Intruder published avian/bat strike footage online (-22 public sentiment).",
-                    Metadata: new Dictionary<string, string> { ["delta"] = "-22.0" }));
-                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-309", AlarmSeverity.WARNING,
-                    "SECURITY_PUBLIC_SENTIMENT_IMPACT",
-                    "Unintercepted trespasser photographed avian/bat strikes and published media online.");
+                emitted.Add(EventEnvelope.CreateInternal(
+                    eventId: $"sec-sent-leak-t{tick}",
+                    tick: tick,
+                    sourceEngine: EngineId.WEATHER_SITE,
+                    targetEntityId: inc.ZoneId,
+                    eventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                    metadata: new Dictionary<string, string> { ["delta"] = "-22.0" }));
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSentimentLeakImpact(
+                    $"sec-op-sec-309-t{tick}-{emitted.Count}", tick, inc.ZoneId, inc.ZoneId, metadata: SecurityOpMeta()));
                 return inc with
                 {
                     Stage = SecurityIncidentStage.RESOLVED,
@@ -1286,21 +1346,16 @@ internal static class SiteSecurityCoordinator
             case SecurityIncidentOutcome.DEFACEMENT_GRAFFITI:
                 {
                     const double cleanupUsd = 2_500.0;
-                    emitted.Add(new EventEnvelope(
-                        EventId: $"sec-graf-sent-t{tick}",
-                        Tick: tick,
-                        SourceEngine: EngineId.WEATHER_SITE,
-                        TargetEntityId: targetId,
-                        EventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
-                        Severity: AlarmSeverity.INFO,
-                        Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-                        AlarmCode: null,
-                        Summary: "Graffiti defacement (-5 public sentiment).",
-                        Metadata: new Dictionary<string, string> { ["delta"] = "-5.0" }));
+                    emitted.Add(EventEnvelope.CreateInternal(
+                        eventId: $"sec-graf-sent-t{tick}",
+                        tick: tick,
+                        sourceEngine: EngineId.WEATHER_SITE,
+                        targetEntityId: targetId,
+                        eventType: "INTERNAL_PUBLIC_SENTIMENT_DELTA",
+                        metadata: new Dictionary<string, string> { ["delta"] = "-5.0" }));
                     EmitFinancialLoss(emitted, tick, targetId, cleanupUsd, "DEFACEMENT_GRAFFITI");
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-309", AlarmSeverity.WARNING,
-                        "SECURITY_DEFACEMENT_GRAFFITI",
-                        $"Unaddressed trespass resulted in graffiti defacement (${cleanupUsd:N0} remediation cost).");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxDefacementGraffiti(
+                        $"sec-op-sec-309-t{tick}-{emitted.Count}", tick, targetId, targetId, cleanupUsd, metadata: SecurityOpMeta()));
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,
@@ -1316,9 +1371,8 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = Math.Round(10_000.0 + (rng.NextUnitDouble() * 9_000.0), 0);
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "THEFT");
                     EmitTargetImpact(emitted, tick, targetId, "THEFT_TRIP", inc.ZoneId);
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-429", AlarmSeverity.CRITICAL,
-                        "SECURITY_THEFT_LOSS",
-                        $"Copper and equipment theft (${lossUsd:N0} loss). Grounding/feeder cabling cut.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxTheftLoss(
+                        $"sec-op-sec-429-t{tick}-{emitted.Count}", tick, targetId, targetId, lossUsd, metadata: SecurityOpMeta()));
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,
@@ -1334,9 +1388,8 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = Math.Round(12_000.0 + (rng.NextUnitDouble() * 13_000.0), 0);
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "VANDALISM");
                     EmitTargetImpact(emitted, tick, targetId, "VANDALISM_TRIP", inc.ZoneId);
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-429", AlarmSeverity.CRITICAL,
-                        "SECURITY_VANDALISM_DAMAGE",
-                        $"Vandalism damage (${lossUsd:N0} loss). Control enclosure damaged; breaker automatically opened to isolate unit.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxVandalismDamage(
+                        $"sec-op-sec-429-t{tick}-{emitted.Count}", tick, targetId, targetId, lossUsd, metadata: SecurityOpMeta()));
                     return inc with
                     {
                         Stage = SecurityIncidentStage.RESOLVED,
@@ -1354,9 +1407,9 @@ internal static class SiteSecurityCoordinator
                     EmitTargetImpact(emitted, tick, targetId, "SABOTAGE_SUBTERFUGE", inc.ZoneId);
                     if (IsSensorOnline(sensorHealthById, WeatherSensorIds.Adm1OtIds))
                     {
-                        EmitSensorSecurityEvent(emitted, tick, "ADM-001", WeatherSensorIds.Adm1OtIds, "CYB-401", AlarmSeverity.CRITICAL,
-                            "OT_CYBER_SABOTAGE_INTRUSION",
-                            $"{targetId}: OT-IDS detected unauthorized lateral OT sabotage command from field device targeting {targetId}.");
+                        emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxOtCyberSabotage(
+                            $"sec-{WeatherSensorIds.Adm1OtIds}-cyb-401-t{tick}", tick, "ADM-001", targetId,
+                            sensorId: WeatherSensorIds.Adm1OtIds, metadata: SecuritySensorMeta(WeatherSensorIds.Adm1OtIds)));
                     }
                     return inc with
                     {
@@ -1370,9 +1423,8 @@ internal static class SiteSecurityCoordinator
 
             case SecurityIncidentOutcome.INTRUDER_INJURY:
                 EmitTargetImpact(emitted, tick, targetId, "SAFETY_LOCKOUT", inc.ZoneId);
-                EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-901", AlarmSeverity.EMERGENCY,
-                    "SECURITY_INTRUDER_INJURY_EMERGENCY",
-                    $"{targetId}: Life-safety emergency: trespasser fall/electrocution injury on {targetId}. Asset locked out.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxIntruderInjuryEmergency(
+                    $"sec-op-sec-901-t{tick}-{emitted.Count}", tick, targetId, targetId, metadata: SecurityOpMeta()));
                 return inc with
                 {
                     Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
@@ -1387,9 +1439,8 @@ internal static class SiteSecurityCoordinator
                     double lossUsd = 22_000.0;
                     EmitFinancialLoss(emitted, tick, targetId, lossUsd, "ARSON");
                     EmitTargetImpact(emitted, tick, targetId, "ARSON_FIRE", inc.ZoneId);
-                    EmitOperationalSecurityEvent(emitted, tick, targetId, "SEC-901", AlarmSeverity.EMERGENCY,
-                        "SECURITY_ARSON_EMERGENCY",
-                        $"{targetId}: Arson fire detected at {targetId}.");
+                    emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxArsonFireEmergency(
+                        $"sec-op-sec-901-t{tick}-{emitted.Count}", tick, targetId, targetId, metadata: SecurityOpMeta()));
                     return inc with
                     {
                         Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
@@ -1403,9 +1454,8 @@ internal static class SiteSecurityCoordinator
 
             case SecurityIncidentOutcome.ARMED_ASSAULT:
             default:
-                EmitOperationalSecurityEvent(emitted, tick, inc.ZoneId, "SEC-902", AlarmSeverity.EMERGENCY,
-                    "SECURITY_ARMED_ASSAULT_LOCKDOWN",
-                    $"{inc.ZoneId}: Armed intruder on site. Facility shelter-in-place order active for all field crews.");
+                emitted.Add(ScadaEventEmitter.WeatherSite.EmitAltWxSecArmedAssaultLockdown(
+                    $"sec-op-sec-902-t{tick}-{emitted.Count}", tick, inc.ZoneId, inc.ZoneId, metadata: SecurityOpMeta()));
                 return inc with
                 {
                     Stage = SecurityIncidentStage.ACTIVE_EMERGENCY,
@@ -1513,71 +1563,28 @@ internal static class SiteSecurityCoordinator
     private static bool IsSensorOnline(IReadOnlyDictionary<string, SensorHealthRecord> map, string sensorId) =>
         !map.TryGetValue(sensorId, out var hr) || hr.IsOnline;
 
-    private static void EmitSensorSecurityEvent(
-        List<EventEnvelope> emitted,
-        long tick,
-        string hostEntityId,
-        string sensorId,
-        string alarmCode,
-        AlarmSeverity severity,
-        string eventType,
-        string summary)
-    {
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-{sensorId}-{alarmCode.ToLowerInvariant()}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WEATHER_SITE,
-            TargetEntityId: hostEntityId,
-            EventType: eventType,
-            Severity: severity,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: summary,
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = $"Site Security PIDS/PACS ({sensorId})",
-                ["sensorId"] = sensorId
-            }));
-    }
+    private static Dictionary<string, string> SecuritySensorMeta(string sensorId) =>
+        new()
+        {
+            ["sensorSource"] = $"Site Security PIDS/PACS ({sensorId})",
+            ["sensorId"] = sensorId
+        };
 
-    private static void EmitOperationalSecurityEvent(
-        List<EventEnvelope> emitted,
-        long tick,
-        string targetEntityId,
-        string alarmCode,
-        AlarmSeverity severity,
-        string eventType,
-        string summary)
-    {
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-op-{alarmCode.ToLowerInvariant()}-t{tick}-{emitted.Count}",
-            Tick: tick,
-            SourceEngine: EngineId.WEATHER_SITE,
-            TargetEntityId: targetEntityId,
-            EventType: eventType,
-            Severity: severity,
-            Visibility: EventVisibility.PLAYER_SCADA,
-            AlarmCode: alarmCode,
-            Summary: summary,
-            Metadata: new Dictionary<string, string>
-            {
-                ["sensorSource"] = "Site Security Operations & Emergency Dispatch"
-            }));
-    }
+    private static Dictionary<string, string> SecurityOpMeta() =>
+        new()
+        {
+            ["sensorSource"] = "Site Security Operations & Emergency Dispatch"
+        };
 
     private static void EmitFinancialLoss(List<EventEnvelope> emitted, long tick, string targetId, double lossUsd, string cause)
     {
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-loss-{cause.ToLowerInvariant()}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WEATHER_SITE,
-            TargetEntityId: targetId,
-            EventType: "SECURITY_FINANCIAL_LOSS",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"Security incident financial loss (${lossUsd:N0}) from {cause}.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"sec-loss-{cause.ToLowerInvariant()}-t{tick}",
+            tick: tick,
+            sourceEngine: EngineId.WEATHER_SITE,
+            targetEntityId: targetId,
+            eventType: "SECURITY_FINANCIAL_LOSS",
+            metadata: new Dictionary<string, string>
             {
                 ["costUsd"] = lossUsd.ToString(CultureInfo.InvariantCulture),
                 ["cause"] = cause
@@ -1586,17 +1593,13 @@ internal static class SiteSecurityCoordinator
 
     private static void EmitTargetImpact(List<EventEnvelope> emitted, long tick, string targetId, string impactKind, string zoneId)
     {
-        emitted.Add(new EventEnvelope(
-            EventId: $"sec-impact-{impactKind.ToLowerInvariant()}-t{tick}",
-            Tick: tick,
-            SourceEngine: EngineId.WEATHER_SITE,
-            TargetEntityId: targetId,
-            EventType: "INTERNAL_SECURITY_TARGET_IMPACT",
-            Severity: AlarmSeverity.INFO,
-            Visibility: EventVisibility.INTERNAL_BUS_ONLY,
-            AlarmCode: null,
-            Summary: $"Security impact ({impactKind}) on {targetId}.",
-            Metadata: new Dictionary<string, string>
+        emitted.Add(EventEnvelope.CreateInternal(
+            eventId: $"sec-impact-{impactKind.ToLowerInvariant()}-t{tick}",
+            tick: tick,
+            sourceEngine: EngineId.WEATHER_SITE,
+            targetEntityId: targetId,
+            eventType: "INTERNAL_SECURITY_TARGET_IMPACT",
+            metadata: new Dictionary<string, string>
             {
                 ["impactKind"] = impactKind,
                 ["zoneId"] = zoneId

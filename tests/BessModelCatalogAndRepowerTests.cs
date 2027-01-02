@@ -1,3 +1,4 @@
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -158,7 +159,7 @@ public sealed class BessModelCatalogAndRepowerTests
             CommandType.ORDER_NEW_BESS_RACK,
             new Dictionary<string, string> { ["modelId"] = BessModelPreset.HighDensity8MwhId }));
         var rejCeilRep = await ceilOrch.StepTickAsync();
-        Assert.Contains(rejCeilRep.EmittedEvents, e => e.EventType == "EXPANSION_ORDER_REJECTED" && e.Summary.Contains("ceiling", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(rejCeilRep.EmittedEvents, e => e.EventType == "EXPANSION_ORDER_REJECTED" && MessageCatalog.Default.FormatSummary(e).Contains("ceiling", StringComparison.OrdinalIgnoreCase));
 
         // 3. Valid Tier 3 Envision 8 MWh commission on healthy Nebraska map (16 + 8 = 24 <= 64 MWh).
         var okWorld = MapPresetLoader.CreateInitialWorld(ne);

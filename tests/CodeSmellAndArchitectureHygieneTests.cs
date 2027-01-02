@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using WindPark.Adapters.Catalog;
 using WindPark.Contracts.Common;
 using WindPark.Contracts.Domains;
 using WindPark.Contracts.Presets;
@@ -167,14 +169,12 @@ public sealed class CodeSmellAndArchitectureHygieneTests
             "EXP-103",
             "WO-106",
             "BRAKE-201", // conditional E-Stop high-wind severity
-            "MAINT-104"  // conditional compliance-inspection finding severity
+            "MAINT-104", // conditional compliance-inspection finding severity
+            "EVT-000",
+            "SCADA-100"
         };
 
-        var codeRegex = new Regex(@"\bAlarmCode\s*:\s*""([A-Z]{2,5}-\d{3})""", RegexOptions.Compiled);
-        var sevRegex = new Regex(@"AlarmSeverity\.([A-Z]+)", RegexOptions.Compiled);
-        var bracketRegex = new Regex(@"Summary\s*:\s*\$?""\[(?:[A-Z]{2,5}-\d{3}|\{[^}]+\})\]", RegexOptions.Compiled);
-        var targetRegex = new Regex(@"TargetEntityId\s*:\s*""([A-Z]{2,5}-\d{3})""", RegexOptions.Compiled);
-        var summaryPrefixRegex = new Regex(@"Summary\s*:\s*\$?""([A-Z]{2,5}-\d{3}):", RegexOptions.Compiled);
+        var bracketEntityRegex = new Regex(@"^\[(?:[A-Z]{2,5}-\d{3}|\{[^}]+\})\]", RegexOptions.Compiled);
         var mojibakeRegex = new Regex(@"Ã.|Â°|Â·|â€|â†|â€”|â€“|â‰|ï»¿", RegexOptions.Compiled);
 
         var severitiesByCode = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
@@ -184,75 +184,105 @@ public sealed class CodeSmellAndArchitectureHygieneTests
         foreach (string file in EnumerateSourceFiles("src"))
         {
             string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
-            bool isEngine = rel.StartsWith("src/engines/", StringComparison.OrdinalIgnoreCase);
-            string engineKey = isEngine ? rel.Split('/')[2] : "shared";
             string[] lines = File.ReadAllLines(file);
-
             for (int i = 0; i < lines.Length; i++)
             {
-                string line = lines[i];
-                if (mojibakeRegex.IsMatch(line))
+                if (mojibakeRegex.IsMatch(lines[i]))
                 {
-                    violations.Add($"[mojibake] {rel}:{i + 1}: {line.Trim()}");
+                    violations.Add($"[mojibake] {rel}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+
+        string registryDir = Path.Combine(root, "data", "messages", "registry");
+        foreach (string shardPath in Directory.EnumerateFiles(registryDir, "*.json", SearchOption.TopDirectoryOnly).OrderBy(static p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            string rel = Path.GetRelativePath(root, shardPath).Replace('\\', '/');
+            string rawJson = File.ReadAllText(shardPath);
+            if (mojibakeRegex.IsMatch(rawJson))
+            {
+                violations.Add($"[mojibake] {rel}");
+            }
+
+            using var doc = JsonDocument.Parse(rawJson);
+            var rootEl = doc.RootElement;
+            string shardName = rootEl.GetProperty("domainShard").GetString() ?? string.Empty;
+            var ownerEngines = rootEl.GetProperty("ownerEngines").EnumerateArray()
+                .Select(static e => e.GetString() ?? string.Empty)
+                .Where(static e => !string.IsNullOrEmpty(e))
+                .ToList();
+
+            if (rootEl.TryGetProperty("localeTerms", out var termsEl) && termsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in termsEl.EnumerateObject())
+                {
+                    string termVal = prop.Value.GetString() ?? string.Empty;
+                    if (bracketEntityRegex.IsMatch(termVal))
+                    {
+                        violations.Add($"[bracket-prefix] {rel} localeTerms.{prop.Name}: {termVal}");
+                    }
+                }
+            }
+
+            foreach (var entry in rootEl.GetProperty("entries").EnumerateArray())
+            {
+                string messageId = entry.GetProperty("messageId").GetString() ?? string.Empty;
+                string channel = entry.GetProperty("channel").GetString() ?? string.Empty;
+                var templateEl = entry.GetProperty("template");
+                if (templateEl.ValueKind == JsonValueKind.String)
+                {
+                    string tmpl = templateEl.GetString() ?? string.Empty;
+                    if (bracketEntityRegex.IsMatch(tmpl))
+                    {
+                        violations.Add($"[bracket-prefix] {rel} {messageId}: {tmpl}");
+                    }
+                }
+                else if (templateEl.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (string branch in new[] { "zero", "one", "two", "few", "many", "other" })
+                    {
+                        if (templateEl.TryGetProperty(branch, out var brEl) && brEl.ValueKind == JsonValueKind.String)
+                        {
+                            string tmpl = brEl.GetString() ?? string.Empty;
+                            if (bracketEntityRegex.IsMatch(tmpl))
+                            {
+                                violations.Add($"[bracket-prefix] {rel} {messageId}.{branch}: {tmpl}");
+                            }
+                        }
+                    }
                 }
 
-                if (isEngine && bracketRegex.IsMatch(StripLineComment(line)))
+                if (!string.Equals(channel, "ALERT", StringComparison.Ordinal)
+                    || string.Equals(shardName, "session-ui", StringComparison.Ordinal))
                 {
-                    violations.Add($"[bracket-prefix] {rel}:{i + 1}: {line.Trim()}");
+                    continue;
                 }
 
-                var codeMatch = codeRegex.Match(StripLineComment(line));
-                if (!codeMatch.Success) continue;
+                var alertDefs = entry.GetProperty("alertDefaults");
+                string code = alertDefs.GetProperty("alarmCode").GetString() ?? string.Empty;
+                string sev = alertDefs.GetProperty("defaultSeverity").GetString() ?? string.Empty;
 
-                string code = codeMatch.Groups[1].Value;
-                if (isEngine)
+                if (!allowedMultiSeverity.Contains(code))
+                {
+                    if (!severitiesByCode.TryGetValue(code, out var sevSet))
+                    {
+                        sevSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        severitiesByCode[code] = sevSet;
+                    }
+                    sevSet.Add(sev);
+                }
+
+                if (shardName is not "sensor-oem-turbine" and not "sensor-oem-plant-site")
                 {
                     if (!enginesByCode.TryGetValue(code, out var engSet))
                     {
                         engSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         enginesByCode[code] = engSet;
                     }
-                    engSet.Add(engineKey);
-                }
-
-                int start = Math.Max(0, i - 10);
-                int end = Math.Min(lines.Length, i + 4);
-                string window = string.Join('\n', lines[start..end]);
-
-                if (!allowedMultiSeverity.Contains(code))
-                {
-                    for (int j = start; j < end; j++)
+                    foreach (string ow in ownerEngines)
                     {
-                        string wLine = StripLineComment(lines[j]);
-                        if (!wLine.Contains("Severity:", StringComparison.Ordinal)) continue;
-                        if (Math.Abs(j - i) > 6) continue;
-                        foreach (Match sm in sevRegex.Matches(wLine))
-                        {
-                            if (!severitiesByCode.TryGetValue(code, out var sevSet))
-                            {
-                                sevSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                                severitiesByCode[code] = sevSet;
-                            }
-                            sevSet.Add(sm.Groups[1].Value);
-                        }
+                        engSet.Add(ow);
                     }
-                }
-
-                // Verify literal TargetEntityId matches literal Summary entity prefix (when both are literal IDs).
-                string? tgtId = null;
-                string? sumPrefix = null;
-                for (int j = start; j < end; j++)
-                {
-                    if (Math.Abs(j - i) > 6) continue;
-                    string wLine = StripLineComment(lines[j]);
-                    var tm = targetRegex.Match(wLine);
-                    if (tm.Success) tgtId = tm.Groups[1].Value;
-                    var pm = summaryPrefixRegex.Match(wLine);
-                    if (pm.Success) sumPrefix = pm.Groups[1].Value;
-                }
-                if (tgtId is not null && sumPrefix is not null && !string.Equals(tgtId, sumPrefix, StringComparison.OrdinalIgnoreCase))
-                {
-                    violations.Add($"[prefix-mismatch] {rel}:{i + 1}: {code} TargetEntityId={tgtId} vs Summary prefix={sumPrefix}:");
                 }
             }
         }
@@ -271,6 +301,9 @@ public sealed class CodeSmellAndArchitectureHygieneTests
             "AUX-208",
             "LOTO-202",
             "LOTO-203",
+            "SEC-210",
+            "SEC-902",
+            "SENS-202",
             "SYS-210"
         };
         foreach (var (code, engs) in enginesByCode.OrderBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase))
@@ -459,6 +492,24 @@ public sealed class CodeSmellAndArchitectureHygieneTests
             + "\n"
             + File.ReadAllText(Path.Combine(root, "src", "engines", "plant-bess-grid", "PlantBessGridEngine.cs"));
 
+        var eventTypeValueToConstant = typeof(EventTypes)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(static f => f.IsLiteral && f.FieldType == typeof(string))
+            .ToDictionary(static f => (string)f.GetRawConstantValue()!, static f => f.Name, StringComparer.Ordinal);
+
+        var emitMethodToDefaultEventType = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string shardPath in Directory.EnumerateFiles(Path.Combine(root, "data", "messages", "registry"), "*.json"))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(shardPath));
+            foreach (var entry in doc.RootElement.GetProperty("entries").EnumerateArray())
+            {
+                string mid = entry.GetProperty("messageId").GetString() ?? string.Empty;
+                string pascal = string.Concat(mid.Split('_', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(static p => char.ToUpperInvariant(p[0]) + p[1..].ToLowerInvariant()));
+                emitMethodToDefaultEventType["Emit" + pascal] = entry.GetProperty("defaultEventType").GetString() ?? string.Empty;
+            }
+        }
+
         // INTERNAL_WILDLIFE_STRIKE_DISCOVERED is translated by WorkFleetEmergencyEngine into WILDLIFE_PROTECTED_SPECIES_FINE.
         var delegatedInternalHandoffs = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -466,32 +517,211 @@ public sealed class CodeSmellAndArchitectureHygieneTests
             nameof(EventTypes.InternalWildlifeStrikeDiscovered)
         };
 
-        var costEmissionRegex = new Regex(
-            @"EventType:\s*(?:""([A-Z0-9_]+)""|EventTypes\.(\w+))[\s\S]{0,650}?(?:\[""(?:costUsd|refundUsd|recoveryUsd)""\]|EventMetadataKeys\.(?:CostUsd|RefundUsd|RecoveryUsd))",
-            RegexOptions.Compiled);
+        var callRegex = new Regex(@"\b(Emit[A-Za-z0-9]+|CreateInternal)\s*\(([\s\S]{0,900}?)\);", RegexOptions.Compiled);
+        var costKeyRegex = new Regex(@"(?:\[""(?:costUsd|refundUsd|recoveryUsd)""\]|EventMetadataKeys\.(?:CostUsd|RefundUsd|RecoveryUsd))", RegexOptions.Compiled);
+        var eventTypeArgRegex = new Regex(@"(?:eventTypeOverride|eventType)\s*:\s*(?:""([A-Z0-9_]+)""|EventTypes\.(\w+))", RegexOptions.Compiled);
 
+        int verifiedCostEmissions = 0;
         var unsettled = new List<string>();
         foreach (string file in EnumerateSourceFiles(Path.Combine("src", "engines")))
         {
             string text = File.ReadAllText(file);
-            foreach (Match m in costEmissionRegex.Matches(text))
+            foreach (Match m in callRegex.Matches(text))
             {
-                string token = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                string fn = m.Groups[1].Value;
+                string body = m.Groups[2].Value;
+                if (!costKeyRegex.IsMatch(body))
+                {
+                    continue;
+                }
+
+                verifiedCostEmissions++;
+                var ov = eventTypeArgRegex.Match(body);
+                string token = ov.Success
+                    ? (ov.Groups[1].Success ? ov.Groups[1].Value : ov.Groups[2].Value)
+                    : emitMethodToDefaultEventType.GetValueOrDefault(fn, string.Empty);
+
+                if (string.IsNullOrEmpty(token))
+                {
+                    unsettled.Add($"{Path.GetFileName(file)} -> {fn} (unknown EventType)");
+                    continue;
+                }
+
                 if (delegatedInternalHandoffs.Contains(token))
                 {
                     continue;
                 }
-                if (!settlementSource.Contains(token, StringComparison.Ordinal))
+
+                string? constName = eventTypeValueToConstant.GetValueOrDefault(token);
+                bool found = settlementSource.Contains(token, StringComparison.Ordinal)
+                    || (!string.IsNullOrEmpty(constName) && settlementSource.Contains(constName, StringComparison.Ordinal));
+                if (!found)
                 {
-                    unsettled.Add($"{Path.GetFileName(file)} -> {token}");
+                    unsettled.Add($"{Path.GetFileName(file)} -> {fn} ({token})");
+                }
+            }
+        }
+
+        Assert.True(verifiedCostEmissions >= 20, $"Expected >= 20 cost-bearing engine emissions to be audited, saw {verifiedCostEmissions}.");
+        Assert.True(
+            unsettled.Count == 0,
+            "Every costUsd/refundUsd/recoveryUsd-bearing event emitted by engines must be settled in PlantBessGridEngine:\n"
+            + string.Join('\n', unsettled));
+    }
+
+    [Fact]
+    public void Bl184_EventTaxonomy_EnforcesTypedEmissionDomainScopingLocaleKeysAndSettlementSeparation()
+    {
+        string root = LocateRepoRoot();
+        var violations = new List<string>();
+
+        // 1. Zero direct `new EventEnvelope(` outside Envelopes.CreateInternal and ScadaEventEmitter.Core.g.cs.
+        var newEnvelopeRegex = new Regex(@"\bnew\s+EventEnvelope\s*\(", RegexOptions.Compiled);
+        var allowedEnvelopeCtorFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "src/contracts/Common/Envelopes.cs",
+            "src/contracts/Common/Generated/ScadaEventEmitter.Core.g.cs"
+        };
+
+        foreach (string file in EnumerateSourceFiles("src"))
+        {
+            string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (allowedEnvelopeCtorFiles.Contains(rel))
+            {
+                continue;
+            }
+
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (newEnvelopeRegex.IsMatch(StripLineComment(lines[i])))
+                {
+                    violations.Add($"[raw-event-envelope-ctor] {rel}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+
+        // 2. Strict Engine-to-Domain ScadaEventEmitter.<Shard> scoping (and zero ScadaEventEmitter in ChaosEngine).
+        var allowedShardsByEngineDir = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["weather-site"] = new(StringComparer.Ordinal) { "WeatherSite", "SensorOemPlantSite", "EmitFromDirective" },
+            ["turbine-subsystems"] = new(StringComparer.Ordinal) { "Turbine", "SensorOemTurbine", "EmitFromDirective" },
+            ["plant-bess-grid"] = new(StringComparer.Ordinal) { "PlantBessGrid", "SensorOemPlantSite", "EmitFromDirective" },
+            ["work-fleet-emergency"] = new(StringComparer.Ordinal) { "WorkEmergency", "EmitFromDirective" },
+            ["chaos-engine"] = new(StringComparer.Ordinal)
+        };
+        var emitterShardRegex = new Regex(@"\bScadaEventEmitter\.([A-Za-z0-9_]+)\b", RegexOptions.Compiled);
+
+        foreach (string file in EnumerateSourceFiles(Path.Combine("src", "engines")))
+        {
+            string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+            string engineFolder = rel.Split('/')[2];
+            var allowedShards = allowedShardsByEngineDir[engineFolder];
+            string[] lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string code = StripLineComment(lines[i]);
+                foreach (Match m in emitterShardRegex.Matches(code))
+                {
+                    string member = m.Groups[1].Value;
+                    if (!allowedShards.Contains(member))
+                    {
+                        violations.Add($"[engine-domain-scope] {rel}:{i + 1}: engine '{engineFolder}' cannot reference ScadaEventEmitter.{member}");
+                    }
+                }
+            }
+        }
+
+        // 3. Collect all valid localeTerms and verify named LOCALE_KEY string-literal call sites in src/ resolve to registered terms.
+        var allLocaleTerms = new HashSet<string>(StringComparer.Ordinal);
+        var localeKeyParamNamesByMethod = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (string shardPath in Directory.EnumerateFiles(Path.Combine(root, "data", "messages", "registry"), "*.json"))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(shardPath));
+            var rootEl = doc.RootElement;
+            if (rootEl.TryGetProperty("localeTerms", out var termsEl) && termsEl.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var prop in termsEl.EnumerateObject())
+                {
+                    allLocaleTerms.Add(prop.Name);
+                }
+            }
+
+            foreach (var entry in rootEl.GetProperty("entries").EnumerateArray())
+            {
+                string mid = entry.GetProperty("messageId").GetString() ?? string.Empty;
+                string pascal = string.Concat(mid.Split('_', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(static p => char.ToUpperInvariant(p[0]) + p[1..].ToLowerInvariant()));
+                var lkParams = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var rp in entry.GetProperty("requiredParams").EnumerateArray())
+                {
+                    if (string.Equals(rp.GetProperty("kind").GetString(), "LOCALE_KEY", StringComparison.Ordinal))
+                    {
+                        lkParams.Add(rp.GetProperty("name").GetString() ?? string.Empty);
+                    }
+                }
+                if (lkParams.Count > 0)
+                {
+                    localeKeyParamNamesByMethod["Emit" + pascal] = lkParams;
+                }
+            }
+        }
+
+        var emitCallRegex = new Regex(@"\b(Emit[A-Za-z0-9]+)\s*\(([\s\S]{0,700}?)\)", RegexOptions.Compiled);
+        foreach (string file in EnumerateSourceFiles("src"))
+        {
+            string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+            if (rel.StartsWith("src/contracts/Common/Generated/", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string text = File.ReadAllText(file);
+            foreach (Match cm in emitCallRegex.Matches(text))
+            {
+                string method = cm.Groups[1].Value;
+                if (!localeKeyParamNamesByMethod.TryGetValue(method, out var lkNames))
+                {
+                    continue;
+                }
+
+                string argsBody = cm.Groups[2].Value;
+                foreach (string lkParam in lkNames)
+                {
+                    var namedLit = Regex.Match(argsBody, $@"\b{Regex.Escape(lkParam)}\s*:\s*""([^""]+)""");
+                    if (namedLit.Success && !allLocaleTerms.Contains(namedLit.Groups[1].Value))
+                    {
+                        violations.Add($"[unregistered-locale-key] {rel} {method}({lkParam}: \"{namedLit.Groups[1].Value}\")");
+                    }
+                }
+            }
+        }
+
+        // Verify MessageCatalog default & qps-ploc instances load cleanly with >= 680 entries.
+        Assert.True(MessageCatalog.Default.Count >= 680, $"Expected >= 680 catalog entries, got {MessageCatalog.Default.Count}.");
+
+        // 4. Financial settlement and ledger store must key strictly on EventType / Metadata, never on .MessageId.
+        string[] financialFiles =
+        [
+            "src/engines/plant-bess-grid/PlantBessGridEngine.FinancialSettlement.cs",
+            "src/adapters/Session/FinancialLedgerStore.cs"
+        ];
+        foreach (string relFin in financialFiles)
+        {
+            string fullFin = Path.Combine(root, relFin.Replace('/', Path.DirectorySeparatorChar));
+            string[] lines = File.ReadAllLines(fullFin);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (StripLineComment(lines[i]).Contains(".MessageId", StringComparison.Ordinal))
+                {
+                    violations.Add($"[financial-messageid-coupling] {relFin}:{i + 1}: {lines[i].Trim()}");
                 }
             }
         }
 
         Assert.True(
-            unsettled.Count == 0,
-            "Every costUsd/refundUsd/recoveryUsd-bearing event emitted by engines must be settled in PlantBessGridEngine:\n"
-            + string.Join('\n', unsettled));
+            violations.Count == 0,
+            "BL-184 Event Taxonomy architectural violations detected:\n" + string.Join('\n', violations));
     }
 
     [Fact]

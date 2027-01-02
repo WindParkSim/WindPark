@@ -30,7 +30,7 @@ public sealed class FlatHmiStage3Tests
 
     private static List<EventEnvelope> CreateSampleAlarms(long tick, string turbineId) =>
     [
-        new("s3-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
+        TestEventFactory.Create("s3-crit", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "XFMR_TOP_OIL_HIGH",
             AlarmSeverity.CRITICAL, EventVisibility.PLAYER_SCADA, "THRM-201",
             "Main Step-Up Transformer T1 top-oil temperature exceeded 90.0 C high threshold (91.4 C).",
             new Dictionary<string, string>
@@ -39,13 +39,13 @@ public sealed class FlatHmiStage3Tests
                 ["sensorId"] = "SUB-001-XFMR-OIL",
                 ["readingDisplay"] = "91.4 C (crit >= 90.0)"
             }),
-        new("s3-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
+        TestEventFactory.Create("s3-warn", tick, EngineId.PLANT_BESS_GRID, "BES-001", "BESS_RACK_THERMAL_DELTA",
             AlarmSeverity.WARNING, EventVisibility.PLAYER_SCADA, "BESS-101",
             "BESS Rack 3 thermal delta +6.8 C above fleet mean during discharge."),
-        new("s3-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
+        TestEventFactory.Create("s3-adv", tick, EngineId.PLANT_BESS_GRID, "SUB-001", "ISO_CAPACITY_ADVISORY",
             AlarmSeverity.ADVISORY, EventVisibility.PLAYER_SCADA, "GRID-209",
             "Regional ISO advisory active: peak demand forecast +12 MW."),
-        new("s3-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
+        TestEventFactory.Create("s3-loto", tick, EngineId.TURBINE_SUBSYSTEMS, turbineId, "TURBINE_LOTO_ENGAGED",
             AlarmSeverity.INFO, EventVisibility.PLAYER_SCADA, "LOTO-101",
             "Lock-Out / Tag-Out permit verified prior to scheduled inspection.",
             new Dictionary<string, string> { ["isLoto"] = "true" })
@@ -250,10 +250,13 @@ public sealed class FlatHmiStage3Tests
                 turbines[0] = turbines[0] with { RotorDiameterM = 90.0 };
                 turbines[1] = turbines[1] with { RotorDiameterM = 162.0 };
 
+                var sampleAlerts = CreateSampleAlarms(baseSnap.Tick, smallId)
+                    .Where(static e => e.Channel == EventChannel.ALERT)
+                    .ToList();
                 var snapWithBlades = baseSnap with
                 {
                     TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines },
-                    ActiveAlarms = CreateSampleAlarms(baseSnap.Tick, smallId)
+                    ActiveAlerts = sampleAlerts
                 };
                 var applyCoalesced = typeof(MainWindow).GetMethod("ApplyCoalescedSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 applyCoalesced.Invoke(win, [snapWithBlades]);
@@ -303,7 +306,7 @@ public sealed class FlatHmiStage3Tests
                 Assert.Equal("Check cooling pumps on next round.", note1.MemoText);
 
                 // Live cleared state when alarm leaves active list
-                note1.RefreshFromSnapshot(snapWithBlades with { ActiveAlarms = [] });
+                note1.RefreshFromSnapshot(snapWithBlades with { ActiveAlerts = [] });
                 Assert.False(note1.IsAlarmStillActive);
 
                 // Closes cleanly on CloseAllStressChildWindows
@@ -366,7 +369,9 @@ public sealed class FlatHmiStage3Tests
                 {
                     TurbineFleet = baseSnap.TurbineFleet with { Turbines = turbines },
                     PlantBessGrid = baseSnap.PlantBessGrid with { Forecast24h = sampleForecast },
-                    ActiveAlarms = CreateSampleAlarms(baseSnap.Tick, turbines[0].TurbineId)
+                    ActiveAlerts = CreateSampleAlarms(baseSnap.Tick, turbines[0].TurbineId)
+                        .Where(static e => e.Channel == EventChannel.ALERT)
+                        .ToList()
                 };
                 vm.ApplySnapshot(richSnap);
                 vm.SelectedAlarm = vm.ActiveAlarms[0];
