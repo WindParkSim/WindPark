@@ -189,7 +189,7 @@
         "OPERATIONAL",
         "MILESTONE_NOTE"
       ],
-      "description": "Retention-lane priority for Notices: OP_LOG (every granular operator/automation action), OPERATIONAL (WO & plant/grid state transitions), MILESTONE_NOTE (protected manual operator notes, commissioning, and session milestones)."
+      "description": "Retention-lane priority for Notices: OP_LOG (simulation-state-changing commands and control actions such as 'TUR-001: Spin-Up / Start Activated' or breaker switching; never UI-only clicks or hidden/Chaos state), OPERATIONAL (WO lifecycle & plant/grid state transitions), MILESTONE_NOTE (protected manual operator notes, commissioning, and session milestones)."
     },
     "NoticeActorKind": {
       "type": "string",

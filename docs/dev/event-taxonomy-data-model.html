@@ -493,7 +493,7 @@ pre.json-box {
   <!-- TAB 3: 7-LANE QUEUE & OPLOG FLOOD SIMULATOR -->
   <section id="tab-queues" class="tab-pane">
     <div class="callout">
-      <strong>Why 7 Isolated Lanes?</strong> Recording every operator command, setpoint change, shelve/restore click, and automation trigger as a <span class="mono">Notice (noticePriority: OP_LOG)</span> gives players a complete industrial audit trail. Isolating <span class="mono">OP_LOG</span> (<span class="mono">cap 300</span>) from <span class="mono">OPERATIONAL</span> (<span class="mono">cap 200</span>), <span class="mono">MILESTONE_NOTE</span> (<span class="mono">cap 100</span>), <span class="mono">Alerts</span> (<span class="mono">250 + 200</span>), and <span class="mono">Messages</span> (<span class="mono">250 + 200</span>) guarantees noisy action floods can <strong>never</strong> evict operator shift notes, commissioning milestones, field messages, or alarms.
+      <strong>Why 7 Isolated Lanes &amp; Strict <span class="mono">OP_LOG</span> Scope?</strong> <span class="mono">Notice (noticePriority: OP_LOG)</span> records <strong>only actions/commands that mutate simulation state</strong> (e.g., <span class="mono">TUR-001: Spin-Up / Start Activated</span>, <span class="mono">FDR-002: Breaker Opened</span>, derate/BESS mode setpoints, fleet-automation control activations) — <strong>never</strong> UI navigation clicks (row selection, tab switches, drawer toggles, filter edits) and <strong>never</strong> hidden/Chaos internal properties. Isolating <span class="mono">OP_LOG</span> (<span class="mono">cap 300</span>) from <span class="mono">OPERATIONAL</span> (<span class="mono">cap 200</span>), <span class="mono">MILESTONE_NOTE</span> (<span class="mono">cap 100</span>), <span class="mono">Alerts</span> (<span class="mono">250 + 200</span>), and <span class="mono">Messages</span> (<span class="mono">250 + 200</span>) guarantees high-frequency control commands can <strong>never</strong> evict operator shift notes, commissioning milestones, field messages, or alarms.
     </div>
 
     <div class="card" style="margin-bottom:14px;">
@@ -758,7 +758,7 @@ const LAYERS = {
     desc: "Immutable factual operational log entries routed into 3 priority-isolated Notice queues (retiring SYSTEM_MILESTONE).",
     rows: [
       ["noticeTag", "NoticeTag", "COMMAND | ADJUSTMENT | WORK_ORDER | CONSTRUCTION | PLANT_STATE | AUTOMATION | SYSTEM | OPERATOR_NOTE."],
-      ["noticePriority", "NoticePriority", "OP_LOG (every granular action/command, cap 300) | OPERATIONAL (WO & state transitions, cap 200) | MILESTONE_NOTE (protected operator notes & commissioning, cap 100)."],
+      ["noticePriority", "NoticePriority", "OP_LOG (simulation-state-changing commands/control actions only, cap 300; never UI clicks or hidden properties) | OPERATIONAL (WO & state transitions, cap 200) | MILESTONE_NOTE (protected operator notes & commissioning, cap 100)."],
       ["actorKind", "NoticeActorKind", "OPERATOR | FLEET_AUTOMATION | PPC_AUTO | DISPATCH_SYSTEM | SCADA_SYSTEM | DEBUG_TOOLS."],
       ["actorId", "string | null", "Optional automation program ID or specific subsystem actor identifier."]
     ]
@@ -1195,51 +1195,49 @@ const SCENARIOS = [
     }
   },
   {
-    label: "5. OP_LOG Notice (Every Operator Command)",
+    label: "5. OP_LOG Notice (Sim-State Command)",
     hasSlider: false,
     badgeClass: "",
     badgeText: "OP_LOG",
     gutterColor: "var(--border-major)",
     clock: "D14 12:10",
     headerMeta: "NOTICE • TAG: COMMAND • PRIORITY: OP_LOG • ACTOR: OPERATOR",
-    chips: ["ASSET: FDR-002 [Open]"],
+    chips: ["ASSET: TUR-001 [Open]"],
     renderText: (loc) => {
-      const en = "Operator commanded collector feeder breaker FDR-002 to OPEN.";
-      if (loc === "es-ES") return "Operador comando interruptor alimentador FDR-002 a ABIERTO.";
+      const en = "TUR-001: Spin-Up / Start Activated.";
+      if (loc === "es-ES") return "TUR-001: Arranque / Giro de puesta en marcha activado.";
       return loc === "qps-ploc" ? pseudoLocalize(en) : en;
     },
     renderDrawer: (loc) => {
-      const en = "Lane 5 (noticeOpLogQueue, cap 300)  •  inboxState: LOG_ONLY  •  Never increments inbox badges or evicts Shift Notes";
+      const en = "Lane 5 (noticeOpLogQueue, cap 300)  •  Simulation-state mutation only (never UI clicks or hidden properties)";
       return loc === "qps-ploc" ? pseudoLocalize(en) : en;
     },
-    behavior: "Every operator command, setpoint tweak, shelve/archive/restore receipt, and automation trigger writes a Notice with noticePriority: OP_LOG into Lane 5 (noticeOpLogQueue, cap 300). Available in Master History (toggleable via 'Include OpLog') without cluttering active inboxes or evicting milestones.",
-    csharp: `ScadaEventEmitter.SessionUi.EmitNtcUiBreakerCommandDispatched(
-    tick: snap.Tick,
-    targetEntityId: "FDR-002",
-    actorKind: NoticeActorKind.OPERATOR,
-    targetStateKey: "breaker_state.open");`,
+    behavior: "Strictly records commands and control actions that change simulation state (e.g., turbine spin-up/park, breaker switching, derate/BESS mode changes, fleet-automation control transitions) in Lane 5 (noticeOpLogQueue, cap 300). Pure UI interactions (selecting rows, opening windows, changing filters) and hidden/Chaos properties are never logged.",
+    csharp: `ScadaEventEmitter.Turbine.EmitNtcTurbSpinUpActivated(
+    tick: input.Tick,
+    targetEntityId: "TUR-001",
+    actorKind: NoticeActorKind.OPERATOR);`,
     envelope: () => ({
-      eventId: "ntc-cmd-fdr-002-t20890",
+      eventId: "ntc-cmd-tur-001-t20890",
       sequenceId: 1045,
       tick: 20890,
       occurrenceCount: 1,
-      sourceEngine: "PLANT_BESS_GRID",
+      sourceEngine: "TURBINE_SUBSYSTEMS",
       visibility: "PLAYER_SCADA",
-      eventType: "OPERATOR_COMMAND_DISPATCHED",
+      eventType: "TURBINE_SPIN_UP_ACTIVATED",
       channel: "NOTICE",
-      messageId: "NTC_UI_BREAKER_COMMAND_DISPATCHED",
-      targetEntityId: "FDR-002",
+      messageId: "NTC_TURB_SPIN_UP_ACTIVATED",
+      targetEntityId: "TUR-001",
       inboxState: "LOG_ONLY",
       isRead: true,
       args: [
-        { key: "assetId", kind: "ENTITY_ID", stringValue: "FDR-002" },
-        { key: "targetStateKey", kind: "LOCALE_KEY", stringValue: "breaker_state.open" }
+        { key: "unitId", kind: "ENTITY_ID", stringValue: "TUR-001" }
       ],
       links: [
-        { kind: "ASSET", entityId: "FDR-002", role: "PRIMARY" }
+        { kind: "ASSET", entityId: "TUR-001", role: "PRIMARY" }
       ],
       attributes: [
-        { key: "command.type", kind: "STRING", stringValue: "TOGGLE_BREAKER" }
+        { key: "command.type", kind: "STRING", stringValue: "COMMAND_TURBINE_RESTART" }
       ],
       notice: {
         noticeTag: "COMMAND",
@@ -1249,7 +1247,7 @@ const SCENARIOS = [
       }
     }),
     registry: {
-      messageId: "NTC_UI_BREAKER_COMMAND_DISPATCHED",
+      messageId: "NTC_TURB_SPIN_UP_ACTIVATED",
       channel: "NOTICE",
       noticeDefaults: {
         noticeTag: "COMMAND",
@@ -1257,10 +1255,9 @@ const SCENARIOS = [
         defaultActorKind: "OPERATOR"
       },
       requiredParams: [
-        { name: "assetId", kind: "ENTITY_ID" },
-        { name: "targetStateKey", kind: "LOCALE_KEY" }
+        { name: "unitId", kind: "ENTITY_ID" }
       ],
-      template: "Operator commanded collector feeder breaker {assetId} to {@targetStateKey}."
+      template: "{unitId}: Spin-Up / Start Activated."
     }
   },
   {
@@ -1414,14 +1411,15 @@ function simReset() {
   pushLane("operational", { channel: "NOTICE", badge: "WORK_ORDER", text: "WO-0041 created for TUR-003 cooling radiator wash." });
   pushLane("activeAlerts", { channel: "ALERT", badge: "P2 WARN", cond: "oem:TUR-003-OIL-TEMP:GEAR-201", count: 1, text: "TUR-003: Gearbox oil temp 91.2 degC exceeded 90.0 degC limit." });
   pushLane("activeMsgs", { channel: "MESSAGE", badge: "PRIORITY", urgent: false, text: "PLT-01 staged at TUR-003 requesting LOTO-200 clearance." });
-  pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: "Operator selected TUR-003 in fleet overview." });
+  pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: "TUR-001: Spin-Up / Start Activated." });
   renderSim();
 }
 
 function simBurst(kind, count) {
   for (let i = 0; i < count; i++) {
     if (kind === "oplog") {
-      pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: `Operator / Fleet Auto action receipt #${simSeq} recorded in audit queue.` });
+      const unitNum = String((i % 12) + 1).padStart(3, "0");
+      pushLane("opLog", { channel: "NOTICE", badge: "OP_LOG", text: `TUR-${unitNum}: Derate Ceiling Set to 85% (Sim-State Command #${simSeq}).` });
     } else if (kind === "operational") {
       pushLane("operational", { channel: "NOTICE", badge: "OPERATIONAL", text: `Work order / feeder operational transition #${simSeq} completed.` });
     } else if (kind === "note") {

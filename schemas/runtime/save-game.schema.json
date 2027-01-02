@@ -60,7 +60,7 @@
           "type": "array",
           "maxItems": 300,
           "items": { "$ref": "../common/event-envelope.schema.json" },
-          "description": "High-churn OP_LOG Notice ring buffer recording every operator command, setpoint adjustment, shelve/archive/restore receipt, and automation step."
+          "description": "Bounded OP_LOG Notice ring buffer recording simulation-state-changing commands and control actions (e.g., turbine spin-up/park, breaker open/close, setpoint changes, fleet-automation control actions). Never records UI-only clicks/selections or hidden internal properties."
         },
         "noticeOperationalQueue": {
           "type": "array",

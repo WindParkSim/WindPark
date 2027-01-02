@@ -129,7 +129,7 @@
     "NoticeFacet": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Channel-specific properties for immutable factual system/operator audit log entries partitioned across OP_LOG, OPERATIONAL, and MILESTONE_NOTE retention lanes.",
+      "description": "Channel-specific properties for immutable factual simulation-state and operator audit log entries partitioned across OP_LOG (simulation-state-mutating commands/control actions only; zero UI navigation clicks or hidden properties), OPERATIONAL, and MILESTONE_NOTE retention lanes.",
       "required": ["noticeTag", "noticePriority", "actorKind"],
       "properties": {
         "noticeTag": {
